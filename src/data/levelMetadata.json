@@ -3,1530 +3,1730 @@
     "id": "1",
     "symbol": "H",
     "atom": "Hydrogen",
-    "uncertainty": 1,
     "hue": "#0a1128",
     "antiHue": "#e63946",
     "explanations": [
-      "Reduced to a single quantum.",
-      "What carries a spark across the dark?"
+      "Act 1: Jump and chain neon wall-bounces to climb the shaft.",
+      "Act 2: Land into a Wave-Dash and surge straight to the summit."
     ],
-    "authorTime": 10167,
-    "parJumps": 7
+    "authorTime": 16000,
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level2": {
     "id": "2",
     "symbol": "He",
     "atom": "Helium",
-    "uncertainty": 2,
     "hue": "#1c1900",
     "antiHue": "#ffd166",
-    "explanations": [],
-    "authorTime": 14533,
+    "explanations": [
+      "Helium Noble Playground: zero spikes, pure vertical flow.",
+      "Ride gas updrafts, rebound off neon walls, and chain 45° bumpers."
+    ],
+    "authorTime": 14000,
     "noblePlayground": true,
-    "parJumps": 9
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level3": {
     "id": "3",
     "symbol": "Li",
     "atom": "Lithium",
-    "uncertainty": 3,
     "hue": "#20080e",
     "antiHue": "#ff4d6d",
-    "explanations": [],
-    "authorTime": 13950,
-    "parJumps": 10
+    "explanations": [
+      "Climb the neon chimney with rhythmic wall-bounces.",
+      "Avoid the spiked wall bands and lock the mid-tower checkpoint."
+    ],
+    "authorTime": 18000,
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level4": {
     "id": "4",
     "symbol": "Be",
     "atom": "Beryllium",
-    "uncertainty": 4,
     "hue": "#0f1416",
     "antiHue": "#70e000",
-    "explanations": [],
-    "authorTime": 12050,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "superposition_orbital",
-      "hintSteps": [
-        "JUMP / TAP",
-        "SWITCH ORBIT"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 8
+    "explanations": [
+      "Plunge down the shaft using Dive (↓) to thread narrow gaps.",
+      "Chain Wave-Dash landings across the Cryo shelves."
+    ],
+    "authorTime": 14000,
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level5": {
     "id": "5",
     "symbol": "B",
     "atom": "Boron",
-    "uncertainty": 5,
+    "uncertainty": 2,
     "hue": "#061a14",
     "antiHue": "#38b000",
-    "explanations": [
-      "Boron hums with a golden current.",
-      "Catch the pulse; the void widens."
-    ],
-    "authorTime": 13050,
-    "parJumps": 9
+    "explanations": ["Vivid green atomic flame emission from thermal suboxide transitions."],
+    "authorTime": 8400,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level6": {
     "id": "6",
     "symbol": "C",
     "atom": "Carbon",
-    "uncertainty": 6,
     "hue": "#111116",
     "antiHue": "#00f5d4",
-    "explanations": [],
-    "authorTime": 13150,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "clone_fusion",
-      "hintSteps": [
-        "GRAB 2x CLONE",
-        "MERGE QUANTA"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "explanations": [
+      "Duplicate and fuse two clones into Super-Quanta for boosted jump power.",
+      "Trigger mid-air Fission ([⚡]) to launch the upper hero onto high ledges."
+    ],
+    "authorTime": 17000,
+    "parJumps": 8,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level7": {
     "id": "7",
     "symbol": "N",
     "atom": "Nitrogen",
-    "uncertainty": 7,
+    "uncertainty": 2,
     "hue": "#0b132b",
     "antiHue": "#48cae4",
-    "explanations": [],
-    "authorTime": 13683,
-    "parJumps": 9
+    "explanations": [
+      "Deep midnight-blue auroral Vegard-Kaplan band emissions from ionized atmospheric nitrogen."
+    ],
+    "authorTime": 8800,
+    "parJumps": 10,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level8": {
     "id": "8",
     "symbol": "O",
     "atom": "Oxygen",
-    "uncertainty": 8,
     "hue": "#032b1a",
     "antiHue": "#52b788",
-    "explanations": [],
-    "authorTime": 12700,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "phase_shift_hud",
-      "hintSteps": [
-        "JUMP / TAP HUD",
-        "CYAN ↔ MAGENTA"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "explanations": [
+      "Every jump flips global phase between Cyan and Magenta.",
+      "Time each leap so the next platform materializes right under your feet."
+    ],
+    "authorTime": 17000,
+    "parJumps": 14,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level9": {
     "id": "9",
     "symbol": "F",
     "atom": "Fluorine",
-    "uncertainty": 9,
     "hue": "#261a00",
     "antiHue": "#fee440",
     "explanations": [
-      "Weight is only a habit here.",
-      "How far does a step reach when gravity forgets?"
+      "Every Cryo floor is Cyan — jumping flips phase and erases the entire room!",
+      "Slide off edges and use Dive (↓) to reach the exit without ever jumping."
     ],
-    "authorTime": 19767,
-    "parJumps": 9
+    "authorTime": 9000,
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level10": {
     "id": "10",
     "symbol": "Ne",
     "atom": "Neon",
-    "uncertainty": 10,
     "hue": "#2b0b00",
     "antiHue": "#ff5400",
-    "explanations": [],
-    "authorTime": 13517,
+    "explanations": [
+      "Neon Noble Playground: zero spikes, wall-bounces toggle Cyan ↔ Magenta.",
+      "Ricochet across 45° pinball bumpers to ride the vertical table to the top!"
+    ],
+    "authorTime": 15000,
     "noblePlayground": true,
-    "parJumps": 9
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level11": {
     "id": "11",
     "symbol": "Na",
     "atom": "Sodium",
-    "uncertainty": 11,
     "hue": "#231700",
     "antiHue": "#ffbe0b",
-    "explanations": [],
-    "authorTime": 11983,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "quantum_tunneling",
-      "hintSteps": [
-        "GRAB TUNNEL ORB",
-        "PASS THROUGH WALL"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 8
+    "explanations": [
+      "Phase-shifted spikes are intangible when out of phase!",
+      "Sprint straight through Magenta spikes while Cyan, then jump at the edge."
+    ],
+    "authorTime": 18000,
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level12": {
     "id": "12",
     "symbol": "Mg",
     "atom": "Magnesium",
-    "uncertainty": 12,
     "hue": "#0e141a",
     "antiHue": "#90e0ef",
     "explanations": [
-      "Two trials close the primordial dawn.",
-      "Swiftness and lightness share one road."
+      "Build top speed on the Cryo ramp with a Wave-Dash.",
+      "Grab the Tunnel orb and phase straight through the barrier across the chasm!"
     ],
-    "authorTime": 12167,
-    "parJumps": 7
+    "authorTime": 9000,
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level13": {
     "id": "13",
     "symbol": "Al",
     "atom": "Aluminium",
-    "uncertainty": 13,
+    "uncertainty": 3,
     "hue": "#101728",
     "antiHue": "#93c5fd",
     "explanations": [
-      "The Stellar Forge awakens.",
-      "Denser lattices, higher climbs."
+      "Near-ultraviolet doublet resonance lines reflecting a bright silvery luster."
     ],
-    "authorTime": 12100,
-    "parJumps": 8
+    "authorTime": 13500,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level14": {
     "id": "14",
     "symbol": "Si",
     "atom": "Silicon",
-    "uncertainty": 4,
     "hue": "#0c1b2a",
     "antiHue": "#38bdf8",
     "explanations": [
-      "A gate that refuses a solitary traveler.",
-      "Two bodies, one plate, one passage."
+      "Act 1: Chain two horizontal Tunnel phases with the orb between both thin walls.",
+      "Act 2: Dive-Tunnel vertically through two stacked quantum floors."
     ],
-    "authorTime": 13417,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "de_broglie_wave",
-      "hintSteps": [
-        "[CONDENSE] / [C] / SPACE",
-        "SOLIDIFY UNDER FEET"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 7
+    "authorTime": 17000,
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level15": {
     "id": "15",
     "symbol": "P",
     "atom": "Phosphorus",
-    "uncertainty": 15,
     "hue": "#240816",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 13617,
-    "parJumps": 8
+    "explanations": [
+      "Rhythm Lasers pulse in exact sync with the soundtrack BPM.",
+      "Watch the telegraph flicker and climb on the off-beats!"
+    ],
+    "authorTime": 19000,
+    "parJumps": 13,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level16": {
     "id": "16",
     "symbol": "S",
     "atom": "Sulfur",
-    "uncertainty": 16,
+    "uncertainty": 3,
     "hue": "#1e1c05",
     "antiHue": "#facc15",
-    "explanations": [],
-    "authorTime": 13817,
-    "parJumps": 8
+    "explanations": [
+      "Brimstone yellow flame emission with distinct blue-violet molecular dimer bands."
+    ],
+    "authorTime": 14000,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level17": {
     "id": "17",
     "symbol": "Cl",
     "atom": "Chlorine",
-    "uncertainty": 17,
     "hue": "#072418",
     "antiHue": "#4ade80",
-    "explanations": [],
-    "authorTime": 12183,
-    "parJumps": 8
+    "explanations": [
+      "The portal sits just 70 px behind you — blocked by a solid wall.",
+      "Horizontal Torus is active: sprint right through the screen edge to wrap around!"
+    ],
+    "authorTime": 7500,
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level18": {
     "id": "18",
     "symbol": "Ar",
     "atom": "Argon",
-    "uncertainty": 18,
     "hue": "#140a28",
     "antiHue": "#c084fc",
     "explanations": [
-      "The walls remember every impact.",
-      "What strikes sideways can rise."
+      "Argon Vertical Torus: drop into the central shaft to loop endlessly.",
+      "Build speed past 700 px/s to shatter the cracked Cryo floor above the portal!"
     ],
-    "authorTime": 13667,
+    "authorTime": 8000,
     "noblePlayground": true,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "screen_wrap",
-      "hintSteps": [
-        "CROSS EDGE",
-        "WRAP TORUS"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 8
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level19": {
     "id": "19",
     "symbol": "K",
     "atom": "Potassium",
-    "uncertainty": 19,
     "hue": "#1b0d2e",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 10650,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "entanglement_reveal",
-      "hintSteps": [
-        "MOVE ALPHA",
-        "MIRROR BETA"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 8
+    "explanations": [
+      "Local Gravity Zones flip gravity upside-down inside their glowing fields.",
+      "Walk along inverted ceilings and transition back to normal gravity at each floor."
+    ],
+    "authorTime": 19000,
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level20": {
     "id": "20",
     "symbol": "Ca",
     "atom": "Calcium",
-    "uncertainty": 20,
+    "uncertainty": 4,
     "hue": "#1e1005",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 10100,
-    "parJumps": 7
+    "explanations": [
+      "Brick-red flame color with historic solar Fraunhofer H and K lines in violet."
+    ],
+    "authorTime": 15200,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level21": {
     "id": "21",
     "symbol": "Sc",
     "atom": "Scandium",
-    "uncertainty": 21,
+    "uncertainty": 4,
     "hue": "#0d1824",
     "antiHue": "#67e8f9",
-    "explanations": [],
-    "authorTime": 15867,
-    "parJumps": 10
+    "explanations": [
+      "High-intensity halide arc discharge with vibrant multi-wavelength blue-green lines."
+    ],
+    "authorTime": 14700,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level22": {
     "id": "22",
     "symbol": "Ti",
     "atom": "Titanium",
-    "uncertainty": 22,
     "hue": "#121929",
     "antiHue": "#a5f3fc",
     "explanations": [
-      "Up and down have traded places.",
-      "Fall toward the sky."
+      "Jumping does NOT change phase here — only Dive (↓) flips Cyan ↔ Magenta!",
+      "Jump freely, then tap Dive mid-air to materialize the next platform."
     ],
-    "authorTime": 10867,
-    "parJumps": 8
+    "authorTime": 17000,
+    "parJumps": 12,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level23": {
     "id": "23",
     "symbol": "V",
     "atom": "Vanadium",
-    "uncertainty": 23,
+    "uncertainty": 4,
     "hue": "#081c1c",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 16500,
-    "parJumps": 9
+    "explanations": [
+      "Multichromatic oxidation states yielding radiant turquoise and emerald emission spectra."
+    ],
+    "authorTime": 14700,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level24": {
     "id": "24",
     "symbol": "Cr",
     "atom": "Chromium",
-    "uncertainty": 24,
+    "uncertainty": 4,
     "hue": "#1c0915",
     "antiHue": "#fb7185",
-    "explanations": [],
-    "authorTime": 14333,
-    "parJumps": 10
+    "explanations": [
+      "Deep ruby laser fluorescence line at 694.3 nm and brilliant blue-violet atomic triplets."
+    ],
+    "authorTime": 14800,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level25": {
     "id": "25",
     "symbol": "Mn",
     "atom": "Manganese",
-    "uncertainty": 25,
+    "uncertainty": 4,
     "hue": "#1c0f2a",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 15767,
-    "parJumps": 10
+    "explanations": [
+      "Characteristic violet atomic triplet lines and radiant permanganate absorption bands."
+    ],
+    "authorTime": 13700,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level26": {
     "id": "26",
     "symbol": "Fe",
     "atom": "Iron",
-    "uncertainty": 26,
     "hue": "#1a1110",
     "antiHue": "#e63946",
     "explanations": [
-      "The iron core burns.",
-      "Weightless and inverted, two laws collide."
+      "Duplicate a clone, then grab the Pauli shockwave orb.",
+      "Blast your passive clone onto the locked pressure plate to open the upper gate!"
     ],
-    "authorTime": 14333,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "entanglement_tether",
-      "hintSteps": [
-        "PULL TETHER",
-        "SWING & LAUNCH"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 10
+    "authorTime": 13000,
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level27": {
     "id": "27",
     "symbol": "Co",
     "atom": "Cobalt",
-    "uncertainty": 27,
+    "uncertainty": 4,
     "hue": "#06132a",
     "antiHue": "#3b82f6",
     "explanations": [
-      "Beyond iron, the star shatters.",
-      "Echoes and thin walls drift in the blast."
+      "Vibrant cobalt-blue chromatic luminescence and sharp blue-violet atomic multiplets."
     ],
-    "authorTime": 13767,
-    "parJumps": 7
+    "authorTime": 13800,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level28": {
     "id": "28",
     "symbol": "Ni",
     "atom": "Nickel",
-    "uncertainty": 28,
+    "uncertainty": 4,
     "hue": "#081c15",
     "antiHue": "#34d399",
-    "explanations": [],
-    "authorTime": 13033,
-    "parJumps": 9
+    "explanations": ["Supernova Ni-56 decay cascade and deep emerald-green spark lines."],
+    "authorTime": 14700,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level29": {
     "id": "29",
     "symbol": "Cu",
     "atom": "Copper",
-    "uncertainty": 29,
     "hue": "#041f19",
     "antiHue": "#22c55e",
     "explanations": [
-      "Solid stone, yet mostly empty space.",
-      "What passes through without breaking?"
+      "Attracting Gravity Wells bend your arc; Repelling Wells kick you upward.",
+      "Slingshot from orbit to orbit without touching the ground!"
     ],
-    "authorTime": 10283,
-    "parJumps": 7
+    "authorTime": 18000,
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level30": {
     "id": "30",
     "symbol": "Zn",
     "atom": "Zinc",
-    "uncertainty": 30,
+    "uncertainty": 4,
     "hue": "#0c1626",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 14583,
-    "parJumps": 10
+    "explanations": [
+      "Electric bluish-green atomic spark lines at 468.0 nm, 472.2 nm, and 481.1 nm."
+    ],
+    "authorTime": 13900,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level31": {
     "id": "31",
     "symbol": "Ga",
     "atom": "Gallium",
-    "uncertainty": 31,
+    "uncertainty": 4,
     "hue": "#140d2b",
     "antiHue": "#a78bfa",
-    "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 8
+    "explanations": ["Deep violet resonance doublet lines at 403.3 nm and 417.2 nm."],
+    "authorTime": 13500,
+    "parJumps": 16,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level32": {
     "id": "32",
     "symbol": "Ge",
     "atom": "Germanium",
-    "uncertainty": 32,
+    "uncertainty": 4,
     "hue": "#0a1d28",
     "antiHue": "#22d3ee",
-    "explanations": [],
-    "authorTime": 13767,
-    "parJumps": 8
+    "explanations": [
+      "Semiconducting crystal infrared transmittance with sharp ultraviolet-blue spark lines."
+    ],
+    "authorTime": 15100,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level33": {
     "id": "33",
     "symbol": "As",
     "atom": "Arsenic",
-    "uncertainty": 33,
+    "uncertainty": 4,
     "hue": "#1c1f0d",
     "antiHue": "#a3e635",
-    "explanations": [],
-    "authorTime": 18333,
-    "parJumps": 14
+    "explanations": [
+      "Pale ghost-blue/lime arsenic vapor luminescence with ultraviolet atomic lines."
+    ],
+    "authorTime": 14500,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level34": {
     "id": "34",
     "symbol": "Se",
     "atom": "Selenium",
-    "uncertainty": 34,
+    "uncertainty": 4,
     "hue": "#24081c",
     "antiHue": "#f472b6",
-    "explanations": [],
-    "authorTime": 12967,
-    "parJumps": 9
+    "explanations": ["Azure flame emission and photoconductive deep red optical band absorption."],
+    "authorTime": 14400,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level35": {
     "id": "35",
     "symbol": "Br",
     "atom": "Bromine",
-    "uncertainty": 35,
     "hue": "#240909",
     "antiHue": "#f87171",
     "explanations": [
-      "Bromine pools shimmer beneath your feet.",
-      "Walk across the liquid surface, or dive (↓) to bounce high."
+      "Dive into Liquid basins to trigger buoyant high-velocity launches.",
+      "Bounce off Plasma trampolines to link every vertical chamber."
     ],
-    "authorTime": 13067,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "liquid_platforms",
-      "hintSteps": [
-        "WALK ON LIQUID",
-        "DIVE (↓) TO BOUNCE HIGH"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "authorTime": 17000,
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level36": {
     "id": "36",
     "symbol": "Kr",
     "atom": "Krypton",
-    "uncertainty": 36,
     "hue": "#150f2b",
     "antiHue": "#818cf8",
     "explanations": [
-      "Cyan and magenta take turns existing.",
-      "Every leap trades one ground for the other."
+      "Krypton Noble Playground: zero spikes, inverted-gravity entanglement.",
+      "Guide Alpha and Beta simultaneously through mirrored Liquid basins to both portals!"
     ],
-    "authorTime": 11500,
+    "authorTime": 10000,
     "noblePlayground": true,
-    "parJumps": 8
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level37": {
     "id": "37",
     "symbol": "Rb",
     "atom": "Rubidium",
-    "uncertainty": 37,
+    "uncertainty": 5,
     "hue": "#260618",
     "antiHue": "#e11d48",
-    "explanations": [],
-    "authorTime": 13533,
-    "parJumps": 9
+    "explanations": [
+      "Rich dark-red alkali spectral lines discovered spectroscopically by Bunsen and Kirchhoff."
+    ],
+    "authorTime": 15000,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level38": {
     "id": "38",
     "symbol": "Sr",
     "atom": "Strontium",
-    "uncertainty": 38,
+    "uncertainty": 5,
     "hue": "#260505",
     "antiHue": "#ef4444",
-    "explanations": [],
-    "authorTime": 12917,
-    "parJumps": 9
+    "explanations": [
+      "Piercing crimson-scarlet flame test lines and blue atomic transition at 460.7 nm."
+    ],
+    "authorTime": 14400,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level39": {
     "id": "39",
     "symbol": "Y",
     "atom": "Yttrium",
-    "uncertainty": 39,
+    "uncertainty": 5,
     "hue": "#0d1a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 13717,
-    "parJumps": 9
+    "explanations": ["Phosphor activator lines in red CRT and laser crystal YAG hosts."],
+    "authorTime": 15200,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level40": {
     "id": "40",
     "symbol": "Zr",
     "atom": "Zirconium",
-    "uncertainty": 40,
     "hue": "#12182b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 10933,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "living_floor",
-      "hintSteps": [
-        "ALIGN +G / -G",
-        "WALK SOLE-TO-SOLE"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 8
+    "explanations": [
+      "Living Floor: Alpha (+g) and Beta (-g) can stand directly on each other!",
+      "Walk foot-to-foot across the central void to reach both portals together."
+    ],
+    "authorTime": 9500,
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level41": {
     "id": "41",
     "symbol": "Nb",
     "atom": "Niobium",
-    "uncertainty": 41,
+    "uncertainty": 5,
     "hue": "#0a1d20",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 13017,
-    "parJumps": 9
+    "explanations": [
+      "Superconducting radio-frequency cavity glow and iridescent anodic oxidation fringes."
+    ],
+    "authorTime": 14800,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level42": {
     "id": "42",
     "symbol": "Mo",
     "atom": "Molybdenum",
-    "uncertainty": 42,
     "hue": "#0e1c18",
     "antiHue": "#34d399",
-    "explanations": [],
-    "authorTime": 13950,
-    "parJumps": 9
+    "explanations": [
+      "Phase Remote: Hero A runs a low tunnel with a spiked ceiling — jumping is fatal!",
+      "Switch to Clone B in the safe upper chamber to jump and flip Cyan ↔ Magenta remotely."
+    ],
+    "authorTime": 14000,
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level43": {
     "id": "43",
     "symbol": "Tc",
     "atom": "Technetium",
-    "uncertainty": 43,
+    "uncertainty": 5,
     "hue": "#20082b",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 15267,
-    "parJumps": 10
+    "explanations": [
+      "First artificial element; its stellar absorption lines proved ongoing cosmic nucleosynthesis."
+    ],
+    "authorTime": 13600,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level44": {
     "id": "44",
     "symbol": "Ru",
     "atom": "Ruthenium",
-    "uncertainty": 44,
+    "uncertainty": 5,
     "hue": "#1d102e",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 12383,
-    "parJumps": 6
+    "explanations": ["Solar cell dye sensitizer luminescent charge-transfer transitions."],
+    "authorTime": 14000,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level45": {
     "id": "45",
     "symbol": "Rh",
     "atom": "Rhodium",
-    "uncertainty": 45,
+    "uncertainty": 5,
     "hue": "#0e1a2c",
     "antiHue": "#93c5fd",
-    "explanations": [],
-    "authorTime": 13550,
-    "parJumps": 9
+    "explanations": [
+      "High-reflectance noble metal optical lines with dazzling white-blue specular highlights."
+    ],
+    "authorTime": 15200,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level46": {
     "id": "46",
     "symbol": "Pd",
     "atom": "Palladium",
-    "uncertainty": 46,
+    "uncertainty": 5,
     "hue": "#111827",
     "antiHue": "#cbd5e1",
-    "explanations": [
-      "The supernova reaches its crest.",
-      "Speed, passage, and shifting ground."
-    ],
-    "authorTime": 14967,
-    "parJumps": 8
+    "explanations": ["Catalytic hydrogen sponge with silver-white metallic absorption lines."],
+    "authorTime": 14500,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level47": {
     "id": "47",
     "symbol": "Ag",
     "atom": "Silver",
-    "uncertainty": 47,
     "hue": "#0f172a",
     "antiHue": "#f1f5f9",
     "explanations": [
-      "Two neutron stars collide in silence.",
-      "Fragile footholds linger in the afterglow."
+      "An Antimatter Cosmic Clone traces your exact path 1.5 seconds behind you.",
+      "Never hesitate or backtrack — keep climbing nonstop to the portal!"
     ],
-    "authorTime": 16583,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "quantum_pinning",
-      "hintSteps": [
-        "HOLD PLATFORM",
-        "PIN PHASE"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 11
+    "authorTime": 20000,
+    "parJumps": 16,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level48": {
     "id": "48",
     "symbol": "Cd",
     "atom": "Cadmium",
-    "uncertainty": 48,
+    "uncertainty": 5,
     "hue": "#0d1c29",
     "antiHue": "#38bdf8",
     "explanations": [
-      "Light fades beneath a lingering step.",
-      "Stand still, and the ground forgets you."
+      "Fundamental historic red wavelength standard at 643.8 nm and blue-green helium-cadmium laser."
     ],
-    "authorTime": 13383,
-    "parJumps": 9
+    "authorTime": 15000,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level49": {
     "id": "49",
     "symbol": "In",
     "atom": "Indium",
-    "uncertainty": 49,
+    "uncertainty": 5,
     "hue": "#0b0f30",
     "antiHue": "#6366f1",
-    "explanations": [],
-    "authorTime": 13683,
-    "parJumps": 9
+    "explanations": [
+      "Brilliant indigo-blue atomic emission line at 451.1 nm giving the element its name."
+    ],
+    "authorTime": 13900,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level50": {
     "id": "50",
     "symbol": "Sn",
     "atom": "Tin",
-    "uncertainty": 50,
     "hue": "#121826",
     "antiHue": "#94a3b8",
-    "explanations": [],
-    "authorTime": 14417,
-    "parJumps": 10
+    "explanations": [
+      "Collect Condense orbs and trigger [⚡] (◈) to solidify your de Broglie wave trail.",
+      "Build temporary quantum scaffolds mid-air to bridge wide vertical gaps!"
+    ],
+    "authorTime": 18000,
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level51": {
     "id": "51",
     "symbol": "Sb",
     "atom": "Antimony",
-    "uncertainty": 51,
+    "uncertainty": 5,
     "hue": "#111b29",
     "antiHue": "#67e8f9",
-    "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 9
+    "explanations": ["Silvery-blue brittle metalloid spark emission with sharp UV-blue lines."],
+    "authorTime": 14200,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level52": {
     "id": "52",
     "symbol": "Te",
     "atom": "Tellurium",
-    "uncertainty": 52,
+    "uncertainty": 5,
     "hue": "#0b1d1f",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Two identical fermions refuse the same place.",
-      "Bring them close and measure the recoil."
+      "Greenish-blue flame luminescence and infrared optical semiconductor behavior."
     ],
-    "authorTime": 13500,
-    "parJumps": 9
+    "authorTime": 14300,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level53": {
     "id": "53",
     "symbol": "I",
     "atom": "Iodine",
-    "uncertainty": 53,
+    "uncertainty": 5,
     "hue": "#200730",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 13050,
-    "parJumps": 9
+    "explanations": [
+      "Luminous deep violet vapor absorption bands and laser calibration iodine cells."
+    ],
+    "authorTime": 14300,
+    "parJumps": 15,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level54": {
     "id": "54",
     "symbol": "Xe",
     "atom": "Xenon",
-    "uncertainty": 54,
     "hue": "#091c30",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 13067,
+    "explanations": [
+      "Xenon Noble Playground: zero spikes, giant Plasma trampolines & Gravity Wells.",
+      "Chain 45° bumpers and orbital slingshots into one seamless vertical symphony!"
+    ],
+    "authorTime": 15000,
     "noblePlayground": true,
-    "parJumps": 9
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level55": {
     "id": "55",
     "symbol": "Cs",
     "atom": "Caesium",
-    "uncertainty": 55,
     "hue": "#03071e",
     "antiHue": "#3a86ff",
     "explanations": [
-      "The clock ticks slower for the world than for you.",
-      "Move before the moment catches up."
+      "Perpetual Metronome: duplicate a clone into the twin-wall bounce pit.",
+      "Your clone rebounds between the walls over a 650 ms decay plate to keep the gate open!"
     ],
-    "authorTime": 12567,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "time_dilation_wormhole",
-      "hintSteps": [
-        "SLOW TIME 0.25x",
-        "ENTER WORMHOLE α↔ω"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "authorTime": 14000,
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level56": {
     "id": "56",
     "symbol": "Ba",
     "atom": "Barium",
-    "uncertainty": 56,
+    "uncertainty": 6,
     "hue": "#062413",
     "antiHue": "#4ade80",
-    "explanations": [],
-    "authorTime": 11250,
-    "parJumps": 8
+    "explanations": [
+      "Vivid apple-green pyrotechnic flame signature and ionic Fraunhofer barium line."
+    ],
+    "authorTime": 19600,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level57": {
     "id": "57",
     "symbol": "La",
     "atom": "Lanthanum",
-    "uncertainty": 57,
+    "uncertainty": 6,
     "hue": "#10172d",
     "antiHue": "#818cf8",
-    "explanations": [],
-    "authorTime": 13517,
-    "parJumps": 10
+    "explanations": ["Carbon-arc studio lighting spectrum and lanthanide series gateway."],
+    "authorTime": 19500,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level58": {
     "id": "58",
     "symbol": "Ce",
     "atom": "Cerium",
-    "uncertainty": 58,
+    "uncertainty": 6,
     "hue": "#1f1606",
     "antiHue": "#f59e0b",
-    "explanations": [],
-    "authorTime": 14817,
-    "parJumps": 10
+    "explanations": [
+      "Pyrophoric incandescent sparks and ultraviolet solar absorbing cut-off filters."
+    ],
+    "authorTime": 20200,
+    "parJumps": 22,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level59": {
     "id": "59",
     "symbol": "Pr",
     "atom": "Praseodymium",
-    "uncertainty": 59,
+    "uncertainty": 6,
     "hue": "#082115",
     "antiHue": "#10b981",
-    "explanations": [],
-    "authorTime": 19467,
-    "parJumps": 14
+    "explanations": [
+      "Apple-green didymium optical filtration glass lines with sharp 589 nm cutoff."
+    ],
+    "authorTime": 19800,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level60": {
     "id": "60",
     "symbol": "Nd",
     "atom": "Neodymium",
-    "uncertainty": 60,
+    "uncertainty": 6,
     "hue": "#240821",
     "antiHue": "#ec4899",
-    "explanations": [],
-    "authorTime": 17517,
-    "parJumps": 14
+    "explanations": [
+      "Pivotal 1064 nm Nd:YAG infrared laser line with vivid purple-pink transmission."
+    ],
+    "authorTime": 20100,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level61": {
     "id": "61",
     "symbol": "Pm",
     "atom": "Promethium",
-    "uncertainty": 61,
+    "uncertainty": 6,
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
-    "explanations": [],
-    "authorTime": 11550,
-    "parJumps": 9
+    "explanations": ["Radioactive blue-green radioluminescent phosphor excitation glow."],
+    "authorTime": 19300,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level62": {
     "id": "62",
     "symbol": "Sm",
     "atom": "Samarium",
-    "uncertainty": 62,
+    "uncertainty": 6,
     "hue": "#241008",
     "antiHue": "#f97316",
-    "explanations": [],
-    "authorTime": 15300,
-    "parJumps": 8
+    "explanations": ["Sharp orange-red optical fluorescence bands in divalent fluorite crystals."],
+    "authorTime": 20400,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level63": {
     "id": "63",
     "symbol": "Eu",
     "atom": "Europium",
-    "uncertainty": 63,
+    "uncertainty": 6,
     "hue": "#26060c",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 13483,
-    "parJumps": 9
+    "explanations": [
+      "World-standard bright red phosphor line at 611 nm in televisions and euro banknotes."
+    ],
+    "authorTime": 19400,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level64": {
     "id": "64",
     "symbol": "Gd",
     "atom": "Gadolinium",
-    "uncertainty": 64,
+    "uncertainty": 6,
     "hue": "#13182b",
     "antiHue": "#93c5fd",
-    "explanations": [],
-    "authorTime": 14100,
-    "parJumps": 10
+    "explanations": ["Narrow ultraviolet phosphorescence transitions and MRI magnetic contrast."],
+    "authorTime": 19800,
+    "parJumps": 22,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level65": {
     "id": "65",
     "symbol": "Tb",
     "atom": "Terbium",
-    "uncertainty": 65,
+    "uncertainty": 6,
     "hue": "#072412",
     "antiHue": "#22c55e",
-    "explanations": [],
-    "authorTime": 13617,
-    "parJumps": 10
+    "explanations": [
+      "Pure green phosphor emission line at 543 nm essential for tricolor lighting."
+    ],
+    "authorTime": 20600,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level66": {
     "id": "66",
     "symbol": "Dy",
     "atom": "Dysprosium",
-    "uncertainty": 66,
+    "uncertainty": 6,
     "hue": "#1d1c07",
     "antiHue": "#facc15",
-    "explanations": [],
-    "authorTime": 12967,
-    "parJumps": 8
+    "explanations": ["High-intensity metal-halide discharge white arc spectra."],
+    "authorTime": 20500,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level67": {
     "id": "67",
     "symbol": "Ho",
     "atom": "Holmium",
-    "uncertainty": 67,
+    "uncertainty": 6,
     "hue": "#241306",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 15833,
-    "parJumps": 10
+    "explanations": [
+      "Extremely sharp calibration absorption peaks spanning the visible and near-IR."
+    ],
+    "authorTime": 20900,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level68": {
     "id": "68",
     "symbol": "Er",
     "atom": "Erbium",
-    "uncertainty": 68,
     "hue": "#24081c",
     "antiHue": "#f472b6",
     "explanations": [
-      "Fleeting steps over the kilonova abyss.",
-      "Repulsion and decay share a narrow path."
+      "Assist Pass: jump to hit the suspended auto-switch plate at your apex!",
+      "Control instantly transfers to your waiting clone to dash through the open gate."
     ],
-    "authorTime": 15367,
-    "parJumps": 10
+    "authorTime": 11000,
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level69": {
     "id": "69",
     "symbol": "Tm",
     "atom": "Thulium",
-    "uncertainty": 69,
+    "uncertainty": 6,
     "hue": "#0b162e",
     "antiHue": "#60a5fa",
     "explanations": [
-      "The relativistic crucible begins.",
-      "Shorter orbits, sharper turns."
+      "Bright blue atomic upconversion emissions and surgical holmium-thulium lasers."
     ],
-    "authorTime": 12150,
-    "parJumps": 8
+    "authorTime": 20200,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level70": {
     "id": "70",
     "symbol": "Yb",
     "atom": "Ytterbium",
-    "uncertainty": 70,
+    "uncertainty": 6,
     "hue": "#121b2b",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 14050,
-    "parJumps": 10
+    "explanations": [
+      "High-power 1030 nm industrial fiber laser line and optical atomic clock lattice transitions."
+    ],
+    "authorTime": 20400,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level71": {
     "id": "71",
     "symbol": "Lu",
     "atom": "Lutetium",
-    "uncertainty": 71,
+    "uncertainty": 6,
     "hue": "#19112e",
     "antiHue": "#a78bfa",
-    "explanations": [],
-    "authorTime": 13567,
-    "parJumps": 10
+    "explanations": [
+      "Final lanthanide element with dense ultraviolet cerium-co-doped scintillator lines."
+    ],
+    "authorTime": 20500,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level72": {
     "id": "72",
     "symbol": "Hf",
     "atom": "Hafnium",
-    "uncertainty": 72,
+    "uncertainty": 6,
     "hue": "#0e1c2b",
     "antiHue": "#22d3ee",
-    "explanations": [],
-    "authorTime": 17317,
-    "parJumps": 12
+    "explanations": ["High-k dielectric oxide transmission with brilliant spark multiplets."],
+    "authorTime": 20100,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level73": {
     "id": "73",
     "symbol": "Ta",
     "atom": "Tantalum",
-    "uncertainty": 73,
+    "uncertainty": 6,
     "hue": "#091f24",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 14283,
-    "parJumps": 10
+    "explanations": ["Iridescent interference thin-film oxide hues in microcapacitors."],
+    "authorTime": 18700,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level74": {
     "id": "74",
     "symbol": "W",
     "atom": "Tungsten",
-    "uncertainty": 74,
     "hue": "#241a05",
     "antiHue": "#fde047",
     "explanations": [
-      "The walls are closing in.",
-      "Outrun what never stops."
+      "Gravitational Cannon: fall between the vertical Wormholes to build terminal speed.",
+      "Step into the side exit portal for a supersonic lateral ejection straight to the door!"
     ],
-    "authorTime": 8983,
-    "parJumps": 6
+    "authorTime": 11000,
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level75": {
     "id": "75",
     "symbol": "Re",
     "atom": "Rhenium",
-    "uncertainty": 75,
+    "uncertainty": 6,
     "hue": "#1c1329",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 12167,
-    "parJumps": 8
+    "explanations": ["Rare supernova byproduct with catalytic multiline optical transitions."],
+    "authorTime": 19200,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level76": {
     "id": "76",
     "symbol": "Os",
     "atom": "Osmium",
-    "uncertainty": 76,
+    "uncertainty": 6,
     "hue": "#081a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 10650,
-    "parJumps": 7
+    "explanations": ["Densest natural element, showing a subtle bluish-white specular luster."],
+    "authorTime": 19800,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level77": {
     "id": "77",
     "symbol": "Ir",
     "atom": "Iridium",
-    "uncertainty": 77,
+    "uncertainty": 6,
     "hue": "#201809",
     "antiHue": "#facc15",
-    "explanations": [],
-    "authorTime": 16000,
-    "parJumps": 10
+    "explanations": ["Chicxulub asteroid impact layer biomarker; vibrant rainbow oxidation lines."],
+    "authorTime": 19100,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level78": {
     "id": "78",
     "symbol": "Pt",
     "atom": "Platinum",
-    "uncertainty": 78,
+    "uncertainty": 6,
     "hue": "#111827",
     "antiHue": "#e2e8f0",
-    "explanations": [],
-    "authorTime": 19100,
-    "parJumps": 13
+    "explanations": ["Inert noble metal standard with crisp UV-optical spark lines."],
+    "authorTime": 20200,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level79": {
     "id": "79",
     "symbol": "Au",
     "atom": "Gold",
-    "uncertainty": 79,
     "hue": "#1c1500",
     "antiHue": "#ffb703",
-    "explanations": [],
-    "authorTime": 12800,
-    "parJumps": 9
+    "explanations": [
+      "Chrono-Loop: stand on the pressure plate during Loop 1, then press [⚡] (⟲).",
+      "In Loop 2, your recorded Echo holds the gate open while you sprint to the portal!"
+    ],
+    "authorTime": 13000,
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level80": {
     "id": "80",
     "symbol": "Hg",
     "atom": "Mercury",
-    "uncertainty": 80,
     "hue": "#062024",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Dense liquid mercury carries a spring-loaded tide.",
-      "Step lightly on the surface, or dive (↓) for a buoyant super-bounce."
+      "Dive into Liquid Mercury basins and warp through 3 linked Wormhole pairs.",
+      "Trigger Time Dilation orbs to thread narrow portal trajectories with precision."
     ],
-    "authorTime": 12783,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "mercury_bath",
-      "hintSteps": [
-        "WALK ON MERCURY",
-        "DIVE (↓) FOR SUPER BOUNCE"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "authorTime": 22000,
+    "parJumps": 9,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level81": {
     "id": "81",
     "symbol": "Tl",
     "atom": "Thallium",
-    "uncertainty": 81,
+    "uncertainty": 6,
     "hue": "#072412",
     "antiHue": "#22c55e",
-    "explanations": [],
-    "authorTime": 13533,
-    "parJumps": 9
+    "explanations": [
+      "Intense emerald-green atomic line at 535.0 nm named after Greek thallos (green shoot)."
+    ],
+    "authorTime": 19300,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level82": {
     "id": "82",
     "symbol": "Pb",
     "atom": "Lead",
-    "uncertainty": 82,
+    "uncertainty": 6,
     "hue": "#111827",
     "antiHue": "#94a3b8",
-    "explanations": [],
-    "authorTime": 10850,
-    "parJumps": 7
+    "explanations": [
+      "Final stable endpoint of cosmic radioactive decay chains, showing soft bluish-gray lines."
+    ],
+    "authorTime": 19200,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level83": {
     "id": "83",
     "symbol": "Bi",
     "atom": "Bismuth",
-    "uncertainty": 83,
+    "uncertainty": 6,
     "hue": "#170d2b",
     "antiHue": "#d946ef",
-    "explanations": [],
-    "authorTime": 13833,
-    "parJumps": 9
+    "explanations": [
+      "Iridescent rainbow thin-film oxide wave interference on cooling stepped crystals."
+    ],
+    "authorTime": 20100,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level84": {
     "id": "84",
     "symbol": "Po",
     "atom": "Polonium",
-    "uncertainty": 84,
+    "uncertainty": 6,
     "hue": "#26081d",
     "antiHue": "#f43f5e",
     "explanations": [
-      "Three trials, one unstable core.",
-      "Swift, light, and unbroken through the wall."
+      "Eerie blue radioluminescent glow caused by intense alpha ionization of surrounding air."
     ],
-    "authorTime": 24233,
-    "parJumps": 12
+    "authorTime": 19900,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level85": {
     "id": "85",
     "symbol": "At",
     "atom": "Astatine",
-    "uncertainty": 85,
+    "uncertainty": 6,
     "hue": "#260710",
     "antiHue": "#fb7185",
-    "explanations": [],
-    "authorTime": 18450,
-    "parJumps": 14
+    "explanations": ["Ultra-rare semi-metallic halogen showing dark radioactive vapor absorption."],
+    "authorTime": 18500,
+    "parJumps": 22,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level86": {
     "id": "86",
     "symbol": "Rn",
     "atom": "Radon",
-    "uncertainty": 86,
     "hue": "#170829",
     "antiHue": "#a855f7",
-    "explanations": [],
-    "authorTime": 11117,
+    "explanations": [
+      "Radon Noble Playground: zero spikes, Chrono-Loop + Time Dilation relay.",
+      "Trigger Time Dilation in Loop 1 so Loop 2 crosses the 350 ms decay bridge!"
+    ],
+    "authorTime": 13000,
     "noblePlayground": true,
-    "parJumps": 8
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level87": {
     "id": "87",
     "symbol": "Fr",
     "atom": "Francium",
-    "uncertainty": 87,
+    "uncertainty": 7,
     "hue": "#2b0615",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 12717,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "ghost_surfing",
-      "hintSteps": [
-        "FOLLOW GHOST",
-        "SURF TEMPORAL WAVE"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "explanations": [
+      "Fleeting alkali optical resonance lines probed in laser magneto-optical traps."
+    ],
+    "authorTime": 18800,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level88": {
     "id": "88",
     "symbol": "Ra",
     "atom": "Radium",
-    "uncertainty": 88,
     "hue": "#062615",
     "antiHue": "#22c55e",
     "explanations": [
-      "The transuranic threshold.",
-      "Inverted skies, shifting phases, hollow stone."
+      "Conservation Cage: DO NOT touch the tempting orbs along your path!",
+      "Collecting any bait orb restores the ephemeral golden cage around the portal."
     ],
-    "authorTime": 17483,
-    "parJumps": 13
+    "authorTime": 12000,
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level89": {
     "id": "89",
     "symbol": "Ac",
     "atom": "Actinium",
-    "uncertainty": 89,
+    "uncertainty": 7,
     "hue": "#0b1c30",
     "antiHue": "#38bdf8",
     "explanations": [
-      "The Island of Stability.",
-      "Every law you learned returns at once."
+      "High-energy actinide emitting an ethereal pale blue radioluminescent aura in the dark."
     ],
-    "authorTime": 12000,
-    "parJumps": 8
+    "authorTime": 19100,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level90": {
     "id": "90",
     "symbol": "Th",
     "atom": "Thorium",
-    "uncertainty": 90,
+    "uncertainty": 7,
     "hue": "#121b2b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 10700,
-    "parJumps": 7
+    "explanations": [
+      "Dazzling white incandescent glow in gas mantles and nuclear fuel transitions."
+    ],
+    "authorTime": 18700,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level91": {
     "id": "91",
     "symbol": "Pa",
     "atom": "Protactinium",
-    "uncertainty": 91,
+    "uncertainty": 7,
     "hue": "#200e30",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 13517,
-    "parJumps": 9
+    "explanations": [
+      "Complex dense actinide spark lines with bright orange-red emission components."
+    ],
+    "authorTime": 19300,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level92": {
     "id": "92",
     "symbol": "U",
     "atom": "Uranium",
-    "uncertainty": 92,
     "hue": "#062412",
     "antiHue": "#39ff14",
-    "explanations": [],
-    "authorTime": 11150,
-    "parJumps": 8
+    "explanations": [
+      "Superposed spikes are only lethal when swept by the rotating Observer Beam.",
+      "Press [⚡] (◉) to observe and lock the superposed bridge at the top!"
+    ],
+    "authorTime": 14000,
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level93": {
     "id": "93",
     "symbol": "Np",
     "atom": "Neptunium",
-    "uncertainty": 93,
+    "uncertainty": 7,
     "hue": "#091d29",
     "antiHue": "#06b6d4",
-    "explanations": [],
-    "authorTime": 14167,
-    "parJumps": 8
+    "explanations": [
+      "First synthetic transuranic element, displaying silvery-cyan atomic spark transitions."
+    ],
+    "authorTime": 19500,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level94": {
     "id": "94",
     "symbol": "Pu",
     "atom": "Plutonium",
-    "uncertainty": 94,
+    "uncertainty": 7,
     "hue": "#260a0a",
     "antiHue": "#f97316",
-    "explanations": [],
-    "authorTime": 18717,
-    "parJumps": 13
+    "explanations": [
+      "Self-heating pyrophoric red-orange thermal glow fueled by intense alpha decay."
+    ],
+    "authorTime": 19900,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level95": {
     "id": "95",
     "symbol": "Am",
     "atom": "Americium",
-    "uncertainty": 95,
+    "uncertainty": 7,
     "hue": "#240822",
     "antiHue": "#ec4899",
-    "explanations": [],
-    "authorTime": 12917,
-    "parJumps": 9
+    "explanations": [
+      "Smoke-detector alpha emitter producing distinct ruby-pink fluorescence lines."
+    ],
+    "authorTime": 19800,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level96": {
     "id": "96",
     "symbol": "Cm",
     "atom": "Curium",
-    "uncertainty": 96,
+    "uncertainty": 7,
     "hue": "#1f0a2e",
     "antiHue": "#a855f7",
-    "explanations": [],
-    "authorTime": 13033,
-    "parJumps": 9
+    "explanations": [
+      "Intense purple radioluminescent air glow surrounding macroscopic metallic spheres."
+    ],
+    "authorTime": 20300,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level97": {
     "id": "97",
     "symbol": "Bk",
     "atom": "Berkelium",
-    "uncertainty": 97,
+    "uncertainty": 7,
     "hue": "#141a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 12683,
-    "parJumps": 9
+    "explanations": [
+      "Synchrotron-produced transuranic element with distinctive green emission bands."
+    ],
+    "authorTime": 19100,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level98": {
     "id": "98",
     "symbol": "Cf",
     "atom": "Californium",
-    "uncertainty": 98,
+    "uncertainty": 7,
     "hue": "#241208",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 17067,
-    "parJumps": 9
+    "explanations": ["Prolific neutron emitter radiating strong amber-orange optical transitions."],
+    "authorTime": 21000,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level99": {
     "id": "99",
     "symbol": "Es",
     "atom": "Einsteinium",
-    "uncertainty": 99,
+    "uncertainty": 7,
     "hue": "#0b2426",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 15750,
-    "parJumps": 10
+    "explanations": [
+      "First identified in thermonuclear fallout; glows with a self-excited ghostly cyan hue."
+    ],
+    "authorTime": 21100,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level100": {
     "id": "100",
     "symbol": "Fm",
     "atom": "Fermium",
-    "uncertainty": 100,
     "hue": "#1b0a2e",
     "antiHue": "#c084fc",
     "explanations": [
-      "One hundred elements forged.",
-      "A twin, a recoil, and a barrier."
+      "Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲).",
+      "In Loop 2, bounce right off your own Echo’s head to reach the high cornice!"
     ],
-    "authorTime": 18683,
-    "parJumps": 11
+    "authorTime": 13000,
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level101": {
     "id": "101",
     "symbol": "Md",
     "atom": "Mendelevium",
-    "uncertainty": 101,
+    "uncertainty": 7,
     "hue": "#260718",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 15350,
-    "parJumps": 10
+    "explanations": ["First element produced one atom at a time; exotic divalent gas phase lines."],
+    "authorTime": 19800,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level102": {
     "id": "102",
     "symbol": "No",
     "atom": "Nobelium",
-    "uncertainty": 102,
+    "uncertainty": 7,
     "hue": "#0e182b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 10050,
-    "parJumps": 6
+    "explanations": [
+      "Laser spectroscopy in gas cells revealed prominent 351 nm resonance transition."
+    ],
+    "authorTime": 20600,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level103": {
     "id": "103",
     "symbol": "Lr",
     "atom": "Lawrencium",
-    "uncertainty": 103,
+    "uncertainty": 7,
     "hue": "#1e112b",
     "antiHue": "#a78bfa",
-    "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 8
+    "explanations": [
+      "Final actinide, proving anomalous relativistic 7p valence orbital stabilization."
+    ],
+    "authorTime": 20000,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level104": {
     "id": "104",
     "symbol": "Rf",
     "atom": "Rutherfordium",
-    "uncertainty": 104,
+    "uncertainty": 7,
     "hue": "#091e2b",
     "antiHue": "#22d3ee",
-    "explanations": [],
-    "authorTime": 18367,
-    "parJumps": 14
+    "explanations": [
+      "Pioneering superheavy transactinide defying non-relativistic electron configurations."
+    ],
+    "authorTime": 20100,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level105": {
     "id": "105",
     "symbol": "Db",
     "atom": "Dubnium",
-    "uncertainty": 105,
+    "uncertainty": 7,
     "hue": "#0a2124",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 15633,
-    "parJumps": 11
+    "explanations": [
+      "Synthesized at Dubna and Berkeley; exhibits relativistic tantalum-like spark lines."
+    ],
+    "authorTime": 20300,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level106": {
     "id": "106",
     "symbol": "Sg",
     "atom": "Seaborgium",
-    "uncertainty": 106,
+    "uncertainty": 7,
     "hue": "#0d241d",
     "antiHue": "#34d399",
-    "explanations": [],
-    "authorTime": 12583,
-    "parJumps": 7
+    "explanations": [
+      "Volatile superheavy hexacarbonyl with predicted green laser excitation lines."
+    ],
+    "authorTime": 20000,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level107": {
     "id": "107",
     "symbol": "Bh",
     "atom": "Bohrium",
-    "uncertainty": 107,
+    "uncertainty": 7,
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
-    "explanations": [],
-    "authorTime": 11383,
-    "parJumps": 8
+    "explanations": [
+      "Relativistic quantum chemistry signature confirming Group 7 oxychloride transitions."
+    ],
+    "authorTime": 20300,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level108": {
     "id": "108",
     "symbol": "Hs",
     "atom": "Hassium",
-    "uncertainty": 108,
+    "uncertainty": 7,
     "hue": "#081c2e",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 13850,
-    "parJumps": 8
+    "explanations": [
+      "Superheavy tetroxide former showing blue-shifted relativistic core orbitals."
+    ],
+    "authorTime": 20100,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level109": {
     "id": "109",
     "symbol": "Mt",
     "atom": "Meitnerium",
-    "uncertainty": 109,
+    "uncertainty": 7,
     "hue": "#20160a",
     "antiHue": "#fbbf24",
     "explanations": [
-      "The final crucible before entanglement.",
-      "Run, phase through, slow the fall, outlast the tide."
+      "Named in honor of Lise Meitner; relativistic noble metal electron transitions."
     ],
-    "authorTime": 13100,
-    "parJumps": 9
+    "authorTime": 19800,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level110": {
     "id": "110",
     "symbol": "Ds",
     "atom": "Darmstadtium",
-    "uncertainty": 110,
+    "uncertainty": 7,
     "hue": "#111827",
     "antiHue": "#94a3b8",
     "explanations": [
-      "One mind, two wavefunctions.",
-      "Move one, and its twin answers."
+      "Superheavy Group 10 metal with strong relativistic contraction of the 8s shell."
     ],
-    "authorTime": 14200,
-    "parJumps": 10
+    "authorTime": 19300,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level111": {
     "id": "111",
     "symbol": "Rg",
     "atom": "Roentgenium",
-    "uncertainty": 111,
+    "uncertainty": 7,
     "hue": "#241a06",
     "antiHue": "#f59e0b",
     "explanations": [
-      "Twin skies, opposite weights.",
-      "One rises while the other falls."
+      "Predicted to display a deep golden relativistic reflection spectrum akin to Au."
     ],
-    "authorTime": 11317,
-    "parJumps": 8
+    "authorTime": 19100,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level112": {
     "id": "112",
     "symbol": "Cn",
     "atom": "Copernicium",
-    "uncertainty": 112,
+    "uncertainty": 7,
     "hue": "#072024",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Two states bound across the void.",
-      "Keep both in phase."
+      "Relativistically stabilized closed-shell superheavy volatile metal akin to noble gases."
     ],
-    "authorTime": 14733,
-    "parJumps": 8
+    "authorTime": 20000,
+    "parJumps": 21,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level113": {
     "id": "113",
     "symbol": "Nh",
     "atom": "Nihonium",
-    "uncertainty": 113,
+    "uncertainty": 7,
     "hue": "#160d2b",
     "antiHue": "#818cf8",
     "explanations": [
-      "Parity inverted across two chambers.",
-      "Mirror paths, single will."
+      "First element discovered in Asia (RIKEN); extreme spin-orbit 7p1/2 splitting."
     ],
-    "authorTime": 13950,
-    "parJumps": 8
+    "authorTime": 18500,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level114": {
     "id": "114",
     "symbol": "Fl",
     "atom": "Flerovium",
-    "uncertainty": 114,
+    "uncertainty": 7,
     "hue": "#0a1d2e",
     "antiHue": "#60a5fa",
     "explanations": [
-      "The heart of the Island of Stability.",
-      "Crossed doors, one synthesis."
+      "Heart of the Island of Stability, displaying high volatility and inert gas behavior."
     ],
-    "authorTime": 14700,
-    "parJumps": 9
+    "authorTime": 19600,
+    "parJumps": 19,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level115": {
     "id": "115",
     "symbol": "Mc",
     "atom": "Moscovium",
-    "uncertainty": 115,
+    "uncertainty": 7,
     "hue": "#1e0c2b",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 14067,
-    "parJumps": 10
+    "explanations": [
+      "Rapidly decaying transactinide with strong relativistic quantum spin dynamics."
+    ],
+    "authorTime": 20000,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level116": {
     "id": "116",
     "symbol": "Lv",
     "atom": "Livermorium",
-    "uncertainty": 116,
+    "uncertainty": 7,
     "hue": "#24081c",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 11467,
-    "parJumps": 9
+    "explanations": ["Chalcogen titan synthesized via curium-calcium heavy-ion fusion reactions."],
+    "authorTime": 19200,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level117": {
     "id": "117",
     "symbol": "Ts",
     "atom": "Tennessine",
-    "uncertainty": 117,
+    "uncertainty": 7,
     "hue": "#240711",
     "antiHue": "#fb7185",
-    "explanations": [],
-    "authorTime": 11533,
-    "parJumps": 8
+    "explanations": [
+      "Relativistic superheavy halogen predicted to exhibit metallic semiconductor bands."
+    ],
+    "authorTime": 18700,
+    "parJumps": 20,
+    "isSignature": false,
+    "roomCameraMode": "tower"
   },
   "level118": {
     "id": "118",
     "symbol": "Og",
     "atom": "Oganesson",
-    "uncertainty": 118,
     "hue": "#16082e",
     "antiHue": "#a855f7",
     "explanations": [
-      "Oganesson: the outermost edge of the table.",
-      "From primordial spark to pure quantum symmetry."
+      "Act 1: Phase platforms & BPM Rhythm Lasers. Act 2: Gravity Wells, Wormhole & Tunnel.",
+      "Act 3: Surf your own Chrono-Echo to reach the cosmic Oganesson portal!"
     ],
-    "authorTime": 11417,
-    "noblePlayground": true,
-    "parJumps": 9
+    "authorTime": 28000,
+    "parJumps": 14,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   }
 }

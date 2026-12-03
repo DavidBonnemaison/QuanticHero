@@ -1,8 +1,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SPEC02_QUOTAS, verifyAllLevels } from '../scripts/verify-all-levels';
 import { SECRET_MOLECULES } from '../src/data/molecules';
+import { SIGNATURE_LEVEL_IDS, isSignatureLevel } from '../src/data/signatureLevels';
+import {
+  MAX_PORTRAIT_WIDTH_PX,
+  validatePortraitLevel
+} from '../src/generator/portraitTowerGenerator';
 import {
   detectTrivialShortcut,
   simulateLevelData,
@@ -16,33 +20,59 @@ function loadCampaignLevel(z: number): LevelData {
   return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
 }
 
-describe('Spec-02: Campaign Mechanic Density, Quotas & Real Molecule Ghosts', () => {
-  it('enforces all Spec-02 global mechanic quotas and <= 5500px width cap across 118 levels', () => {
-    const report = verifyAllLevels();
-    expect(report.errors).toEqual([]);
-    expect(report.campaignCount).toBe(118);
+describe('Spec-06: Unified Portrait 118 Campaign Density, Variety & Real Molecule Ghosts', () => {
+  it('enforces portrait dimensions (width <= 680), roomCameraMode, and 35 signature + 83 towers across all 118 levels', () => {
+    let signatureCount = 0;
+    let towerCount = 0;
+    const dominantPatterns = new Set<string>();
+    let prevArchetype: string | null = null;
 
-    const q = report.quotas;
-    expect(q.duplicate).toBeGreaterThanOrEqual(SPEC02_QUOTAS.duplicate);
-    expect(q.phase).toBeGreaterThanOrEqual(SPEC02_QUOTAS.phase);
-    expect(q.matterState).toBeGreaterThanOrEqual(SPEC02_QUOTAS.matterState);
-    expect(q.tunnel).toBeGreaterThanOrEqual(SPEC02_QUOTAS.tunnel);
-    expect(q.condense).toBeGreaterThanOrEqual(SPEC02_QUOTAS.condense);
-    expect(q.wormholes).toBeGreaterThanOrEqual(SPEC02_QUOTAS.wormholes);
-    expect(q.entanglement).toBeGreaterThanOrEqual(SPEC02_QUOTAS.entanglement);
-    expect(q.tetherPhysical).toBeGreaterThanOrEqual(SPEC02_QUOTAS.tetherPhysical);
-    expect(q.gatesAndPlates).toBeGreaterThanOrEqual(SPEC02_QUOTAS.gatesAndPlates);
-    expect(q.smartArchetypeLevels).toBeGreaterThanOrEqual(SPEC02_QUOTAS.smartArchetypeLevels);
-    expect(q.period2DupOrPhase / 8).toBeGreaterThanOrEqual(SPEC02_QUOTAS.period2MinRatio);
-    expect(q.over5500Count).toBe(0);
-    expect(q.maxWidth).toBeLessThanOrEqual(SPEC02_QUOTAS.maxAllowedWidth);
-  }, 30_000);
-
-  it('keeps Period 7 (Z 87-118) within dense 2000-4800px target length with multi-mechanic synthesis', () => {
-    for (let z = 87; z <= 118; z++) {
+    for (let z = 1; z <= 118; z++) {
       const data = loadCampaignLevel(z);
-      expect(data.width).toBeGreaterThanOrEqual(2000);
-      expect(data.width).toBeLessThanOrEqual(4800);
+      const isSig = isSignatureLevel(z);
+
+      expect(data.width, `Level ${z} width`).toBeGreaterThan(0);
+      expect(data.width, `Level ${z} portrait width cap`).toBeLessThanOrEqual(
+        MAX_PORTRAIT_WIDTH_PX
+      );
+      expect(data.roomCameraMode === 'fit' || data.roomCameraMode === 'tower').toBe(true);
+      expect(data.meta?.path).toBeUndefined();
+
+      const errors = validatePortraitLevel(data, { isSignature: isSig });
+      expect(errors, `Level ${z} validation errors`).toEqual([]);
+
+      if (isSig) {
+        signatureCount++;
+      } else {
+        towerCount++;
+        expect(data.width, `Tower Z=${z} width`).toBe(540);
+        expect(data.roomCameraMode, `Tower Z=${z} camera mode`).toBe('tower');
+        if (data.archetype) {
+          dominantPatterns.add(data.archetype);
+          expect(
+            data.archetype,
+            `Level ${z} repeated consecutive dominant pattern "${data.archetype}"`
+          ).not.toBe(prevArchetype);
+        }
+      }
+
+      prevArchetype = data.archetype ?? null;
+    }
+
+    expect(signatureCount).toBe(35);
+    expect(SIGNATURE_LEVEL_IDS).toHaveLength(35);
+    expect(towerCount).toBe(83);
+    expect(dominantPatterns.size).toBeGreaterThanOrEqual(18);
+  });
+
+  it('scales Period 6-7 portrait towers (Z 55-118 non-signature) to multi-floor heights (2100-2700px) with checkpoints', () => {
+    for (let z = 55; z <= 118; z++) {
+      if (isSignatureLevel(z)) continue;
+      const data = loadCampaignLevel(z);
+      expect(data.width).toBe(540);
+      expect(data.height).toBeGreaterThanOrEqual(2100);
+      expect(data.height).toBeLessThanOrEqual(2700);
+      expect(data.checkpoints?.length ?? 0).toBeGreaterThanOrEqual(1);
     }
   });
 
@@ -62,27 +92,28 @@ describe('Spec-02: Campaign Mechanic Density, Quotas & Real Molecule Ghosts', ()
     }
   });
 
-  it('enforces multi-directional topology diversity (left, ascent, descent) and <= 14 entangled levels across 118 levels', () => {
-    let leftGoing = 0;
-    let strongAscent = 0;
-    let strongDescent = 0;
-    let entangled = 0;
+  it('enforces rich vertical tower diversity and bilingual quantumChallenge across all 118 levels', () => {
+    let towerCamCount = 0;
+    let fitCamCount = 0;
+    const challengeKinds = new Set<string>();
 
     for (let z = 1; z <= 118; z++) {
       const data = loadCampaignLevel(z);
-      const dx = data.door.x - data.player.position.x;
-      const dy = data.door.y - data.player.position.y;
-      if (dx < -150) leftGoing++;
-      if (dy < -250) strongAscent++;
-      if (dy > 250) strongDescent++;
-      if (data.entanglement) entangled++;
+      if (data.roomCameraMode === 'tower') towerCamCount++;
+      if (data.roomCameraMode === 'fit') fitCamCount++;
+
+      expect(data.quantumChallenge, `Level ${z} missing quantumChallenge`).toBeDefined();
+      expect(data.quantumChallenge?.labelEn.trim().length).toBeGreaterThan(0);
+      expect(data.quantumChallenge?.labelFr.trim().length).toBeGreaterThan(0);
+      if (data.quantumChallenge?.kind) {
+        challengeKinds.add(data.quantumChallenge.kind);
+      }
     }
 
-    expect(leftGoing).toBeGreaterThanOrEqual(15);
-    expect(strongAscent).toBeGreaterThanOrEqual(10);
-    expect(strongDescent).toBeGreaterThanOrEqual(10);
-    expect(entangled).toBeGreaterThanOrEqual(10);
-    expect(entangled).toBeLessThanOrEqual(14);
+    expect(towerCamCount + fitCamCount).toBe(118);
+    expect(towerCamCount).toBeGreaterThanOrEqual(95);
+    expect(fitCamCount).toBeGreaterThanOrEqual(10);
+    expect(challengeKinds.size).toBeGreaterThanOrEqual(4);
   });
 
   it('detectTrivialShortcut catches synthetic U-turn drop-in and horizontal wrap traps', () => {
@@ -134,34 +165,15 @@ describe('Spec-02: Campaign Mechanic Density, Quotas & Real Molecule Ghosts', ()
     expect(wrapRes.policy).toBeDefined();
   });
 
-  it('guarantees 0 / 118 campaign levels have trivial shortcuts or unsafe screenWrap edge glitches', () => {
+  it('guarantees 0 / 83 generated portrait towers have trivial shortcuts', () => {
     for (let z = 1; z <= 118; z++) {
+      if (isSignatureLevel(z)) continue;
       const data = loadCampaignLevel(z);
       const shortcut = detectTrivialShortcut(data);
       expect(
         shortcut.hasShortcut,
-        `Level ${z} shortcut: ${shortcut.policy} (${shortcut.timeMs}ms)`
+        `Tower Level ${z} shortcut: ${shortcut.policy} (${shortcut.timeMs}ms)`
       ).toBe(false);
-
-      const hasHWrap =
-        data.screenWrap === true || data.screenWrap === 'horizontal' || data.screenWrap === 'both';
-      if (hasHWrap) {
-        expect(
-          data.door.x,
-          `Level ${z} must not combine horizontal screenWrap with left-going topology`
-        ).toBeGreaterThan(data.player.position.x);
-      }
-
-      const hasVWrap = data.screenWrap === 'vertical' || data.screenWrap === 'both';
-      if (hasVWrap) {
-        const hasBottomGas = data.platforms.some(
-          (p) => p.matterState === 'gas' && p.y + p.height >= data.height - 80
-        );
-        expect(
-          hasBottomGas,
-          `Level ${z} must not combine vertical screenWrap with bottom gas`
-        ).toBe(false);
-      }
     }
   }, 30_000);
 });

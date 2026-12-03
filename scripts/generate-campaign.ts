@@ -1,8 +1,12 @@
 #!/usr/bin/env tsx
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { assembleCampaignLevel } from '../src/generator/chunkAssembler';
-import { countJumpsInTrajectory } from '../src/services/MedalService';
+import { SIGNATURE_LEVELS } from '../src/data/signatureLevels';
+import {
+  generatePortraitTowerLevel,
+  validatePortraitLevel
+} from '../src/generator/portraitTowerGenerator';
+import type { LevelData } from '../src/types';
 
 interface CampaignOptions {
   from: number;
@@ -33,67 +37,80 @@ function parseArgs(args: string[]): CampaignOptions {
   return { from, to, baseSeed, dryRun };
 }
 
+function stripMetaPath(level: LevelData): LevelData {
+  if (!level.meta || level.meta.path === undefined) {
+    return level;
+  }
+  const { path: _omitted, ...restMeta } = level.meta;
+  const hasRemainingMeta = Object.keys(restMeta).length > 0;
+  if (hasRemainingMeta) {
+    return { ...level, meta: restMeta };
+  }
+  const { meta: _omittedMeta, ...restLevel } = level;
+  return restLevel;
+}
+
 export function generateCampaign(options: CampaignOptions): void {
   const { from, to, baseSeed, dryRun } = options;
+  const seedOffset = baseSeed - 42;
 
   console.log('===============================================================');
-  console.log(` QuanticHero - Campaign Generation Pipeline (Levels ${from} to ${to})`);
+  console.log(` QuanticHero - Unified Portrait 118 Pipeline (Levels ${from} to ${to})`);
   console.log('===============================================================');
 
   const metadataPath = path.resolve(process.cwd(), 'src/data', 'levelMetadata.json');
-  const metadata: Record<string, Record<string, unknown>> = fs.existsSync(metadataPath)
-    ? (JSON.parse(fs.readFileSync(metadataPath, 'utf-8')) as Record<string, Record<string, unknown>>)
+  const isFullRange = from === 1 && to === 118;
+  const metadata: Record<string, Record<string, unknown>> = !isFullRange &&
+  fs.existsSync(metadataPath)
+    ? (JSON.parse(fs.readFileSync(metadataPath, 'utf-8')) as Record<
+        string,
+        Record<string, unknown>
+      >)
     : {};
 
-  const generatedLevels: Array<{
-    level: number;
-    symbol: string;
-    name: string;
-    seed: number;
-    authorTime: number;
-    platforms: number;
-    success: boolean;
-  }> = [];
+  let signatureCount = 0;
+  let towerCount = 0;
+  let prevDominant: string | null = null;
 
-  for (let lvl = from; lvl <= to; lvl++) {
-    let currentSeed = baseSeed + (lvl - 1) * 7;
-    let attempts = 0;
-    const maxAttempts = 50;
-    let assembly = assembleCampaignLevel(lvl, currentSeed);
+  for (let z = from; z <= to; z++) {
+    const signatureLevel = SIGNATURE_LEVELS[z];
+    let levelData: LevelData;
+    let isSignature = false;
+    let dominantPattern: string | null = null;
 
-    while (!assembly.simulation.success && attempts < maxAttempts) {
-      attempts++;
-      currentSeed++;
-      assembly = assembleCampaignLevel(lvl, currentSeed);
+    if (signatureLevel) {
+      levelData = stripMetaPath(signatureLevel);
+      isSignature = true;
+      signatureCount++;
+      dominantPattern = levelData.archetype ?? null;
+    } else {
+      const result = generatePortraitTowerLevel(z, {
+        forbiddenDominantPatterns: prevDominant ? [prevDominant] : [],
+        seedOffset
+      });
+      levelData = stripMetaPath(result.level);
+      towerCount++;
+      dominantPattern = result.dominantPattern;
     }
 
-    if (!assembly.simulation.success) {
+    prevDominant = dominantPattern;
+
+    const validationErrors = validatePortraitLevel(levelData, { isSignature });
+    if (validationErrors.length > 0) {
       throw new Error(
-        `[SOLVER ERROR] Level ${lvl} (${assembly.levelData.symbol}) failed physical reach verification after ${maxAttempts} seeds! Last reason: ${assembly.simulation.failureReason}`
+        `[VALIDATION ERROR] Level ${z} (${levelData.symbol} - ${levelData.atom}) failed portrait validation:\n` +
+          validationErrors.map((e) => `  - ${e}`).join('\n')
       );
     }
 
-    const { levelData: rawLevelData, simulation } = assembly;
-    const parJumps = Math.max(1, countJumpsInTrajectory(simulation.frames));
-    const cleanMeta = rawLevelData.meta
-      ? {
-          seed: rawLevelData.meta.seed,
-          generatorVersion: rawLevelData.meta.generatorVersion
-        }
-      : undefined;
-    const levelData = {
-      ...rawLevelData,
-      parJumps,
-      ...(cleanMeta ? { meta: cleanMeta } : {})
-    };
-    const outFileName = `level${lvl}.json`;
+    const outFileName = `level${z}.json`;
     const outFilePath = path.resolve(process.cwd(), 'src/data', outFileName);
+    const authorTime = levelData.authorTime ?? levelData.parTimeMs;
+    const parJumps = levelData.parJumps;
 
     if (!dryRun) {
-      fs.writeFileSync(outFilePath, JSON.stringify(levelData, null, 2), 'utf-8');
-      const existingMeta = metadata[`level${lvl}`] ?? {};
-      metadata[`level${lvl}`] = {
-        ...existingMeta,
+      fs.writeFileSync(outFilePath, `${JSON.stringify(levelData, null, 2)}\n`, 'utf-8');
+      metadata[`level${z}`] = {
         id: levelData.id,
         symbol: levelData.symbol,
         atom: levelData.atom,
@@ -101,40 +118,34 @@ export function generateCampaign(options: CampaignOptions): void {
         hue: levelData.hue,
         antiHue: levelData.antiHue,
         explanations: levelData.explanations ?? [],
-        authorTime: levelData.authorTime,
+        ...(authorTime !== undefined ? { authorTime } : {}),
         ...(levelData.discoveryBox ? { discoveryBox: levelData.discoveryBox } : {}),
         ...(levelData.noblePlayground ? { noblePlayground: true } : {}),
-        parJumps
+        ...(parJumps !== undefined ? { parJumps } : {}),
+        isSignature,
+        ...(levelData.roomCameraMode ? { roomCameraMode: levelData.roomCameraMode } : {})
       };
     }
 
-    generatedLevels.push({
-      level: lvl,
-      symbol: levelData.symbol,
-      name: levelData.atom,
-      seed: currentSeed,
-      authorTime: simulation.authorTime,
-      platforms: levelData.platforms.length,
-      success: simulation.success
-    });
-
+    const kindTag = isSignature ? 'SIG  ' : 'TOWER';
     console.log(
-      `✓ Level ${lvl.toString().padStart(2, ' ')} [${levelData.symbol.padEnd(2, ' ')} - ${levelData.atom.padEnd(12, ' ')}] ` +
-        `Seed: ${currentSeed.toString().padEnd(4, ' ')} ` +
-        `Plats: ${levelData.platforms.length.toString().padEnd(2, ' ')} ` +
-        `AuthorTime: ${(simulation.authorTime / 1000).toFixed(2)}s ` +
-        `Ghost: ${(levelData.authorGhost?.length ?? 0).toString().padStart(4, ' ')} chars ` +
+      `✓ Z=${z.toString().padStart(3, ' ')} [${levelData.symbol.padEnd(2, ' ')} - ${levelData.atom.padEnd(13, ' ')}] ` +
+        `${kindTag} ` +
+        `${levelData.width}x${levelData.height.toString().padEnd(4, ' ')} ` +
+        `cam=${(levelData.roomCameraMode ?? 'fit').padEnd(5, ' ')} ` +
+        `arch=${(dominantPattern ?? '-').padEnd(24, ' ')} ` +
         `-> ${outFileName}`
     );
   }
 
   if (!dryRun) {
-    fs.writeFileSync(metadataPath, JSON.stringify(metadata, null, 2), 'utf-8');
+    fs.writeFileSync(metadataPath, `${JSON.stringify(metadata, null, 2)}\n`, 'utf-8');
   }
 
   console.log('---------------------------------------------------------------');
   console.log(
-    `Successfully generated and verified ${generatedLevels.length} levels with 100% solver pass!`
+    `Successfully generated and validated ${signatureCount + towerCount} portrait levels ` +
+      `(${signatureCount} signature + ${towerCount} towers) with 100% pass!`
   );
 }
 
@@ -143,6 +154,6 @@ function main() {
   generateCampaign(options);
 }
 
-if (process.argv[1] && process.argv[1].endsWith('generate-campaign.ts')) {
+if (process.argv[1]?.endsWith('generate-campaign.ts')) {
   main();
 }

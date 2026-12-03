@@ -28,8 +28,10 @@ describe('Explanation component', () => {
   it('renders explanations for current level 1 and the "Got it" button', () => {
     renderWithRouter();
 
-    expect(screen.getByText(/reduced to a single quantum/i)).toBeInTheDocument();
-    expect(screen.getByText(/what carries a spark across the dark/i)).toBeInTheDocument();
+    expect(screen.getByText(/chain neon wall-bounces to climb the shaft/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/land into a wave-dash and surge straight to the summit/i)
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /got it/i })).toBeInTheDocument();
   });
 

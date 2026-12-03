@@ -1,4 +1,4 @@
-import type { DiscoveryBoxConfig, LevelData } from '../types';
+import type { DiscoveryBoxConfig, LevelData, RoomCameraMode } from '../types';
 import rawMetadata from './levelMetadata.json';
 
 export interface LevelMetadata {
@@ -13,6 +13,8 @@ export interface LevelMetadata {
   parJumps?: number;
   noblePlayground?: boolean;
   discoveryBox?: DiscoveryBoxConfig;
+  isSignature?: boolean;
+  roomCameraMode?: RoomCameraMode;
 }
 
 export const LEVEL_METADATA: Record<string, LevelMetadata> = rawMetadata as unknown as Record<

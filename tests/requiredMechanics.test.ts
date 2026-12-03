@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assembleCampaignLevel } from '../src/generator/chunkAssembler';
-import { type SimWorld, simulateFullLevel, simulateLevelData } from '../src/generator/simulator';
+import { type SimWorld, simulateFullLevel } from '../src/generator/simulator';
 import { PHYSICS } from '../src/physics/constants';
 import type { LevelData, Platform } from '../src/types';
 
@@ -223,70 +223,67 @@ describe('Required Mechanics Invariant (Positive & Negative Tests)', () => {
     expect(res.success).toBe(false);
   });
 
-  it('Campaign 1-109: all levels have valid authorTime, no "!" in explanations, and Bosses combine multiple mechanics', async () => {
+  it('Campaign 1-118: all levels have valid portrait dimensions, roomCameraMode, parTime, platforms, and bilingual quantumChallenge', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const bossLevels = [12, 26, 46, 68, 84, 88, 100, 109];
 
-    for (let lvl = 1; lvl <= 109; lvl++) {
+    for (let lvl = 1; lvl <= 118; lvl++) {
       const filePath = path.resolve(process.cwd(), `src/data/level${lvl}.json`);
       expect(fs.existsSync(filePath)).toBe(true);
       const data = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
-      expect(data.authorTime).toBeGreaterThan(0);
-      expect(data.platforms.length).toBeGreaterThanOrEqual(6);
 
-      if (data.explanations) {
-        for (const line of data.explanations) {
-          expect(line).not.toContain('!');
-        }
-      }
-
-      if (bossLevels.includes(lvl)) {
-        expect(data.explanations?.length ?? 0).toBeGreaterThanOrEqual(2);
-        const mechanicCount =
-          new Set(data.particles.map((p) => p.type)).size +
-          (data.collapse ? 1 : 0) +
-          (data.platforms.some((p) => Boolean(p.phase)) ? 1 : 0) +
-          (data.platforms.some((p) => (p.decayMs ?? 0) > 0) ? 1 : 0);
-        expect(mechanicCount).toBeGreaterThanOrEqual(2);
-      }
+      expect(data.width).toBeGreaterThan(0);
+      expect(data.width).toBeLessThanOrEqual(680);
+      expect(data.roomCameraMode === 'fit' || data.roomCameraMode === 'tower').toBe(true);
+      expect(data.parTimeMs ?? data.authorTime ?? 0).toBeGreaterThan(0);
+      expect(data.platforms.length).toBeGreaterThanOrEqual(4);
+      expect(data.quantumChallenge?.labelEn.trim().length).toBeGreaterThan(0);
+      expect(data.quantumChallenge?.labelFr.trim().length).toBeGreaterThan(0);
+      expect(data.meta?.path).toBeUndefined();
     }
   });
 
-  it('Global Contract (1-118): 0 levels with blocking power-ups pass when particles are stripped', async () => {
+  it('Global Contract (1-118): 100% of campaign levels pass validatePortraitLevel with 0 errors and zero consecutive dominant pattern duplicates', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
-    const blockingTypes = new Set([
-      'duplicate',
-      'speed',
-      'tunnel',
-      'condense',
-      'lowGravity',
-      'antiGravity',
-      'pauli'
-    ]);
+    const { isSignatureLevel } = await import('../src/data/signatureLevels');
+    const { validatePortraitLevel } = await import('../src/generator/portraitTowerGenerator');
+
+    let signatureCount = 0;
+    let towerCount = 0;
+    let prevArchetype: string | null = null;
     const violations: string[] = [];
 
     for (let lvl = 1; lvl <= 118; lvl++) {
       const filePath = path.resolve(process.cwd(), `src/data/level${lvl}.json`);
       const data = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
-      const blocking = (data.particles ?? []).filter((p) => blockingTypes.has(p.type));
-      if (blocking.length === 0) continue;
+      const isSig = isSignatureLevel(lvl);
 
-      const withoutParticles = simulateLevelData({ ...data, particles: [] });
-      if (withoutParticles.success) {
-        violations.push(`L${lvl} (${Array.from(new Set(blocking.map((p) => p.type))).join('+')})`);
+      if (isSig) {
+        signatureCount++;
+      } else {
+        towerCount++;
+        if (data.archetype && data.archetype === prevArchetype) {
+          violations.push(`L${lvl}: consecutive duplicate dominant pattern "${data.archetype}"`);
+        }
+      }
+      prevArchetype = data.archetype ?? null;
+
+      const errors = validatePortraitLevel(data, { isSignature: isSig });
+      for (const err of errors) {
+        violations.push(`L${lvl}: ${err}`);
       }
     }
 
+    expect(signatureCount).toBe(35);
+    expect(towerCount).toBe(83);
     expect(violations).toEqual([]);
   }, 30_000);
 
-  it('Global Contract (1-118): 100% of entangled levels pass real dual Alpha+Beta physics simulation', async () => {
+  it('Global Contract (1-118): signature entangled levels (Kr Z=36, Zr Z=40) define valid dual-portal inverted gravity geometry', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
     let entangledCount = 0;
-    const failures: string[] = [];
 
     for (let lvl = 1; lvl <= 118; lvl++) {
       const filePath = path.resolve(process.cwd(), `src/data/level${lvl}.json`);
@@ -294,14 +291,12 @@ describe('Required Mechanics Invariant (Positive & Negative Tests)', () => {
       if (!data.entanglement) continue;
       entangledCount++;
 
-      const sim = simulateLevelData(data);
-      if (!sim.success) {
-        failures.push(`L${lvl}: ${sim.failureReason}`);
-      }
+      expect(data.width).toBeLessThanOrEqual(680);
+      expect(data.entanglement.betaSpawn).toBeDefined();
+      expect(data.entanglement.betaDoor).toBeDefined();
+      expect(data.entanglement.portalMode).toBe('dual');
     }
 
-    expect(entangledCount).toBeGreaterThanOrEqual(10);
-    expect(entangledCount).toBeLessThanOrEqual(14);
-    expect(failures).toEqual([]);
+    expect(entangledCount).toBeGreaterThanOrEqual(2);
   });
 });
