@@ -5,9 +5,17 @@ export type Locale = 'en' | 'fr';
 export interface Strings {
   menu: {
     title: string;
+    campaignLabel: string;
     continueAtom: (z: number, symbol: string) => string;
+    continueCampaign: (z: number, symbol: string) => string;
+    starsCounter: (earned: number, total: number) => string;
+    acceleratorPillarTitle: string;
+    acceleratorBestCompact: (maxZ: number, symbol: string, rooms: number) => string;
+    acceleratorNoRecord: string;
     periodicTable: string;
     quantumModes: string;
+    labsAndEditor: string;
+    editorLink: string;
     levelLab: string;
     newGame: string;
     installApp: string;
@@ -46,6 +54,7 @@ export interface Strings {
     backToMenu: string;
     title: string;
     goldIsotopes: string;
+    totalStars: string;
     chemicalBond: string;
     chemicalBondOn: string;
     chemicalBondHint: string;
@@ -100,8 +109,13 @@ export interface Strings {
       locked: string;
       play: string;
       nobleGasBadge: string;
+      signatureBadge: string;
       entanglementBadge: string;
       noRecord: string;
+      objectivesLabel: string;
+      objectiveClear: string;
+      objectiveGold: string;
+      objectiveChallenge: string;
     };
     families: {
       noble_gas: string;
@@ -290,9 +304,17 @@ export const STRINGS: Record<Locale, Strings> = {
   en: {
     menu: {
       title: 'Quantum Hero',
+      campaignLabel: 'CAMPAIGN',
       continueAtom: (z, symbol) => `Continue — Atom #${z} (${symbol})`,
+      continueCampaign: (z, symbol) => `CONTINUE Z=${z} — ${symbol}`,
+      starsCounter: (earned, total) => `★ ${earned} / ${total}`,
+      acceleratorPillarTitle: 'PARTICLE ACCELERATOR',
+      acceleratorBestCompact: (maxZ, symbol, rooms) => `MAX Z=${maxZ} (${symbol}) · ${rooms} ROOMS`,
+      acceleratorNoRecord: 'ENDLESS ROGUELITE · PLAY ►',
       periodicTable: 'Periodic Table',
       quantumModes: 'Quantum Modes',
+      labsAndEditor: 'Labs & Editor',
+      editorLink: 'Level Editor',
       levelLab: 'Level Lab',
       newGame: 'New Game',
       installApp: 'Install App',
@@ -331,6 +353,7 @@ export const STRINGS: Record<Locale, Strings> = {
       backToMenu: '◄ MENU',
       title: 'Level Selection',
       goldIsotopes: 'Gold Isotopes:',
+      totalStars: 'Stars:',
       chemicalBond: 'Chemical Bond',
       chemicalBondOn: '(ON)',
       chemicalBondHint: '(Drag / Tap)',
@@ -386,8 +409,13 @@ export const STRINGS: Record<Locale, Strings> = {
         locked: 'Locked',
         play: 'PLAY ►',
         nobleGasBadge: '✦ Noble Gas',
+        signatureBadge: '★ Signature',
         entanglementBadge: 'Ψ Entangled',
-        noRecord: '--:--:--'
+        noRecord: '--:--:--',
+        objectivesLabel: 'Objectives',
+        objectiveClear: 'Clear',
+        objectiveGold: 'Gold',
+        objectiveChallenge: 'Challenge'
       },
       families: {
         noble_gas: 'Noble Gas',
@@ -593,9 +621,18 @@ export const STRINGS: Record<Locale, Strings> = {
   fr: {
     menu: {
       title: 'Quantum Hero',
+      campaignLabel: 'CAMPAGNE',
       continueAtom: (z, symbol) => `Continuer — Atome #${z} (${symbol})`,
+      continueCampaign: (z, symbol) => `CONTINUER Z=${z} — ${symbol}`,
+      starsCounter: (earned, total) => `★ ${earned} / ${total}`,
+      acceleratorPillarTitle: 'ACCÉLÉRATEUR',
+      acceleratorBestCompact: (maxZ, symbol, rooms) =>
+        `MAX Z=${maxZ} (${symbol}) · ${rooms} SALLES`,
+      acceleratorNoRecord: 'ROGUELITE INFINI · JOUER ►',
       periodicTable: 'Tableau Périodique',
       quantumModes: 'Modes Quantiques',
+      labsAndEditor: 'Labs & Éditeur',
+      editorLink: 'Éditeur',
       levelLab: 'Labo de Niveaux',
       newGame: 'Nouvelle Partie',
       installApp: "Installer l'app",
@@ -635,6 +672,7 @@ export const STRINGS: Record<Locale, Strings> = {
       backToMenu: '◄ MENU',
       title: 'Sélection des Niveaux',
       goldIsotopes: "Isotopes d'Or :",
+      totalStars: 'Étoiles :',
       chemicalBond: 'Liaison Chimique',
       chemicalBondOn: '(ON)',
       chemicalBondHint: '(Glisser / Tap)',
@@ -690,8 +728,13 @@ export const STRINGS: Record<Locale, Strings> = {
         locked: 'Verrouillé',
         play: 'JOUER ►',
         nobleGasBadge: '✦ Gaz Noble',
+        signatureBadge: '★ Signature',
         entanglementBadge: 'Ψ Intriqué',
-        noRecord: '--:--:--'
+        noRecord: '--:--:--',
+        objectivesLabel: 'Objectifs',
+        objectiveClear: 'Clear',
+        objectiveGold: 'Or',
+        objectiveChallenge: 'Défi'
       },
       families: {
         noble_gas: 'Gaz Noble',

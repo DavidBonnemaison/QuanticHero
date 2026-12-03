@@ -2,101 +2,29 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
-  padding: 86px 20px 28px;
+  max-width: 100vw;
+  overflow-x: hidden;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px
+    calc(24px + env(safe-area-inset-bottom, 12px));
   box-sizing: border-box;
   font-family: var(--font-ui);
 }
 
-.title {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  color: var(--text-primary);
-  padding-bottom: 16px;
-  font-family: var(--font-display);
-  font-size: clamp(34px, 6.8vw, 62px);
-  letter-spacing: 0.06em;
-  margin: 0 0 32px;
-  font-weight: 700;
-  text-shadow: 0 4px 0 rgba(0, 229, 255, 0.25), 0 0 28px rgba(0, 229, 255, 0.28);
-}
-
-.button {
-  position: relative;
-  z-index: 1;
-  color: var(--text-primary);
-  font-size: 17px;
-  font-weight: 700;
-  font-family: var(--font-display);
-  letter-spacing: 0.04em;
-  width: 100%;
-  max-width: 360px;
-  text-align: center;
-  padding: 14px 24px;
-  margin: 8px auto;
-  border: var(--border-strong);
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  cursor: pointer;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-glass);
-  transition: background-color var(--transition-fast), color var(--transition-fast), transform 0.1s
-    ease, border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.button:hover {
-  background-color: var(--surface-glass-hover);
-  border-color: var(--text-primary);
-  color: var(--text-primary);
-}
-
-.button:active {
-  transform: scale(0.98);
-}
-
-.primaryButton {
-  border-color: var(--accent-cyan);
-  color: var(--accent-cyan);
-  background: rgba(0, 229, 255, 0.1);
-  box-shadow: var(--shadow-glow-cyan);
-}
-
-.primaryButton:hover {
-  background-color: var(--accent-cyan);
-  border-color: var(--accent-cyan);
-  color: var(--bg-deep);
-  box-shadow: 0 0 26px rgba(0, 229, 255, 0.45);
-}
-
-.secondaryButton {
-  border-color: var(--border-color-strong);
-  color: var(--text-secondary);
-  font-size: 16px;
-  font-weight: 500;
-  padding: 10px 20px;
-}
-
-.secondaryButton:hover {
-  background-color: var(--accent-danger-solid);
-  border-color: var(--accent-danger-solid);
-  color: var(--text-primary);
-}
-
 .topControls {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
+  position: relative;
   z-index: 10;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 12px;
+  box-sizing: border-box;
 }
 
 .soundButton {
@@ -107,18 +35,21 @@
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   line-height: 1.2;
-  padding: 7px 10px;
+  padding: 7px 9px;
+  min-height: 36px;
   cursor: pointer;
   color: var(--accent-cyan);
   transition: all var(--transition-fast);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .soundButton:hover {
@@ -140,6 +71,326 @@
   color: var(--text-muted);
 }
 
+.menuContent {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.title {
+  text-align: center;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(30px, 8.5vw, 52px);
+  letter-spacing: 0.06em;
+  margin: 4px 0 8px;
+  font-weight: 700;
+  line-height: 1.08;
+  text-shadow: 0 4px 0 rgba(0, 229, 255, 0.25), 0 0 28px rgba(0, 229, 255, 0.28);
+}
+
+.pillarsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.pillarCard {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  transition: transform 0.12s ease, box-shadow var(--transition-fast), border-color
+    var(--transition-fast), background-color var(--transition-fast);
+}
+
+.pillarCard:active {
+  transform: scale(0.98);
+}
+
+.pillarTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Pillar 1: Campaign Primary CTA */
+.campaignPillar {
+  min-height: 74px;
+  border: 1.5px solid var(--accent-cyan);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.16), rgba(14, 165, 233, 0.08));
+  box-shadow: var(--shadow-glow-cyan);
+}
+
+.campaignPillar:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.26), rgba(14, 165, 233, 0.14));
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.42);
+}
+
+.pillarEyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-cyan);
+  text-transform: uppercase;
+}
+
+.starsBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-amber);
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  white-space: nowrap;
+}
+
+.pillarMainLabel {
+  font-family: var(--font-display);
+  font-size: clamp(17px, 4.8vw, 21px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pillar 2: Particle Accelerator Express */
+.acceleratorPillar {
+  min-height: 64px;
+  border: 1.5px solid rgba(192, 132, 252, 0.72);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(236, 72, 153, 0.08));
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.22);
+}
+
+.acceleratorPillar:hover {
+  transform: translateY(-2px);
+  border-color: #d8b4fe;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.26), rgba(236, 72, 153, 0.14));
+  box-shadow: 0 0 26px rgba(192, 132, 252, 0.4);
+}
+
+.acceleratorTitle {
+  font-family: var(--font-display);
+  font-size: clamp(15px, 4.3vw, 18px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #e9d5ff;
+  line-height: 1.2;
+}
+
+.acceleratorArrow {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: #f472b6;
+  flex-shrink: 0;
+}
+
+.acceleratorMeta {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #cbd5e1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pillar 3: Daily Isotope Card */
+.dailyCard {
+  min-height: 64px;
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.16);
+}
+
+.dailyCard:hover {
+  transform: translateY(-2px);
+  background: rgba(251, 191, 36, 0.12);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 24px rgba(251, 191, 36, 0.32);
+}
+
+.dailyCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dailyCardTitle {
+  font-family: var(--font-display);
+  font-size: clamp(13px, 3.8vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-amber);
+  line-height: 1.25;
+}
+
+.dailyStreakBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fed7aa;
+  background: rgba(234, 88, 12, 0.28);
+  border: 1px solid rgba(251, 146, 60, 0.65);
+  white-space: nowrap;
+}
+
+.dailyCardMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.dailyCompletedBadge {
+  color: var(--accent-emerald);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dailyDifficultyTag {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  border: var(--border-subtle);
+  color: var(--text-secondary);
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.dailyCountdown {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+
+/* Compact Secondary Bar: Periodic Table + Labs & Editor */
+.secondaryBar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.secondaryBarButton {
+  min-height: 54px;
+  min-width: 0;
+  padding: 12px 10px;
+  border: var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-glass);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(13px, 3.6vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-glass);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast),
+    transform 0.1s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.secondaryBarButton:hover {
+  background-color: var(--surface-glass-hover);
+  border-color: var(--accent-cyan);
+}
+
+.secondaryBarButton:active {
+  transform: scale(0.98);
+}
+
+/* Subtle Footer Actions */
+.footerActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.footerActionButton {
+  background: transparent;
+  border: var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 8px 12px;
+  min-height: 36px;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color
+    var(--transition-fast);
+}
+
+.footerActionButton:hover {
+  color: var(--text-primary);
+  border-color: var(--border-color-strong);
+  background: var(--surface-glass);
+}
+
+/* Reset Confirmation Modal */
 .modalBackdrop {
   position: fixed;
   inset: 0;
@@ -156,27 +407,28 @@
 .modalCard {
   background: var(--surface-glass-strong);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: blur(8px);
   border: 1.5px solid var(--accent-danger);
   border-radius: var(--radius-lg);
-  padding: 28px 32px;
-  max-width: 440px;
+  padding: 24px 24px;
+  max-width: 400px;
   width: 100%;
   text-align: center;
   box-shadow: 0 0 32px rgba(239, 68, 68, 0.25);
+  box-sizing: border-box;
 }
 
 .modalTitle {
   margin: 0 0 12px;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   color: var(--accent-danger);
   letter-spacing: 0.04em;
 }
 
 .modalMessage {
-  margin: 0 0 24px;
-  font-size: 16px;
+  margin: 0 0 22px;
+  font-size: 15px;
   color: var(--text-secondary);
   line-height: 1.5;
 }
@@ -191,9 +443,10 @@
 .modalCancelButton,
 .modalConfirmButton {
   font-family: var(--font-ui);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  padding: 10px 20px;
+  padding: 10px 18px;
+  min-height: 44px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast), border-color
@@ -220,136 +473,4 @@
 .modalConfirmButton:hover {
   background: #b91c1c;
   border-color: #ef4444;
-}
-
-.entanglementButton {
-  max-width: 360px;
-  border-color: var(--accent-magenta);
-  color: #f9a8d4;
-  background: rgba(236, 72, 153, 0.1);
-  box-shadow: 0 0 16px rgba(236, 72, 153, 0.22);
-}
-
-.entanglementButton:hover {
-  background-color: var(--accent-magenta);
-  border-color: var(--accent-magenta);
-  color: var(--bg-deep);
-  box-shadow: 0 0 26px rgba(236, 72, 153, 0.45);
-}
-
-.entanglementBadge {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 8px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  border-radius: var(--radius-sm);
-  background: rgba(236, 72, 153, 0.22);
-  border: 1px solid rgba(236, 72, 153, 0.55);
-}
-
-.dailyCard {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 420px;
-  margin: 0 auto 20px;
-  padding: 16px 18px;
-  border: 1.5px solid rgba(251, 191, 36, 0.65);
-  border-radius: var(--radius-md);
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  color: var(--text-primary);
-  font-family: var(--font-ui);
-  text-align: left;
-  cursor: pointer;
-  box-shadow: 0 0 20px rgba(251, 191, 36, 0.18);
-  transition: transform 0.12s ease, box-shadow var(--transition-fast), border-color
-    var(--transition-fast), background-color var(--transition-fast);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.dailyCard:hover {
-  transform: translateY(-2px);
-  background: rgba(251, 191, 36, 0.12);
-  border-color: var(--accent-amber);
-  box-shadow: 0 0 26px rgba(251, 191, 36, 0.35);
-}
-
-.dailyCard:active {
-  transform: scale(0.98);
-}
-
-.dailyCardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.dailyCardTitle {
-  font-family: var(--font-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--accent-amber);
-  line-height: 1.3;
-}
-
-.dailyStreakBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fed7aa;
-  background: rgba(234, 88, 12, 0.28);
-  border: 1px solid rgba(251, 146, 60, 0.65);
-  white-space: nowrap;
-}
-
-.dailyCardMeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-
-.dailyCompletedBadge {
-  color: var(--accent-emerald);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.dailyDifficultyTag {
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.05em;
-  border: var(--border-subtle);
-  color: var(--text-secondary);
-  background: rgba(15, 23, 42, 0.55);
-}
-
-.dailyCountdown {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-  font-size: 13px;
-  letter-spacing: 0.04em;
 }
