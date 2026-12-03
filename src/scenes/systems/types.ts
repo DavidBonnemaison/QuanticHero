@@ -4,6 +4,7 @@ import type { QuantumEffectsManager } from '../../effects/QuantumEffectsManager'
 import type { MobileTouchController } from '../../input/MobileTouchController';
 import type { CoherenceSystem } from '../../mechanics/coherenceSystem';
 import type { ContextualQuantumAction } from '../../mechanics/contextualQuantumAction';
+import type { QuantumChallengeTracker } from '../../mechanics/quantumChallenges';
 import type { DecayPlatformState } from '../../mechanics/quantumMechanics';
 import type { SuperpositionRuntimeState } from '../../mechanics/wavefunctionCollapse';
 import type { AggregatedMutationModifiers } from '../../roguelite/mutations';
@@ -22,7 +23,9 @@ import type {
 import type { GhostHero } from '../GhostHero';
 import type Hero from '../Hero';
 import type { HeroRenderer } from '../HeroRenderer';
+import type { JuiceController } from './JuiceController';
 import type { TimeLoopSystem } from './TimeLoopSystem';
+import type { ZeroButtonMechanicsController } from './ZeroButtonMechanicsController';
 
 export interface Gate {
   id: string;
@@ -246,6 +249,9 @@ export interface GameSceneContext {
   quantumActionBtnZone?: Phaser.GameObjects.Zone | null;
   timeLoopIndicatorText?: Phaser.GameObjects.Text | null;
   timeLoopSystem?: TimeLoopSystem;
+  juiceController?: JuiceController;
+  zeroButtonMechanicsController?: ZeroButtonMechanicsController;
+  challengeTracker?: QuantumChallengeTracker;
   superposedPlatforms?: SuperposedPlatformEntry[];
   superposedSpikes?: SuperposedSpikeEntry[];
   wavefunctionGraphics?: Phaser.GameObjects.Graphics | null;
@@ -334,7 +340,8 @@ export interface GameSceneContext {
     bestMs: number,
     prevBestMs: number,
     nextLevelNumber: number | null,
-    medal?: IsotopeMedal
+    medal?: IsotopeMedal,
+    challengeCleared?: boolean
   ): void;
   initGhostForLevel(): void;
   applyGhostMode(): void;
