@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { soundManager } from '../../audio/SoundManager';
 import { getNextChronoLoopLevel } from '../../data/chronoLoopLevels';
 import { getLevelMetadata, loadLevel, preloadLevel } from '../../data/levels';
 import { getNextSchrodingerLevel } from '../../data/schrodingerLevels';
@@ -88,8 +89,12 @@ export class RespawnTransitionController {
       this.spawnDeathEcho(deathPosition.x, deathPosition.y);
     }
 
-    // 0. Full reset clears all Chrono-Loop echoes and resets cycle timer
+    // 0. Full reset clears all Chrono-Loop echoes, juice hit-stop, challenge tracker & zero-button mechanics
     ctx.timeLoopSystem?.resetAllLoops();
+    ctx.juiceController?.reset();
+    ctx.challengeTracker?.reset();
+    ctx.zeroButtonMechanicsController?.reset();
+    soundManager.resetFlowCombo();
 
     // 1. Reset physics world & active power-up states
     if (ctx.physics?.world) {
@@ -427,6 +432,13 @@ export class RespawnTransitionController {
             ? (store.scores[0]?.best ?? 0)
             : (store.scores[currentLvl]?.best ?? 0);
 
+    const challengeCleared = ctx.challengeTracker
+      ? ctx.challengeTracker.evaluateAtFinish(
+          ctx.levelData.quantumChallenge,
+          ctx.coherenceSystem?.getTier?.() ?? 'x1'
+        )
+      : false;
+
     let nextLevelNumber: number | null = null;
     if (dailyDateKey) {
       store.recordDailyScore(dailyDateKey, elapsedMs, ctx.jumpCount, medal, trajectory);
@@ -437,7 +449,8 @@ export class RespawnTransitionController {
           switchCount: ctx.switchCount,
           medal,
           coherentRun: ctx.coherenceSystem?.isCoherentRun?.() ?? false,
-          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0
+          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0,
+          challengeCleared
         });
       }
       if (customModeId) {
@@ -446,20 +459,23 @@ export class RespawnTransitionController {
           switchCount: ctx.switchCount,
           medal,
           coherentRun: ctx.coherenceSystem?.isCoherentRun?.() ?? false,
-          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0
+          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0,
+          challengeCleared
         });
       }
       if (isShared) {
         store.recordScore(0, elapsedMs, trajectory, {
           jumpCount: ctx.jumpCount,
           switchCount: ctx.switchCount,
-          medal
+          medal,
+          challengeCleared
         });
       } else {
         store.recordScore(currentLvl, elapsedMs, trajectory, {
           jumpCount: ctx.jumpCount,
           switchCount: ctx.switchCount,
-          medal
+          medal,
+          challengeCleared
         });
         const nextLevel = getNextLevelId(currentLvl);
         if (nextLevel !== null) {
@@ -543,7 +559,14 @@ export class RespawnTransitionController {
       ctx.spawnSwarmGhosts(2);
     }
 
-    ctx.showLevelCompleteOverlay(elapsedMs, newBest, prevBest, nextLevelNumber, medal);
+    ctx.showLevelCompleteOverlay(
+      elapsedMs,
+      newBest,
+      prevBest,
+      nextLevelNumber,
+      medal,
+      challengeCleared
+    );
 
     if (ctx.time?.delayedCall) {
       ctx.time.delayedCall(280, () => {

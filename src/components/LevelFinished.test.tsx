@@ -513,4 +513,104 @@ describe('LevelFinished component', () => {
       expect(screen.queryByTestId('spectral-particles')).not.toBeInTheDocument();
     });
   });
+
+  describe('Spec-04: 3 Objectives & Localized Quantum Challenge', () => {
+    it('renders 3 objectives with localized EN challenge label and 3/3 progress when all achieved', () => {
+      useGameStore.setState({
+        locale: 'en',
+        sharedLevel: {
+          ...mockSharedLevel,
+          parTimeMs: 10000,
+          quantumChallenge: {
+            kind: 'zero_jumps',
+            labelEn: 'Finish without ever jumping (0 jumps)',
+            labelFr: 'Finir sans jamais sauter (0 saut)'
+          }
+        },
+        scores: {
+          0: {
+            last: 9200,
+            best: 9200,
+            medal: 'gold',
+            challengeCleared: true,
+            objectivesCount: 3
+          }
+        },
+        activeDuel: null,
+        lastRun: null
+      });
+
+      renderWithRouter();
+
+      expect(screen.getByTestId('objectives-panel')).toBeInTheDocument();
+      expect(screen.getByTestId('objectives-counter')).toHaveTextContent('3 / 3');
+      expect(screen.getByTestId('objective-clear')).toHaveAttribute('data-achieved', 'true');
+      expect(screen.getByTestId('objective-gold')).toHaveAttribute('data-achieved', 'true');
+      expect(screen.getByTestId('objective-challenge')).toHaveAttribute('data-achieved', 'true');
+      expect(screen.getByTestId('objective-challenge')).toHaveTextContent(
+        /CHALLENGE:.*Finish without ever jumping \(0 jumps\)/i
+      );
+    });
+
+    it('renders localized FR challenge label and tracks partial completion (2 / 3)', () => {
+      useGameStore.setState({
+        locale: 'fr',
+        sharedLevel: {
+          ...mockSharedLevel,
+          parTimeMs: 10000,
+          quantumChallenge: {
+            kind: 'zero_jumps',
+            labelEn: 'Finish without ever jumping (0 jumps)',
+            labelFr: 'Finir sans jamais sauter (0 saut)'
+          }
+        },
+        scores: {
+          0: {
+            last: 9200,
+            best: 9200,
+            medal: 'gold',
+            challengeCleared: false
+          }
+        },
+        activeDuel: null,
+        lastRun: null
+      });
+
+      renderWithRouter();
+
+      expect(screen.getByTestId('objectives-counter')).toHaveTextContent('2 / 3');
+      expect(screen.getByTestId('objective-clear')).toHaveAttribute('data-achieved', 'true');
+      expect(screen.getByTestId('objective-gold')).toHaveAttribute('data-achieved', 'true');
+      expect(screen.getByTestId('objective-challenge')).toHaveAttribute('data-achieved', 'false');
+      expect(screen.getByTestId('objective-challenge')).toHaveTextContent(
+        /DÉFI :.*Finir sans jamais sauter \(0 saut\)/i
+      );
+    });
+
+    it('renders only 2 objectives gracefully when the level has no quantumChallenge', () => {
+      useGameStore.setState({
+        locale: 'en',
+        sharedLevel: {
+          ...mockSharedLevel,
+          quantumChallenge: undefined
+        },
+        scores: {
+          0: {
+            last: 12000,
+            best: 12000,
+            medal: 'silver'
+          }
+        },
+        activeDuel: null,
+        lastRun: null
+      });
+
+      renderWithRouter();
+
+      expect(screen.getByTestId('objectives-counter')).toHaveTextContent('1 / 2');
+      expect(screen.getByTestId('objective-clear')).toBeInTheDocument();
+      expect(screen.getByTestId('objective-gold')).toBeInTheDocument();
+      expect(screen.queryByTestId('objective-challenge')).not.toBeInTheDocument();
+    });
+  });
 });

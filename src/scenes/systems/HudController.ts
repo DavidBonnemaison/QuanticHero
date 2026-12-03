@@ -44,14 +44,50 @@ export function formatObjectiveIcons(ctx: GameSceneContext): { text: string; col
   const score = !Number.isNaN(numericZ) ? scores[numericZ] : undefined;
 
   const hasClear = Boolean(score && score.best > 0);
-  const hasGold = score?.medal === 'gold';
-  const hasChallenge = Boolean(score?.coherentRun || score?.bellSync);
+  const parTimeMs = ctx.levelData?.parTimeMs;
+  const liveGoldActive =
+    typeof parTimeMs === 'number' && parTimeMs > 0 ? ctx.dilatedElapsedMs <= parTimeMs : false;
+  const hasGold = score?.medal === 'gold' || liveGoldActive;
 
+  const challengeSpec = ctx.levelData?.quantumChallenge;
   const clearIcon = hasClear ? '●' : '○';
   const goldIcon = hasGold ? '★' : '☆';
-  const challengeIcon = hasChallenge ? '◆' : '◇';
 
-  const color = hasGold ? '#fbbf24' : hasChallenge ? '#00e5ff' : hasClear ? '#34d399' : '#64748b';
+  if (!challengeSpec) {
+    const hasLegacyChallenge = Boolean(
+      score?.challengeCleared || score?.coherentRun || score?.bellSync
+    );
+    const challengeIcon = hasLegacyChallenge ? '◆' : '◇';
+    const color = hasGold
+      ? '#fbbf24'
+      : hasLegacyChallenge
+        ? '#00e5ff'
+        : hasClear
+          ? '#34d399'
+          : '#64748b';
+    return {
+      text: `${clearIcon} ${goldIcon} ${challengeIcon}`,
+      color
+    };
+  }
+
+  const tier = ctx.coherenceSystem?.getTier?.() ?? 'x1';
+  const liveStatus = ctx.challengeTracker
+    ? ctx.challengeTracker.getLiveStatus(challengeSpec, tier)
+    : 'pending';
+  const challengeCleared = Boolean(score?.challengeCleared) || liveStatus === 'succeeded';
+  const challengeFailed = liveStatus === 'failed' && !score?.challengeCleared;
+  const challengeIcon = challengeCleared || liveStatus === 'active' ? '◆' : '◇';
+
+  const color = challengeFailed
+    ? '#ef4444'
+    : hasGold
+      ? '#fbbf24'
+      : challengeCleared || liveStatus === 'active'
+        ? '#00e5ff'
+        : hasClear
+          ? '#34d399'
+          : '#64748b';
   return {
     text: `${clearIcon} ${goldIcon} ${challengeIcon}`,
     color
@@ -677,6 +713,14 @@ export class HudController {
       ctx.quantumActionBtnZone.setVisible(showAction);
     }
 
+    if (ctx.objectiveIconsText?.active) {
+      const nextObj = formatObjectiveIcons(ctx);
+      if (ctx.objectiveIconsText.text !== nextObj.text) {
+        ctx.objectiveIconsText.setText(nextObj.text);
+      }
+      ctx.objectiveIconsText.setColor(nextObj.color);
+    }
+
     this.updateCoherenceGauge();
     this.updateTowerProgressGauge();
 
@@ -725,8 +769,17 @@ export class HudController {
     bestMs: number,
     prevBestMs: number,
     nextLevelNumber: number | null,
-    medal: IsotopeMedal = 'bronze'
+    medal: IsotopeMedal = 'bronze',
+    challengeCleared?: boolean
   ): void {
-    renderLevelCompleteOverlay(this.ctx, elapsedMs, bestMs, prevBestMs, nextLevelNumber, medal);
+    renderLevelCompleteOverlay(
+      this.ctx,
+      elapsedMs,
+      bestMs,
+      prevBestMs,
+      nextLevelNumber,
+      medal,
+      challengeCleared
+    );
   }
 }

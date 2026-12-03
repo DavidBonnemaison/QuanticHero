@@ -204,7 +204,7 @@ describe('RespawnTransitionController', () => {
       medal: 'gold'
     });
     expect(ctx.nextLevelNumberPending).toBeNull();
-    expect(ctx.showLevelCompleteOverlay).toHaveBeenCalledWith(3200, 3200, 0, null, 'gold');
+    expect(ctx.showLevelCompleteOverlay).toHaveBeenCalledWith(3200, 3200, 0, null, 'gold', false);
     expect(state.lastRun).toMatchObject({
       kind: 'daily',
       dateKey: '2026-11-21',

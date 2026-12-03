@@ -149,7 +149,8 @@ describe('useGameStore', () => {
       const state = useGameStore.getState();
       expect(state.scores[1]).toEqual({
         last: 15000,
-        best: 15000
+        best: 15000,
+        objectivesCount: 1
       });
       expect(state.maxLevel).toBe(2);
     });
@@ -311,7 +312,8 @@ describe('useGameStore', () => {
       expect(parsed.state.locale).toBe('fr');
       expect(parsed.state.scores[3]).toEqual({
         last: 12345,
-        best: 12345
+        best: 12345,
+        objectivesCount: 1
       });
     });
 
@@ -511,7 +513,8 @@ describe('useGameStore', () => {
         ghostTrajectory: 'v1|0,10,20,0,i',
         bestJumps: 6,
         lastJumps: 6,
-        medal: 'silver'
+        medal: 'silver',
+        objectivesCount: 1
       });
 
       // Faster run with gold medal updates best and upgrades medal
@@ -705,6 +708,94 @@ describe('useGameStore', () => {
 
       const persistedExplicit = JSON.parse(localStorage.getItem('qtmhro') || '{}');
       expect(persistedExplicit.state.heroSkin).toBe('cybercat');
+    });
+  });
+
+  describe('Spec-04: 3 Objectives & cumulative Quantum Challenge persistence', () => {
+    it('accumulates Gold medal and Quantum Challenge across separate runs without overwriting best time or gold medal', () => {
+      // Run 1: Fast gold run, but challenge NOT cleared
+      useGameStore.getState().recordScore(1, 8000, 'v1|gold_run', {
+        jumpCount: 4,
+        medal: 'gold',
+        challengeCleared: false
+      });
+
+      expect(useGameStore.getState().scores[1]).toMatchObject({
+        best: 8000,
+        last: 8000,
+        medal: 'gold',
+        ghostTrajectory: 'v1|gold_run',
+        objectivesCount: 2
+      });
+      expect(useGameStore.getState().scores[1].challengeCleared).toBeUndefined();
+
+      // Run 2: Slower bronze run that clears the Quantum Challenge
+      useGameStore.getState().recordScore(1, 16500, 'v1|slow_challenge', {
+        jumpCount: 0,
+        medal: 'bronze',
+        challengeCleared: true
+      });
+
+      expect(useGameStore.getState().scores[1]).toMatchObject({
+        best: 8000,
+        last: 16500,
+        medal: 'gold',
+        ghostTrajectory: 'v1|gold_run',
+        challengeCleared: true,
+        objectivesCount: 3
+      });
+
+      // Run 3: Subsequent run with challengeCleared: false must NEVER regress challengeCleared or objectivesCount
+      useGameStore.getState().recordScore(1, 12000, 'v1|later_run', {
+        jumpCount: 6,
+        medal: 'silver',
+        challengeCleared: false
+      });
+
+      expect(useGameStore.getState().scores[1]).toMatchObject({
+        best: 8000,
+        last: 12000,
+        medal: 'gold',
+        challengeCleared: true,
+        objectivesCount: 3
+      });
+    });
+
+    it('remains backwards-compatible with legacy persisted saves missing challengeCleared and objectivesCount', async () => {
+      localStorage.setItem(
+        'qtmhro',
+        JSON.stringify({
+          state: {
+            currentLevel: 2,
+            maxLevel: 3,
+            scores: {
+              1: { best: 9500, last: 9500, medal: 'gold' }
+            }
+          },
+          version: 0
+        })
+      );
+
+      await useGameStore.persist.rehydrate();
+      expect(useGameStore.getState().scores[1]).toEqual({
+        best: 9500,
+        last: 9500,
+        medal: 'gold'
+      });
+
+      // Recording a new slower run with challengeCleared upgrades the legacy score cleanly
+      useGameStore.getState().recordScore(1, 14000, undefined, {
+        medal: 'bronze',
+        challengeCleared: true
+      });
+
+      expect(useGameStore.getState().scores[1]).toMatchObject({
+        best: 9500,
+        last: 14000,
+        medal: 'gold',
+        challengeCleared: true,
+        objectivesCount: 3
+      });
     });
   });
 });

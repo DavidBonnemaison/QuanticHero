@@ -143,6 +143,11 @@ export interface Strings {
     cardDownloadedToast: string;
     cardDownloadedWithLinkToast: string;
     cardErrorToast: string;
+    objectivesTitle: string;
+    objectiveClear: string;
+    objectiveGold: (parTimeFormatted?: string) => string;
+    objectiveChallengePrefix: string;
+    objectivesProgress: (done: number, total: number) => string;
   };
   explanation: {
     gotIt: string;
@@ -170,6 +175,11 @@ export interface Strings {
     rec: string;
     jumps: (count: number) => string;
     nextLevel: (symbol: string, atom: string) => string;
+    nextButtonCompact: string;
+    retryButton: string;
+    objectiveClear: string;
+    objectiveGold: (parTimeFormatted?: string) => string;
+    objectiveChallengePrefix: string;
     levelsButton: string;
     modesButton: string;
     shareCardButton: string;
@@ -421,7 +431,13 @@ export const STRINGS: Record<Locale, Strings> = {
       cardSharedToast: 'Replay card shared!',
       cardDownloadedToast: 'Replay card PNG downloaded!',
       cardDownloadedWithLinkToast: 'Replay card PNG downloaded & link copied!',
-      cardErrorToast: 'Could not generate replay card.'
+      cardErrorToast: 'Could not generate replay card.',
+      objectivesTitle: 'Objectives',
+      objectiveClear: 'Reach the portal',
+      objectiveGold: (parTimeFormatted) =>
+        parTimeFormatted ? `Gold Medal (≤ ${parTimeFormatted})` : 'Gold Medal',
+      objectiveChallengePrefix: 'CHALLENGE:',
+      objectivesProgress: (done, total) => `${done} / ${total}`
     },
     explanation: {
       gotIt: 'Got it'
@@ -450,6 +466,12 @@ export const STRINGS: Record<Locale, Strings> = {
       rec: 'REC',
       jumps: (count) => `JUMPS: ${count}`,
       nextLevel: (symbol, atom) => `[SPACE / TAP] NEXT: ${symbol} ${atom}`,
+      nextButtonCompact: 'NEXT ▸',
+      retryButton: 'RETRY ↻',
+      objectiveClear: 'CLEAR',
+      objectiveGold: (parTimeFormatted) =>
+        parTimeFormatted ? `GOLD ≤ ${parTimeFormatted}` : 'GOLD MEDAL',
+      objectiveChallengePrefix: 'CHALLENGE:',
       levelsButton: '[LEVELS]',
       modesButton: '[QUANTUM MODES]',
       shareCardButton: 'SHARE CARD',
@@ -713,7 +735,13 @@ export const STRINGS: Record<Locale, Strings> = {
       cardSharedToast: 'Carte replay partagée !',
       cardDownloadedToast: 'Carte replay PNG téléchargée !',
       cardDownloadedWithLinkToast: 'Carte replay PNG téléchargée et lien copié !',
-      cardErrorToast: 'Impossible de générer la carte replay.'
+      cardErrorToast: 'Impossible de générer la carte replay.',
+      objectivesTitle: 'Objectifs',
+      objectiveClear: 'Atteindre le portail',
+      objectiveGold: (parTimeFormatted) =>
+        parTimeFormatted ? `Médaille Or (≤ ${parTimeFormatted})` : 'Médaille Or',
+      objectiveChallengePrefix: 'DÉFI :',
+      objectivesProgress: (done, total) => `${done} / ${total}`
     },
     explanation: {
       gotIt: 'Compris'
@@ -742,6 +770,12 @@ export const STRINGS: Record<Locale, Strings> = {
       rec: 'REC',
       jumps: (count) => `SAUTS : ${count}`,
       nextLevel: (symbol, atom) => `[ESPACE / TAP] SUIVANT : ${symbol} ${atom}`,
+      nextButtonCompact: 'SUIVANT ▸',
+      retryButton: 'REJOUER ↻',
+      objectiveClear: 'COMPLÉTÉ',
+      objectiveGold: (parTimeFormatted) =>
+        parTimeFormatted ? `OR ≤ ${parTimeFormatted}` : 'MÉDAILLE OR',
+      objectiveChallengePrefix: 'DÉFI :',
       levelsButton: '[NIVEAUX]',
       modesButton: '[MODES QUANTIQUES]',
       shareCardButton: 'CARTE PNG',

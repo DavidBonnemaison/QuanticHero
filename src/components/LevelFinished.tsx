@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { getCachedLevel, getLevelMetadata, loadLevel } from '../data/levels';
 import { getSpectralLineColors } from '../data/spectroscopy';
 import { getStrings } from '../i18n/strings';
+import { getQuantumChallengeLabel } from '../mechanics/quantumChallenges';
 import { getMedalDisplayInfo } from '../services/MedalService';
 import { shareReplayCard } from '../services/ReplayCardGenerator';
 import { useGameStore } from '../store';
@@ -118,6 +119,24 @@ export default function LevelFinished(): React.ReactElement {
         };
 
   const { id, hue, antiHue, symbol, atom } = currentLevelData;
+
+  const resolvedLevelForObjectives = isShared
+    ? sharedLevel
+    : loadedShareLevel || getCachedLevel(levelIndex);
+  const challengeSpec = resolvedLevelForObjectives?.quantumChallenge;
+  const parTimeFormatted =
+    typeof resolvedLevelForObjectives?.parTimeMs === 'number' &&
+    resolvedLevelForObjectives.parTimeMs > 0
+      ? formatScore(resolvedLevelForObjectives.parTimeMs)
+      : undefined;
+  const isClearObjectiveDone = best > 0 || last > 0;
+  const isGoldObjectiveDone = medal === 'gold';
+  const isChallengeObjectiveDone = Boolean(currentLevelScore.challengeCleared);
+  const totalObjectives = challengeSpec ? 3 : 2;
+  const completedObjectives =
+    (isClearObjectiveDone ? 1 : 0) +
+    (isGoldObjectiveDone ? 1 : 0) +
+    (challengeSpec && isChallengeObjectiveDone ? 1 : 0);
 
   const buildCurrentDuelChallenge = (): DuelChallenge => {
     if (lastRun) {
@@ -388,6 +407,69 @@ export default function LevelFinished(): React.ReactElement {
         </div>
       )}
 
+      <div className={styles.objectivesCard} data-testid="objectives-panel">
+        <div className={styles.objectivesHeader}>
+          <span className={styles.objectivesTitle}>{t.levelFinished.objectivesTitle}</span>
+          <span className={styles.objectivesCounter} data-testid="objectives-counter">
+            {t.levelFinished.objectivesProgress(completedObjectives, totalObjectives)}
+          </span>
+        </div>
+        <ul className={styles.objectivesList}>
+          <li
+            data-testid="objective-clear"
+            data-achieved={isClearObjectiveDone ? 'true' : 'false'}
+            className={`${styles.objectiveRow} ${isClearObjectiveDone ? styles.objectiveDone : ''}`}
+          >
+            <span className={styles.objectiveCheck} aria-hidden="true">
+              {isClearObjectiveDone ? '✓' : '○'}
+            </span>
+            <span className={styles.objectiveGlyphClear} aria-hidden="true">
+              ●
+            </span>
+            <span className={styles.objectiveText}>{t.levelFinished.objectiveClear}</span>
+          </li>
+
+          <li
+            data-testid="objective-gold"
+            data-achieved={isGoldObjectiveDone ? 'true' : 'false'}
+            className={`${styles.objectiveRow} ${isGoldObjectiveDone ? styles.objectiveDoneGold : ''}`}
+          >
+            <span className={styles.objectiveCheck} aria-hidden="true">
+              {isGoldObjectiveDone ? '✓' : '○'}
+            </span>
+            <span className={styles.objectiveGlyphGold} aria-hidden="true">
+              ★
+            </span>
+            <span className={styles.objectiveText}>
+              {t.levelFinished.objectiveGold(parTimeFormatted)}
+            </span>
+          </li>
+
+          {challengeSpec && (
+            <li
+              data-testid="objective-challenge"
+              data-achieved={isChallengeObjectiveDone ? 'true' : 'false'}
+              className={`${styles.objectiveRow} ${
+                isChallengeObjectiveDone ? styles.objectiveDoneChallenge : ''
+              }`}
+            >
+              <span className={styles.objectiveCheck} aria-hidden="true">
+                {isChallengeObjectiveDone ? '✓' : '○'}
+              </span>
+              <span className={styles.objectiveGlyphChallenge} aria-hidden="true">
+                ◆
+              </span>
+              <span className={styles.objectiveText}>
+                <strong className={styles.objectivePrefix}>
+                  {t.levelFinished.objectiveChallengePrefix}
+                </strong>{' '}
+                {getQuantumChallengeLabel(challengeSpec, locale)}
+              </span>
+            </li>
+          )}
+        </ul>
+      </div>
+
       <div className={styles.molecule} style={{ backgroundColor: hue, color: antiHue }}>
         <span className={styles.atomicId}>{id}</span>
         <span>{symbol}</span>
@@ -423,22 +505,46 @@ export default function LevelFinished(): React.ReactElement {
         </button>
       </div>
 
-      {isShared ? (
-        <div className={styles.buttonContainer} style={{ flexWrap: 'wrap', maxWidth: 440 }}>
+      <div className={styles.primaryActionsRow}>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.buttonPrimarySecondary} ${styles.buttonRetry}`}
+          onClick={handleRetry}
+        >
+          {activeDuel ? `${t.duel.rematch} ↻` : `${t.levelFinished.retry} ↻`}
+        </button>
+        {isShared ? (
           <button
             type="button"
-            className={`${styles.button} ${styles.buttonMenu}`}
-            onClick={handleGoToMenu}
+            className={`${styles.button} ${styles.buttonPrimaryMain} ${styles.buttonNext}`}
+            onClick={() => {
+              setActiveDuel(null);
+              setSharedLevel(null);
+              navigate('/levels');
+            }}
           >
-            {t.levelFinished.menu}
+            {t.levelFinished.levels} ▸
           </button>
+        ) : (
           <button
             type="button"
-            className={`${styles.button} ${styles.buttonRetry}`}
-            onClick={handleRetry}
+            className={`${styles.button} ${styles.buttonPrimaryMain} ${styles.buttonNext}`}
+            onClick={handleNextLevel}
           >
-            {activeDuel ? t.duel.rematch : t.levelFinished.retry}
+            {t.levelFinished.next} ▸
           </button>
+        )}
+      </div>
+
+      <div className={styles.buttonContainer}>
+        <button
+          type="button"
+          className={`${styles.button} ${styles.buttonMenu}`}
+          onClick={handleGoToMenu}
+        >
+          {t.levelFinished.menu}
+        </button>
+        {isShared && (
           <button
             type="button"
             className={`${styles.button} ${styles.buttonSave}`}
@@ -446,57 +552,15 @@ export default function LevelFinished(): React.ReactElement {
           >
             {t.levelFinished.save}
           </button>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonShare}`}
-            onClick={() => setIsShareOpen(true)}
-          >
-            {t.levelFinished.share}
-          </button>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonNext}`}
-            onClick={() => {
-              setActiveDuel(null);
-              setSharedLevel(null);
-              navigate('/levels');
-            }}
-          >
-            {t.levelFinished.levels}
-          </button>
-        </div>
-      ) : (
-        <div className={styles.buttonContainer}>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonMenu}`}
-            onClick={handleGoToMenu}
-          >
-            {t.levelFinished.menu}
-          </button>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonRetry}`}
-            onClick={handleRetry}
-          >
-            {activeDuel ? t.duel.rematch : t.levelFinished.retry}
-          </button>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonShare}`}
-            onClick={() => setIsShareOpen(true)}
-          >
-            {t.levelFinished.share}
-          </button>
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonNext}`}
-            onClick={handleNextLevel}
-          >
-            {t.levelFinished.next}
-          </button>
-        </div>
-      )}
+        )}
+        <button
+          type="button"
+          className={`${styles.button} ${styles.buttonShare}`}
+          onClick={() => setIsShareOpen(true)}
+        >
+          {t.levelFinished.share}
+        </button>
+      </div>
 
       {saveMessage && <div className={styles.saveToast}>{saveMessage}</div>}
 

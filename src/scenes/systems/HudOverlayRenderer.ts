@@ -4,6 +4,7 @@ import { getNarrativeForLevel } from '../../data/cosmicNarrative';
 import { getLevelMetadata } from '../../data/levels';
 import { getNextSchrodingerLevel } from '../../data/schrodingerLevels';
 import { getStrings } from '../../i18n/strings';
+import { getQuantumChallengeLabel } from '../../mechanics/quantumChallenges';
 import { getMedalDisplayInfo } from '../../services/MedalService';
 import { shareReplayCard } from '../../services/ReplayCardGenerator';
 import { push } from '../../shims/navigation';
@@ -156,7 +157,8 @@ export function showLevelCompleteOverlay(
   bestMs: number,
   prevBestMs: number,
   nextLevelNumber: number | null,
-  medal: IsotopeMedal = 'bronze'
+  medal: IsotopeMedal = 'bronze',
+  challengeCleared?: boolean
 ): void {
   if (!ctx.add?.container || !ctx.cameras?.main) return;
 
@@ -449,9 +451,28 @@ export function showLevelCompleteOverlay(
   } else {
     const symbol = ctx.levelData.symbol || '?';
     const atom = ctx.levelData.atom || 'Element';
-    const wrapW = Math.max(200, cardW - 34);
-    const stacked: Array<{ obj: Phaser.GameObjects.Text; fallbackH: number; gapAfter: number }> =
-      [];
+    const wrapW = Math.max(200, cardW - 32);
+    type StackedItem =
+      | {
+          kind: 'single';
+          obj: Phaser.GameObjects.Text;
+          fallbackH: number;
+          gapAfter: number;
+        }
+      | {
+          kind: 'row';
+          left: Phaser.GameObjects.Text;
+          right: Phaser.GameObjects.Text;
+          fallbackH: number;
+          gapAfter: number;
+        }
+      | {
+          kind: 'map';
+          obj: Phaser.GameObjects.Graphics;
+          fallbackH: number;
+          gapAfter: number;
+        };
+    const stacked: StackedItem[] = [];
 
     const headerText = ctx.add.text(
       camW / 2,
@@ -459,7 +480,7 @@ export function showLevelCompleteOverlay(
       t.hud.elementSynthesized(symbol, atom.toUpperCase()),
       {
         fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '16px' : '22px',
+        fontSize: isCompact ? '15px' : '21px',
         color: '#00e5ff',
         align: 'center',
         wordWrap: { width: wrapW }
@@ -468,7 +489,7 @@ export function showLevelCompleteOverlay(
     headerText.setOrigin(0.5);
     headerText.setScrollFactor?.(0);
     overlay.add(headerText);
-    stacked.push({ obj: headerText, fallbackH: isCompact ? 36 : 32, gapAfter: 10 });
+    stacked.push({ kind: 'single', obj: headerText, fallbackH: isCompact ? 34 : 30, gapAfter: 8 });
 
     let deltaLabel = t.hud.newRecord;
     if (prevBestMs > 0) {
@@ -484,7 +505,7 @@ export function showLevelCompleteOverlay(
       `${formatScore(elapsedMs)} · ${t.hud.rec} ${formatScore(bestMs)} · ${deltaLabel}`,
       {
         fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '13px' : '17px',
+        fontSize: isCompact ? '12px' : '16px',
         color: prevBestMs === 0 || elapsedMs <= prevBestMs ? '#34d399' : '#f8fafc',
         align: 'center',
         wordWrap: { width: wrapW }
@@ -493,7 +514,7 @@ export function showLevelCompleteOverlay(
     statsText.setOrigin(0.5);
     statsText.setScrollFactor?.(0);
     overlay.add(statsText);
-    stacked.push({ obj: statsText, fallbackH: isCompact ? 32 : 24, gapAfter: 8 });
+    stacked.push({ kind: 'single', obj: statsText, fallbackH: isCompact ? 26 : 22, gapAfter: 6 });
 
     const isCoherentRun = ctx.coherenceSystem?.isCoherentRun?.() ?? false;
     const styleScore = ctx.coherenceSystem?.getStyleScore?.() ?? 0;
@@ -504,7 +525,7 @@ export function showLevelCompleteOverlay(
       `${medalInfo.symbol} ${medalInfo.label.toUpperCase()} · ${t.hud.jumps(ctx.jumpCount)}`,
       {
         fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '12px' : '15px',
+        fontSize: isCompact ? '11px' : '14px',
         color: medalInfo.color,
         align: 'center',
         wordWrap: { width: wrapW }
@@ -513,14 +534,19 @@ export function showLevelCompleteOverlay(
     medalText.setOrigin(0.5);
     medalText.setScrollFactor?.(0);
     overlay.add(medalText);
-    stacked.push({ obj: medalText, fallbackH: 22, gapAfter: isCoherentRun ? 8 : 12 });
+    stacked.push({
+      kind: 'single',
+      obj: medalText,
+      fallbackH: 20,
+      gapAfter: isCoherentRun ? 6 : 8
+    });
 
     if (isCoherentRun) {
       const coherentLabel =
         styleScore > 0 ? `⚡ COHERENT RUN · FLOW ${styleScore}` : '⚡ COHERENT RUN';
       const coherentBadge = ctx.add.text(camW / 2, camH / 2 - 48, coherentLabel, {
         fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '13px' : '16px',
+        fontSize: isCompact ? '12px' : '15px',
         color: '#fbbf24',
         align: 'center',
         wordWrap: { width: wrapW }
@@ -528,8 +554,73 @@ export function showLevelCompleteOverlay(
       coherentBadge.setOrigin(0.5);
       coherentBadge.setScrollFactor?.(0);
       overlay.add(coherentBadge);
-      stacked.push({ obj: coherentBadge, fallbackH: 22, gapAfter: 12 });
+      stacked.push({ kind: 'single', obj: coherentBadge, fallbackH: 20, gapAfter: 8 });
     }
+
+    // Spec-04: 3 Objectives (Clear, Gold Medal, and optional localized Quantum Challenge)
+    const numericLevelId = Number(ctx.levelData.id);
+    const savedScore =
+      Number.isFinite(numericLevelId) && numericLevelId > 0
+        ? store.scores[numericLevelId]
+        : undefined;
+    const isGoldDone = medal === 'gold' || savedScore?.medal === 'gold';
+    const challengeSpec = ctx.levelData.quantumChallenge;
+    const isChallengeDone = Boolean(challengeCleared ?? savedScore?.challengeCleared);
+    const parTimeFormatted =
+      typeof ctx.levelData.parTimeMs === 'number' && ctx.levelData.parTimeMs > 0
+        ? formatScore(ctx.levelData.parTimeMs)
+        : undefined;
+
+    const objectiveRows: Array<{ label: string; achieved: boolean; color: string }> = [
+      {
+        label: `✓ ● ${t.hud.objectiveClear}`,
+        achieved: true,
+        color: '#34d399'
+      },
+      {
+        label: `${isGoldDone ? '✓' : '○'} ★ ${t.hud.objectiveGold(parTimeFormatted)}`,
+        achieved: isGoldDone,
+        color: isGoldDone ? '#fbbf24' : '#94a3b8'
+      }
+    ];
+    if (challengeSpec) {
+      const challengeLabel = getQuantumChallengeLabel(challengeSpec, locale);
+      objectiveRows.push({
+        label: `${isChallengeDone ? '✓' : '○'} ◆ ${t.hud.objectiveChallengePrefix} ${challengeLabel}`,
+        achieved: isChallengeDone,
+        color: isChallengeDone ? '#00e5ff' : '#94a3b8'
+      });
+    }
+
+    objectiveRows.forEach((row, idx) => {
+      const isLastRow = idx === objectiveRows.length - 1;
+      const objText = ctx.add.text(camW / 2, camH / 2 - 20, row.label, {
+        fontFamily: "'JetBrains Mono', monospace",
+        fontSize: isCompact ? '11px' : '13px',
+        color: row.color,
+        align: 'center',
+        wordWrap: { width: wrapW }
+      });
+      objText.setOrigin(0.5);
+      objText.setScrollFactor?.(0);
+      overlay.add(objText);
+      if (row.achieved && !store.reducedEffects && ctx.tweens?.add) {
+        objText.setScale?.(0.85);
+        ctx.tweens.add({
+          targets: objText,
+          scale: 1,
+          delay: 120 + idx * 90,
+          duration: 240,
+          ease: 'Back.easeOut'
+        });
+      }
+      stacked.push({
+        kind: 'single',
+        obj: objText,
+        fallbackH: idx === 2 ? 26 : 18,
+        gapAfter: isLastRow ? 10 : 4
+      });
+    });
 
     const currentLvl = Number(ctx.levelData.id) || 1;
     const narrativeLines =
@@ -539,7 +630,7 @@ export function showLevelCompleteOverlay(
 
     const narrativeText = ctx.add.text(camW / 2, camH / 2 - 20, narrativeLines.join('\n'), {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '12px' : '14px',
+      fontSize: isCompact ? '11px' : '13px',
       color: '#cbd5e1',
       align: 'center',
       wordWrap: { width: wrapW }
@@ -547,8 +638,86 @@ export function showLevelCompleteOverlay(
     narrativeText.setOrigin(0.5);
     narrativeText.setScrollFactor?.(0);
     overlay.add(narrativeText);
-    stacked.push({ obj: narrativeText, fallbackH: isCompact ? 68 : 48, gapAfter: 16 });
+    stacked.push({
+      kind: 'single',
+      obj: narrativeText,
+      fallbackH: isCompact ? 42 : 38,
+      gapAfter: 10
+    });
 
+    // Quantum Trajectory Minimap
+    const mapW = Math.max(180, wrapW);
+    const mapH = isCompact ? 64 : 84;
+    let mapGfx: Phaser.GameObjects.Graphics | null = null;
+    if (typeof ctx.add.graphics === 'function') {
+      mapGfx = ctx.add.graphics();
+      mapGfx.setScrollFactor?.(0);
+      overlay.add(mapGfx);
+      stacked.push({
+        kind: 'map',
+        obj: mapGfx,
+        fallbackH: mapH,
+        gapAfter: 10
+      });
+    }
+
+    const challengeBtn = ctx.add.text(
+      camW / 2,
+      camH / 2 + 98,
+      `⚔ ${t.duel.challengeFriend.toUpperCase()}`,
+      {
+        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
+        fontSize: isCompact ? '11px' : '14px',
+        color: '#fbbf24',
+        backgroundColor: '#422006',
+        align: 'center',
+        padding: { x: isCompact ? 8 : 12, y: 7 },
+        wordWrap: { width: isCompact ? Math.floor(wrapW * 0.48) : wrapW - 12 }
+      }
+    );
+    challengeBtn.setOrigin(0.5);
+    challengeBtn.setScrollFactor?.(0);
+    challengeBtn.setInteractive({ useHandCursor: true });
+    challengeBtn.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        openDuelShare(false);
+      }
+    );
+    overlay.add(challengeBtn);
+
+    const shareCardBtn = ctx.add.text(camW / 2, camH / 2 + 146, `🖼 ${t.hud.shareCardButton}`, {
+      fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
+      fontSize: isCompact ? '11px' : '14px',
+      color: '#00e5ff',
+      backgroundColor: '#0c233c',
+      align: 'center',
+      padding: { x: isCompact ? 8 : 12, y: 7 },
+      wordWrap: { width: isCompact ? Math.floor(wrapW * 0.48) : wrapW - 12 }
+    });
+    shareCardBtn.setOrigin(0.5);
+    shareCardBtn.setScrollFactor?.(0);
+    shareCardBtn.setInteractive({ useHandCursor: true });
+    shareCardBtn.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        triggerShareCard();
+      }
+    );
+    overlay.add(shareCardBtn);
+    stacked.push({
+      kind: 'row',
+      left: challengeBtn,
+      right: shareCardBtn,
+      fallbackH: 34,
+      gapAfter: 12
+    });
+
+    // Ergonomic portrait bottom row: RETRY ↻ (secondary) + NEXT ▸ (primary)
     const rawId = String(ctx.levelData.id ?? '');
     const isChronoLevel = /^chrono-\d+$/i.test(rawId);
     const isSchrodingerLevel = /^schrodinger-\d+$/i.test(rawId);
@@ -565,19 +734,47 @@ export function showLevelCompleteOverlay(
         ? ctx.resolveLevelData(nextLevelNumber) || getLevelMetadata(nextLevelNumber)
         : undefined;
     const primaryLabel = nextLevelData
-      ? t.hud.nextLevel(nextLevelData.symbol, nextLevelData.atom)
+      ? isCompact
+        ? t.hud.nextButtonCompact
+        : `${t.hud.nextButtonCompact} ${nextLevelData.symbol}`
       : isQuantumModeLevel
         ? t.hud.modesButton
         : t.hud.levelsButton;
 
-    const nextBtn = ctx.add.text(camW / 2, camH / 2 + 48, primaryLabel, {
+    const retryBtn = ctx.add.text(camW / 2, camH / 2 + 180, t.hud.retryButton, {
       fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-      fontSize: isCompact ? '14px' : '17px',
-      color: '#00ffcc',
-      backgroundColor: '#083344',
+      fontSize: isCompact ? '14px' : '16px',
+      color: '#fbbf24',
+      backgroundColor: '#1e293b',
       align: 'center',
-      padding: { x: 12, y: 8 },
-      wordWrap: { width: wrapW - 12 }
+      padding: { x: isCompact ? 14 : 18, y: 11 }
+    });
+    retryBtn.setOrigin(0.5);
+    retryBtn.setScrollFactor?.(0);
+    retryBtn.setInteractive({ useHandCursor: true });
+    retryBtn.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        if (ctx.levelCompleteOverlay) {
+          ctx.levelCompleteOverlay.destroy();
+          ctx.levelCompleteOverlay = null;
+        }
+        ctx.isLevelCompleted = false;
+        ctx.canAdvanceLevel = false;
+        ctx.quickRespawn(undefined, { fullRestart: true });
+      }
+    );
+    overlay.add(retryBtn);
+
+    const nextBtn = ctx.add.text(camW / 2, camH / 2 + 180, primaryLabel, {
+      fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
+      fontSize: isCompact ? '15px' : '17px',
+      color: '#050814',
+      backgroundColor: '#00e5ff',
+      align: 'center',
+      padding: { x: isCompact ? 18 : 22, y: 11 }
     });
     nextBtn.setOrigin(0.5);
     nextBtn.setScrollFactor?.(0);
@@ -606,94 +803,49 @@ export function showLevelCompleteOverlay(
       }
     );
     overlay.add(nextBtn);
-    stacked.push({ obj: nextBtn, fallbackH: 38, gapAfter: 12 });
-
-    const challengeBtn = ctx.add.text(
-      camW / 2,
-      camH / 2 + 98,
-      `⚔ ${t.duel.challengeFriend.toUpperCase()}`,
-      {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '13px' : '16px',
-        color: '#fbbf24',
-        backgroundColor: '#422006',
-        align: 'center',
-        padding: { x: 12, y: 7 },
-        wordWrap: { width: wrapW - 12 }
-      }
-    );
-    challengeBtn.setOrigin(0.5);
-    challengeBtn.setScrollFactor?.(0);
-    challengeBtn.setInteractive({ useHandCursor: true });
-    challengeBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        openDuelShare(false);
-      }
-    );
-    overlay.add(challengeBtn);
-    stacked.push({ obj: challengeBtn, fallbackH: 36, gapAfter: 12 });
-
-    // Quantum Trajectory Minimap directly above the Share Card button
-    const mapW = Math.max(180, wrapW);
-    const mapH = isCompact ? 76 : 92;
-    let mapGfx: Phaser.GameObjects.Graphics | null = null;
-    if (typeof ctx.add.graphics === 'function') {
-      mapGfx = ctx.add.graphics();
-      mapGfx.setScrollFactor?.(0);
-      overlay.add(mapGfx);
-      stacked.push({
-        obj: mapGfx as unknown as Phaser.GameObjects.Text,
-        fallbackH: mapH,
-        gapAfter: 10
-      });
-    }
-
-    const shareCardBtn = ctx.add.text(camW / 2, camH / 2 + 146, `🖼 ${t.hud.shareCardButton}`, {
-      fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-      fontSize: isCompact ? '13px' : '16px',
-      color: '#00e5ff',
-      backgroundColor: '#0c233c',
-      align: 'center',
-      padding: { x: 12, y: 7 },
-      wordWrap: { width: wrapW - 12 }
+    stacked.push({
+      kind: 'row',
+      left: retryBtn,
+      right: nextBtn,
+      fallbackH: 44,
+      gapAfter: 0
     });
-    shareCardBtn.setOrigin(0.5);
-    shareCardBtn.setScrollFactor?.(0);
-    shareCardBtn.setInteractive({ useHandCursor: true });
-    shareCardBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        triggerShareCard();
-      }
-    );
-    overlay.add(shareCardBtn);
-    stacked.push({ obj: shareCardBtn, fallbackH: 36, gapAfter: 0 });
 
     // Dynamically position stacked items vertically so nothing overlaps or clips the card border
-    const heights = stacked.map((s) =>
-      typeof s.obj.height === 'number' && s.obj.height > 0 ? s.obj.height : s.fallbackH
-    );
+    const heights = stacked.map((s) => {
+      if (s.kind === 'row') {
+        const lh =
+          typeof s.left.height === 'number' && s.left.height > 0 ? s.left.height : s.fallbackH;
+        const rh =
+          typeof s.right.height === 'number' && s.right.height > 0 ? s.right.height : s.fallbackH;
+        return Math.max(lh, rh);
+      }
+      if (s.kind === 'single') {
+        return typeof s.obj.height === 'number' && s.obj.height > 0 ? s.obj.height : s.fallbackH;
+      }
+      return s.fallbackH;
+    });
     const totalContentH = heights.reduce((sum, h, i) => sum + h + stacked[i].gapAfter, 0);
-    const finalCardH = Math.min(camH - 80, Math.max(cardH, Math.ceil(totalContentH + 36)));
+    const finalCardH = Math.min(camH - 40, Math.max(cardH, Math.ceil(totalContentH + 34)));
     if (typeof cardBg.setSize === 'function') {
       cardBg.setSize(cardW, finalCardH);
     }
+    const rowOffset = Math.max(68, Math.floor(wrapW * 0.25));
     let cursorY = camH / 2 - totalContentH / 2;
     let mapCenterY = camH / 2;
     for (let i = 0; i < stacked.length; i++) {
+      const item = stacked[i];
       const h = heights[i];
       const itemCenterY = Math.round(cursorY + h / 2);
-      if (mapGfx && stacked[i].obj === (mapGfx as unknown)) {
+      if (item.kind === 'map') {
         mapCenterY = itemCenterY;
+      } else if (item.kind === 'row') {
+        item.left.setPosition?.(camW / 2 - rowOffset, itemCenterY);
+        item.right.setPosition?.(camW / 2 + rowOffset, itemCenterY);
       } else {
-        stacked[i].obj.setPosition?.(camW / 2, itemCenterY);
+        item.obj.setPosition?.(camW / 2, itemCenterY);
       }
-      cursorY += h + stacked[i].gapAfter;
+      cursorY += h + item.gapAfter;
     }
 
     // Draw the Quantum Trajectory Minimap at its resolved vertical slot

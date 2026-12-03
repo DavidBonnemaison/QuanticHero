@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { getCachedLevel } from '../data/levels';
 import type { Locale } from '../i18n/strings';
+import { computeObjectivesCount } from '../mechanics/quantumChallenges';
 import { getPreviousDateKey } from '../services/DailyIsotopeService';
 import { bestMedal } from '../services/MedalService';
 import {
@@ -78,6 +79,7 @@ export interface RecordScoreMeta {
   medal?: IsotopeMedal;
   coherentRun?: boolean;
   styleScore?: number;
+  challengeCleared?: boolean;
 }
 
 export interface GameStoreActions {
@@ -366,14 +368,16 @@ export const useGameStore = create<GameStore>()(
       unlockBellSync: (level: number) =>
         set((state) => {
           const prevItem = state.scores[level] ?? { best: 0, last: 0 };
+          const nextItem: ScoreItem = {
+            ...prevItem,
+            medal: bestMedal(prevItem.medal, 'gold'),
+            bellSync: true
+          };
+          nextItem.objectivesCount = computeObjectivesCount(nextItem);
           return {
             scores: {
               ...state.scores,
-              [level]: {
-                ...prevItem,
-                medal: bestMedal(prevItem.medal, 'gold'),
-                bellSync: true
-              }
+              [level]: nextItem
             }
           };
         }),
@@ -549,6 +553,7 @@ export const useGameStore = create<GameStore>()(
             meta?.medal !== undefined ? bestMedal(prevItem?.medal, meta.medal) : prevItem?.medal;
 
           const coherentRun = Boolean(prevItem?.coherentRun || meta?.coherentRun);
+          const challengeCleared = Boolean(prevItem?.challengeCleared || meta?.challengeCleared);
           const bestStyleScore =
             meta?.styleScore !== undefined
               ? Math.max(prevItem?.bestStyleScore ?? 0, meta.styleScore)
@@ -560,22 +565,26 @@ export const useGameStore = create<GameStore>()(
             ? state.unlockedMolecules
             : [...state.unlockedMolecules, moleculeId];
 
+          const nextItem: ScoreItem = {
+            last: score,
+            best,
+            ...(trajectoryToSave ? { ghostTrajectory: trajectoryToSave } : {}),
+            ...(bestJumps !== undefined ? { bestJumps } : {}),
+            ...(lastJumps !== undefined ? { lastJumps } : {}),
+            ...(bestSwitches !== undefined ? { bestSwitches } : {}),
+            ...(medal !== undefined ? { medal } : {}),
+            ...(coherentRun ? { coherentRun: true } : {}),
+            ...(bestStyleScore !== undefined && bestStyleScore > 0 ? { bestStyleScore } : {}),
+            ...(lastStyleScore !== undefined && lastStyleScore > 0 ? { lastStyleScore } : {}),
+            ...(challengeCleared ? { challengeCleared: true } : {})
+          };
+          nextItem.objectivesCount = computeObjectivesCount(nextItem);
+
           return {
             unlockedMolecules,
             moleculeScores: {
               ...currentMap,
-              [moleculeId]: {
-                last: score,
-                best,
-                ...(trajectoryToSave ? { ghostTrajectory: trajectoryToSave } : {}),
-                ...(bestJumps !== undefined ? { bestJumps } : {}),
-                ...(lastJumps !== undefined ? { lastJumps } : {}),
-                ...(bestSwitches !== undefined ? { bestSwitches } : {}),
-                ...(medal !== undefined ? { medal } : {}),
-                ...(coherentRun ? { coherentRun: true } : {}),
-                ...(bestStyleScore !== undefined && bestStyleScore > 0 ? { bestStyleScore } : {}),
-                ...(lastStyleScore !== undefined && lastStyleScore > 0 ? { lastStyleScore } : {})
-              }
+              [moleculeId]: nextItem
             }
           };
         }),
@@ -616,6 +625,7 @@ export const useGameStore = create<GameStore>()(
             meta?.medal !== undefined ? bestMedal(prevItem?.medal, meta.medal) : prevItem?.medal;
 
           const coherentRun = Boolean(prevItem?.coherentRun || meta?.coherentRun);
+          const challengeCleared = Boolean(prevItem?.challengeCleared || meta?.challengeCleared);
           const bestStyleScore =
             meta?.styleScore !== undefined
               ? Math.max(prevItem?.bestStyleScore ?? 0, meta.styleScore)
@@ -623,21 +633,25 @@ export const useGameStore = create<GameStore>()(
           const lastStyleScore =
             meta?.styleScore !== undefined ? meta.styleScore : prevItem?.lastStyleScore;
 
+          const nextItem: ScoreItem = {
+            last: score,
+            best,
+            ...(trajectoryToSave ? { ghostTrajectory: trajectoryToSave } : {}),
+            ...(bestJumps !== undefined ? { bestJumps } : {}),
+            ...(lastJumps !== undefined ? { lastJumps } : {}),
+            ...(bestSwitches !== undefined ? { bestSwitches } : {}),
+            ...(medal !== undefined ? { medal } : {}),
+            ...(coherentRun ? { coherentRun: true } : {}),
+            ...(bestStyleScore !== undefined && bestStyleScore > 0 ? { bestStyleScore } : {}),
+            ...(lastStyleScore !== undefined && lastStyleScore > 0 ? { lastStyleScore } : {}),
+            ...(challengeCleared ? { challengeCleared: true } : {})
+          };
+          nextItem.objectivesCount = computeObjectivesCount(nextItem);
+
           return {
             customModeScores: {
               ...currentMap,
-              [modeLevelId]: {
-                last: score,
-                best,
-                ...(trajectoryToSave ? { ghostTrajectory: trajectoryToSave } : {}),
-                ...(bestJumps !== undefined ? { bestJumps } : {}),
-                ...(lastJumps !== undefined ? { lastJumps } : {}),
-                ...(bestSwitches !== undefined ? { bestSwitches } : {}),
-                ...(medal !== undefined ? { medal } : {}),
-                ...(coherentRun ? { coherentRun: true } : {}),
-                ...(bestStyleScore !== undefined && bestStyleScore > 0 ? { bestStyleScore } : {}),
-                ...(lastStyleScore !== undefined && lastStyleScore > 0 ? { lastStyleScore } : {})
-              }
+              [modeLevelId]: nextItem
             }
           };
         }),
@@ -677,6 +691,7 @@ export const useGameStore = create<GameStore>()(
             meta?.medal !== undefined ? bestMedal(prevItem?.medal, meta.medal) : prevItem?.medal;
 
           const coherentRun = Boolean(prevItem?.coherentRun || meta?.coherentRun);
+          const challengeCleared = Boolean(prevItem?.challengeCleared || meta?.challengeCleared);
           const bestStyleScore =
             meta?.styleScore !== undefined
               ? Math.max(prevItem?.bestStyleScore ?? 0, meta.styleScore)
@@ -684,21 +699,25 @@ export const useGameStore = create<GameStore>()(
           const lastStyleScore =
             meta?.styleScore !== undefined ? meta.styleScore : prevItem?.lastStyleScore;
 
+          const nextItem: ScoreItem = {
+            last: score,
+            best,
+            ...(trajectoryToSave ? { ghostTrajectory: trajectoryToSave } : {}),
+            ...(bestJumps !== undefined ? { bestJumps } : {}),
+            ...(lastJumps !== undefined ? { lastJumps } : {}),
+            ...(bestSwitches !== undefined ? { bestSwitches } : {}),
+            ...(medal !== undefined ? { medal } : {}),
+            ...(prevItem?.bellSync ? { bellSync: true } : {}),
+            ...(coherentRun ? { coherentRun: true } : {}),
+            ...(bestStyleScore !== undefined && bestStyleScore > 0 ? { bestStyleScore } : {}),
+            ...(lastStyleScore !== undefined && lastStyleScore > 0 ? { lastStyleScore } : {}),
+            ...(challengeCleared ? { challengeCleared: true } : {})
+          };
+          nextItem.objectivesCount = computeObjectivesCount(nextItem);
+
           const newScores = {
             ...state.scores,
-            [level]: {
-              last: score,
-              best,
-              ...(trajectoryToSave ? { ghostTrajectory: trajectoryToSave } : {}),
-              ...(bestJumps !== undefined ? { bestJumps } : {}),
-              ...(lastJumps !== undefined ? { lastJumps } : {}),
-              ...(bestSwitches !== undefined ? { bestSwitches } : {}),
-              ...(medal !== undefined ? { medal } : {}),
-              ...(prevItem?.bellSync ? { bellSync: true } : {}),
-              ...(coherentRun ? { coherentRun: true } : {}),
-              ...(bestStyleScore !== undefined && bestStyleScore > 0 ? { bestStyleScore } : {}),
-              ...(lastStyleScore !== undefined && lastStyleScore > 0 ? { lastStyleScore } : {})
-            }
+            [level]: nextItem
           };
           const isEntangled = isEntanglementLevelId(level);
           const nextClassicLevel = level === 109 ? 115 : level + 1;

@@ -167,6 +167,64 @@ export interface DiscoveryBoxConfig {
   safeZoneRatio?: number;
 }
 
+export type QuantumChallengeKind =
+  | 'max_jumps'
+  | 'zero_jumps'
+  | 'hyper_finish'
+  | 'no_particles'
+  | 'no_ground_after_first_jump'
+  | 'max_loops'
+  | 'max_observations'
+  | 'max_switches';
+
+export interface QuantumChallengeSpec {
+  kind: QuantumChallengeKind;
+  target?: number;
+  labelEn: string;
+  labelFr: string;
+}
+
+export interface RhythmLaser {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  periodBeats: 2 | 4;
+  activeBeats: number[];
+  phaseOffsetBeats?: number;
+}
+
+export interface GravityWell {
+  x: number;
+  y: number;
+  radius: number;
+  strength: number;
+  polarity: 'attract' | 'repel';
+}
+
+export interface LocalGravityZone {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  gravitySign: -1 | 1;
+  gravityScale?: number;
+}
+
+export interface CosmicCloneConfig {
+  delayMs: number;
+  startAfterMs?: number;
+}
+
+export interface DirectionalBumper {
+  x: number;
+  y: number;
+  radius: number;
+  angleDeg: number;
+  speed: number;
+}
+
 export interface LevelData {
   id: string;
   symbol: string;
@@ -200,6 +258,12 @@ export interface LevelData {
   surfableGhost?: boolean;
   checkpoints?: QuantumCheckpoint[];
   roomCameraMode?: RoomCameraMode;
+  quantumChallenge?: QuantumChallengeSpec;
+  rhythmLasers?: RhythmLaser[];
+  gravityWells?: GravityWell[];
+  localGravityZones?: LocalGravityZone[];
+  cosmicClone?: CosmicCloneConfig;
+  directionalBumpers?: DirectionalBumper[];
   authorGhost?: string;
   authorTime?: number;
   parTimeMs?: number;
@@ -229,6 +293,8 @@ export interface ScoreItem {
   coherentRun?: boolean;
   bestStyleScore?: number;
   lastStyleScore?: number;
+  challengeCleared?: boolean;
+  objectivesCount?: number;
 }
 
 export type ScoreState = Record<number, ScoreItem>;
