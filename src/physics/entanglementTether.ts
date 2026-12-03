@@ -167,12 +167,19 @@ export function computeFissionVelocities(upsideDown = 1): {
 
 /**
  * Returns true if a hero should shatter a `cracked: true` platform.
+ * When `crackedMinVy` is set on the platform, shattering requires impact speed >= `crackedMinVy`
+ * (e.g. vertical screen-wrap fall or high drop), regardless of fusionStack.
  */
 export function shouldBreakCrackedPlatform(
   fusionStack: number,
   touchingTop: boolean,
-  isDiving: boolean
+  isDiving: boolean,
+  impactVy = 0,
+  crackedMinVy?: number
 ): boolean {
+  if (crackedMinVy !== undefined) {
+    return (touchingTop || isDiving) && Math.abs(impactVy) >= crackedMinVy;
+  }
   return fusionStack >= 2 && (touchingTop || isDiving);
 }
 

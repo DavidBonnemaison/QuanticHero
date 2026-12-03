@@ -53,7 +53,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   public trailPoints: Array<{ x: number; y: number }> = [];
   private lastTrailSampleMs = Number.NEGATIVE_INFINITY;
   private elapsedTimeMs = 0;
-  private lastAirborneVy = 0;
+  public lastAirborneVy = 0;
 
   constructor(scene: Phaser.Scene, x: number, y: number, isFocused = true) {
     super(scene, x, y, isFocused ? 'hero' : 'disabled');

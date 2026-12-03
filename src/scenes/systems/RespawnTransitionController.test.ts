@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MobileTouchController } from '../../input/MobileTouchController';
-import { createQuantumPinningState } from '../../physics/matterStates';
 import { SessionSwarmBuffer } from '../../services/GhostManager';
 import { useGameStore } from '../../store';
 import { GhostRecorder } from '../../tools/GhostRecorder';
@@ -71,7 +70,6 @@ function makeRespawnContext(): GameSceneContext {
     gatesMap: new Map(),
     hasPhasePlatforms: false,
     currentPhase: 'cyan',
-    quantumPinningState: createQuantumPinningState(),
     touchController: new MobileTouchController(),
     ghostRecorder: new GhostRecorder(),
     swarmBuffer: new SessionSwarmBuffer(),

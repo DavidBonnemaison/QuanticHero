@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MobileTouchController } from '../../input/MobileTouchController';
-import { createQuantumPinningState } from '../../physics/matterStates';
 import { SessionSwarmBuffer } from '../../services/GhostManager';
 import { GhostRecorder } from '../../tools/GhostRecorder';
 import type { LevelData } from '../../types';
@@ -188,7 +187,6 @@ function makeContext(levelData: LevelData): GameSceneContext {
     ephemeralPlatforms: [],
     liquidPlatforms: [],
     gasPlatforms: [],
-    pinnablePlatforms: [],
     broglieCrystals: [],
     screenWrapGhosts: [],
     muralObjects: [],
@@ -200,7 +198,6 @@ function makeContext(levelData: LevelData): GameSceneContext {
     ghostRecorder: new GhostRecorder(),
     swarmBuffer: new SessionSwarmBuffer(),
     touchController: new MobileTouchController(),
-    quantumPinningState: createQuantumPinningState(),
     cameras: {
       main: {
         width: 800,
@@ -330,7 +327,6 @@ describe('LevelBuilder', () => {
     expect(ctx.crackedPlatforms).toHaveLength(1);
     expect(ctx.ephemeralPlatforms).toHaveLength(1);
     expect(ctx.movingPlatforms).toHaveLength(1);
-    expect(ctx.pinnablePlatforms).toHaveLength(2);
     expect(ctx.gatesMap.has('g1')).toBe(true);
     expect(ctx.pressurePlatesList).toHaveLength(1);
     expect(ctx.discoveryBoxObjects).toHaveLength(3);

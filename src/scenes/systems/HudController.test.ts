@@ -127,7 +127,6 @@ function makeHudContext(): GameSceneContext {
     tweens: { add: vi.fn() },
     quickRespawn: vi.fn(),
     applyGhostMode: vi.fn(),
-    togglePhasePlatforms: vi.fn(),
     switchFocusTo: vi.fn(),
     resolveLevelData: vi.fn(),
     advanceToNextLevel: vi.fn()
@@ -283,30 +282,37 @@ describe('HudController', () => {
     shareSpy.mockRestore();
   });
 
-  it('shows dedicated [CONDENSE] HUD button when hasCondenseAbility is true and triggers tryCrystallizeBroglieTrail on tap', () => {
+  it('shows unified contextual Quantum Action button with glyph when an action is active and triggers triggerQuantumAction on tap', () => {
     const ctx = makeHudContext();
     ctx.hasCondenseAbility = false;
-    ctx.tryCrystallizeBroglieTrail = vi.fn(() => true);
+    ctx.triggerQuantumAction = vi.fn(() => 'condense' as const);
 
     const hud = new HudController(ctx);
     hud.createHUD();
 
-    expect(ctx.condenseButtonBg?.visible).toBe(false);
-    expect(ctx.condenseButtonLabel?.visible).toBe(false);
-    expect(ctx.condenseButtonZone?.visible).toBe(false);
+    // phaseIndicatorText is read-only (no manual click phase toggle)
+    const phaseText = ctx.phaseIndicatorText as unknown as {
+      listeners: Map<string, Array<() => void>>;
+    };
+    expect(phaseText.listeners.get('pointerdown') ?? []).toHaveLength(0);
+
+    expect(ctx.quantumActionBtnBg?.visible).toBe(false);
+    expect(ctx.quantumActionBtnLabel?.visible).toBe(false);
+    expect(ctx.quantumActionBtnZone?.visible).toBe(false);
 
     ctx.hasCondenseAbility = true;
     hud.updateTimerAndIndicators();
 
-    expect(ctx.condenseButtonBg?.visible).toBe(true);
-    expect(ctx.condenseButtonLabel?.visible).toBe(true);
-    expect(ctx.condenseButtonZone?.visible).toBe(true);
+    expect(ctx.quantumActionBtnBg?.visible).toBe(true);
+    expect(ctx.quantumActionBtnLabel?.visible).toBe(true);
+    expect(ctx.quantumActionBtnLabel?.text).toBe('◈');
+    expect(ctx.quantumActionBtnZone?.visible).toBe(true);
 
     hud.repositionOnResize(390, 844);
-    expect(ctx.condenseButtonBg?.x).toBe(322);
-    expect(ctx.condenseButtonBg?.y).toBe(748);
+    expect(ctx.quantumActionBtnBg?.x).toBe(346);
+    expect(ctx.quantumActionBtnBg?.y).toBe(740);
 
-    const zone = ctx.condenseButtonZone as unknown as {
+    const zone = ctx.quantumActionBtnZone as unknown as {
       listeners: Map<string, Array<() => void>>;
     };
     const handlers = zone.listeners.get('pointerdown') ?? [];
@@ -314,7 +320,7 @@ describe('HudController', () => {
     handlers[0]();
 
     expect(ctx.uiPointerConsumed).toBe(true);
-    expect(ctx.tryCrystallizeBroglieTrail).toHaveBeenCalledTimes(1);
+    expect(ctx.triggerQuantumAction).toHaveBeenCalledTimes(1);
   });
 
   it('sets scrollFactor(0) on all overlay buttons, compensates camera zoom, stops propagation, and blocks advanceToNextLevel on Share Card / Challenge a Friend', async () => {

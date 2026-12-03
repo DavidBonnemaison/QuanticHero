@@ -1,5 +1,10 @@
 import Phaser from 'phaser';
-import type { DecayPlatformState } from '../../mechanics/quantumMechanics';
+import { getStrings } from '../../i18n/strings';
+import {
+  type DecayPlatformState,
+  checkVerticalDiveTunnel,
+  shouldTogglePhaseOnEvent
+} from '../../mechanics/quantumMechanics';
 import { createSuperpositionState } from '../../mechanics/wavefunctionCollapse';
 import { PHYSICS } from '../../physics/constants';
 import { getScreenWrapAxes, shouldBreakCrackedPlatform } from '../../physics/entanglementTether';
@@ -8,9 +13,10 @@ import {
   normalizeMatterState,
   shouldPlungeIntoLiquid
 } from '../../physics/matterStates';
+import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import { isGodMode } from '../../tools/godMode';
-import type { MatterState } from '../../types';
+import type { MatterState, Platform } from '../../types';
 import type Hero from '../Hero';
 import { PARTICLE_TEXTURE_KEYS, PORTAL_TEXTURE_KEY } from '../ProceduralTextures';
 import type { GameSceneContext } from './types';
@@ -65,18 +71,50 @@ export function buildPlatforms(ctx: GameSceneContext): void {
   });
   const antiHueColor = Phaser.Display.Color.HexStringToColor(ctx.levelData.antiHue).color;
 
-  ctx.hasPhasePlatforms = ctx.levelData.platforms.some((p) => Boolean(p.phase));
+  ctx.hasPhasePlatforms =
+    ctx.levelData.platforms.some((p) => Boolean(p.phase)) ||
+    ctx.levelData.spikes.some((s) => Boolean(s.phase));
   if (ctx.hasPhasePlatforms) {
     ctx.currentPhase = 'cyan';
   }
-  ctx.unsubJump = gameEvents.on('hero:jump', () => {
+  const phaseTrigger = ctx.levelData.phaseTrigger ?? 'jump';
+  const unsubJump = gameEvents.on('hero:jump', () => {
     if (!ctx.isLevelCompleted && !ctx.isRespawning && !ctx.isTransitioningLevel) {
       ctx.jumpCount += 1;
     }
-    if (ctx.hasPhasePlatforms) {
+    if (ctx.hasPhasePlatforms && shouldTogglePhaseOnEvent(phaseTrigger, 'jump')) {
       ctx.toggleLevelPhase();
     }
   });
+  const unsubWall = shouldTogglePhaseOnEvent(phaseTrigger, 'wall')
+    ? gameEvents.on('hero:wall_bounce', () => {
+        if (
+          ctx.hasPhasePlatforms &&
+          !ctx.isLevelCompleted &&
+          !ctx.isRespawning &&
+          !ctx.isTransitioningLevel
+        ) {
+          ctx.toggleLevelPhase();
+        }
+      })
+    : null;
+  const unsubDive = shouldTogglePhaseOnEvent(phaseTrigger, 'dive')
+    ? gameEvents.on('hero:dive', () => {
+        if (
+          ctx.hasPhasePlatforms &&
+          !ctx.isLevelCompleted &&
+          !ctx.isRespawning &&
+          !ctx.isTransitioningLevel
+        ) {
+          ctx.toggleLevelPhase();
+        }
+      })
+    : null;
+  ctx.unsubJump = () => {
+    unsubJump();
+    unsubWall?.();
+    unsubDive?.();
+  };
 
   for (let platIdx = 0; platIdx < ctx.levelData.platforms.length; platIdx++) {
     const p = ctx.levelData.platforms[platIdx];
@@ -117,6 +155,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
       fillAlpha
     );
     rect.setData('matterState', matterState);
+    rect.setData('platformDef', p);
     if (isEphemeral) {
       rect.setData('ephemeral', true);
       rect.setStrokeStyle(2, 0xfef08a, 0.95);
@@ -169,11 +208,13 @@ export function buildPlatforms(ctx: GameSceneContext): void {
 
     if (p.cracked) {
       rect.setData('cracked', true);
+      if (p.crackedMinVy !== undefined) {
+        rect.setData('crackedMinVy', p.crackedMinVy);
+      }
       rect.setStrokeStyle(2, 0xfbbf24, 0.85);
       ctx.crackedPlatforms.push(rect);
     }
 
-    let decayStateRef: DecayPlatformState | undefined;
     if (p.decayMs && p.decayMs > 0) {
       const decayState: DecayPlatformState = {
         timerMs: 0,
@@ -182,28 +223,12 @@ export function buildPlatforms(ctx: GameSceneContext): void {
         collapsed: false,
         respawnTimerMs: 0
       };
-      decayStateRef = decayState;
       rect.setData('decayState', decayState);
       ctx.decayPlatforms.push({
         rect,
         state: decayState,
         startX: p.x + width / 2,
         startY: p.y + height / 2
-      });
-    }
-
-    if (p.phase || (p.decayMs && p.decayMs > 0)) {
-      const pinId = `plat_${platIdx}`;
-      rect.setData('pinId', pinId);
-      ctx.pinnablePlatforms.push({
-        id: pinId,
-        x: p.x + width / 2,
-        y: p.y + height / 2,
-        width,
-        height,
-        rect,
-        phase: p.phase,
-        decayState: decayStateRef
       });
     }
 
@@ -328,6 +353,33 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
     const toothWidth = width <= 40 ? Math.max(10, Math.round(width / 2)) : 16;
     const count = Math.max(1, Math.floor(width / toothWidth));
     const actualToothW = width / count;
+
+    if (s.phase) {
+      spikeRect.setData('phase', s.phase);
+      const pSpikeGfx = typeof ctx.add.graphics === 'function' ? ctx.add.graphics() : null;
+      if (pSpikeGfx) {
+        pSpikeGfx.setDepth(12);
+        const phaseFill = s.phase === 'cyan' ? 0x00e5ff : 0xff00e5;
+        const phaseStroke = s.phase === 'cyan' ? 0xe0f2fe : 0xfce7f3;
+        pSpikeGfx.fillStyle(phaseFill, 0.95);
+        pSpikeGfx.lineStyle(1.5, phaseStroke, 0.95);
+        for (let i = 0; i < count; i++) {
+          const x0 = s.x + i * actualToothW;
+          const xMid = x0 + actualToothW / 2;
+          const x1 = x0 + actualToothW;
+          const yBase = s.y + height;
+          const yTip = s.y;
+          pSpikeGfx.fillTriangle(x0, yBase, xMid, yTip, x1, yBase);
+          pSpikeGfx.strokeTriangle(x0, yBase, xMid, yTip, x1, yBase);
+        }
+      }
+      if (!ctx.phaseSpikes) {
+        ctx.phaseSpikes = [];
+      }
+      ctx.phaseSpikes.push({ rect: spikeRect, gfx: pSpikeGfx, phase: s.phase });
+      continue;
+    }
+
     spikeGfx.fillStyle(0xff2a55, 0.95);
     spikeGfx.lineStyle(1.5, 0xffaa00, 0.95);
     for (let i = 0; i < count; i++) {
@@ -571,11 +623,23 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
         decayState.triggered = true;
       }
 
-      if (
-        plat.getData('cracked') === true &&
-        shouldBreakCrackedPlatform(hero.fusionStack, Boolean(touchingTop), hero.isDiving)
-      ) {
-        ctx.shatterCrackedPlatform(plat);
+      if (plat.getData('cracked') === true) {
+        const crackedMinVy = plat.getData('crackedMinVy') as number | undefined;
+        const impactVy = Math.max(
+          Math.abs(hero.body?.velocity.y ?? 0),
+          Math.abs(hero.lastAirborneVy ?? 0)
+        );
+        if (
+          shouldBreakCrackedPlatform(
+            hero.fusionStack,
+            Boolean(touchingTop),
+            hero.isDiving,
+            impactVy,
+            crackedMinVy
+          )
+        ) {
+          ctx.shatterCrackedPlatform(plat);
+        }
       }
     },
     (heroObj, platObj) => {
@@ -592,6 +656,38 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
 
       if (matterState === 'gas') {
         return false;
+      }
+
+      if (hero.tunnelCharges > 0 && hero.body) {
+        const platDef = plat.getData('platformDef') as Platform | undefined;
+        if (platDef) {
+          const heroW = hero.body.width || PHYSICS.HERO_WIDTH;
+          const heroH = hero.body.height || PHYSICS.HERO_HEIGHT;
+          const vertRes = checkVerticalDiveTunnel(
+            hero.x,
+            hero.y,
+            heroW,
+            heroH,
+            hero.body.velocity.y,
+            hero.upsideDown,
+            platDef
+          );
+          if (vertRes?.canTunnel) {
+            hero.y = vertRes.exitY;
+            hero.body.y = hero.y - hero.body.height / 2;
+            if ('prev' in hero.body && hero.body.prev) {
+              hero.body.prev.y = hero.body.y;
+            }
+            hero.tunnelCharges--;
+            gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
+            ctx.showRetroToast(
+              getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.tunnelingLeft(
+                hero.tunnelCharges
+              )
+            );
+            return false;
+          }
+        }
       }
 
       if (matterState === 'liquid') {

@@ -5,7 +5,6 @@ import { getAtomicMass, getElementSpectroscopy } from '../../data/spectroscopy';
 import { BohrBackgroundRenderer } from '../../effects/BohrBackgroundRenderer';
 import { QuantumEffectsManager } from '../../effects/QuantumEffectsManager';
 import { PHYSICS } from '../../physics/constants';
-import { createQuantumPinningState } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
@@ -35,6 +34,7 @@ export class LevelBuilder {
     ctx.movingPlatforms = [];
     ctx.molecules = [];
     ctx.phasePlatforms = [];
+    ctx.phaseSpikes = [];
     ctx.decayPlatforms = [];
     ctx.crackedPlatforms = [];
     ctx.hookedTetherPylon = null;
@@ -44,13 +44,12 @@ export class LevelBuilder {
     ctx.fusionHaloGraphics = null;
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
-    ctx.pinnablePlatforms = [];
-    ctx.quantumPinningState = createQuantumPinningState();
-    ctx.quantumPinGraphics = null;
     ctx.wormholeGraphics = null;
     ctx.broglieCrystals = [];
     ctx.hasCondenseAbility = false;
-    ctx.activePinPointerWorld = null;
+    ctx.activeCheckpoint = null;
+    ctx.activeCheckpointIndex = -1;
+    ctx.checkpointGraphics = null;
     ctx.edgePips = [];
     ctx.isLevelCompleted = false;
     ctx.isRespawning = false;
@@ -94,15 +93,9 @@ export class LevelBuilder {
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
     ctx.thumbRestartZone = null;
-    ctx.condenseButtonBg = null;
-    ctx.condenseButtonLabel = null;
-    ctx.condenseButtonZone = null;
-    ctx.loopButtonBg = null;
-    ctx.loopButtonLabel = null;
-    ctx.loopButtonZone = null;
-    ctx.observeButtonBg = null;
-    ctx.observeButtonLabel = null;
-    ctx.observeButtonZone = null;
+    ctx.quantumActionBtnBg = null;
+    ctx.quantumActionBtnLabel = null;
+    ctx.quantumActionBtnZone = null;
     ctx.timeLoopIndicatorText = null;
     ctx.superposedPlatforms = [];
     ctx.superposedSpikes = [];
@@ -155,6 +148,9 @@ export class LevelBuilder {
     // 3. Platforms, Spikes, Particles, Portals, Gates, Pressure Plates
     buildPlatforms(ctx);
     buildSpikesAndCollapse(ctx);
+    if (ctx.hasPhasePlatforms) {
+      ctx.applyPhase(ctx.currentPhase);
+    }
     buildParticles(ctx);
     buildPortalsGatesAndPlates(ctx);
 
@@ -185,10 +181,16 @@ export class LevelBuilder {
     ctx.focusArcGraphics.setDepth(26);
     ctx.fusionHaloGraphics = ctx.add.graphics();
     ctx.fusionHaloGraphics.setDepth(19);
-    ctx.quantumPinGraphics = ctx.add.graphics();
-    ctx.quantumPinGraphics.setDepth(24);
     ctx.wormholeGraphics = ctx.add.graphics();
     ctx.wormholeGraphics.setDepth(17);
+    if (
+      ctx.levelData.checkpoints &&
+      ctx.levelData.checkpoints.length > 0 &&
+      typeof ctx.add.graphics === 'function'
+    ) {
+      ctx.checkpointGraphics = ctx.add.graphics();
+      ctx.checkpointGraphics.setDepth(15);
+    }
     const hasWavefunctionElements =
       (ctx.superposedPlatforms && ctx.superposedPlatforms.length > 0) ||
       (ctx.superposedSpikes && ctx.superposedSpikes.length > 0) ||
@@ -230,8 +232,8 @@ export class LevelBuilder {
     ctx.alphaArrivalTimeMs = null;
     ctx.betaArrivalTimeMs = null;
 
-    const startX = ctx.levelData.player.position.x;
-    const startY = ctx.levelData.player.position.y;
+    const startX = ctx.activeCheckpoint?.x ?? ctx.levelData.player.position.x;
+    const startY = ctx.activeCheckpoint?.y ?? ctx.levelData.player.position.y;
     const initialHero = new Hero(ctx as unknown as Phaser.Scene, startX, startY, true);
     initialHero.mutationModifiers = ctx.acceleratorModifiers;
     ctx.heroes.push(initialHero);
@@ -311,14 +313,20 @@ export class LevelBuilder {
     ctx.entanglementGraphics = destroyGraphic(ctx.entanglementGraphics);
     ctx.pauliGraphics = destroyGraphic(ctx.pauliGraphics);
     ctx.spikeGfx = destroyGraphic(ctx.spikeGfx);
+    for (const ps of ctx.phaseSpikes ?? []) {
+      ps.gfx?.destroy();
+    }
+    ctx.phaseSpikes = [];
     ctx.diveTrailGraphics = destroyGraphic(ctx.diveTrailGraphics);
     ctx.focusArcGraphics = destroyGraphic(ctx.focusArcGraphics);
     ctx.thumbRibbonGraphics = destroyGraphic(ctx.thumbRibbonGraphics);
     ctx.tetherPylonGraphics = destroyGraphic(ctx.tetherPylonGraphics);
     ctx.screenWrapGraphics = destroyGraphic(ctx.screenWrapGraphics);
     ctx.fusionHaloGraphics = destroyGraphic(ctx.fusionHaloGraphics);
-    ctx.quantumPinGraphics = destroyGraphic(ctx.quantumPinGraphics);
     ctx.wormholeGraphics = destroyGraphic(ctx.wormholeGraphics);
+    ctx.checkpointGraphics = destroyGraphic(ctx.checkpointGraphics ?? null);
+    ctx.activeCheckpoint = null;
+    ctx.activeCheckpointIndex = -1;
     ctx.wavefunctionGraphics = destroyGraphic(ctx.wavefunctionGraphics ?? null);
     ctx.observerBeamGraphics = destroyGraphic(ctx.observerBeamGraphics ?? null);
     ctx.activeObserverFlash = null;
@@ -341,8 +349,6 @@ export class LevelBuilder {
     }
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
-    ctx.pinnablePlatforms = [];
-    ctx.activePinPointerWorld = null;
     for (const ghost of ctx.screenWrapGhosts) {
       ghost.destroy();
     }
@@ -378,15 +384,9 @@ export class LevelBuilder {
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
     ctx.thumbRestartZone = null;
-    ctx.condenseButtonBg = null;
-    ctx.condenseButtonLabel = null;
-    ctx.condenseButtonZone = null;
-    ctx.loopButtonBg = null;
-    ctx.loopButtonLabel = null;
-    ctx.loopButtonZone = null;
-    ctx.observeButtonBg = null;
-    ctx.observeButtonLabel = null;
-    ctx.observeButtonZone = null;
+    ctx.quantumActionBtnBg = null;
+    ctx.quantumActionBtnLabel = null;
+    ctx.quantumActionBtnZone = null;
     ctx.timeLoopIndicatorText = null;
     ctx.timeLoopSystem?.destroy();
     if (ctx.levelCompleteOverlay) {

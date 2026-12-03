@@ -402,6 +402,7 @@ vi.mock('phaser', () => {
             D: 68,
             X: 88,
             TAB: 9,
+            SHIFT: 16,
             E: 69,
             ONE: 49,
             TWO: 50,
@@ -889,7 +890,7 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     scene = new GameScene();
   });
 
-  it('Secret #1: tapping phaseIndicatorText or pressing Q toggles phase platforms and flashes badge', () => {
+  it('Spec-01: manual phase switch (Q key & tapping phaseIndicatorText) is removed; phase toggles only on physical action', () => {
     scene.levelData = makeTestLevel('1', 'Hydrogen', 'H');
     scene.create();
 
@@ -897,16 +898,13 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     expect(phaseText).not.toBeNull();
     expect(scene.currentPhase).toBe('cyan');
 
-    // Simulate tapping/clicking the interactive HUD badge
+    // HUD phase badge is read-only (no pointerdown handler)
     const pointerHandlers = phaseText.listeners.get('pointerdown') || [];
-    expect(pointerHandlers.length).toBeGreaterThan(0);
-    pointerHandlers[0]();
-    expect(scene.currentPhase).toBe('magenta');
-    expect(phaseText.scaleX).toBe(1.25);
+    expect(pointerHandlers).toHaveLength(0);
 
-    // Simulate calling togglePhasePlatforms (as triggered by Q key)
-    scene.togglePhasePlatforms();
-    expect(scene.currentPhase).toBe('cyan');
+    // Physical jump toggles phase (default phaseTrigger: 'jump')
+    gameEvents.emit('hero:jump');
+    expect(scene.currentPhase).toBe('magenta');
   });
 
   it('Secret #3: entangled twins arriving within <= 50ms trigger bell:violation and award Bell Sync Gold Isotope', () => {
@@ -1092,5 +1090,212 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     expect((scene as any).thumbRestartBg.x).toBe(354);
     expect((scene as any).thumbRestartBg.y).toBe(808);
     expect(scene.bohrBackground?.getCenter()).toEqual({ x: 195, y: 422 });
+  });
+});
+
+describe('GameScene Epic-07 Spec-01: 3-Verb Controls, Contextual Quantum Action & Twist Primitives', () => {
+  let scene: GameScene;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useGameStore.getState().resetGame();
+    useGameStore.getState().updateCurrentLevel(1);
+    scene = new GameScene();
+  });
+
+  it('registers E and SHIFT for triggerQuantumAction, fires on Double-Tap, and does NOT register F or Q', () => {
+    const keyHandlers = new Map<number, Function[]>();
+    const pointerHandlers = new Map<string, Function[]>();
+    (scene as any).input.keyboard.addKey = vi.fn((code: number) => ({
+      on: vi.fn((ev: string, fn: Function) => {
+        if (ev === 'down') {
+          const list = keyHandlers.get(code) || [];
+          list.push(fn);
+          keyHandlers.set(code, list);
+        }
+      })
+    }));
+    (scene as any).input.on = vi.fn((ev: string, fn: Function) => {
+      const list = pointerHandlers.get(ev) || [];
+      list.push(fn);
+      pointerHandlers.set(ev, list);
+    });
+
+    scene.levelData = makeTestLevel('1', 'Hydrogen', 'H');
+    scene.create();
+
+    // F (70) and Q (81) are completely removed
+    expect(keyHandlers.has(70)).toBe(false);
+    expect(keyHandlers.has(81)).toBe(false);
+
+    const triggerSpy = vi.spyOn(scene, 'triggerQuantumAction');
+
+    // E (69) and SHIFT (16) trigger triggerQuantumAction()
+    for (const fn of keyHandlers.get(69) || []) fn();
+    for (const fn of keyHandlers.get(16) || []) fn();
+    expect(triggerSpy).toHaveBeenCalledTimes(2);
+
+    // Double-Tap triggers triggerQuantumAction()
+    const onPointerDown = (pointerHandlers.get('pointerdown') || [])[0];
+    expect(onPointerDown).toBeDefined();
+    scene.time.now = 1000;
+    onPointerDown({ id: 1, x: 200, y: 300 });
+    const onPointerUp = (pointerHandlers.get('pointerup') || [])[0];
+    onPointerUp({ id: 1, x: 200, y: 300 });
+    scene.time.now = 1100; // within DOUBLE_TAP_WINDOW_MS (220ms)
+    onPointerDown({ id: 1, x: 200, y: 300 });
+
+    expect(triggerSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('phaseTrigger: "wall" toggles phase ONLY on wall bounce, ignoring jump and dive', () => {
+    scene.levelData = {
+      ...makeTestLevel('1', 'Hydrogen', 'H'),
+      phaseTrigger: 'wall'
+    };
+    scene.create();
+
+    expect(scene.currentPhase).toBe('cyan');
+    gameEvents.emit('hero:jump');
+    expect(scene.currentPhase).toBe('cyan');
+    gameEvents.emit('hero:dive', { x: 100, y: 200 });
+    expect(scene.currentPhase).toBe('cyan');
+
+    gameEvents.emit('hero:wall_bounce', { x: 120, y: 200 });
+    expect(scene.currentPhase).toBe('magenta');
+  });
+
+  it('phaseTrigger: "dive" toggles phase ONLY on dive, ignoring jump and wall bounce', () => {
+    scene.levelData = {
+      ...makeTestLevel('1', 'Hydrogen', 'H'),
+      phaseTrigger: 'dive'
+    };
+    scene.create();
+
+    expect(scene.currentPhase).toBe('cyan');
+    gameEvents.emit('hero:jump');
+    expect(scene.currentPhase).toBe('cyan');
+    gameEvents.emit('hero:wall_bounce', { x: 120, y: 200 });
+    expect(scene.currentPhase).toBe('cyan');
+
+    gameEvents.emit('hero:dive', { x: 100, y: 200 });
+    expect(scene.currentPhase).toBe('magenta');
+  });
+
+  it('Spike.phase activates spikes only in matching phase and sets alpha 0.18 + intangible in opposite phase', () => {
+    scene.levelData = {
+      ...makeTestLevel('1', 'Hydrogen', 'H'),
+      spikes: [
+        { x: 200, y: 400, width: 60, height: 20, phase: 'cyan' },
+        { x: 300, y: 400, width: 60, height: 20, phase: 'magenta' }
+      ]
+    };
+    scene.create();
+
+    expect(scene.phaseSpikes).toHaveLength(2);
+    const [cyanSpike, magentaSpike] = scene.phaseSpikes;
+
+    // Initial phase is 'cyan'
+    expect(cyanSpike.gfx?.alpha).toBe(1);
+    expect((cyanSpike.rect.body as any).enable).toBe(true);
+    expect((cyanSpike.rect.body as any).checkCollision.none).toBe(false);
+
+    expect(magentaSpike.gfx?.alpha).toBe(0.18);
+    expect((magentaSpike.rect.body as any).enable).toBe(false);
+    expect((magentaSpike.rect.body as any).checkCollision.none).toBe(true);
+
+    // Flip to 'magenta' via physical jump
+    gameEvents.emit('hero:jump');
+    expect(scene.currentPhase).toBe('magenta');
+    expect(cyanSpike.gfx?.alpha).toBe(0.18);
+    expect((cyanSpike.rect.body as any).enable).toBe(false);
+    expect(magentaSpike.gfx?.alpha).toBe(1);
+    expect((magentaSpike.rect.body as any).enable).toBe(true);
+  });
+
+  it('performs vertical dive tunneling through thin platform (height <= 40) when tunnelCharges > 0', () => {
+    scene.levelData = {
+      ...makeTestLevel('1', 'Hydrogen', 'H'),
+      platforms: [
+        { x: 0, y: 500, width: 800, height: 100 },
+        { x: 100, y: 300, width: 200, height: 30 }
+      ]
+    };
+    scene.create();
+
+    const hero = scene.heroes[0];
+    hero.tunnelCharges = 1;
+    hero.setPosition(200, 270);
+    if (hero.body) {
+      (hero.body as any).width = 32;
+      (hero.body as any).height = 40;
+      hero.body.velocity.y = 720;
+    }
+
+    scene.update(1000, 16);
+
+    expect(hero.y).toBe(354);
+    expect(hero.tunnelCharges).toBe(0);
+  });
+
+  it('checkpoints: death quickRespawn respawns at last reached checkpoint, while fullRestart resets to start', () => {
+    scene.levelData = {
+      ...makeTestLevel('1', 'Hydrogen', 'H'),
+      height: 2000,
+      player: { position: { x: 100, y: 1850 } },
+      checkpoints: [
+        { x: 250, y: 1200 },
+        { x: 300, y: 600 }
+      ]
+    };
+    scene.create();
+
+    const hero = scene.heroes[0];
+    expect(hero.x).toBe(100);
+    expect(hero.y).toBe(1850);
+
+    // Move hero into checkpoint 0
+    hero.setPosition(252, 1202);
+    scene.update(1000, 16);
+    expect(scene.activeCheckpointIndex).toBe(0);
+    expect(scene.activeCheckpoint).toEqual({ x: 250, y: 1200 });
+
+    // Death respawn keeps checkpoint
+    scene.quickRespawn({ x: 260, y: 1180 });
+    expect(scene.heroes[0].x).toBe(250);
+    expect(scene.heroes[0].y).toBe(1200);
+
+    // Explicit fullRestart (R / [↻]) resets checkpoint and respawns at level start
+    scene.quickRespawn(undefined, { fullRestart: true });
+    expect(scene.activeCheckpoint).toBeNull();
+    expect(scene.activeCheckpointIndex).toBe(-1);
+    expect(scene.heroes[0].x).toBe(100);
+    expect(scene.heroes[0].y).toBe(1850);
+  });
+
+  it('surfableGhost: bounces descending hero off authorGhost head with -520 px/s when enabled', () => {
+    const ghostStr = 'v1|0,200,300,0,i;1000,200,300,0,i';
+    scene.levelData = {
+      ...makeTestLevel('1', 'Hydrogen', 'H'),
+      authorGhost: ghostStr,
+      surfableGhost: true
+    };
+    scene.create();
+
+    expect(scene.ghostHero).not.toBeNull();
+    const hero = scene.heroes[0];
+    hero.setPosition(200, 290);
+    if (hero.body) {
+      hero.body.velocity.y = 240;
+    }
+
+    const surfEvents: Array<{ x: number; y: number }> = [];
+    const unsub = gameEvents.on('hero:ghost_surf', (p) => surfEvents.push(p));
+    scene.ghostController.updateGhostSurfing(true);
+    unsub();
+
+    expect(hero.body?.velocity.y).toBe(-520);
+    expect(hero.hasSurfedThisJump).toBe(true);
+    expect(surfEvents).toHaveLength(1);
   });
 });

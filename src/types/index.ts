@@ -1,6 +1,13 @@
 export type PlatformKind = 'standard' | 'wall';
 export type PlatformPhase = 'cyan' | 'magenta';
+export type PhaseTrigger = 'jump' | 'wall' | 'dive';
+export type RoomCameraMode = 'fit' | 'tower' | 'follow';
 export type MatterState = 'solid' | 'liquid' | 'gas' | 'cryo' | 'plasma';
+
+export interface QuantumCheckpoint {
+  x: number;
+  y: number;
+}
 
 export interface SuperpositionConfig {
   altX: number;
@@ -40,6 +47,7 @@ export interface Platform {
   phase?: PlatformPhase; // 'cyan' | 'magenta' = active according to global phase
   decayMs?: number; // Half-life decay platform: collapses N ms after initial contact
   cracked?: boolean;
+  crackedMinVy?: number; // Minimum impact vertical speed (px/s) required to shatter
   matterState?: MatterState;
   color?: string;
   ephemeral?: boolean;
@@ -84,6 +92,7 @@ export interface Spike {
   y: number;
   width?: number;
   height?: number;
+  phase?: PlatformPhase; // 'cyan' | 'magenta' = active only in matching global phase
   superposition?: SuperpositionConfig;
 }
 
@@ -187,6 +196,10 @@ export interface LevelData {
   wormholes?: Wormhole[];
   timeLoop?: TimeLoopConfig;
   observerBeams?: ObserverBeam[];
+  phaseTrigger?: PhaseTrigger;
+  surfableGhost?: boolean;
+  checkpoints?: QuantumCheckpoint[];
+  roomCameraMode?: RoomCameraMode;
   authorGhost?: string;
   authorTime?: number;
   parTimeMs?: number;
