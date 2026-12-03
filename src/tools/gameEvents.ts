@@ -24,8 +24,12 @@ export interface GameEventPayloads {
   'hero:fusion': { x: number; y: number; fusionStack: number };
   'hero:fission': { x: number; y: number };
   'platform:cracked_break': { x: number; y: number };
+  'platform:shatter': { x: number; y: number };
   'hero:screen_wrap': { axis: 'x' | 'y'; x: number; y: number };
   'platform:plasma_bounce': { x: number; y: number };
+  'plasma:bounce': { x: number; y: number };
+  'liquid:bounce': { x: number; y: number };
+  'bumper:hit': { x: number; y: number; vx?: number; vy?: number };
   'platform:liquid_plunge': { x: number; y: number };
   'platform:liquid_emerge': { x: number; y: number };
   'quantum:pin': { platformId: string; pinned: boolean; cooldownMs: number };

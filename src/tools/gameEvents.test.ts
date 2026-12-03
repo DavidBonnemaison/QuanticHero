@@ -80,4 +80,26 @@ describe('GameEventBus', () => {
   it('exports a global singleton gameEvents', () => {
     expect(gameEvents).toBeInstanceOf(GameEventBus);
   });
+
+  it('supports Spec-03 juice events (platform:shatter, liquid:bounce, plasma:bounce, bumper:hit)', () => {
+    const shatter = vi.fn();
+    const liquid = vi.fn();
+    const plasma = vi.fn();
+    const bumper = vi.fn();
+
+    bus.on('platform:shatter', shatter);
+    bus.on('liquid:bounce', liquid);
+    bus.on('plasma:bounce', plasma);
+    bus.on('bumper:hit', bumper);
+
+    bus.emit('platform:shatter', { x: 10, y: 20 });
+    bus.emit('liquid:bounce', { x: 30, y: 40 });
+    bus.emit('plasma:bounce', { x: 50, y: 60 });
+    bus.emit('bumper:hit', { x: 70, y: 80, vx: 200, vy: -300 });
+
+    expect(shatter).toHaveBeenCalledWith({ x: 10, y: 20 });
+    expect(liquid).toHaveBeenCalledWith({ x: 30, y: 40 });
+    expect(plasma).toHaveBeenCalledWith({ x: 50, y: 60 });
+    expect(bumper).toHaveBeenCalledWith({ x: 70, y: 80, vx: 200, vy: -300 });
+  });
 });

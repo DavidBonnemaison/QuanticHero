@@ -153,6 +153,26 @@ export const FAMILY_MUSICAL_PROFILES: Record<ChemicalFamily, FamilyMusicalProfil
   }
 };
 
+export interface BgmLayerGains {
+  bass: number;
+  arp: number;
+  percussion: number;
+  lead: number;
+}
+
+export const BGM_LAYER_MIX: Record<CoherenceTier, BgmLayerGains> = {
+  x1: { bass: 1.0, arp: 0.15, percussion: 0.0, lead: 0.0 },
+  x2: { bass: 1.0, arp: 0.75, percussion: 0.35, lead: 0.0 },
+  x3: { bass: 1.0, arp: 0.85, percussion: 0.85, lead: 0.35 },
+  HYPER: { bass: 1.0, arp: 0.95, percussion: 0.95, lead: 0.9 }
+};
+
+export const FLOW_COMBO_MAX_STEP = 11;
+const BGM_LAYER_RAMP_SEC = 0.18;
+const DECOHERENCE_SWEEP_SEC = 0.2;
+const BGM_LEAD_BASE_CUTOFF_HZ = 2400;
+const BGM_LEAD_HYPER_BOOST_HZ = 400;
+
 function semitonesToHz(baseHz: number, semitones: number): number {
   return baseHz * 2 ** (semitones / 12);
 }
@@ -162,6 +182,11 @@ export class SoundManager {
   private masterGain: GainNode | null = null;
   private bgmGain: GainNode | null = null;
   private bgmBassFilter: BiquadFilterNode | null = null;
+  private bgmLeadFilter: BiquadFilterNode | null = null;
+  private bgmBassLayerGain: GainNode | null = null;
+  private bgmArpLayerGain: GainNode | null = null;
+  private bgmPercLayerGain: GainNode | null = null;
+  private bgmLeadLayerGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
 
@@ -180,6 +205,8 @@ export class SoundManager {
 
   private coherenceValue = 0;
   private coherenceTier: CoherenceTier = 'x1';
+  private bgmLayerGains: BgmLayerGains = { ...BGM_LAYER_MIX.x1 };
+  private flowComboStep = 0;
 
   private unsubStore: (() => void) | null = null;
   private unsubEvents: Array<() => void> = [];
@@ -210,18 +237,22 @@ export class SoundManager {
       }),
       gameEvents.on('hero:death', ({ remaining }) => {
         this.setClonesCount(remaining);
+        this.resetFlowCombo();
         this.playDeath();
       }),
       gameEvents.on('level:complete', () => {
         this.playVictory();
       }),
       gameEvents.on('phase:shift', () => {
+        this.onFlowAction();
         this.playPhaseShiftSound();
       }),
       gameEvents.on('tunnel:use', () => {
+        this.onFlowAction();
         this.playTunnelSound();
       }),
       gameEvents.on('pauli:blast', () => {
+        this.onFlowAction();
         this.playPauliBlastSound();
       }),
       gameEvents.on('time:dilation', ({ active }) => {
@@ -235,6 +266,7 @@ export class SoundManager {
         this.playDecaySound();
       }),
       gameEvents.on('hero:wall_bounce', () => {
+        this.onFlowAction();
         this.playBounceSound();
       }),
       gameEvents.on('plate:trigger', () => {
@@ -253,9 +285,21 @@ export class SoundManager {
         this.playDiveSound();
       }),
       gameEvents.on('hero:wavedash', () => {
+        this.onFlowAction();
         this.playWaveDashSound();
       }),
-      gameEvents.on('coherence:changed', ({ value, tier, decoherence }) => {
+      gameEvents.on('hero:wormhole', () => {
+        this.onFlowAction();
+        this.playWormholeSound();
+      }),
+      gameEvents.on('hero:ghost_surf', () => {
+        this.onFlowAction();
+        this.playGhostSurfSound();
+      }),
+      gameEvents.on('coherence:changed', ({ value, tier, raw, decoherence }) => {
+        if (raw === 0 || decoherence) {
+          this.resetFlowCombo();
+        }
         this.setCoherence(value, tier);
         if (decoherence) {
           this.playDecoherence();
@@ -349,13 +393,59 @@ export class SoundManager {
       this.getBassCutoffFrequency(),
       this.ctx.currentTime
     );
-    this.bgmBassFilter.connect(this.bgmGain);
+
+    // 4-layer adaptive BGM bus (x1 -> x2 -> x3 -> HYPER)
+    this.bgmBassLayerGain = this.ctx.createGain();
+    this.bgmBassLayerGain.gain.setValueAtTime(this.bgmLayerGains.bass, this.ctx.currentTime);
+    this.bgmBassFilter.connect(this.bgmBassLayerGain);
+    this.bgmBassLayerGain.connect(this.bgmGain);
+
+    this.bgmArpLayerGain = this.ctx.createGain();
+    this.bgmArpLayerGain.gain.setValueAtTime(this.bgmLayerGains.arp, this.ctx.currentTime);
+    this.bgmArpLayerGain.connect(this.bgmGain);
+
+    this.bgmPercLayerGain = this.ctx.createGain();
+    this.bgmPercLayerGain.gain.setValueAtTime(this.bgmLayerGains.percussion, this.ctx.currentTime);
+    this.bgmPercLayerGain.connect(this.bgmGain);
+
+    this.bgmLeadFilter = this.ctx.createBiquadFilter();
+    this.bgmLeadFilter.type = 'lowpass';
+    this.bgmLeadFilter.Q.setValueAtTime(1.2, this.ctx.currentTime);
+    this.bgmLeadFilter.frequency.setValueAtTime(
+      this.getLeadFilterCutoffFrequency(),
+      this.ctx.currentTime
+    );
+    this.bgmLeadFilter.connect(this.bgmGain);
+
+    this.bgmLeadLayerGain = this.ctx.createGain();
+    this.bgmLeadLayerGain.gain.setValueAtTime(this.bgmLayerGains.lead, this.ctx.currentTime);
+    this.bgmLeadLayerGain.connect(this.bgmLeadFilter);
 
     this.createNoiseBuffer();
   }
 
   private getAdaptiveBgmGain(): number {
     return Number((0.26 + this.coherenceValue * 0.14).toFixed(4));
+  }
+
+  private getLeadFilterCutoffFrequency(): number {
+    return BGM_LEAD_BASE_CUTOFF_HZ + (this.coherenceTier === 'HYPER' ? BGM_LEAD_HYPER_BOOST_HZ : 0);
+  }
+
+  private rampGainParam(
+    node: GainNode | null,
+    target: number,
+    now: number,
+    durationSec: number
+  ): void {
+    if (!node) return;
+    try {
+      node.gain.cancelScheduledValues(now);
+      node.gain.setValueAtTime(node.gain.value, now);
+      node.gain.linearRampToValueAtTime(target, now + durationSec);
+    } catch {
+      // safe fallback
+    }
   }
 
   private getTierRank(tier: CoherenceTier): number {
@@ -428,6 +518,7 @@ export class SoundManager {
     const clamped = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
     this.coherenceValue = clamped;
     this.coherenceTier = tier;
+    this.bgmLayerGains = { ...BGM_LAYER_MIX[tier] };
 
     if (this.ctx) {
       const now = this.ctx.currentTime;
@@ -451,6 +542,30 @@ export class SoundManager {
           // safe fallback
         }
       }
+
+      this.rampGainParam(this.bgmBassLayerGain, this.bgmLayerGains.bass, now, BGM_LAYER_RAMP_SEC);
+      this.rampGainParam(this.bgmArpLayerGain, this.bgmLayerGains.arp, now, BGM_LAYER_RAMP_SEC);
+      this.rampGainParam(
+        this.bgmPercLayerGain,
+        this.bgmLayerGains.percussion,
+        now,
+        BGM_LAYER_RAMP_SEC
+      );
+      this.rampGainParam(this.bgmLeadLayerGain, this.bgmLayerGains.lead, now, BGM_LAYER_RAMP_SEC);
+
+      if (this.bgmLeadFilter) {
+        try {
+          const targetLeadCutoff = this.getLeadFilterCutoffFrequency();
+          this.bgmLeadFilter.frequency.cancelScheduledValues(now);
+          this.bgmLeadFilter.frequency.setValueAtTime(this.bgmLeadFilter.frequency.value, now);
+          this.bgmLeadFilter.frequency.linearRampToValueAtTime(
+            targetLeadCutoff,
+            now + BGM_LAYER_RAMP_SEC
+          );
+        } catch {
+          // safe fallback
+        }
+      }
     }
 
     if (this.getTierRank(tier) > this.getTierRank(prevTier)) {
@@ -464,6 +579,89 @@ export class SoundManager {
 
   public getCoherenceTier(): CoherenceTier {
     return this.coherenceTier;
+  }
+
+  /**
+   * Returns the current 4-layer adaptive BGM mix gains (bass, arp, percussion, lead).
+   */
+  public getBgmLayerGains(): BgmLayerGains {
+    return { ...this.bgmLayerGains };
+  }
+
+  /**
+   * Returns the active musical BPM from the active chemical family profile (plus clone tempo boost).
+   * Defaults to 120 BPM if no profile is matched.
+   */
+  public getCurrentBpm(): number {
+    const profile = FAMILY_MUSICAL_PROFILES[this.currentFamily];
+    const baseBpm = profile?.baseBpm ?? 120;
+    const cloneBoost = this.clonesCount >= 3 ? 14 : this.clonesCount >= 2 ? 7 : 0;
+    return baseBpm + cloneBoost;
+  }
+
+  public getFlowComboStep(): number {
+    return this.flowComboStep;
+  }
+
+  public resetFlowCombo(): void {
+    this.flowComboStep = 0;
+  }
+
+  /**
+   * Computes a strictly ascending frequency in the active chemical family's `scaleSemitones`
+   * (with +12 semitone octave wrapping) for the given flow combo step (0..11).
+   */
+  public getFlowHarmonicFrequency(step = this.flowComboStep, octaveShift = 1): number {
+    const profile = FAMILY_MUSICAL_PROFILES[this.currentFamily];
+    const uniqueScale = profile.scaleSemitones.filter((st) => st < 12);
+    const scale = uniqueScale.length > 0 ? uniqueScale : profile.scaleSemitones;
+    const clampedStep = Math.max(0, Math.min(FLOW_COMBO_MAX_STEP, Math.floor(step)));
+    const degree = clampedStep % scale.length;
+    const octaveWrap = Math.floor(clampedStep / scale.length) * 12;
+    const semitones = (scale[degree] ?? 0) + octaveWrap;
+    return Number(semitonesToHz(profile.rootHz * 2 ** octaveShift, semitones).toFixed(2));
+  }
+
+  /**
+   * Advances `flowComboStep` (clamped to 0..11) and returns the harmonic frequency for the step.
+   */
+  public advanceFlowCombo(): number {
+    const freq = this.getFlowHarmonicFrequency(this.flowComboStep);
+    this.flowComboStep = Math.min(FLOW_COMBO_MAX_STEP, this.flowComboStep + 1);
+    return freq;
+  }
+
+  private onFlowAction(): void {
+    const freq = this.advanceFlowCombo();
+    this.playFlowOvertone(freq);
+  }
+
+  private playFlowOvertone(freq: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain || this.isMuted) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    try {
+      const now = ctx.currentTime;
+      const duration = 0.095;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    } catch {
+      // safe fallback
+    }
   }
 
   public setAtomicNumber(z: number): void {
@@ -1275,10 +1473,7 @@ export class SoundManager {
       this.nextNoteTime = this.ctx.currentTime + 0.02;
     }
 
-    const profile = FAMILY_MUSICAL_PROFILES[this.currentFamily];
-    // Tempo scales slightly when clones are present around the family base BPM
-    const cloneBoost = this.clonesCount >= 3 ? 14 : this.clonesCount >= 2 ? 7 : 0;
-    const bpm = profile.baseBpm + cloneBoost;
+    const bpm = this.getCurrentBpm();
     const stepDuration = 60 / (bpm * 4); // 16th note duration
 
     while (this.nextNoteTime < this.ctx.currentTime + scheduleAheadTime) {
@@ -1300,6 +1495,9 @@ export class SoundManager {
     }
 
     const tierRank = this.getTierRank(this.coherenceTier);
+    const arpBus = this.bgmArpLayerGain ?? this.bgmGain;
+    const percBus = this.bgmPercLayerGain ?? this.bgmGain;
+    const leadBus = this.bgmLeadLayerGain ?? this.bgmGain;
 
     // 1. Bassline (with family-specific oscillator & adaptive coherence lowpass filter)
     const chordOffset = profile.progressionSemitones[chordIndex];
@@ -1333,7 +1531,7 @@ export class SoundManager {
           bassFilter.frequency.linearRampToValueAtTime(this.getBassCutoffFrequency(), time + 0.02);
           bassOsc.connect(bassFilter);
           bassFilter.connect(bassGain);
-          bassGain.connect(this.bgmGain);
+          bassGain.connect(this.bgmBassLayerGain ?? this.bgmGain);
         }
 
         bassOsc.start(time);
@@ -1358,7 +1556,7 @@ export class SoundManager {
         kickGain.gain.exponentialRampToValueAtTime(0.001, time + 0.095);
 
         kickOsc.connect(kickGain);
-        kickGain.connect(this.bgmGain);
+        kickGain.connect(percBus);
         kickOsc.start(time);
         kickOsc.stop(time + 0.1);
       } catch {
@@ -1413,7 +1611,7 @@ export class SoundManager {
 
         arpOsc.connect(arpFilter);
         arpFilter.connect(arpGain);
-        arpGain.connect(this.bgmGain);
+        arpGain.connect(arpBus);
 
         if (modOsc) {
           modOsc.start(time);
@@ -1422,7 +1620,7 @@ export class SoundManager {
         arpOsc.start(time);
         arpOsc.stop(time + arpDur + 0.01);
 
-        // 2b. HYPER tier: bright upper-octave (+12 semitones) harmonic arpeggio synced to family scale
+        // 2b. HYPER tier: bright upper-octave (+12 semitones) harmonic lead synced to family scale
         if (this.coherenceTier === 'HYPER') {
           const hyperFreq = semitonesToHz(freq, 12);
           const hyperOsc = this.ctx.createOscillator();
@@ -1435,7 +1633,7 @@ export class SoundManager {
           hyperGain.gain.exponentialRampToValueAtTime(0.001, time + arpDur);
 
           hyperOsc.connect(hyperGain);
-          hyperGain.connect(this.bgmGain);
+          hyperGain.connect(leadBus);
 
           hyperOsc.start(time);
           hyperOsc.stop(time + arpDur + 0.01);
@@ -1445,7 +1643,7 @@ export class SoundManager {
       }
     }
 
-    // 2c. Rich harmonic chord layer in x3 and HYPER tiers on beat accents
+    // 2c. Rich harmonic chord/lead layer in x3 and HYPER tiers on beat accents
     if (tierRank >= 2 && step % 4 === 0 && this.activeChordFrequencies.length >= 3) {
       try {
         const chordDegrees = [this.activeChordFrequencies[1], this.activeChordFrequencies[2]];
@@ -1462,7 +1660,7 @@ export class SoundManager {
           padGain.gain.exponentialRampToValueAtTime(0.001, time + padDur);
 
           padOsc.connect(padGain);
-          padGain.connect(this.bgmGain);
+          padGain.connect(leadBus);
           padOsc.start(time);
           padOsc.stop(time + padDur + 0.01);
         }
@@ -1471,7 +1669,7 @@ export class SoundManager {
       }
     }
 
-    // 3. Adaptive Coherence Hi-Hat / synthetic percussion layer (tier x2 and above)
+    // 3. Adaptive Coherence Hi-Hat & synthetic snare percussion layer (tier x2 and above)
     if (tierRank >= 1 && step % 2 === 1 && this.noiseBuffer) {
       try {
         const hiHatSource = this.ctx.createBufferSource();
@@ -1493,10 +1691,38 @@ export class SoundManager {
 
         hiHatSource.connect(hiHatFilter);
         hiHatFilter.connect(hiHatGain);
-        hiHatGain.connect(this.bgmGain);
+        hiHatGain.connect(percBus);
 
         hiHatSource.start(time);
         hiHatSource.stop(time + hatDur + 0.005);
+      } catch {
+        // safe
+      }
+    }
+
+    // 3b. Synthetic snare layer on backbeats (step 4 & 12) from tier x3+
+    if (tierRank >= 2 && (step === 4 || step === 12) && this.noiseBuffer) {
+      try {
+        const snareSource = this.ctx.createBufferSource();
+        snareSource.buffer = this.noiseBuffer;
+
+        const snareFilter = this.ctx.createBiquadFilter();
+        snareFilter.type = 'bandpass';
+        snareFilter.frequency.setValueAtTime(1900, time);
+        snareFilter.Q.setValueAtTime(1.8, time);
+
+        const snareGain = this.ctx.createGain();
+        const snareDur = 0.085;
+        snareGain.gain.setValueAtTime(0.001, time);
+        snareGain.gain.linearRampToValueAtTime(0.11, time + 0.004);
+        snareGain.gain.exponentialRampToValueAtTime(0.001, time + snareDur);
+
+        snareSource.connect(snareFilter);
+        snareFilter.connect(snareGain);
+        snareGain.connect(percBus);
+
+        snareSource.start(time);
+        snareSource.stop(time + snareDur + 0.008);
       } catch {
         // safe
       }
@@ -1680,10 +1906,80 @@ export class SoundManager {
   }
 
   /**
+   * SFX: Quantum Wormhole Warp
+   * Resonant upward spatial phase warp quantized to the active chemical family scale.
+   */
+  public playWormholeSound(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    try {
+      const now = ctx.currentTime;
+      const duration = 0.2;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const baseFreq = this.getQuantizedFrequency(0, 1);
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq * 0.65, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 2, now + duration);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    } catch {
+      // safe fallback
+    }
+  }
+
+  /**
+   * SFX: Ghost Surf resonance shimmer
+   */
+  public playGhostSurfSound(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+
+    try {
+      const now = ctx.currentTime;
+      const duration = 0.14;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const freq = this.getQuantizedFrequency(2, 1);
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + duration);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    } catch {
+      // safe fallback
+    }
+  }
+
+  /**
    * SFX: Quantum Decoherence
-   * Subtle downward filtered shimmer & soft noise release when coherence drops to 0 on death.
+   * Subtle downward filtered shimmer, 200 ms BGM lowpass sweep, and soft noise release when coherence drops to 0.
    */
   public playDecoherence(): void {
+    this.resetFlowCombo();
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain) return;
     if (ctx.state === 'suspended') {
@@ -1693,6 +1989,18 @@ export class SoundManager {
     try {
       const now = ctx.currentTime;
       const duration = 0.22;
+
+      // 200 ms downward BGM filter sweep before settling back to x1 mix
+      if (this.bgmBassFilter) {
+        this.bgmBassFilter.frequency.cancelScheduledValues(now);
+        this.bgmBassFilter.frequency.setValueAtTime(this.bgmBassFilter.frequency.value, now);
+        this.bgmBassFilter.frequency.linearRampToValueAtTime(220, now + DECOHERENCE_SWEEP_SEC);
+      }
+      if (this.bgmLeadFilter) {
+        this.bgmLeadFilter.frequency.cancelScheduledValues(now);
+        this.bgmLeadFilter.frequency.setValueAtTime(this.bgmLeadFilter.frequency.value, now);
+        this.bgmLeadFilter.frequency.linearRampToValueAtTime(260, now + DECOHERENCE_SWEEP_SEC);
+      }
 
       if (this.noiseBuffer) {
         const noiseSource = ctx.createBufferSource();
@@ -2090,8 +2398,15 @@ export class SoundManager {
     this.sfxGain = null;
     this.bgmGain = null;
     this.bgmBassFilter = null;
+    this.bgmLeadFilter = null;
+    this.bgmBassLayerGain = null;
+    this.bgmArpLayerGain = null;
+    this.bgmPercLayerGain = null;
+    this.bgmLeadLayerGain = null;
     this.coherenceValue = 0;
     this.coherenceTier = 'x1';
+    this.bgmLayerGains = { ...BGM_LAYER_MIX.x1 };
+    this.flowComboStep = 0;
     this.isInitialized = false;
   }
 }

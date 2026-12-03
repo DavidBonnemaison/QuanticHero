@@ -1,0 +1,447 @@
+import { useGameStore } from '../../store';
+import { gameEvents } from '../../tools/gameEvents';
+
+export type JuiceShakeAxis = 'radial' | 'vertical' | 'velocity' | 'exit';
+
+export interface JuicePreset {
+  hitStopMs: number;
+  shakeIntensity: number;
+  shakeDurationMs: number;
+  axis: JuiceShakeAxis;
+  particleCount: number;
+  color: number;
+  ringRadius: number;
+}
+
+export interface JuiceGraphicsLike {
+  clear(): unknown;
+  setDepth?(depth: number): unknown;
+  fillStyle(color: number, alpha?: number): unknown;
+  fillRect(x: number, y: number, width: number, height: number): unknown;
+  lineStyle(lineWidth: number, color: number, alpha?: number): unknown;
+  strokeCircle(x: number, y: number, radius: number): unknown;
+  destroy?(): unknown;
+}
+
+export interface JuiceCameraLike {
+  shake?(duration?: number, intensity?: number): unknown;
+  flash?(duration?: number, red?: number, green?: number, blue?: number, force?: boolean): unknown;
+  midPoint?: { x: number; y: number };
+}
+
+export interface JuiceSceneLike {
+  add?: {
+    graphics?(): JuiceGraphicsLike;
+  };
+  cameras?: {
+    main?: JuiceCameraLike | null;
+  };
+}
+
+interface BurstParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  gravity: number;
+}
+
+interface ShockwaveRing {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  color: number;
+  lifeMs: number;
+  maxLifeMs: number;
+  lineWidth: number;
+}
+
+export const MAX_HIT_STOP_MS = 60;
+export const REDUCED_EFFECTS_MAX_HIT_STOP_MS = 15;
+
+export const JUICE_PRESETS = {
+  'pauli:blast': {
+    hitStopMs: 40,
+    shakeIntensity: 0.012,
+    shakeDurationMs: 140,
+    axis: 'radial',
+    particleCount: 14,
+    color: 0xf472b6,
+    ringRadius: 56
+  },
+  'tunnel:use': {
+    hitStopMs: 28,
+    shakeIntensity: 0.006,
+    shakeDurationMs: 80,
+    axis: 'velocity',
+    particleCount: 6,
+    color: 0x22d3ee,
+    ringRadius: 0
+  },
+  'hero:wormhole': {
+    hitStopMs: 25,
+    shakeIntensity: 0.007,
+    shakeDurationMs: 90,
+    axis: 'exit',
+    particleCount: 8,
+    color: 0xa855f7,
+    ringRadius: 40
+  },
+  'platform:shatter': {
+    hitStopMs: 35,
+    shakeIntensity: 0.01,
+    shakeDurationMs: 120,
+    axis: 'vertical',
+    particleCount: 10,
+    color: 0xfbbf24,
+    ringRadius: 0
+  },
+  'liquid:bounce': {
+    hitStopMs: 25,
+    shakeIntensity: 0.006,
+    shakeDurationMs: 80,
+    axis: 'vertical',
+    particleCount: 8,
+    color: 0x38bdf8,
+    ringRadius: 0
+  },
+  'plasma:bounce': {
+    hitStopMs: 25,
+    shakeIntensity: 0.006,
+    shakeDurationMs: 80,
+    axis: 'vertical',
+    particleCount: 8,
+    color: 0xf97316,
+    ringRadius: 0
+  },
+  'hero:death': {
+    hitStopMs: 45,
+    shakeIntensity: 0.014,
+    shakeDurationMs: 150,
+    axis: 'radial',
+    particleCount: 12,
+    color: 0xf43f5e,
+    ringRadius: 48
+  },
+  'bumper:hit': {
+    hitStopMs: 25,
+    shakeIntensity: 0.007,
+    shakeDurationMs: 80,
+    axis: 'radial',
+    particleCount: 8,
+    color: 0x34d399,
+    ringRadius: 34
+  }
+} as const satisfies Record<string, JuicePreset>;
+
+export type JuicePresetKey = keyof typeof JUICE_PRESETS;
+
+/**
+ * Spec-03: Visceral Juice Controller (Hit-Stop, Directional Micro-Shake & Burst Particles).
+ *
+ * Subscribes to `gameEvents` and manages a bounded hit-stop timer that pauses physics
+ * without mutating `delta` passed to `stepHeroPhysics`, while keeping camera shake and
+ * lightweight burst particles responsive.
+ */
+export class JuiceController {
+  private readonly scene: JuiceSceneLike | null;
+  private readonly camera: JuiceCameraLike | null;
+  private graphics: JuiceGraphicsLike | null = null;
+  private hitStopRemainingMs = 0;
+  private particles: BurstParticle[] = [];
+  private rings: ShockwaveRing[] = [];
+  private unsubEvents: Array<() => void> = [];
+  private destroyed = false;
+
+  constructor(scene: JuiceSceneLike | null, camera?: JuiceCameraLike | null) {
+    this.scene = scene;
+    this.camera = camera !== undefined ? camera : (scene?.cameras?.main ?? null);
+    this.initGraphics();
+    this.subscribeEvents();
+  }
+
+  private initGraphics(): void {
+    if (!this.scene?.add?.graphics) return;
+    try {
+      this.graphics = this.scene.add.graphics();
+      this.graphics.setDepth?.(95);
+    } catch {
+      this.graphics = null;
+    }
+  }
+
+  private subscribeEvents(): void {
+    this.unsubEvents.push(
+      gameEvents.on('pauli:blast', () => {
+        this.applyPreset('pauli:blast', this.getDefaultOrigin());
+      }),
+      gameEvents.on('tunnel:use', () => {
+        this.applyPreset('tunnel:use', this.getDefaultOrigin());
+      }),
+      gameEvents.on('hero:wormhole', ({ outX, outY }) => {
+        this.applyPreset('hero:wormhole', { x: outX, y: outY });
+      }),
+      gameEvents.on('platform:shatter', ({ x, y }) => {
+        this.applyPreset('platform:shatter', { x, y });
+      }),
+      gameEvents.on('platform:cracked_break', ({ x, y }) => {
+        this.applyPreset('platform:shatter', { x, y });
+      }),
+      gameEvents.on('liquid:bounce', ({ x, y }) => {
+        this.applyPreset('liquid:bounce', { x, y });
+      }),
+      gameEvents.on('plasma:bounce', ({ x, y }) => {
+        this.applyPreset('plasma:bounce', { x, y });
+      }),
+      gameEvents.on('platform:plasma_bounce', ({ x, y }) => {
+        this.applyPreset('plasma:bounce', { x, y });
+      }),
+      gameEvents.on('hero:death', () => {
+        this.applyPreset('hero:death', this.getDefaultOrigin());
+      }),
+      gameEvents.on('bumper:hit', ({ x, y }) => {
+        this.applyPreset('bumper:hit', { x, y });
+      }),
+      gameEvents.on('level:complete', () => {
+        this.reset();
+      })
+    );
+  }
+
+  private getDefaultOrigin(): { x: number; y: number } {
+    const mid = this.camera?.midPoint;
+    if (mid && Number.isFinite(mid.x) && Number.isFinite(mid.y)) {
+      return { x: mid.x, y: mid.y };
+    }
+    return { x: 0, y: 0 };
+  }
+
+  private isReducedEffects(): boolean {
+    try {
+      return Boolean(useGameStore.getState().reducedEffects);
+    } catch {
+      return false;
+    }
+  }
+
+  private applyPreset(key: JuicePresetKey, origin: { x: number; y: number }): void {
+    if (this.destroyed) return;
+    const preset = JUICE_PRESETS[key];
+    const reduced = this.isReducedEffects();
+
+    this.triggerHitStop(preset.hitStopMs);
+
+    if (reduced) {
+      // Accessibility: never shake camera and spawn 0 burst particles/rings in reducedEffects mode.
+      return;
+    }
+
+    if (this.camera && typeof this.camera.shake === 'function') {
+      try {
+        this.camera.shake(preset.shakeDurationMs, preset.shakeIntensity);
+      } catch {
+        // safe fallback
+      }
+    }
+
+    if (key === 'hero:death' && this.camera && typeof this.camera.flash === 'function') {
+      try {
+        this.camera.flash(90, 244, 63, 94, false);
+      } catch {
+        // safe fallback
+      }
+    }
+
+    this.spawnBurst(origin.x, origin.y, preset, key);
+  }
+
+  private spawnBurst(x: number, y: number, preset: JuicePreset, key: JuicePresetKey): void {
+    if (preset.ringRadius > 0) {
+      this.rings.push({
+        x,
+        y,
+        radius: 6,
+        maxRadius: preset.ringRadius,
+        color: preset.color,
+        lifeMs: 0,
+        maxLifeMs: 220,
+        lineWidth: key === 'pauli:blast' ? 3 : 2
+      });
+    }
+
+    const count = preset.particleCount;
+    for (let i = 0; i < count; i++) {
+      const ratio = count > 0 ? i / count : 0;
+      let vx: number;
+      let vy: number;
+      let gravity = 0;
+
+      if (key === 'platform:shatter') {
+        // Downward pixelated debris
+        const spread = (ratio - 0.5) * 180;
+        vx = spread;
+        vy = 60 + (i % 4) * 35;
+        gravity = 420;
+      } else if (key === 'liquid:bounce' || key === 'plasma:bounce') {
+        // Upward spray of droplets / sparks
+        const angle = -Math.PI * (0.2 + ratio * 0.6);
+        const speed = 95 + (i % 3) * 35;
+        vx = Math.cos(angle) * speed;
+        vy = Math.sin(angle) * speed;
+        gravity = 320;
+      } else if (key === 'tunnel:use') {
+        // Spectral cyan horizontal streak
+        vx = (i % 2 === 0 ? 1 : -1) * (110 + i * 18);
+        vy = (ratio - 0.5) * 40;
+      } else {
+        // Radial burst
+        const angle = ratio * Math.PI * 2;
+        const speed = 110 + (i % 3) * 45;
+        vx = Math.cos(angle) * speed;
+        vy = Math.sin(angle) * speed;
+      }
+
+      this.particles.push({
+        x,
+        y,
+        vx,
+        vy,
+        size: key === 'platform:shatter' ? 4 : 3,
+        color: preset.color,
+        lifeMs: 0,
+        maxLifeMs: 200 + (i % 3) * 45,
+        gravity
+      });
+    }
+  }
+
+  /**
+   * Triggers a hit-stop freeze clamped strictly to [0, 60] ms (or [0, 15] ms when reducedEffects is active).
+   */
+  public triggerHitStop(ms: number): void {
+    if (this.destroyed || !Number.isFinite(ms) || ms <= 0) return;
+    const maxAllowed = this.isReducedEffects() ? REDUCED_EFFECTS_MAX_HIT_STOP_MS : MAX_HIT_STOP_MS;
+    const clamped = Math.max(0, Math.min(maxAllowed, ms));
+    this.hitStopRemainingMs = Math.min(maxAllowed, Math.max(this.hitStopRemainingMs, clamped));
+  }
+
+  public getHitStopRemainingMs(): number {
+    return this.hitStopRemainingMs;
+  }
+
+  public isFrozen(): boolean {
+    return this.hitStopRemainingMs > 0;
+  }
+
+  public getActiveParticleCount(): number {
+    return this.particles.length;
+  }
+
+  public getActiveRingCount(): number {
+    return this.rings.length;
+  }
+
+  /**
+   * Advances hit-stop timer and burst visuals.
+   * Returns `true` while physics should remain frozen for the current frame.
+   */
+  public update(deltaMs: number): boolean {
+    if (this.destroyed) return false;
+    const safeDelta = Number.isFinite(deltaMs) && deltaMs > 0 ? deltaMs : 0;
+
+    this.updateVisuals(safeDelta);
+
+    if (this.hitStopRemainingMs > 0) {
+      this.hitStopRemainingMs = Math.max(0, this.hitStopRemainingMs - safeDelta);
+      return true;
+    }
+
+    return false;
+  }
+
+  private updateVisuals(deltaMs: number): void {
+    const dtSec = deltaMs / 1000;
+
+    if (this.particles.length > 0) {
+      const alive: BurstParticle[] = [];
+      for (const p of this.particles) {
+        p.lifeMs += deltaMs;
+        if (p.lifeMs < p.maxLifeMs) {
+          p.vy += p.gravity * dtSec;
+          p.x += p.vx * dtSec;
+          p.y += p.vy * dtSec;
+          alive.push(p);
+        }
+      }
+      this.particles = alive;
+    }
+
+    if (this.rings.length > 0) {
+      const aliveRings: ShockwaveRing[] = [];
+      for (const r of this.rings) {
+        r.lifeMs += deltaMs;
+        if (r.lifeMs < r.maxLifeMs) {
+          const t = r.lifeMs / r.maxLifeMs;
+          r.radius = 6 + (r.maxRadius - 6) * t;
+          aliveRings.push(r);
+        }
+      }
+      this.rings = aliveRings;
+    }
+
+    if (!this.graphics) return;
+    try {
+      this.graphics.clear();
+      for (const r of this.rings) {
+        const alpha = Math.max(0, 1 - r.lifeMs / r.maxLifeMs);
+        this.graphics.lineStyle(r.lineWidth, r.color, alpha);
+        this.graphics.strokeCircle(r.x, r.y, r.radius);
+      }
+      for (const p of this.particles) {
+        const alpha = Math.max(0, 1 - p.lifeMs / p.maxLifeMs);
+        this.graphics.fillStyle(p.color, alpha);
+        this.graphics.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+      }
+    } catch {
+      // safe fallback
+    }
+  }
+
+  /**
+   * Immediately clears hit-stop freeze and active burst visuals (e.g. on quickRespawn or level end).
+   */
+  public reset(): void {
+    this.hitStopRemainingMs = 0;
+    this.particles = [];
+    this.rings = [];
+    try {
+      this.graphics?.clear();
+    } catch {
+      // safe fallback
+    }
+  }
+
+  public destroy(): void {
+    this.destroyed = true;
+    for (const unsub of this.unsubEvents) {
+      unsub();
+    }
+    this.unsubEvents = [];
+    this.hitStopRemainingMs = 0;
+    this.particles = [];
+    this.rings = [];
+    try {
+      this.graphics?.destroy?.();
+    } catch {
+      // safe fallback
+    }
+    this.graphics = null;
+  }
+}
+
+export default JuiceController;
