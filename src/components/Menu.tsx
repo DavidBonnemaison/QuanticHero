@@ -98,7 +98,7 @@ export default function Menu(): React.ReactElement {
     useGameStore.getState().resetGame();
     updateCurrentLevel(1);
     setShowResetConfirm(false);
-    navigate('/explanation');
+    navigate('/game');
   };
 
   const handleContinue = () => {

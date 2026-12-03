@@ -821,3 +821,194 @@ export function showLevelCompleteOverlay(
     overlay.setAlpha(1);
   }
 }
+
+export interface PauseModalCallbacks {
+  onResume: () => void;
+  onRestart: () => void;
+  onExit: () => void;
+}
+
+export function destroyPauseModalOverlay(ctx: GameSceneContext): void {
+  if (ctx.pauseModalOverlay) {
+    try {
+      ctx.pauseModalOverlay.destroy();
+    } catch {
+      // safe
+    }
+    ctx.pauseModalOverlay = null;
+  }
+}
+
+export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseModalCallbacks): void {
+  destroyPauseModalOverlay(ctx);
+  if (!ctx.add?.container || !ctx.cameras?.main) return;
+
+  type PhaserPointerEvent = { stopPropagation?: () => void } | undefined;
+
+  const camW = ctx.cameras.main.width;
+  const camH = ctx.cameras.main.height;
+  const overlay = ctx.add.container(0, 0);
+  overlay.setScrollFactor(0);
+  overlay.setDepth(210);
+  const camZoom = ctx.cameras.main.zoom ?? 1;
+  if (camZoom > 0) {
+    const inv = 1 / camZoom;
+    overlay.setScale?.(inv);
+    overlay.setPosition?.((camW / 2) * (1 - inv), (camH / 2) * (1 - inv));
+  }
+  ctx.betaPipCamera?.ignore?.(overlay);
+  ctx.pauseModalOverlay = overlay;
+
+  const backdrop = ctx.add.rectangle(camW / 2, camH / 2, camW, camH, 0x050814, 0.78);
+  backdrop.setScrollFactor?.(0);
+  backdrop.setInteractive();
+  backdrop.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+    ctx.uiPointerConsumed = true;
+    ev?.stopPropagation?.();
+  });
+  overlay.add(backdrop);
+
+  const cardW = Math.min(340, camW - 28);
+  const cardH = Math.min(440, camH - 40);
+  const cx = camW / 2;
+  const cy = camH / 2;
+
+  const cardBg = ctx.add.rectangle(cx, cy, cardW, cardH, 0x0b0f19, 0.96);
+  cardBg.setScrollFactor?.(0);
+  cardBg.setStrokeStyle?.(2, 0x00e5ff, 0.92);
+  cardBg.setInteractive();
+  cardBg.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+    ctx.uiPointerConsumed = true;
+    ev?.stopPropagation?.();
+  });
+  overlay.add(cardBg);
+
+  const getHudStrings = () => getStrings(useGameStore.getState().locale ?? 'en');
+  const getSoundLabel = () => {
+    const s = getHudStrings().hud;
+    return useGameStore.getState().isMuted ? s.soundOff : s.soundOn;
+  };
+  const getHapticLabel = () => {
+    const s = getHudStrings().hud;
+    return useGameStore.getState().hapticsEnabled ? s.hapticsOn : s.hapticsOff;
+  };
+  const getFxLabel = () => {
+    const s = getHudStrings().hud;
+    return useGameStore.getState().reducedEffects ? s.fxLo : s.fxHi;
+  };
+  const getGhostLabel = () => {
+    const s = getHudStrings();
+    const state = useGameStore.getState();
+    const mode = state.ghostMode ?? (state.ghostEnabled ? 'optimal' : 'off');
+    return s.ghost[mode];
+  };
+  const getSkinLabel = () => {
+    const s = getHudStrings().hud;
+    const skin = useGameStore.getState().heroSkin ?? 'hazmat';
+    const labels: Record<string, string> = {
+      pico: 'SKN:PIC',
+      gameboy: s.skinGameboy,
+      megabit: 'SKN:MEG',
+      astronaut: 'SKN:AST',
+      cybercat: 'SKN:CAT',
+      hazmat: 'SKN:HAZ',
+      samurai: 'SKN:SAM',
+      bot: 'SKN:BOT',
+      wizard: 'SKN:WIZ',
+      ninja: 'SKN:NIN',
+      neo: s.skinNeo,
+      quantum: s.skinQuantum,
+      classic: s.skinClassic
+    };
+    return labels[skin] ?? 'SKN:HAZ';
+  };
+
+  const locale = useGameStore.getState().locale ?? 'en';
+  const titleText = ctx.add.text(cx, cy - cardH / 2 + 34, locale === 'fr' ? 'PAUSE' : 'PAUSED', {
+    fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
+    fontSize: '22px',
+    color: '#00e5ff',
+    align: 'center'
+  });
+  titleText.setOrigin(0.5);
+  titleText.setScrollFactor?.(0);
+  overlay.add(titleText);
+
+  const addModalButton = (
+    x: number,
+    y: number,
+    label: string,
+    color: string,
+    bgColor: string,
+    onClick: (btn: Phaser.GameObjects.Text) => void
+  ): Phaser.GameObjects.Text => {
+    const btn = ctx.add.text(x, y, label, {
+      fontFamily: "'JetBrains Mono', monospace",
+      fontSize: '15px',
+      color,
+      backgroundColor: bgColor,
+      align: 'center',
+      padding: { x: 14, y: 10 }
+    });
+    btn.setOrigin(0.5);
+    btn.setScrollFactor?.(0);
+    btn.setInteractive({ useHandCursor: true });
+    btn.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+      ctx.uiPointerConsumed = true;
+      ev?.stopPropagation?.();
+      onClick(btn);
+    });
+    overlay.add(btn);
+    return btn;
+  };
+
+  const topY = cy - cardH / 2 + 88;
+  const rowStep = 56;
+  const halfCol = Math.min(78, Math.floor(cardW * 0.24));
+
+  addModalButton(cx, topY, '▶ RESUME', '#00ffcc', '#083344', () => {
+    callbacks.onResume();
+  });
+
+  addModalButton(cx, topY + rowStep, '↻ RESTART', '#fbbf24', '#422006', () => {
+    callbacks.onRestart();
+  });
+
+  addModalButton(cx - halfCol, topY + rowStep * 2, getSoundLabel(), '#00ffcc', '#0f172a', (btn) => {
+    useGameStore.getState().toggleMute();
+    btn.setText(getSoundLabel());
+  });
+
+  addModalButton(
+    cx + halfCol,
+    topY + rowStep * 2,
+    getHapticLabel(),
+    '#00ffcc',
+    '#0f172a',
+    (btn) => {
+      useGameStore.getState().toggleHaptics();
+      btn.setText(getHapticLabel());
+    }
+  );
+
+  addModalButton(cx - halfCol, topY + rowStep * 3, getFxLabel(), '#00ffcc', '#0f172a', (btn) => {
+    useGameStore.getState().toggleReducedEffects();
+    btn.setText(getFxLabel());
+  });
+
+  addModalButton(cx + halfCol, topY + rowStep * 3, getGhostLabel(), '#38bdf8', '#0f172a', (btn) => {
+    const hasBest = Boolean(ctx.personalTrajectory);
+    useGameStore.getState().toggleGhost(hasBest, ctx.swarmBuffer.size > 0);
+    ctx.applyGhostMode();
+    btn.setText(getGhostLabel());
+  });
+
+  addModalButton(cx, topY + rowStep * 4, getSkinLabel(), '#38bdf8', '#0f172a', (btn) => {
+    useGameStore.getState().toggleHeroSkin();
+    btn.setText(getSkinLabel());
+  });
+
+  addModalButton(cx, topY + rowStep * 5, '◄ EXIT', '#f87171', '#3b1118', () => {
+    callbacks.onExit();
+  });
+}

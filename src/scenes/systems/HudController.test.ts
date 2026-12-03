@@ -87,12 +87,13 @@ function makeHudContext(): GameSceneContext {
       id: '1',
       atom: 'Hydrogen',
       symbol: 'H',
-      width: 800,
-      height: 600,
+      width: 540,
+      height: 900,
       hue: '#070737',
       antiHue: '#00e5ff',
+      roomCameraMode: 'fit',
       player: { position: { x: 100, y: 400 } },
-      door: { x: 700, y: 400 },
+      door: { x: 440, y: 120 },
       platforms: [],
       spikes: [],
       particles: []
@@ -106,14 +107,22 @@ function makeHudContext(): GameSceneContext {
     swarmBuffer: new SessionSwarmBuffer(),
     touchController: new MobileTouchController(),
     edgePips: [],
+    isPaused: false,
+    pauseStartedAtMs: 0,
+    pauseModalOverlay: null,
     isLevelCompleted: false,
     isTransitioningLevel: false,
     isTimeDilationActive: false,
+    timerStarted: true,
+    startTime: 1000,
     dilatedElapsedMs: 0,
     lastTimerString: '',
     lastTimerColor: '',
     lastShownLevelId: null,
     jumpCount: 2,
+    time: { now: 2000 },
+    physics: { world: { pause: vi.fn(), resume: vi.fn() } },
+    game: { destroy: vi.fn() },
     cameras: {
       main: { width: 800, height: 600, zoom: 1 }
     },
@@ -139,18 +148,30 @@ describe('HudController', () => {
     useGameStore.getState().resetGame();
   });
 
-  it('creates HUD, updates timer with dirty-checking, and repositions on resize', () => {
+  it('creates minimal 44px top bar HUD, updates 00.00s chrono with dirty-checking, and repositions on resize', () => {
     const ctx = makeHudContext();
     const hud = new HudController(ctx);
 
     hud.createHUD();
     expect(ctx.hudContainer).not.toBeNull();
-    expect(ctx.phaseIndicatorText).not.toBeNull();
+    expect(ctx.pauseButtonLabel?.text).toBe('≡');
+    expect(ctx.levelIdentifierText?.text).toBe('H · Z=1');
+    expect(ctx.objectiveIconsText?.text).toBe('○ ☆ ◇');
+    expect(ctx.phaseIndicatorText).toBeNull();
+    expect(ctx.dilationIndicatorText).toBeNull();
     expect(ctx.timerText.x).toBe(790);
+    expect(ctx.timerText.text).toBe('00.00s');
+
+    // Bottom-left 52x52 full restart button with alpha 0.45
+    expect(ctx.thumbRestartBg?.x).toBe(38);
+    expect(ctx.thumbRestartBg?.y).toBe(562);
+    expect(ctx.thumbRestartBg?.alpha).toBe(0.45);
+    expect(ctx.thumbRestartLabel?.alpha).toBe(0.45);
 
     // Dirty-checked timer updates only when string or color changes
     ctx.dilatedElapsedMs = 1230;
     hud.updateTimerAndIndicators();
+    expect(ctx.timerText.text).toBe('01.23s');
     const callsAfterFirst = (ctx.timerText.setText as ReturnType<typeof vi.fn>).mock.calls.length;
     hud.updateTimerAndIndicators();
     expect((ctx.timerText.setText as ReturnType<typeof vi.fn>).mock.calls.length).toBe(
@@ -159,22 +180,28 @@ describe('HudController', () => {
 
     // Reposition on resize
     hud.repositionOnResize(1280, 800);
+    expect(ctx.levelIdentifierText?.x).toBe(640);
     expect(ctx.timerText.x).toBe(1270);
     expect(ctx.splitDeltaText?.x).toBe(1270);
-    expect(ctx.thumbRestartBg?.x).toBe(1244);
-    expect(ctx.thumbRestartBg?.y).toBe(764);
+    expect(ctx.thumbRestartBg?.x).toBe(38);
+    expect(ctx.thumbRestartBg?.y).toBe(762);
+    expect(ctx.quantumActionBtnBg?.x).toBe(1236);
+    expect(ctx.quantumActionBtnBg?.y).toBe(756);
   });
 
-  it('syncHudTransform compensates for camera zoom', () => {
+  it('syncHudTransform compensates for camera zoom including pauseModalOverlay', () => {
     const ctx = makeHudContext();
     const hud = new HudController(ctx);
     hud.createHUD();
+    hud.setPaused(true);
 
     ctx.cameras.main.zoom = 0.5;
     hud.syncHudTransform();
 
     expect(ctx.hudContainer?.setScale).toHaveBeenCalledWith(2);
     expect(ctx.hudContainer?.setPosition).toHaveBeenCalledWith(-400, -300);
+    expect(ctx.pauseModalOverlay?.setScale).toHaveBeenCalledWith(2);
+    expect(ctx.pauseModalOverlay?.setPosition).toHaveBeenCalledWith(-400, -300);
   });
 
   it('renders level complete overlay and level title only once per level id', () => {
@@ -214,7 +241,49 @@ describe('HudController', () => {
     );
   });
 
-  it('renders slim coherence gauge, updates tier indicator, and displays COHERENT RUN badge at HYPER tier', async () => {
+  it('opens Pause Modal [≡] with all 8 items, freezes physics & timer, consumes pointer, and resumes without drift', () => {
+    const ctx = makeHudContext();
+    ctx.time.now = 5000;
+    ctx.startTime = 1000;
+    const hud = new HudController(ctx);
+    hud.createHUD();
+
+    const zone = ctx.pauseButtonZone as unknown as {
+      listeners: Map<string, Array<(...args: unknown[]) => void>>;
+    };
+    const handlers = zone.listeners.get('pointerdown') ?? [];
+    expect(handlers.length).toBeGreaterThan(0);
+
+    const stopProp = vi.fn();
+    ctx.uiPointerConsumed = false;
+    handlers[0](null, 0, 0, { stopPropagation: stopProp });
+
+    expect(ctx.uiPointerConsumed).toBe(true);
+    expect(stopProp).toHaveBeenCalledTimes(1);
+    expect(ctx.isPaused).toBe(true);
+    expect(ctx.physics.world.pause).toHaveBeenCalledTimes(1);
+    expect(ctx.pauseModalOverlay).not.toBeNull();
+
+    const createdTexts = (ctx.add.text as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2]);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('RESUME'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('RESTART'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SND:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('HAP:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('FX:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('GHOST'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SKN:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('EXIT'))).toBe(true);
+
+    // Advance clock 3000ms while paused and resume -> startTime shifts by +3000ms (zero drift)
+    ctx.time.now = 8000;
+    hud.setPaused(false);
+    expect(ctx.isPaused).toBe(false);
+    expect(ctx.pauseModalOverlay).toBeNull();
+    expect(ctx.physics.world.resume).toHaveBeenCalledTimes(1);
+    expect(ctx.startTime).toBe(4000);
+  });
+
+  it('draws diegetic left/right coherence borders and shows HYPER micro-badge only at HYPER tier (respecting reducedEffects)', async () => {
     const { CoherenceSystem } = await import('../../mechanics/coherenceSystem');
     const ctx = makeHudContext();
     const coherenceSystem = new CoherenceSystem();
@@ -227,15 +296,32 @@ describe('HudController', () => {
 
     expect(ctx.coherenceBarGraphics).not.toBeNull();
     expect(ctx.coherenceTierText).not.toBeNull();
-    expect(ctx.coherenceTierText?.text).toBe('x1');
+    expect(ctx.coherenceTierText?.visible).toBe(false);
 
     coherenceSystem.addCoherence(90);
     hud.updateTimerAndIndicators();
-    expect(ctx.coherenceTierText?.text).toBe('⚡ HYPER');
+    expect(ctx.coherenceTierText?.visible).toBe(true);
+    expect(ctx.coherenceTierText?.text).toBe('HYPER');
     expect(ctx.coherenceTierText?.setColor).toHaveBeenCalledWith('#fbbf24');
+    // Left and right edge fillRect calls
+    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(
+      0,
+      expect.any(Number),
+      3,
+      expect.any(Number)
+    );
+    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(
+      797,
+      expect.any(Number),
+      3,
+      expect.any(Number)
+    );
 
-    hud.repositionOnResize(1280, 800);
-    expect(ctx.coherenceTierText?.x).toBe(1170);
+    // With reducedEffects enabled, HYPER badge does not pulse scale
+    useGameStore.setState({ reducedEffects: true });
+    hud.updateTimerAndIndicators();
+    expect(ctx.coherenceTierText?.scaleX).toBe(1);
+    useGameStore.setState({ reducedEffects: false });
 
     hud.showLevelCompleteOverlay(2500, 2500, 0, 2, 'gold');
     const createdTexts = (ctx.add.text as ReturnType<typeof vi.fn>).mock.calls.map((c) => c[2]);
@@ -245,6 +331,27 @@ describe('HudController', () => {
     expect(createdTexts.some((txt) => typeof txt === 'string' && txt.includes('SHARE CARD'))).toBe(
       true
     );
+  });
+
+  it('renders vertical tower progress gauge on tower levels and hides it on fit levels', () => {
+    const ctx = makeHudContext();
+    ctx.levelData = {
+      ...ctx.levelData,
+      width: 540,
+      height: 2400,
+      roomCameraMode: 'tower',
+      checkpoints: [{ x: 270, y: 1200 }]
+    };
+    const hud = new HudController(ctx);
+    hud.createHUD();
+
+    expect(ctx.towerProgressGraphics?.visible).toBe(true);
+    expect(ctx.towerProgressGraphics?.fillRect).toHaveBeenCalled();
+    expect(ctx.towerProgressGraphics?.fillCircle).toHaveBeenCalled();
+
+    ctx.levelData.roomCameraMode = 'fit';
+    hud.updateTowerProgressGauge();
+    expect(ctx.towerProgressGraphics?.visible).toBe(false);
   });
 
   it('triggers shareReplayCard when SHARE CARD button is clicked in the in-canvas overlay', async () => {
@@ -282,19 +389,13 @@ describe('HudController', () => {
     shareSpy.mockRestore();
   });
 
-  it('shows unified contextual Quantum Action button with glyph when an action is active and triggers triggerQuantumAction on tap', () => {
+  it('shows unified 64x64 bottom-right Quantum Action button with glyph when active and triggers triggerQuantumAction on tap', () => {
     const ctx = makeHudContext();
     ctx.hasCondenseAbility = false;
     ctx.triggerQuantumAction = vi.fn(() => 'condense' as const);
 
     const hud = new HudController(ctx);
     hud.createHUD();
-
-    // phaseIndicatorText is read-only (no manual click phase toggle)
-    const phaseText = ctx.phaseIndicatorText as unknown as {
-      listeners: Map<string, Array<() => void>>;
-    };
-    expect(phaseText.listeners.get('pointerdown') ?? []).toHaveLength(0);
 
     expect(ctx.quantumActionBtnBg?.visible).toBe(false);
     expect(ctx.quantumActionBtnLabel?.visible).toBe(false);
@@ -310,7 +411,7 @@ describe('HudController', () => {
 
     hud.repositionOnResize(390, 844);
     expect(ctx.quantumActionBtnBg?.x).toBe(346);
-    expect(ctx.quantumActionBtnBg?.y).toBe(740);
+    expect(ctx.quantumActionBtnBg?.y).toBe(800);
 
     const zone = ctx.quantumActionBtnZone as unknown as {
       listeners: Map<string, Array<() => void>>;
@@ -400,54 +501,25 @@ describe('HudController', () => {
     shareSpy.mockRestore();
   });
 
-  it('lays out top HUD buttons without horizontal overlap on desktop and mobile viewports', () => {
+  it('lays out 390x844 minimal top bar with [≡], center identifier/icons, and right chrono without overlap', () => {
     const ctx = makeHudContext();
-    (ctx.add.text as ReturnType<typeof vi.fn>).mockImplementation(
-      (x: number, y: number, txt: string) => {
-        const obj = makeDisplayObj(x, y, txt) as ReturnType<typeof makeDisplayObj> & {
-          width: number;
-          setFontSize: ReturnType<typeof vi.fn>;
-        };
-        obj.width = txt.length * 10;
-        obj.setFontSize = vi.fn((size: string) => {
-          const px = Number.parseInt(size, 10) || 15;
-          obj.width = Math.ceil(obj.text.length * px * 0.62);
-        });
-        return obj;
-      }
-    );
-
+    ctx.cameras.main.width = 390;
+    ctx.cameras.main.height = 844;
     const hud = new HudController(ctx);
     hud.createHUD();
 
-    const textObjs = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results.map(
-      (r) => r.value as { x: number; y: number; width: number; text: string }
-    );
-    const topLabels = ['[RST]', 'SND:', 'HAP:', 'FX:', 'SKN:'];
-    const buttons = topLabels.map((prefix) =>
-      textObjs.find((o) => o.text.startsWith(prefix))
-    ) as Array<{ x: number; y: number; width: number; text: string }>;
-
-    expect(buttons.every(Boolean)).toBe(true);
-
-    // Desktop (800px): strictly increasing non-overlapping X on row 1, well left of timer
-    for (let i = 1; i < buttons.length; i++) {
-      expect(buttons[i].y).toBe(buttons[i - 1].y);
-      expect(buttons[i].x).toBeGreaterThanOrEqual(buttons[i - 1].x + buttons[i - 1].width);
-    }
-    const lastDesktop = buttons[buttons.length - 1];
-    expect(lastDesktop.x + lastDesktop.width).toBeLessThan(ctx.timerText.x - 100);
-
-    // Mobile (390px): no button overlaps its neighbor on the same row and none collides with timer
-    ctx.cameras.main.width = 390;
-    hud.repositionOnResize(390, 844);
-    for (let i = 1; i < buttons.length; i++) {
-      if (buttons[i].y === buttons[i - 1].y) {
-        expect(buttons[i].x).toBeGreaterThanOrEqual(buttons[i - 1].x + buttons[i - 1].width);
-      }
-    }
-    const row1Mobile = buttons.filter((b) => b.y < 20);
-    const lastRow1Mobile = row1Mobile[row1Mobile.length - 1];
-    expect(lastRow1Mobile.x + lastRow1Mobile.width).toBeLessThan(ctx.timerText.x - 85);
+    // Left [≡] occupies [0, 44]
+    expect(ctx.pauseButtonBg?.x).toBe(22);
+    // Center identifier at 195
+    expect(ctx.levelIdentifierText?.x).toBe(195);
+    expect(ctx.objectiveIconsText?.x).toBe(195);
+    // Right chrono right-aligned at 380
+    expect(ctx.timerText.x).toBe(380);
+    expect(ctx.splitDeltaText?.x).toBe(380);
+    // All stay cleanly inside the 44px top bar
+    expect(ctx.levelIdentifierText?.y).toBeLessThan(44);
+    expect(ctx.objectiveIconsText?.y).toBeLessThan(44);
+    expect(ctx.timerText.y).toBeLessThan(44);
+    expect(ctx.splitDeltaText?.y).toBeLessThan(44);
   });
 });

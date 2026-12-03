@@ -56,14 +56,14 @@ describe('Menu component', () => {
     expect(screen.getByText('Quantum Modes Page')).toBeInTheDocument();
   });
 
-  it('navigates directly to explanation and sets current level to 1 on "New Game" click without progress', () => {
+  it('navigates directly to /game and sets current level to 1 on "New Game" click without progress', () => {
     renderWithRouter();
 
     const newGameButton = screen.getByRole('button', { name: /new game/i });
     fireEvent.click(newGameButton);
 
     expect(useGameStore.getState().currentLevel).toBe(1);
-    expect(screen.getByText('Explanation Page')).toBeInTheDocument();
+    expect(screen.getByText('Game Page')).toBeInTheDocument();
   });
 
   it('displays Continue button with Atom #Z (Symbol) when player has progress and resumes game', () => {
@@ -104,7 +104,7 @@ describe('Menu component', () => {
     expect(useGameStore.getState().unlockedMolecules).toEqual(['H2O']);
   });
 
-  it('resets progress and navigates to /explanation when confirming New Game reset modal', () => {
+  it('resets progress and navigates directly to /game when confirming New Game reset modal', () => {
     useGameStore.setState({
       currentLevel: 5,
       maxLevel: 8,
@@ -121,7 +121,7 @@ describe('Menu component', () => {
     expect(state.maxLevel).toBe(1);
     expect(state.scores).toEqual({});
     expect(state.unlockedMolecules).toEqual([]);
-    expect(screen.getByText('Explanation Page')).toBeInTheDocument();
+    expect(screen.getByText('Game Page')).toBeInTheDocument();
   });
 
   it('navigates to /levels on "Periodic Table" click and keeps Level Lab hidden', () => {

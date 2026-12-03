@@ -232,6 +232,12 @@ export interface GameSceneContext {
   duelBadgeText: Phaser.GameObjects.Text | null;
   ghostButton: Phaser.GameObjects.Text | null;
   hudBarGraphics: Phaser.GameObjects.Graphics | null;
+  pauseButtonBg?: Phaser.GameObjects.Rectangle | null;
+  pauseButtonLabel?: Phaser.GameObjects.Text | null;
+  pauseButtonZone?: Phaser.GameObjects.Zone | null;
+  levelIdentifierText?: Phaser.GameObjects.Text | null;
+  objectiveIconsText?: Phaser.GameObjects.Text | null;
+  towerProgressGraphics?: Phaser.GameObjects.Graphics | null;
   thumbRestartBg: Phaser.GameObjects.Rectangle | null;
   thumbRestartLabel: Phaser.GameObjects.Text | null;
   thumbRestartZone: Phaser.GameObjects.Zone | null;
@@ -253,6 +259,7 @@ export interface GameSceneContext {
   lastSplitString: string;
   lastSplitColor: string;
   lastSplitUpdateMs: number;
+  lastPhaseShiftMs?: number;
   phaseIndicatorText: Phaser.GameObjects.Text | null;
   dilationIndicatorText: Phaser.GameObjects.Text | null;
   coherenceSystem: CoherenceSystem;
@@ -262,6 +269,10 @@ export interface GameSceneContext {
   lastCoherenceTier: CoherenceTier;
 
   // Lifecycle & transition state
+  isPaused?: boolean;
+  pauseStartedAtMs?: number;
+  pauseModalOverlay?: Phaser.GameObjects.Container | null;
+  discoveryBoxDismissed?: boolean;
   isLevelCompleted: boolean;
   isRespawning: boolean;
   isTransitioningLevel: boolean;
@@ -309,6 +320,9 @@ export interface GameSceneContext {
   clearLevelObjects(): void;
   spawnHeroes(): void;
   renderSafeDiscoveryBox(): void;
+  dismissDiscoveryBox?(): void;
+  setPaused?(paused: boolean): void;
+  togglePause?(): void;
   createHUD(): void;
   drawHudBar(camW: number): void;
   updateEdgePips(): void;

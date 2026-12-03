@@ -13,6 +13,7 @@ import {
   type ContextualQuantumAction,
   resolveContextualQuantumAction
 } from '../mechanics/contextualQuantumAction';
+import { PHYSICS } from '../physics/constants';
 import { getScreenWrapAxes } from '../physics/entanglementTether';
 import {
   type AggregatedMutationModifiers,
@@ -140,6 +141,12 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public timerStarted = false;
   public timerText!: Phaser.GameObjects.Text;
   public hudBarGraphics: Phaser.GameObjects.Graphics | null = null;
+  public pauseButtonBg: Phaser.GameObjects.Rectangle | null = null;
+  public pauseButtonLabel: Phaser.GameObjects.Text | null = null;
+  public pauseButtonZone: Phaser.GameObjects.Zone | null = null;
+  public levelIdentifierText: Phaser.GameObjects.Text | null = null;
+  public objectiveIconsText: Phaser.GameObjects.Text | null = null;
+  public towerProgressGraphics: Phaser.GameObjects.Graphics | null = null;
   public thumbRestartBg: Phaser.GameObjects.Rectangle | null = null;
   public thumbRestartLabel: Phaser.GameObjects.Text | null = null;
   public thumbRestartZone: Phaser.GameObjects.Zone | null = null;
@@ -160,6 +167,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public lastSplitString = '';
   public lastSplitColor = '';
   public lastSplitUpdateMs = 0;
+  public lastPhaseShiftMs = 0;
   public phaseIndicatorText: Phaser.GameObjects.Text | null = null;
   public dilationIndicatorText: Phaser.GameObjects.Text | null = null;
   public readonly coherenceSystem: CoherenceSystem = new CoherenceSystem();
@@ -167,6 +175,10 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public coherenceTierText: Phaser.GameObjects.Text | null = null;
   public lastCoherenceValue = -1;
   public lastCoherenceTier: CoherenceTier = 'x1';
+  public isPaused = false;
+  public pauseStartedAtMs = 0;
+  public pauseModalOverlay: Phaser.GameObjects.Container | null = null;
+  public discoveryBoxDismissed = false;
   public isLevelCompleted = false;
   public isRespawning = false;
   public isTransitioningLevel = false;
@@ -224,6 +236,10 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   }
 
   init(): void {
+    this.isPaused = false;
+    this.pauseStartedAtMs = 0;
+    this.discoveryBoxDismissed = false;
+    this.lastPhaseShiftMs = 0;
     this.isLevelCompleted = false;
     this.isRespawning = false;
     this.isTransitioningLevel = false;
@@ -353,30 +369,45 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       const tabKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TAB);
       tabKey.on('down', (_key: Phaser.Input.Keyboard.Key, event?: KeyboardEvent) => {
         event?.preventDefault?.();
+        if (this.isPaused) return;
         if (!this.tryInFlightFission()) {
           this.cycleFocusNext();
         }
       });
 
       this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E).on('down', () => {
+        if (this.isPaused) return;
         this.triggerQuantumAction();
       });
       this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT).on('down', () => {
+        if (this.isPaused) return;
         this.triggerQuantumAction();
       });
-      this.input.keyboard
-        .addKey(Phaser.Input.Keyboard.KeyCodes.ONE)
-        .on('down', () => this.switchFocusByIndex(0));
-      this.input.keyboard
-        .addKey(Phaser.Input.Keyboard.KeyCodes.TWO)
-        .on('down', () => this.switchFocusByIndex(1));
-      this.input.keyboard
-        .addKey(Phaser.Input.Keyboard.KeyCodes.THREE)
-        .on('down', () => this.switchFocusByIndex(2));
+      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE).on('down', () => {
+        if (this.isPaused) return;
+        this.switchFocusByIndex(0);
+      });
+      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO).on('down', () => {
+        if (this.isPaused) return;
+        this.switchFocusByIndex(1);
+      });
+      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.THREE).on('down', () => {
+        if (this.isPaused) return;
+        this.switchFocusByIndex(2);
+      });
+
+      if (Phaser.Input.Keyboard.KeyCodes.ESC !== undefined) {
+        this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC).on('down', () => {
+          if (!this.isLevelCompleted && !this.isTransitioningLevel) {
+            this.togglePause();
+          }
+        });
+      }
 
       this.input.keyboard
         .addKey(Phaser.Input.Keyboard.KeyCodes.R)
         .on('down', (_key: Phaser.Input.Keyboard.Key, event?: KeyboardEvent) => {
+          if (this.isPaused) return;
           if (!this.isLevelCompleted && !this.isTransitioningLevel) {
             if (this.timeLoopSystem.isActive() && !event?.shiftKey) {
               this.triggerTimeLoopRewind();
@@ -403,7 +434,9 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
     this.events.on('hero-clicked', (clickedHero: Hero) => {
       this.uiPointerConsumed = true;
-      this.switchFocusTo(clickedHero);
+      if (!this.isPaused) {
+        this.switchFocusTo(clickedHero);
+      }
     });
 
     soundManager.init();
@@ -440,13 +473,16 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         this.uiPointerConsumed = false;
         return;
       }
+      if (this.isPaused) {
+        return;
+      }
       if (this.isLevelCompleted) {
         if (this.canAdvanceLevel && !useGameStore.getState().activeDuel) {
           this.advanceToNextLevel();
         }
         return;
       }
-      if (pointer.y <= 54) return;
+      if (pointer.y <= 44) return;
 
       const worldPt = this.getPointerWorldCoords(pointer);
       if (this.quantumSystems.hasSuperposedObjectAtPoint(worldPt.x, worldPt.y)) {
@@ -475,6 +511,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (
+        this.isPaused ||
         !this.touchController.isPointerDown ||
         (this.touchController.activePointerId !== null &&
           this.touchController.activePointerId !== pointer.id)
@@ -521,8 +558,17 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public renderSafeDiscoveryBox(): void {
     this.levelBuilder.renderSafeDiscoveryBox();
   }
+  public dismissDiscoveryBox(): void {
+    this.levelBuilder.dismissDiscoveryBox();
+  }
 
   // --- HudController delegations ---
+  public setPaused(paused: boolean): void {
+    this.hudController.setPaused(paused);
+  }
+  public togglePause(): void {
+    this.hudController.togglePause();
+  }
   public createHUD(): void {
     this.hudController.createHUD();
   }
@@ -746,16 +792,29 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
   private renderHeroSkin(time: number): void {
     const storeState = useGameStore.getState();
+    const dilationRemainingMs = this.isTimeDilationActive
+      ? Math.max(0, this.timeDilationUntil - time)
+      : 0;
+    const dilationRatio = this.isTimeDilationActive
+      ? Math.min(1, dilationRemainingMs / Math.max(1, PHYSICS.TIME_DILATION_DURATION_MS))
+      : 0;
     this.heroRenderer?.render(time, this.heroes, {
       skin: storeState.heroSkin ?? 'hazmat',
       reducedEffects: storeState.reducedEffects ?? false,
       activePhase: this.currentPhase,
       hasPhasePlatforms: this.hasPhasePlatforms,
-      isPauliActive: this.isPauliActive
+      phaseShiftAtMs: this.lastPhaseShiftMs,
+      isPauliActive: this.isPauliActive,
+      isTimeDilationActive: this.isTimeDilationActive,
+      timeDilationRemainingRatio: dilationRatio
     });
   }
 
   update(time: number, delta: number): void {
+    if (this.isPaused) {
+      return;
+    }
+
     if (this.isLevelCompleted || this.isTransitioningLevel || this.isRespawning) {
       this.ghostController.updateSwarmVictoryPlayback(delta);
       this.quantumEffects?.update(
@@ -806,6 +865,15 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
     const focusedHero = this.heroes.find((h) => h.isFocused && h.active) || this.heroes[0];
     if (focusedHero?.body) {
+      if (
+        !this.discoveryBoxDismissed &&
+        this.discoveryBoxObjects.length > 0 &&
+        (Math.abs(focusedHero.body.velocity.x) > 20 ||
+          Math.abs(focusedHero.body.velocity.y) > 20 ||
+          this.touchController.isPointerDown)
+      ) {
+        this.dismissDiscoveryBox();
+      }
       const isGrounded =
         focusedHero.upsideDown === 1
           ? Boolean(focusedHero.body.touching.down || focusedHero.body.blocked.down)

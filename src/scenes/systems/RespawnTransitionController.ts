@@ -252,7 +252,7 @@ export class RespawnTransitionController {
     ctx.lastSplitColor = '';
     ctx.lastSplitUpdateMs = 0;
     if (ctx.timerText?.active) {
-      ctx.timerText.setText('00:00:00');
+      ctx.timerText.setText('00.00s');
       ctx.timerText.setColor('#ffffff');
     }
     if (ctx.splitDeltaText?.active) {

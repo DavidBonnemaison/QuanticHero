@@ -88,8 +88,19 @@ export class LevelBuilder {
     ctx.lastSplitUpdateMs = 0;
     ctx.splitDeltaText = null;
     ctx.ghostButton = null;
+    ctx.isPaused = false;
+    ctx.pauseStartedAtMs = 0;
+    ctx.pauseModalOverlay = null;
+    ctx.discoveryBoxDismissed = false;
+    ctx.lastPhaseShiftMs = 0;
     ctx.hudContainer = null;
     ctx.hudBarGraphics = null;
+    ctx.pauseButtonBg = null;
+    ctx.pauseButtonLabel = null;
+    ctx.pauseButtonZone = null;
+    ctx.levelIdentifierText = null;
+    ctx.objectiveIconsText = null;
+    ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
     ctx.thumbRestartZone = null;
@@ -381,6 +392,12 @@ export class LevelBuilder {
       ctx.hudContainer = null;
     }
     ctx.hudBarGraphics = null;
+    ctx.pauseButtonBg = null;
+    ctx.pauseButtonLabel = null;
+    ctx.pauseButtonZone = null;
+    ctx.levelIdentifierText = null;
+    ctx.objectiveIconsText = null;
+    ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
     ctx.thumbRestartZone = null;
@@ -389,6 +406,12 @@ export class LevelBuilder {
     ctx.quantumActionBtnZone = null;
     ctx.timeLoopIndicatorText = null;
     ctx.timeLoopSystem?.destroy();
+    if (ctx.pauseModalOverlay) {
+      ctx.pauseModalOverlay.destroy(true);
+      ctx.pauseModalOverlay = null;
+    }
+    ctx.isPaused = false;
+    ctx.pauseStartedAtMs = 0;
     if (ctx.levelCompleteOverlay) {
       ctx.levelCompleteOverlay.destroy(true);
       ctx.levelCompleteOverlay = null;
@@ -580,6 +603,38 @@ export class LevelBuilder {
       t2.setDepth(2);
       t2.setAlpha(0.55);
       ctx.discoveryBoxObjects.push(t2);
+    }
+
+    // Spec-02 §3.5: non-blocking diegetic banner auto-fades after 2.5s
+    if (ctx.discoveryBoxObjects.length > 0 && ctx.tweens?.add) {
+      ctx.tweens.add({
+        targets: ctx.discoveryBoxObjects,
+        alpha: 0,
+        delay: 2500,
+        duration: 400,
+        onComplete: () => {
+          ctx.discoveryBoxDismissed = true;
+        }
+      });
+    }
+  }
+
+  public dismissDiscoveryBox(): void {
+    const ctx = this.ctx;
+    if (ctx.discoveryBoxDismissed || ctx.discoveryBoxObjects.length === 0) return;
+    ctx.discoveryBoxDismissed = true;
+    const targets = ctx.discoveryBoxObjects.filter((obj) => obj && obj.active !== false);
+    if (targets.length === 0) return;
+    if (ctx.tweens?.add) {
+      ctx.tweens.add({
+        targets,
+        alpha: 0,
+        duration: 260
+      });
+    } else {
+      for (const obj of targets) {
+        (obj as unknown as { setAlpha?: (a: number) => void }).setAlpha?.(0);
+      }
     }
   }
 }

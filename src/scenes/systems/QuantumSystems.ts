@@ -157,6 +157,7 @@ export class QuantumSystems {
     const ctx = this.ctx;
     if (!ctx.hasPhasePlatforms) return;
     ctx.currentPhase = togglePhase(ctx.currentPhase);
+    ctx.lastPhaseShiftMs = ctx.time?.now ?? 0;
     this.applyPhase(ctx.currentPhase);
     gameEvents.emit('phase:shift', { phase: ctx.currentPhase });
     if (ctx.phaseIndicatorText?.active) {

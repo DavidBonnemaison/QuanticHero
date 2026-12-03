@@ -890,17 +890,12 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     scene = new GameScene();
   });
 
-  it('Spec-01: manual phase switch (Q key & tapping phaseIndicatorText) is removed; phase toggles only on physical action', () => {
+  it('Spec-01: manual phase switch (Q key & HUD text) is removed; phase toggles only on physical action', () => {
     scene.levelData = makeTestLevel('1', 'Hydrogen', 'H');
     scene.create();
 
-    const phaseText = (scene as any).phaseIndicatorText;
-    expect(phaseText).not.toBeNull();
+    expect((scene as any).phaseIndicatorText).toBeNull();
     expect(scene.currentPhase).toBe('cyan');
-
-    // HUD phase badge is read-only (no pointerdown handler)
-    const pointerHandlers = phaseText.listeners.get('pointerdown') || [];
-    expect(pointerHandlers).toHaveLength(0);
 
     // Physical jump toggles phase (default phaseTrigger: 'jump')
     gameEvents.emit('hero:jump');
@@ -1067,19 +1062,19 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     expect(scene.cameras.main.width).toBe(1280);
     expect(scene.cameras.main.height).toBe(800);
 
-    // Top-right HUD anchored to new width
+    // Top-right HUD anchored to new width inside 44px bar
     expect((scene as any).timerText.x).toBe(1270);
-    expect((scene as any).timerText.y).toBe(3);
+    expect((scene as any).timerText.y).toBe(4);
     expect((scene as any).splitDeltaText.x).toBe(1270);
-    expect((scene as any).splitDeltaText.y).toBe(28);
+    expect((scene as any).splitDeltaText.y).toBe(24);
 
-    // Bottom-right quick restart button anchored to new bottom-right corner
-    expect((scene as any).thumbRestartBg.x).toBe(1244);
-    expect((scene as any).thumbRestartBg.y).toBe(764);
-    expect((scene as any).thumbRestartLabel.x).toBe(1244);
-    expect((scene as any).thumbRestartLabel.y).toBe(764);
-    expect((scene as any).thumbRestartZone.x).toBe(1244);
-    expect((scene as any).thumbRestartZone.y).toBe(764);
+    // Bottom-left 52x52 quick restart button anchored to bottom-left corner
+    expect((scene as any).thumbRestartBg.x).toBe(38);
+    expect((scene as any).thumbRestartBg.y).toBe(762);
+    expect((scene as any).thumbRestartLabel.x).toBe(38);
+    expect((scene as any).thumbRestartLabel.y).toBe(762);
+    expect((scene as any).thumbRestartZone.x).toBe(38);
+    expect((scene as any).thumbRestartZone.y).toBe(762);
 
     // BohrBackgroundRenderer re-centered without artifacts
     expect(scene.bohrBackground?.getCenter()).toEqual({ x: 640, y: 400 });
@@ -1087,9 +1082,53 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     // Rotating to mobile portrait 390x844 repositions cleanly again
     (scene as any).scale.emit('resize', { width: 390, height: 844 });
     expect((scene as any).timerText.x).toBe(380);
-    expect((scene as any).thumbRestartBg.x).toBe(354);
-    expect((scene as any).thumbRestartBg.y).toBe(808);
+    expect((scene as any).thumbRestartBg.x).toBe(38);
+    expect((scene as any).thumbRestartBg.y).toBe(806);
     expect(scene.bohrBackground?.getCenter()).toEqual({ x: 195, y: 422 });
+  });
+
+  it('Spec-02: Pause Modal freezes speedrun timer during update() and resumes without drift', () => {
+    scene.levelData = makeTestLevel('1', 'Hydrogen', 'H');
+    scene.create();
+
+    scene.update(1000, 16);
+    scene.update(1016, 16);
+    const elapsedBeforePause = scene.dilatedElapsedMs;
+    expect(elapsedBeforePause).toBeGreaterThan(0);
+
+    scene.time.now = 1016;
+    scene.setPaused(true);
+    expect(scene.isPaused).toBe(true);
+
+    // Multiple update frames while paused must NOT advance timer
+    scene.update(2000, 16);
+    scene.update(3000, 16);
+    expect(scene.dilatedElapsedMs).toBe(elapsedBeforePause);
+
+    scene.time.now = 4016;
+    scene.setPaused(false);
+    expect(scene.isPaused).toBe(false);
+    expect(scene.startTime).toBe(4000);
+  });
+
+  it('Spec-02: discoveryBox banner fades out immediately on first hero movement', () => {
+    scene.levelData = {
+      ...makeTestLevel('4', 'Beryllium', 'Be'),
+      discoveryBox: {
+        enabled: true,
+        mechanic: 'phase',
+        hintSteps: ['JUMP', 'SHIFT']
+      }
+    };
+    scene.create();
+    expect(scene.discoveryBoxDismissed).toBe(false);
+
+    const hero = scene.heroes[0];
+    if (hero.body) {
+      hero.body.velocity.x = 180;
+    }
+    scene.update(1000, 16);
+    expect(scene.discoveryBoxDismissed).toBe(true);
   });
 });
 

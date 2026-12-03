@@ -8,7 +8,10 @@ export interface HeroRenderOptions {
   reducedEffects: boolean;
   activePhase?: PlatformPhase;
   hasPhasePlatforms?: boolean;
+  phaseShiftAtMs?: number;
   isPauliActive?: boolean;
+  isTimeDilationActive?: boolean;
+  timeDilationRemainingRatio?: number;
 }
 
 export interface HeroVisualState {
@@ -28,6 +31,11 @@ export interface HeroVisualState {
   isSuperQuanta: boolean;
   hasTunnelCharge: boolean;
   hasPauliAura: boolean;
+  hasPhaseRing?: boolean;
+  phaseRingColor?: number;
+  phasePulseProgress?: number;
+  isTimeDilationActive?: boolean;
+  timeDilationRatio?: number;
   glowLayers: number;
   waveSegments: number;
 }
@@ -66,6 +74,16 @@ export function computeHeroVisualState(
   const isSuperQuanta = (hero.fusionStack ?? 1) >= 2;
   const hasTunnelCharge = (hero.tunnelCharges ?? 0) > 0;
   const hasPauliAura = Boolean(options.isPauliActive) || (hero.pauliGraceUntil ?? 0) > timeMs;
+  const hasPhaseRing = Boolean(options.hasPhasePlatforms && options.activePhase && hero.isFocused);
+  const phaseRingColor = options.activePhase === 'magenta' ? 0xff00e5 : 0x00e5ff;
+  const phaseElapsed =
+    options.phaseShiftAtMs !== undefined && options.phaseShiftAtMs > 0
+      ? Math.max(0, timeMs - options.phaseShiftAtMs)
+      : Number.POSITIVE_INFINITY;
+  const phasePulseProgress =
+    !options.reducedEffects && phaseElapsed < 280 ? 1 - phaseElapsed / 280 : 0;
+  const isTimeDilationActive = Boolean(options.isTimeDilationActive);
+  const timeDilationRatio = clamp(options.timeDilationRemainingRatio ?? 1, 0, 1);
   const speedRatio = clamp(Math.abs(vx) / 280, 0, 1.35);
   const isRunning = Math.abs(vx) > 22;
   const touchingDown = Boolean(hero.body?.touching?.down || hero.body?.blocked?.down);
@@ -142,13 +160,18 @@ export function computeHeroVisualState(
     isSuperQuanta,
     hasTunnelCharge,
     hasPauliAura,
+    hasPhaseRing,
+    phaseRingColor,
+    phasePulseProgress,
+    isTimeDilationActive,
+    timeDilationRatio,
     glowLayers: options.reducedEffects ? 1 : 2,
     waveSegments: options.reducedEffects ? 10 : 16
   };
 }
 
 /**
- * Shared power-up & state status rings (Super-Quanta, Tunnel, Pauli) drawn across all procedural skins.
+ * Shared diegetic status rings (Phase Orbital, Tunnel, Time Dilation, Super-Quanta, Pauli).
  */
 function drawPowerupAuras(
   g: Phaser.GameObjects.Graphics,
@@ -159,6 +182,37 @@ function drawPowerupAuras(
   reducedEffects: boolean
 ): void {
   const maxS = Math.max(state.scaleX, state.scaleY);
+
+  // Spec-02 §3.3: Diegetic Phase orbital ring around active hero (pulses on shift)
+  if (state.hasPhaseRing) {
+    const pulse = state.phasePulseProgress ?? 0;
+    const phaseColor = state.phaseRingColor ?? 0x00e5ff;
+    const ringR = (24 + pulse * 8) * maxS;
+    const strokeW = reducedEffects ? 1.8 : 2.2 + pulse * 1.8;
+    const ringAlpha = reducedEffects ? 0.72 : 0.82 + pulse * 0.18;
+    g.lineStyle(strokeW, phaseColor, ringAlpha);
+    g.strokeCircle(x, y, ringR);
+    if (!reducedEffects) {
+      const orbAngle = t * 3.6;
+      g.fillStyle(phaseColor, 0.96);
+      g.fillCircle(x + Math.cos(orbAngle) * ringR, y + Math.sin(orbAngle) * ringR, 2.8);
+    }
+  }
+
+  // Spec-02 §3.3: Diegetic Time Dilation glowing circular arc around hero
+  if (state.isTimeDilationActive) {
+    const dilR = 32 * maxS;
+    const startAngle = -Math.PI / 2;
+    const sweep = Math.max(0.2, state.timeDilationRatio ?? 1) * Math.PI * 2;
+    g.lineStyle(reducedEffects ? 2 : 2.8, 0x22d3ee, reducedEffects ? 0.75 : 0.94);
+    if (typeof g.arc === 'function') {
+      g.beginPath();
+      g.arc(x, y, dilR, startAngle, startAngle + sweep, false);
+      g.strokePath();
+    } else {
+      g.strokeCircle(x, y, dilR);
+    }
+  }
 
   // Super-Quanta golden orbital ring (fusionStack >= 2)
   if (state.isSuperQuanta) {
@@ -738,6 +792,38 @@ export class HeroRenderer {
         if (this.lastSkin !== 'classic' || hero.alpha === 0) {
           const restoredAlpha = hero.tunnelCharges > 0 ? 0.5 + 0.25 * Math.sin(timeMs * 0.008) : 1;
           hero.setAlpha?.(restoredAlpha);
+        }
+        if (options.hasPhasePlatforms || options.isTimeDilationActive) {
+          const state = computeHeroVisualState(hero, timeMs, options);
+          if (state.hasPhaseRing) {
+            const maxS = Math.max(state.scaleX, state.scaleY);
+            const pulse = state.phasePulseProgress ?? 0;
+            const ringR = (24 + pulse * 8) * maxS;
+            g.lineStyle(
+              options.reducedEffects ? 1.8 : 2.2 + pulse * 1.8,
+              state.phaseRingColor ?? 0x00e5ff,
+              options.reducedEffects ? 0.72 : 0.82 + pulse * 0.18
+            );
+            g.strokeCircle(hero.x, hero.y, ringR);
+          }
+          if (state.isTimeDilationActive) {
+            const maxS = Math.max(state.scaleX, state.scaleY);
+            const dilR = 32 * maxS;
+            const startAngle = -Math.PI / 2;
+            const sweep = Math.max(0.2, state.timeDilationRatio ?? 1) * Math.PI * 2;
+            g.lineStyle(
+              options.reducedEffects ? 2 : 2.8,
+              0x22d3ee,
+              options.reducedEffects ? 0.75 : 0.94
+            );
+            if (typeof g.arc === 'function') {
+              g.beginPath();
+              g.arc(hero.x, hero.y, dilR, startAngle, startAngle + sweep, false);
+              g.strokePath();
+            } else {
+              g.strokeCircle(hero.x, hero.y, dilR);
+            }
+          }
         }
       }
       this.lastSkin = 'classic';
