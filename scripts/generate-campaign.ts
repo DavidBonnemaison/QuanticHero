@@ -94,6 +94,20 @@ function buildGeneratedQuantumChallenge(
   };
 }
 
+const BLOCKING_POWERUP_TYPES = new Set([
+  'speed',
+  'tunnel',
+  'lowGravity',
+  'antiGravity',
+  'duplicate',
+  'pauli',
+  'condense'
+]);
+
+function hasBlockingPowerup(level: LevelData): boolean {
+  return (level.particles ?? []).some((p) => BLOCKING_POWERUP_TYPES.has(p.type));
+}
+
 export function generateCampaign(options: CampaignOptions): void {
   const { from, to, baseSeed, dryRun } = options;
   const seedOffset = baseSeed - 42;
@@ -130,6 +144,17 @@ export function generateCampaign(options: CampaignOptions): void {
           `[SIMULATOR ERROR] Signature Level Z=${z} (${signatureLevel.symbol} - ${signatureLevel.atom}) ` +
             `failed 60Hz simulation: ${sim.failureReason ?? 'unknown reason'}`
         );
+      }
+
+      if (z !== 88 && hasBlockingPowerup(signatureLevel)) {
+        const withoutParticles = simulateLevelData({ ...signatureLevel, particles: [] });
+        if (withoutParticles.success) {
+          const types = signatureLevel.particles.map((p) => p.type).join('+');
+          throw new Error(
+            `[OPTIONAL POWER-UP ERROR] Signature Level Z=${z} (${signatureLevel.symbol}) ` +
+              `has bypassable blocking power-up(s) [${types}]: simulateLevelData with particles=[] succeeded!`
+          );
+        }
       }
 
       const simJumps = countJumpsInTrajectory(sim.frames);
@@ -273,6 +298,14 @@ export function generateCampaign(options: CampaignOptions): void {
         if (shortcut.hasShortcut) {
           lastError = `trivial shortcut (${shortcut.policy} in ${shortcut.timeMs}ms)`;
           continue;
+        }
+        if (z !== 88 && hasBlockingPowerup(enriched)) {
+          const withoutParticles = simulateLevelData({ ...enriched, particles: [] });
+          if (withoutParticles.success) {
+            const types = enriched.particles.map((p) => p.type).join('+');
+            lastError = `bypassable blocking power-up(s) [${types}]`;
+            continue;
+          }
         }
 
         chosen = enriched;

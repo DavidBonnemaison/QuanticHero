@@ -7,9 +7,14 @@
     "antiHue": "#e63946",
     "explanations": [
       "Act 1: Sprint forward and leap across the kinetic runway at full speed.",
-      "Act 2: Grab the Speed orb, skim the Cryo terrace, and surge into the portal."
+      "Act 2: Skim the Cryo terrace, clear the neon chasm, and surge into the portal."
     ],
-    "authorTime": 6117,
+    "authorTime": 6033,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Kinetic Momentum",
+      "hintSteps": ["Sprint and leap across the neon ledges", "Skim Cryo ice to carry full speed"]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -21,10 +26,10 @@
     "hue": "#1c1900",
     "antiHue": "#ffd166",
     "explanations": [
-      "Helium Noble Playground: zero spikes, pure horizontal momentum.",
-      "Ride gas updrafts and 45° bumpers across the sky highway!"
+      "Helium Noble Playground: zero spikes, pure horizontal skyway momentum.",
+      "Ride gas updrafts and 45° bumpers across wide aerial gaps!"
     ],
-    "authorTime": 8017,
+    "authorTime": 8150,
     "noblePlayground": true,
     "parJumps": 5,
     "isSignature": true,
@@ -37,10 +42,18 @@
     "hue": "#20080e",
     "antiHue": "#ff4d6d",
     "explanations": [
-      "Chain high-speed leaps across neon ledges without breaking stride.",
+      "Chain high-speed leaps across tight neon ledges without breaking stride.",
       "Lock the mid-course checkpoint and vault over the final chasm!"
     ],
-    "authorTime": 7450,
+    "authorTime": 7217,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wall-Kick & Flow",
+      "hintSteps": [
+        "Chain crisp leaps across neon ledges",
+        "Kick off glowing walls to keep your flow"
+      ]
+    },
     "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -52,10 +65,10 @@
     "hue": "#0f1416",
     "antiHue": "#70e000",
     "explanations": [
-      "Plunge down the Cryo diagonal runway using Dive (↓) and Wave-Dash!",
-      "Keep sliding forward — gravity accelerates every drop."
+      "Plunge down the Cryo diagonal runway, grab the Speed orb, and launch across the mega-chasm!",
+      "Use Dive (↓) and Wave-Dash — gravity accelerates every drop."
     ],
-    "authorTime": 8583,
+    "authorTime": 8183,
     "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -80,11 +93,19 @@
     "hue": "#111116",
     "antiHue": "#00f5d4",
     "explanations": [
-      "Duplicate and fuse two clones into Super-Quanta for boosted jump velocity.",
-      "Surge across the horizontal carbon bridge straight into the exit!"
+      "Grab the Duplicate orb to leave a clone on the carbon pressure plate!",
+      "Fuse clones into Super-Quanta or surge straight through the unlocked gate."
     ],
-    "authorTime": 7683,
-    "parJumps": 5,
+    "authorTime": 6667,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Clone & Super-Quanta",
+      "hintSteps": [
+        "Grab the Clone orb to lock the gate plate",
+        "Switch [⚡] or fuse clones for a super-jump"
+      ]
+    },
+    "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -109,9 +130,17 @@
     "antiHue": "#52b788",
     "explanations": [
       "Every jump flips global phase between Cyan and Magenta.",
-      "Keep running forward — each leap materializes the next platform!"
+      "Keep running forward — each leap materializes the next crisp ledge!"
     ],
-    "authorTime": 9017,
+    "authorTime": 8517,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Quantum Phase Shift",
+      "hintSteps": [
+        "Every jump flips Cyan ↔ Magenta",
+        "Leap in rhythm to materialize the next ledge"
+      ]
+    },
     "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -126,7 +155,7 @@
       "Every Cryo floor is Cyan — jumping flips phase and erases the entire course!",
       "Slide off each edge at full speed to reach the portal with ZERO jumps."
     ],
-    "authorTime": 5317,
+    "authorTime": 5083,
     "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -141,9 +170,17 @@
       "Neon Noble Playground: zero spikes, wall-bounces toggle Cyan ↔ Magenta.",
       "Launch off 45° pinball bumpers and race the synthwave highway!"
     ],
-    "authorTime": 4950,
+    "authorTime": 7117,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wall-Phase Pinball",
+      "hintSteps": [
+        "Wall-kicks flip Cyan ↔ Magenta here",
+        "Ride 45° bumpers across the synthwave skyway"
+      ]
+    },
     "noblePlayground": true,
-    "parJumps": 3,
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -157,7 +194,12 @@
       "Phase-shifted spikes are intangible when out of phase!",
       "Sprint straight through Magenta spikes while Cyan, then jump at the edge!"
     ],
-    "authorTime": 5883,
+    "authorTime": 5950,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Phantom Spikes",
+      "hintSteps": ["Out-of-phase spikes are intangible", "Sprint through ghosts, jump at the edge"]
+    },
     "parJumps": 3,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -169,10 +211,10 @@
     "hue": "#0e141a",
     "antiHue": "#90e0ef",
     "explanations": [
-      "Build top speed on the Cryo ramp with the Speed orb.",
-      "Grab the Tunnel orb and phase straight through the solid barrier at full momentum!"
+      "Build top speed on the Cryo ramp with the Speed orb and breach the full-height barrier!",
+      "Carry your boosted momentum across the final 420px Cryo chasm into the portal."
     ],
-    "authorTime": 5133,
+    "authorTime": 5000,
     "parJumps": 3,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -197,10 +239,18 @@
     "hue": "#0c1b2a",
     "antiHue": "#38bdf8",
     "explanations": [
-      "Chain three Quantum Tunnel breaches at full horizontal speed!",
-      "Grab each Tunnel orb right before the thin barrier and never slow down."
+      "Chain three Quantum Tunnel breaches through full-height barriers at top speed!",
+      "Grab each Tunnel orb right before the thin wall and never slow down."
     ],
-    "authorTime": 10483,
+    "authorTime": 13650,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Quantum Tunneling",
+      "hintSteps": [
+        "Grab Tunnel orbs before solid walls",
+        "Sprint straight through barriers at full speed"
+      ]
+    },
     "parJumps": 2,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -213,9 +263,17 @@
     "antiHue": "#f43f5e",
     "explanations": [
       "Rhythm Lasers pulse in exact sync with the soundtrack BPM.",
-      "Sprint past each vertical laser gate on the off-beat!"
+      "Sprint past each vertical laser gate on the off-beat across tight ledges!"
     ],
-    "authorTime": 6817,
+    "authorTime": 6667,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "BPM Rhythm Lasers",
+      "hintSteps": [
+        "Lasers pulse in exact sync with the beat",
+        "Dash through each gate on the off-beat"
+      ]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -241,10 +299,15 @@
     "antiHue": "#4ade80",
     "explanations": [
       "Horizontal Torus is active: screen edges loop seamlessly!",
-      "Grab the Speed orb and blaze across the horizontal wrap runway!"
+      "Blaze across the suspended torus ledges straight into the Chlorine portal!"
     ],
-    "authorTime": 4883,
-    "parJumps": 3,
+    "authorTime": 5933,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Horizontal Torus",
+      "hintSteps": ["Screen edges loop left ↔ right", "Chain crisp leaps across the torus runway"]
+    },
+    "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -258,7 +321,15 @@
       "Argon Vertical Torus Noble Playground: zero spikes, infinite vertical speed!",
       "Build velocity down the Cryo ramp and shatter the cracked icebreaker!"
     ],
-    "authorTime": 4667,
+    "authorTime": 4717,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Vertical Torus & Icebreaker",
+      "hintSteps": [
+        "Falling off the bottom loops to the top",
+        "Dive at high speed to shatter cracked ice"
+      ]
+    },
     "noblePlayground": true,
     "parJumps": 3,
     "isSignature": true,
@@ -272,9 +343,17 @@
     "antiHue": "#e879f9",
     "explanations": [
       "Local Gravity Zones alter gravity inside their glowing fields!",
-      "Soar across the low-gravity corridor and chain high-speed leaps to the exit."
+      "Soar across the low-gravity canyon and ride inverted gravity streaks to the exit."
     ],
-    "authorTime": 7017,
+    "authorTime": 7183,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Local Gravity Zones",
+      "hintSteps": [
+        "Glowing fields alter gravity mid-air",
+        "Soar across the low-G canyon at full speed"
+      ]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -315,7 +394,15 @@
       "Jumping does NOT change phase here — only Dive (↓) flips Cyan ↔ Magenta!",
       "Leap across each gap, then tap Dive mid-air to materialize the next platform."
     ],
-    "authorTime": 6383,
+    "authorTime": 6017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Dive-Phase Trigger",
+      "hintSteps": [
+        "Jumping does NOT flip phase here",
+        "Tap Dive (↓) mid-air to flip Cyan ↔ Magenta"
+      ]
+    },
     "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -366,10 +453,18 @@
     "hue": "#1a1110",
     "antiHue": "#e63946",
     "explanations": [
-      "Duplicate a clone, grab the Pauli shockwave orb, and trigger the pressure plate.",
-      "Blast straight through the unlocked gate into the Iron portal!"
+      "Duplicate a clone, grab the Pauli shockwave orb, and lock the pressure plate.",
+      "Blast straight through the unlocked full-height gate into the Iron portal!"
     ],
-    "authorTime": 5683,
+    "authorTime": 5667,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Pauli & Pressure Lock",
+      "hintSteps": [
+        "Grab Clone + Pauli to lock the plate",
+        "Hold the plate down to open the Iron gate"
+      ]
+    },
     "parJumps": 3,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -413,7 +508,15 @@
       "Attracting Gravity Wells pull your trajectory; Repelling Wells launch you forward!",
       "Slingshot across the orbital chasms at top speed."
     ],
-    "authorTime": 6733,
+    "authorTime": 6517,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Orbital Gravity Wells",
+      "hintSteps": [
+        "Attract wells curve your arc upward",
+        "Repel wells slingshot you across wide chasms"
+      ]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -493,7 +596,15 @@
       "Skim Liquid basins and launch off Plasma trampolines across wide chasms!",
       "Keep holding forward to ride every bounce straight to the portal."
     ],
-    "authorTime": 9800,
+    "authorTime": 9483,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Liquid & Plasma Matter",
+      "hintSteps": [
+        "Plunge into Liquid for buoyant launches",
+        "Bounce off Plasma pads across huge voids"
+      ]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -508,7 +619,7 @@
       "Krypton Noble Playground: zero spikes, inverted-gravity entanglement.",
       "Guide Alpha and Beta simultaneously across mirrored runways to both portals!"
     ],
-    "authorTime": 6750,
+    "authorTime": 6383,
     "noblePlayground": true,
     "parJumps": 4,
     "isSignature": true,
@@ -563,7 +674,15 @@
       "Living Floor: Alpha (+g) and Beta (-g) sprint across mirrored lanes and can collide mid-air!",
       "Keep both twins synchronized into the dual portals at the end of the corridor."
     ],
-    "authorTime": 6633,
+    "authorTime": 6317,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Entangled Living Floor",
+      "hintSteps": [
+        "Alpha (+g) and Beta (-g) move in unison",
+        "Sync both twins into the dual portals"
+      ]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -588,10 +707,10 @@
     "hue": "#0e1c18",
     "antiHue": "#34d399",
     "explanations": [
-      "Phase Remote: duplicate a clone and rhythmically flip Cyan ↔ Magenta bridges!",
+      "Phase Remote: duplicate a clone, flip Cyan ↔ Magenta ledges, and lock the gate plate!",
       "Keep your speed across every phased span straight into the Molybdenum portal."
     ],
-    "authorTime": 7900,
+    "authorTime": 7717,
     "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -656,10 +775,18 @@
     "antiHue": "#f1f5f9",
     "explanations": [
       "An Antimatter Cosmic Clone traces your exact path 1.5 seconds behind you.",
-      "Grab every Speed orb and never stop running — outpace your shadow to the portal!"
+      "Grab the Speed orbs to clear the 475px speed void and outpace your shadow!"
     ],
-    "authorTime": 8967,
-    "parJumps": 6,
+    "authorTime": 7367,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Antimatter Cosmic Clone",
+      "hintSteps": [
+        "Your antimatter shadow traces 1.5s behind",
+        "Grab Speed orbs and vault the void — never stop!"
+      ]
+    },
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -700,9 +827,17 @@
     "antiHue": "#94a3b8",
     "explanations": [
       "Collect Condense orbs and trigger [⚡] (◈) to solidify your de Broglie wave trail.",
-      "Crystallize mid-air scaffolds to clear the giant Tin chasms!"
+      "Crystallize mid-air scaffolds to clear the giant 480px Tin chasms!"
     ],
-    "authorTime": 8650,
+    "authorTime": 8317,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "De Broglie Wave Bridge",
+      "hintSteps": [
+        "Grab Condense orbs before massive voids",
+        "Tap [⚡] mid-air to solidify your wave trail"
+      ]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -759,7 +894,7 @@
       "Xenon Noble Playground: zero spikes, Plasma trampolines, 45° Bumpers & Gravity Wells!",
       "Launch across the neon skyway in one continuous symphony."
     ],
-    "authorTime": 8250,
+    "authorTime": 8033,
     "noblePlayground": true,
     "parJumps": 3,
     "isSignature": true,
@@ -772,10 +907,10 @@
     "hue": "#03071e",
     "antiHue": "#3a86ff",
     "explanations": [
-      "Perpetual Metronome: sprint across the 650 ms decay bridge to trigger the gate!",
+      "Perpetual Metronome: sprint across the 650 ms decay bridge and lock the gate with a clone!",
       "Keep your momentum through the unlocked barrier straight into the Cesium portal."
     ],
-    "authorTime": 6817,
+    "authorTime": 6467,
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -943,10 +1078,10 @@
     "hue": "#24081c",
     "antiHue": "#f472b6",
     "explanations": [
-      "Assist Pass: duplicate and hit the auto-switch plate on the mid-course terrace!",
-      "Dash straight through the open gate to the Erbium portal."
+      "Assist Pass: duplicate and lock the auto-switch plate on the mid-course terrace!",
+      "Dash straight through the unlocked full-height gate to the Erbium portal."
     ],
-    "authorTime": 5900,
+    "authorTime": 5883,
     "parJumps": 3,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1026,7 +1161,15 @@
       "Gravitational Cannon: warp through paired Wormholes to conserve full horizontal speed!",
       "Launch across two massive Tungsten chasms straight into the portal."
     ],
-    "authorTime": 1867,
+    "authorTime": 2233,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wormhole Cannons",
+      "hintSteps": [
+        "Enter Wormholes to warp across huge voids",
+        "Your velocity is conserved on warp"
+      ]
+    },
     "parJumps": 2,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1093,7 +1236,15 @@
       "Chrono-Loop: hit the pressure plate and surge through the golden gate!",
       "Press [⚡] (⟲) anytime to loop an Echo that holds the route open for you."
     ],
-    "authorTime": 5383,
+    "authorTime": 5917,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Chrono-Loop Echo",
+      "hintSteps": [
+        "Trigger the plate to open the golden gate",
+        "Press [⚡] to loop an Echo that holds it open"
+      ]
+    },
     "parJumps": 3,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1108,7 +1259,7 @@
       "Skim Liquid Mercury basins and warp through 3 linked Wormhole pairs!",
       "Grab Time Dilation orbs to thread every portal trajectory with surgical speed."
     ],
-    "authorTime": 6033,
+    "authorTime": 5867,
     "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1191,7 +1342,7 @@
       "Radon Noble Playground: zero spikes, Chrono-Loop + Time Dilation relay.",
       "Trigger Time Dilation to sprint across the 350 ms radioactive decay bridge!"
     ],
-    "authorTime": 8983,
+    "authorTime": 8717,
     "noblePlayground": true,
     "parJumps": 6,
     "isSignature": true,
@@ -1226,7 +1377,15 @@
       "Conservation Cage: DO NOT touch the tempting overhead orbs!",
       "Collecting any bait orb restores the ephemeral golden cage around the portal."
     ],
-    "authorTime": 9583,
+    "authorTime": 9233,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Conservation Cage",
+      "hintSteps": [
+        "DO NOT touch the tempting overhead orbs!",
+        "Stay low to keep the golden portal cage open"
+      ]
+    },
     "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1280,7 +1439,15 @@
       "Superposed spikes are only lethal when swept by the rotating Observer Beam.",
       "Press [⚡] (◉) to observe and lock the superposed bridge before the portal!"
     ],
-    "authorTime": 7467,
+    "authorTime": 7217,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Observer & Superposition",
+      "hintSteps": [
+        "Superposed spikes only kill inside the beam",
+        "Press [⚡] to observe and lock the exit bridge"
+      ]
+    },
     "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1384,9 +1551,9 @@
     "antiHue": "#c084fc",
     "explanations": [
       "Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲) to surf your own Echo!",
-      "Or chain full-speed leaps straight across the Fermium stepping stones!"
+      "Or chain full-speed diagonal leaps straight across the Fermium sky ledges!"
     ],
-    "authorTime": 7583,
+    "authorTime": 7267,
     "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1622,10 +1789,10 @@
     "hue": "#16082e",
     "antiHue": "#a855f7",
     "explanations": [
-      "Act 1: Phase platforms & BPM Rhythm Lasers. Act 2: Gravity Wells, Wormhole & Tunnel.",
+      "Act 1: Phase ledges & BPM Rhythm Lasers. Act 2: Gravity Wells, Wormhole & Tunnel breach.",
       "Act 3: Final high-speed sprint & Chrono-Echo surf into the Oganesson cosmic portal!"
     ],
-    "authorTime": 8133,
+    "authorTime": 7933,
     "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"

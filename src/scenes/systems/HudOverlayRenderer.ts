@@ -623,10 +623,7 @@ export function showLevelCompleteOverlay(
     });
 
     const currentLvl = Number(ctx.levelData.id) || 1;
-    const narrativeLines =
-      ctx.levelData.explanations && ctx.levelData.explanations.length > 0
-        ? ctx.levelData.explanations.slice(0, 2)
-        : getNarrativeForLevel(currentLvl).slice(0, 2);
+    const narrativeLines = getNarrativeForLevel(currentLvl).slice(0, 2);
 
     const narrativeText = ctx.add.text(camW / 2, camH / 2 - 20, narrativeLines.join('\n'), {
       fontFamily: "'JetBrains Mono', monospace",

@@ -32,7 +32,7 @@ describe('Explanation component', () => {
       screen.getByText(/Sprint forward and leap across the kinetic runway/i)
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Grab the Speed orb, skim the Cryo terrace, and surge into the portal/i)
+      screen.getByText(/Skim the Cryo terrace, clear the neon chasm, and surge into the portal/i)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /got it/i })).toBeInTheDocument();
   });

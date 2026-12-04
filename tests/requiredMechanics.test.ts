@@ -299,4 +299,38 @@ describe('Required Mechanics Invariant (Positive & Negative Tests)', () => {
 
     expect(entangledCount).toBeGreaterThanOrEqual(2);
   });
+
+  it('Global Contract (1-118): ZERO optional/bypassable blocking power-ups across all 118 levels (Z != 88)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { simulateLevelData } = await import('../src/generator/simulator');
+
+    const blockingTypes = new Set([
+      'speed',
+      'tunnel',
+      'lowGravity',
+      'antiGravity',
+      'duplicate',
+      'pauli',
+      'condense'
+    ]);
+    const optionalViolations: string[] = [];
+
+    for (let lvl = 1; lvl <= 118; lvl++) {
+      if (lvl === 88) continue;
+      const filePath = path.resolve(process.cwd(), `src/data/level${lvl}.json`);
+      const data = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
+      const blocking = (data.particles ?? []).filter((p) => blockingTypes.has(p.type));
+      if (blocking.length === 0) continue;
+
+      const withoutParticles = simulateLevelData({ ...data, particles: [] });
+      if (withoutParticles.success) {
+        optionalViolations.push(
+          `Z=${lvl} (${data.symbol}: ${blocking.map((p) => p.type).join('+')})`
+        );
+      }
+    }
+
+    expect(optionalViolations).toEqual([]);
+  }, 60_000);
 });
