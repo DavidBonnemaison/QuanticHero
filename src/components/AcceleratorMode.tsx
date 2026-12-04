@@ -299,10 +299,18 @@ export default function AcceleratorMode({
   }, [runState, locale]);
 
   const heartSlots = Array.from({ length: Math.max(1, runState.maxLives) }, (_, idx) => idx);
+  const flowTier =
+    runState.roomsCleared >= 6
+      ? 'HYPER'
+      : runState.roomsCleared >= 3
+        ? 'x3'
+        : runState.roomsCleared >= 1
+          ? 'x2'
+          : '';
 
   return (
     <div className={styles.viewport} data-testid="accelerator-mode">
-      {/* Dedicated Accelerator HUD */}
+      {/* Dedicated Accelerator HUD (1-line compact banner in portrait <= 768px) */}
       <header className={styles.hudBar} data-testid="accelerator-hud">
         <div className={styles.hudLeft}>
           <button
@@ -310,29 +318,43 @@ export default function AcceleratorMode({
             className={styles.hudExitBtn}
             onClick={() => navigate('/modes')}
             data-testid="accelerator-exit-btn"
+            aria-label={t.accelerator.backToModes}
           >
-            {t.accelerator.backToModes}
+            <span className={styles.desktopOnly}>{t.accelerator.backToModes}</span>
+            <span className={styles.mobileOnly} aria-hidden="true">
+              ◄
+            </span>
           </button>
           <span className={styles.elementPill} data-testid="accelerator-z-badge">
-            Z = {runState.currentZ} · {runState.element.symbol} · {runState.element.name}
+            Z = {runState.currentZ}
+            <span className={styles.desktopOnly}>
+              {' '}
+              · {runState.element.symbol} · {runState.element.name}
+            </span>
           </span>
         </div>
 
         <div className={styles.hudCenter}>
+          <span className={styles.statChip} data-testid="accelerator-rooms">
+            {t.accelerator.roomsLabel(runState.roomsCleared)}
+          </span>
           <div
             className={styles.heartsRow}
             aria-label={`${t.accelerator.livesLabel} ${runState.lives}/${runState.maxLives}`}
             data-testid="accelerator-lives"
           >
-            <span>{t.accelerator.livesLabel}</span>
+            <span className={styles.desktopOnly}>{t.accelerator.livesLabel}</span>
             {heartSlots.map((slot) => (
               <HeartSvg key={slot} filled={slot < runState.lives} />
             ))}
           </div>
-          <span className={styles.statChip} data-testid="accelerator-rooms">
-            {t.accelerator.roomsLabel(runState.roomsCleared)}
+          <span className={styles.flowChip} data-testid="accelerator-flow-badge">
+            {flowTier ? `FLOW ${flowTier}` : 'FLOW'}
           </span>
-          <span className={styles.statChip} data-testid="accelerator-time">
+          <span
+            className={`${styles.statChip} ${styles.desktopOnly}`}
+            data-testid="accelerator-time"
+          >
             {formatCardTime(runState.totalTimeMs)}
           </span>
         </div>
@@ -357,10 +379,17 @@ export default function AcceleratorMode({
       {/* Live Zero-Cut Phaser Stage */}
       <div id="accelerator-game" ref={stageRef} className={styles.gameStage} />
 
-      {/* Ultra-Fast Mutation Draft Overlay (Zero-Cut over live Phaser) */}
+      {/* Ultra-Fast Mutation Draft Overlay (Zero-Cut over live Phaser, thumb-zone in portrait) */}
       {runState.status === 'choosing_mutation' && runState.pendingChoices && (
-        <div className={styles.overlayBackdrop} data-testid="mutation-choice-overlay">
-          <div className={styles.modalPanel} role="dialog" aria-modal="true">
+        <div
+          className={`${styles.overlayBackdrop} ${styles.draftBackdrop}`}
+          data-testid="mutation-choice-overlay"
+        >
+          <div
+            className={`${styles.modalPanel} ${styles.draftPanel}`}
+            role="dialog"
+            aria-modal="true"
+          >
             <div className={styles.fusionHeader}>
               <span>
                 {t.accelerator.fusionHeader(
@@ -377,15 +406,18 @@ export default function AcceleratorMode({
             <h2 className={styles.modalTitle}>{t.accelerator.chooseMutationTitle}</h2>
             <p className={styles.modalHint}>{t.accelerator.chooseMutationHint}</p>
 
-            <div className={styles.choicesGrid}>
+            <div className={styles.choicesGrid} data-testid="mutation-choices-grid">
               {runState.pendingChoices.map((mutation, idx) => {
                 const choiceIdx = idx as 0 | 1;
                 const synergies = findPotentialSynergies(runState.activeMutations, mutation.id);
+                const topSynergy = synergies[0];
                 return (
                   <button
                     key={mutation.id}
                     type="button"
-                    className={`${styles.mutationCard} ${getRarityCardClass(mutation.rarity)}`}
+                    className={`${styles.mutationCard} ${getRarityCardClass(mutation.rarity)} ${
+                      topSynergy ? styles.mutationCardSynergy : ''
+                    }`}
                     onClick={() => handleChooseMutation(choiceIdx)}
                     data-testid={`mutation-choice-${choiceIdx + 1}`}
                   >
@@ -393,11 +425,22 @@ export default function AcceleratorMode({
                       <span className={styles.keyBadge}>
                         {t.accelerator.keyHint(choiceIdx + 1)}
                       </span>
-                      <span
-                        className={`${styles.rarityBadge} ${getRarityBadgeClass(mutation.rarity)}`}
-                      >
-                        {t.accelerator.rarityLabel(mutation.rarity)}
-                      </span>
+                      <div className={styles.cardBadgesRight}>
+                        {topSynergy && (
+                          <span
+                            className={styles.synergyPulseBadge}
+                            data-testid={`mutation-synergy-badge-${choiceIdx + 1}`}
+                          >
+                            SYNERGY !
+                          </span>
+                        )}
+                        <span
+                          className={`${styles.rarityBadge} ${getRarityBadgeClass(mutation.rarity)}`}
+                          data-testid={`mutation-rarity-${choiceIdx + 1}`}
+                        >
+                          {t.accelerator.rarityLabel(mutation.rarity)}
+                        </span>
+                      </div>
                     </div>
                     <div className={styles.cardIconName}>
                       <span className={styles.arcadeIcon}>{mutation.icon}</span>
@@ -408,11 +451,16 @@ export default function AcceleratorMode({
                     <div className={styles.cardDesc}>
                       {locale === 'fr' ? mutation.descriptionFr : mutation.descriptionEn}
                     </div>
-                    {synergies.length > 0 && (
+                    {topSynergy && (
                       <div className={styles.synergyBanner} data-testid="mutation-synergy-hint">
-                        {t.accelerator.synergyDetected(
-                          locale === 'fr' ? synergies[0].nameFr : synergies[0].nameEn
-                        )}
+                        <span className={styles.synergyBannerTitle}>
+                          {t.accelerator.synergyDetected(
+                            locale === 'fr' ? topSynergy.nameFr : topSynergy.nameEn
+                          )}
+                        </span>
+                        <span className={styles.synergyBannerBonus}>
+                          {locale === 'fr' ? topSynergy.descriptionFr : topSynergy.descriptionEn}
+                        </span>
                       </div>
                     )}
                   </button>

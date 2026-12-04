@@ -1,9 +1,126 @@
-import type { CollapseConfig, Platform, PlatformPhase } from '../types';
+import { PHYSICS } from '../physics/constants';
+import type {
+  CollapseConfig,
+  PhaseTrigger,
+  Platform,
+  PlatformPhase,
+  QuantumCheckpoint
+} from '../types';
 
 export interface TunnelResult {
   canTunnel: boolean;
   exitX: number;
   thickness: number;
+}
+
+export interface VerticalTunnelResult {
+  canTunnel: boolean;
+  exitY: number;
+  thickness: number;
+}
+
+export const CHECKPOINT_TRIGGER_RADIUS = 38;
+
+/**
+ * Checks whether a diving hero with tunnel charges can vertically tunnel
+ * through a thin platform (height <= 40 px).
+ * Requires vy * upsideDown >= PHYSICS.DIVE_VY * 0.85.
+ */
+export function checkVerticalDiveTunnel(
+  heroX: number,
+  heroY: number,
+  heroWidth: number,
+  heroHeight: number,
+  vy: number,
+  upsideDown: number,
+  platform: Platform
+): VerticalTunnelResult | null {
+  if (vy * upsideDown < PHYSICS.DIVE_VY * 0.85) {
+    return null;
+  }
+
+  const heroLeft = heroX - heroWidth / 2;
+  const heroRight = heroX + heroWidth / 2;
+  const heroTop = heroY - heroHeight / 2;
+  const heroBottom = heroY + heroHeight / 2;
+
+  const platLeft = platform.x;
+  const platRight = platform.x + platform.width;
+  const platTop = platform.y;
+  const platBottom = platform.y + platform.height;
+
+  const horizontalOverlap = heroRight > platLeft + 2 && heroLeft < platRight - 2;
+  if (!horizontalOverlap) {
+    return null;
+  }
+
+  const thickness = platform.height;
+
+  if (upsideDown === 1) {
+    const isAdjacent = platTop >= heroTop && platTop <= heroBottom + 16;
+    if (!isAdjacent) return null;
+
+    if (thickness <= 40) {
+      return {
+        canTunnel: true,
+        exitY: platBottom + heroHeight / 2 + 4,
+        thickness
+      };
+    }
+    return {
+      canTunnel: false,
+      exitY: heroY,
+      thickness
+    };
+  }
+
+  // Inverted gravity: diving upward toward the underside of the platform
+  const isAdjacent = platBottom <= heroBottom && platBottom >= heroTop - 16;
+  if (!isAdjacent) return null;
+
+  if (thickness <= 40) {
+    return {
+      canTunnel: true,
+      exitY: platTop - heroHeight / 2 - 4,
+      thickness
+    };
+  }
+  return {
+    canTunnel: false,
+    exitY: heroY,
+    thickness
+  };
+}
+
+/**
+ * Pure check for whether a physical action event should flip global Cyan <-> Magenta phase
+ * given a level's `phaseTrigger` (defaults to `'jump'`).
+ */
+export function shouldTogglePhaseOnEvent(
+  phaseTrigger: PhaseTrigger | undefined,
+  event: 'jump' | 'wall' | 'dive'
+): boolean {
+  return (phaseTrigger ?? 'jump') === event;
+}
+
+/**
+ * Finds the highest checkpoint index reached by a hero (monotonic progression).
+ */
+export function findReachedCheckpointIndex(
+  heroX: number,
+  heroY: number,
+  checkpoints: QuantumCheckpoint[],
+  currentIndex: number,
+  radius = CHECKPOINT_TRIGGER_RADIUS
+): number {
+  let bestIdx = currentIndex;
+  for (let i = 0; i < checkpoints.length; i++) {
+    const cp = checkpoints[i];
+    if (i > bestIdx && Math.hypot(heroX - cp.x, heroY - cp.y) <= radius) {
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
 }
 
 /**

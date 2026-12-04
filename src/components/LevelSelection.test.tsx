@@ -6,6 +6,11 @@ import LevelSelection from './LevelSelection';
 
 describe('LevelSelection component', () => {
   beforeEach(() => {
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 1024
+    });
     useGameStore.setState({
       currentLevel: 0,
       maxLevel: 1,
@@ -62,14 +67,14 @@ describe('LevelSelection component', () => {
     expect(helium.className).toMatch(/menuItemDisabled/);
   });
 
-  it('allows clicking unlocked level 1 to select it and navigate', () => {
+  it('allows clicking unlocked level 1 to select it and navigate directly to /game', () => {
     renderWithRouter();
 
     const hydrogen = screen.getByText('Hydrogen').closest('[role="button"]') as HTMLElement;
     fireEvent.click(hydrogen);
 
     expect(useGameStore.getState().currentLevel).toBe(1);
-    expect(screen.getByText('Explanation Page')).toBeInTheDocument();
+    expect(screen.getByText('Game Page')).toBeInTheDocument();
   });
 
   it('does nothing when clicking locked level beyond maxLevel', () => {
@@ -162,65 +167,44 @@ describe('LevelSelection component', () => {
     );
   });
 
-  it('hides Entanglement tab when maxLevel < 10', () => {
+  it('unifies all 118 elements (including 110-114) directly in the Periodic Table with zero artificial tab separation', () => {
     useGameStore.setState({ maxLevel: 9, maxEntanglementLevel: 110 });
     renderWithRouter();
 
-    // In Classic view by default
+    const grid = screen.getByTestId('periodic-table-grid');
+    expect(grid.querySelectorAll('[data-z]')).toHaveLength(118);
+
     expect(screen.getByText('Hydrogen')).toBeInTheDocument();
-    expect(screen.queryByText('Darmstadtium')).not.toBeInTheDocument();
-    // Entanglement tab is hidden
-    expect(screen.queryByRole('button', { name: /intrication/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Darmstadtium')).toBeInTheDocument();
+    expect(screen.getByText('Roentgenium')).toBeInTheDocument();
+    expect(screen.getByText('Oganesson')).toBeInTheDocument();
+
+    // No artificial Classic / Entanglement tab split
+    expect(screen.queryByRole('button', { name: /classic atoms/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /entanglement/i })).not.toBeInTheDocument();
   });
 
-  it('shows Entanglement tab and allows switching once maxLevel >= 10', () => {
+  it('unlocks level 110 (Darmstadtium) when maxLevel >= 10 and keeps 111 locked when maxEntanglementLevel = 110', () => {
     useGameStore.setState({ maxLevel: 10, maxEntanglementLevel: 110 });
     renderWithRouter();
 
-    // Entanglement tab is visible
-    const entanglementTab = screen.getByRole('button', { name: /entanglement/i });
-    expect(entanglementTab).toBeInTheDocument();
-
-    // Click Entanglement tab
-    fireEvent.click(entanglementTab);
-
-    // Entangled levels 110-114 should now be visible
-    expect(screen.getByText('Darmstadtium')).toBeInTheDocument();
-    expect(screen.getByText('Roentgenium')).toBeInTheDocument();
-
-    // Click Classic tab to return
-    const classicTab = screen.getByRole('button', { name: /classic/i });
-    fireEvent.click(classicTab);
-    expect(screen.getByText('Hydrogen')).toBeInTheDocument();
-  });
-
-  it('displays entangled levels when query flag ?entanglement=1 is provided', () => {
-    useGameStore.setState({ maxLevel: 1, maxEntanglementLevel: 110 });
-    renderWithRouter('/levels?entanglement=1');
-
-    // Entangled levels 110-114 should now be visible
-    expect(screen.getByText('Darmstadtium')).toBeInTheDocument();
-    expect(screen.getByText('Roentgenium')).toBeInTheDocument();
-    expect(screen.getByText('Copernicium')).toBeInTheDocument();
-    expect(screen.getByText('Nihonium')).toBeInTheDocument();
-    expect(screen.getByText('Flerovium')).toBeInTheDocument();
-
-    // Level 110 (Darmstadtium) is unlocked
     const ds = screen.getByText('Darmstadtium').closest('[role="button"]') as HTMLElement;
     expect(ds).toHaveAttribute('tabindex', '0');
     expect(ds.className).not.toMatch(/menuItemDisabled/);
 
-    // Level 111 (Roentgenium) is locked when maxEntanglementLevel = 110
     const rg = screen.getByText('Roentgenium').closest('[role="button"]') as HTMLElement;
     expect(rg).toHaveAttribute('tabindex', '-1');
     expect(rg.className).toMatch(/menuItemDisabled/);
   });
 
-  it('unlocks level 111 when maxEntanglementLevel is 111 with ?entanglement=1', () => {
-    useGameStore.setState({ maxEntanglementLevel: 111 });
+  it('unlocks level 110 when query flag ?entanglement=1 is provided and unlocks 111 when maxEntanglementLevel = 111', () => {
+    useGameStore.setState({ maxLevel: 1, maxEntanglementLevel: 111 });
     renderWithRouter('/levels?entanglement=1');
 
-    // Level 111 (Roentgenium) is now unlocked
+    const ds = screen.getByText('Darmstadtium').closest('[role="button"]') as HTMLElement;
+    expect(ds).toHaveAttribute('tabindex', '0');
+    expect(ds.className).not.toMatch(/menuItemDisabled/);
+
     const rg = screen.getByText('Roentgenium').closest('[role="button"]') as HTMLElement;
     expect(rg).toHaveAttribute('tabindex', '0');
     expect(rg.className).not.toMatch(/menuItemDisabled/);
@@ -618,5 +602,57 @@ describe('LevelSelection component', () => {
     const playBtn = h2oSlot.querySelector('button') as HTMLButtonElement;
     fireEvent.click(playBtn);
     expect(screen.getByText('Molecule Game Page')).toBeInTheDocument();
+  });
+
+  it('Spec-07: defaults to Period View on mobile portrait (< 768px) with 3 objective icons, Signature ★ badge, and per-period star counters', () => {
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 390
+    });
+    useGameStore.setState({
+      maxLevel: 10,
+      locale: 'fr',
+      scores: {
+        1: { best: 7200, last: 7200, medal: 'gold', challengeCleared: true }, // 3 stars
+        2: { best: 11000, last: 11000, medal: 'silver', challengeCleared: false } // 1 star
+      }
+    });
+    renderWithRouter();
+
+    // Defaults to Period View on mobile portrait
+    expect(screen.getByTestId('period-focused-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('periodic-table-grid')).not.toBeInTheDocument();
+
+    // Global 3-star counter (★ 4 / 354)
+    expect(screen.getByTestId('total-stars-counter')).toHaveTextContent('Étoiles : 4 / 354');
+
+    // Period 1 star counter (2 elements * 3 = 6 max stars, 4 earned)
+    expect(screen.getByTestId('period-stars-1')).toHaveTextContent('★4/6');
+    expect(screen.getByTestId('period-focused-stars')).toHaveTextContent('★ 4 / 6');
+
+    // Signature ★ badge on Hydrogen (Z=1) and Helium (Z=2)
+    expect(screen.getByTestId('signature-badge-1')).toHaveTextContent('★');
+    expect(screen.getByTestId('signature-badge-2')).toHaveTextContent('★');
+
+    // 3 objective icons (● Clear / ★ Or / ◆ Défi) on Hydrogen (3/3) and Helium (1/3)
+    const hObjectives = screen.getByTestId('objectives-1');
+    expect(hObjectives).toHaveAttribute('data-objectives-count', '3');
+    expect(hObjectives.querySelector('[data-objective-clear="true"]')).toBeInTheDocument();
+    expect(hObjectives.querySelector('[data-objective-gold="true"]')).toBeInTheDocument();
+    expect(hObjectives.querySelector('[data-objective-challenge="true"]')).toBeInTheDocument();
+
+    const heObjectives = screen.getByTestId('objectives-2');
+    expect(heObjectives).toHaveAttribute('data-objectives-count', '1');
+    expect(heObjectives.querySelector('[data-objective-clear="true"]')).toBeInTheDocument();
+    expect(heObjectives.querySelector('[data-objective-gold="false"]')).toBeInTheDocument();
+    expect(heObjectives.querySelector('[data-objective-challenge="false"]')).toBeInTheDocument();
+
+    // 1-tap toggle to 118-element Periodic Table Grid
+    fireEvent.click(screen.getByRole('button', { name: /vue tableau/i }));
+    const grid = screen.getByTestId('periodic-table-grid');
+    expect(grid).toBeInTheDocument();
+    expect(grid.querySelectorAll('[data-z]')).toHaveLength(118);
+    expect(screen.getByTestId('tile-objectives-1')).toHaveAttribute('data-objectives-count', '3');
   });
 });

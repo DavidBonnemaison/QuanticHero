@@ -262,14 +262,14 @@ describe('Spec-03 MobileTouchController', () => {
       expect(ctrl.activePointerId).toBe(1);
       ctrl.onPointerMove(120, 500, 120, true, 1);
       expect(ctrl.state.right).toBe(true);
-      expect(ctrl.anchorX).toBe(100);
+      expect(ctrl.anchorX).toBe(102);
 
       // 2nd finger (pointerId = 2) touches down elsewhere -> must NOT overwrite anchor or stop running
       const secondaryDown = ctrl.onPointerDown(400, 300, 140, 2);
       expect(secondaryDown.isPrimary).toBe(false);
       expect(secondaryDown.doubleTap).toBe(false);
       expect(ctrl.activePointerId).toBe(1);
-      expect(ctrl.anchorX).toBe(100);
+      expect(ctrl.anchorX).toBe(102);
       expect(ctrl.anchorY).toBe(500);
       expect(ctrl.state.right).toBe(true);
 

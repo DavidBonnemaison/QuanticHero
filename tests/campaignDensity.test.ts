@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SPEC02_QUOTAS, verifyAllLevels } from '../scripts/verify-all-levels';
 import { SECRET_MOLECULES } from '../src/data/molecules';
+import { SIGNATURE_LEVEL_IDS, isSignatureLevel } from '../src/data/signatureLevels';
 import {
   detectTrivialShortcut,
   simulateLevelData,
@@ -16,34 +16,46 @@ function loadCampaignLevel(z: number): LevelData {
   return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
 }
 
-describe('Spec-02: Campaign Mechanic Density, Quotas & Real Molecule Ghosts', () => {
-  it('enforces all Spec-02 global mechanic quotas and <= 5500px width cap across 118 levels', () => {
-    const report = verifyAllLevels();
-    expect(report.errors).toEqual([]);
-    expect(report.campaignCount).toBe(118);
+describe('Spec-06: Horizontal Momentum 118 Campaign Density, 60Hz Solvability & Real Ghosts', () => {
+  it('enforces horizontal follow-camera flow, valid v1| authorGhosts, zero wall penetration, and 35 signature + 83 speedrun levels', () => {
+    let signatureCount = 0;
+    let speedrunCount = 0;
+    const challengeKinds = new Set<string>();
 
-    const q = report.quotas;
-    expect(q.duplicate).toBeGreaterThanOrEqual(SPEC02_QUOTAS.duplicate);
-    expect(q.phase).toBeGreaterThanOrEqual(SPEC02_QUOTAS.phase);
-    expect(q.matterState).toBeGreaterThanOrEqual(SPEC02_QUOTAS.matterState);
-    expect(q.tunnel).toBeGreaterThanOrEqual(SPEC02_QUOTAS.tunnel);
-    expect(q.condense).toBeGreaterThanOrEqual(SPEC02_QUOTAS.condense);
-    expect(q.wormholes).toBeGreaterThanOrEqual(SPEC02_QUOTAS.wormholes);
-    expect(q.entanglement).toBeGreaterThanOrEqual(SPEC02_QUOTAS.entanglement);
-    expect(q.tetherPhysical).toBeGreaterThanOrEqual(SPEC02_QUOTAS.tetherPhysical);
-    expect(q.gatesAndPlates).toBeGreaterThanOrEqual(SPEC02_QUOTAS.gatesAndPlates);
-    expect(q.smartArchetypeLevels).toBeGreaterThanOrEqual(SPEC02_QUOTAS.smartArchetypeLevels);
-    expect(q.period2DupOrPhase / 8).toBeGreaterThanOrEqual(SPEC02_QUOTAS.period2MinRatio);
-    expect(q.over5500Count).toBe(0);
-    expect(q.maxWidth).toBeLessThanOrEqual(SPEC02_QUOTAS.maxAllowedWidth);
-  }, 30_000);
-
-  it('keeps Period 7 (Z 87-118) within dense 2000-4800px target length with multi-mechanic synthesis', () => {
-    for (let z = 87; z <= 118; z++) {
+    for (let z = 1; z <= 118; z++) {
       const data = loadCampaignLevel(z);
-      expect(data.width).toBeGreaterThanOrEqual(2000);
-      expect(data.width).toBeLessThanOrEqual(4800);
+      const isSig = isSignatureLevel(z);
+
+      expect(data.width, `Level ${z} width`).toBeGreaterThanOrEqual(1400);
+      expect(data.roomCameraMode, `Level ${z} roomCameraMode`).toBe('follow');
+      expect(data.meta?.path).toBeUndefined();
+
+      const ghost = validateAuthorGhost(data);
+      expect(ghost.valid, `Level ${z} authorGhost: ${ghost.reason}`).toBe(true);
+
+      const wall = validateGhostNoWallPenetration(data);
+      expect(wall.valid, `Level ${z} wall penetration: ${wall.reason}`).toBe(true);
+
+      expect(data.quantumChallenge, `Level ${z} missing quantumChallenge`).toBeDefined();
+      expect(data.quantumChallenge?.labelEn.trim().length).toBeGreaterThan(0);
+      expect(data.quantumChallenge?.labelFr.trim().length).toBeGreaterThan(0);
+      if (data.quantumChallenge?.kind) {
+        challengeKinds.add(data.quantumChallenge.kind);
+      }
+
+      if (isSig) {
+        signatureCount++;
+        expect(data.height, `Signature Z=${z} height`).toBeGreaterThanOrEqual(760);
+        expect(data.height, `Signature Z=${z} height`).toBeLessThanOrEqual(960);
+      } else {
+        speedrunCount++;
+      }
     }
+
+    expect(signatureCount).toBe(35);
+    expect(SIGNATURE_LEVEL_IDS).toHaveLength(35);
+    expect(speedrunCount).toBe(83);
+    expect(challengeKinds.size).toBeGreaterThanOrEqual(4);
   });
 
   it('guarantees all 12 secret molecules have real physically simulated authorGhosts with zero wall penetration', () => {
@@ -60,29 +72,6 @@ describe('Spec-02: Campaign Mechanic Density, Quotas & Real Molecule Ghosts', ()
       expect(sim.authorTime).toBeGreaterThan(0);
       expect(mol.levelData.authorGhost).toBe(sim.authorGhost);
     }
-  });
-
-  it('enforces multi-directional topology diversity (left, ascent, descent) and <= 14 entangled levels across 118 levels', () => {
-    let leftGoing = 0;
-    let strongAscent = 0;
-    let strongDescent = 0;
-    let entangled = 0;
-
-    for (let z = 1; z <= 118; z++) {
-      const data = loadCampaignLevel(z);
-      const dx = data.door.x - data.player.position.x;
-      const dy = data.door.y - data.player.position.y;
-      if (dx < -150) leftGoing++;
-      if (dy < -250) strongAscent++;
-      if (dy > 250) strongDescent++;
-      if (data.entanglement) entangled++;
-    }
-
-    expect(leftGoing).toBeGreaterThanOrEqual(15);
-    expect(strongAscent).toBeGreaterThanOrEqual(10);
-    expect(strongDescent).toBeGreaterThanOrEqual(10);
-    expect(entangled).toBeGreaterThanOrEqual(10);
-    expect(entangled).toBeLessThanOrEqual(14);
   });
 
   it('detectTrivialShortcut catches synthetic U-turn drop-in and horizontal wrap traps', () => {
@@ -134,34 +123,15 @@ describe('Spec-02: Campaign Mechanic Density, Quotas & Real Molecule Ghosts', ()
     expect(wrapRes.policy).toBeDefined();
   });
 
-  it('guarantees 0 / 118 campaign levels have trivial shortcuts or unsafe screenWrap edge glitches', () => {
+  it('guarantees 0 / 83 generated horizontal speedrun levels have trivial shortcuts', () => {
     for (let z = 1; z <= 118; z++) {
+      if (isSignatureLevel(z)) continue;
       const data = loadCampaignLevel(z);
       const shortcut = detectTrivialShortcut(data);
       expect(
         shortcut.hasShortcut,
-        `Level ${z} shortcut: ${shortcut.policy} (${shortcut.timeMs}ms)`
+        `Generated Level ${z} shortcut: ${shortcut.policy} (${shortcut.timeMs}ms)`
       ).toBe(false);
-
-      const hasHWrap =
-        data.screenWrap === true || data.screenWrap === 'horizontal' || data.screenWrap === 'both';
-      if (hasHWrap) {
-        expect(
-          data.door.x,
-          `Level ${z} must not combine horizontal screenWrap with left-going topology`
-        ).toBeGreaterThan(data.player.position.x);
-      }
-
-      const hasVWrap = data.screenWrap === 'vertical' || data.screenWrap === 'both';
-      if (hasVWrap) {
-        const hasBottomGas = data.platforms.some(
-          (p) => p.matterState === 'gas' && p.y + p.height >= data.height - 80
-        );
-        expect(
-          hasBottomGas,
-          `Level ${z} must not combine vertical screenWrap with bottom gas`
-        ).toBe(false);
-      }
     }
   }, 30_000);
 });

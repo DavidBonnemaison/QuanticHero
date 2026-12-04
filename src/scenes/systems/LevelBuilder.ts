@@ -5,7 +5,6 @@ import { getAtomicMass, getElementSpectroscopy } from '../../data/spectroscopy';
 import { BohrBackgroundRenderer } from '../../effects/BohrBackgroundRenderer';
 import { QuantumEffectsManager } from '../../effects/QuantumEffectsManager';
 import { PHYSICS } from '../../physics/constants';
-import { createQuantumPinningState } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
@@ -35,6 +34,7 @@ export class LevelBuilder {
     ctx.movingPlatforms = [];
     ctx.molecules = [];
     ctx.phasePlatforms = [];
+    ctx.phaseSpikes = [];
     ctx.decayPlatforms = [];
     ctx.crackedPlatforms = [];
     ctx.hookedTetherPylon = null;
@@ -44,13 +44,12 @@ export class LevelBuilder {
     ctx.fusionHaloGraphics = null;
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
-    ctx.pinnablePlatforms = [];
-    ctx.quantumPinningState = createQuantumPinningState();
-    ctx.quantumPinGraphics = null;
     ctx.wormholeGraphics = null;
     ctx.broglieCrystals = [];
     ctx.hasCondenseAbility = false;
-    ctx.activePinPointerWorld = null;
+    ctx.activeCheckpoint = null;
+    ctx.activeCheckpointIndex = -1;
+    ctx.checkpointGraphics = null;
     ctx.edgePips = [];
     ctx.isLevelCompleted = false;
     ctx.isRespawning = false;
@@ -89,20 +88,25 @@ export class LevelBuilder {
     ctx.lastSplitUpdateMs = 0;
     ctx.splitDeltaText = null;
     ctx.ghostButton = null;
+    ctx.isPaused = false;
+    ctx.pauseStartedAtMs = 0;
+    ctx.pauseModalOverlay = null;
+    ctx.discoveryBoxDismissed = false;
+    ctx.lastPhaseShiftMs = 0;
     ctx.hudContainer = null;
     ctx.hudBarGraphics = null;
+    ctx.pauseButtonBg = null;
+    ctx.pauseButtonLabel = null;
+    ctx.pauseButtonZone = null;
+    ctx.levelIdentifierText = null;
+    ctx.objectiveIconsText = null;
+    ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
     ctx.thumbRestartZone = null;
-    ctx.condenseButtonBg = null;
-    ctx.condenseButtonLabel = null;
-    ctx.condenseButtonZone = null;
-    ctx.loopButtonBg = null;
-    ctx.loopButtonLabel = null;
-    ctx.loopButtonZone = null;
-    ctx.observeButtonBg = null;
-    ctx.observeButtonLabel = null;
-    ctx.observeButtonZone = null;
+    ctx.quantumActionBtnBg = null;
+    ctx.quantumActionBtnLabel = null;
+    ctx.quantumActionBtnZone = null;
     ctx.timeLoopIndicatorText = null;
     ctx.superposedPlatforms = [];
     ctx.superposedSpikes = [];
@@ -155,6 +159,9 @@ export class LevelBuilder {
     // 3. Platforms, Spikes, Particles, Portals, Gates, Pressure Plates
     buildPlatforms(ctx);
     buildSpikesAndCollapse(ctx);
+    if (ctx.hasPhasePlatforms) {
+      ctx.applyPhase(ctx.currentPhase);
+    }
     buildParticles(ctx);
     buildPortalsGatesAndPlates(ctx);
 
@@ -185,10 +192,16 @@ export class LevelBuilder {
     ctx.focusArcGraphics.setDepth(26);
     ctx.fusionHaloGraphics = ctx.add.graphics();
     ctx.fusionHaloGraphics.setDepth(19);
-    ctx.quantumPinGraphics = ctx.add.graphics();
-    ctx.quantumPinGraphics.setDepth(24);
     ctx.wormholeGraphics = ctx.add.graphics();
     ctx.wormholeGraphics.setDepth(17);
+    if (
+      ctx.levelData.checkpoints &&
+      ctx.levelData.checkpoints.length > 0 &&
+      typeof ctx.add.graphics === 'function'
+    ) {
+      ctx.checkpointGraphics = ctx.add.graphics();
+      ctx.checkpointGraphics.setDepth(15);
+    }
     const hasWavefunctionElements =
       (ctx.superposedPlatforms && ctx.superposedPlatforms.length > 0) ||
       (ctx.superposedSpikes && ctx.superposedSpikes.length > 0) ||
@@ -230,8 +243,8 @@ export class LevelBuilder {
     ctx.alphaArrivalTimeMs = null;
     ctx.betaArrivalTimeMs = null;
 
-    const startX = ctx.levelData.player.position.x;
-    const startY = ctx.levelData.player.position.y;
+    const startX = ctx.activeCheckpoint?.x ?? ctx.levelData.player.position.x;
+    const startY = ctx.activeCheckpoint?.y ?? ctx.levelData.player.position.y;
     const initialHero = new Hero(ctx as unknown as Phaser.Scene, startX, startY, true);
     initialHero.mutationModifiers = ctx.acceleratorModifiers;
     ctx.heroes.push(initialHero);
@@ -311,14 +324,20 @@ export class LevelBuilder {
     ctx.entanglementGraphics = destroyGraphic(ctx.entanglementGraphics);
     ctx.pauliGraphics = destroyGraphic(ctx.pauliGraphics);
     ctx.spikeGfx = destroyGraphic(ctx.spikeGfx);
+    for (const ps of ctx.phaseSpikes ?? []) {
+      ps.gfx?.destroy();
+    }
+    ctx.phaseSpikes = [];
     ctx.diveTrailGraphics = destroyGraphic(ctx.diveTrailGraphics);
     ctx.focusArcGraphics = destroyGraphic(ctx.focusArcGraphics);
     ctx.thumbRibbonGraphics = destroyGraphic(ctx.thumbRibbonGraphics);
     ctx.tetherPylonGraphics = destroyGraphic(ctx.tetherPylonGraphics);
     ctx.screenWrapGraphics = destroyGraphic(ctx.screenWrapGraphics);
     ctx.fusionHaloGraphics = destroyGraphic(ctx.fusionHaloGraphics);
-    ctx.quantumPinGraphics = destroyGraphic(ctx.quantumPinGraphics);
     ctx.wormholeGraphics = destroyGraphic(ctx.wormholeGraphics);
+    ctx.checkpointGraphics = destroyGraphic(ctx.checkpointGraphics ?? null);
+    ctx.activeCheckpoint = null;
+    ctx.activeCheckpointIndex = -1;
     ctx.wavefunctionGraphics = destroyGraphic(ctx.wavefunctionGraphics ?? null);
     ctx.observerBeamGraphics = destroyGraphic(ctx.observerBeamGraphics ?? null);
     ctx.activeObserverFlash = null;
@@ -341,8 +360,6 @@ export class LevelBuilder {
     }
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
-    ctx.pinnablePlatforms = [];
-    ctx.activePinPointerWorld = null;
     for (const ghost of ctx.screenWrapGhosts) {
       ghost.destroy();
     }
@@ -375,20 +392,26 @@ export class LevelBuilder {
       ctx.hudContainer = null;
     }
     ctx.hudBarGraphics = null;
+    ctx.pauseButtonBg = null;
+    ctx.pauseButtonLabel = null;
+    ctx.pauseButtonZone = null;
+    ctx.levelIdentifierText = null;
+    ctx.objectiveIconsText = null;
+    ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
     ctx.thumbRestartZone = null;
-    ctx.condenseButtonBg = null;
-    ctx.condenseButtonLabel = null;
-    ctx.condenseButtonZone = null;
-    ctx.loopButtonBg = null;
-    ctx.loopButtonLabel = null;
-    ctx.loopButtonZone = null;
-    ctx.observeButtonBg = null;
-    ctx.observeButtonLabel = null;
-    ctx.observeButtonZone = null;
+    ctx.quantumActionBtnBg = null;
+    ctx.quantumActionBtnLabel = null;
+    ctx.quantumActionBtnZone = null;
     ctx.timeLoopIndicatorText = null;
     ctx.timeLoopSystem?.destroy();
+    if (ctx.pauseModalOverlay) {
+      ctx.pauseModalOverlay.destroy(true);
+      ctx.pauseModalOverlay = null;
+    }
+    ctx.isPaused = false;
+    ctx.pauseStartedAtMs = 0;
     if (ctx.levelCompleteOverlay) {
       ctx.levelCompleteOverlay.destroy(true);
       ctx.levelCompleteOverlay = null;
@@ -529,57 +552,95 @@ export class LevelBuilder {
     const discovery = ctx.levelData?.discoveryBox;
     if (!discovery?.enabled || !ctx.add) return;
 
-    const anchorX = Math.max(200, (ctx.levelData.player?.position?.x ?? 120) + 150);
-    const anchorY = Math.max(130, (ctx.levelData.player?.position?.y ?? 500) - 110);
-    const colorHex = ctx.levelData.antiHue || '#00f5d4';
+    const camW = ctx.cameras?.main?.width || 390;
+    const isCompact = camW < 460;
+    const bannerW = Math.min(camW - 24, isCompact ? 358 : 480);
+    const bannerX = (camW - bannerW) / 2;
+    const bannerY = 54;
+    const colorHex = ctx.levelData.antiHue || '#00e5ff';
     const colorNum = Phaser.Display.Color.HexStringToColor(colorHex).color;
+    const [step1, step2] = discovery.hintSteps;
+    const hintBody = step2 ? `1. ${step1}\n2. ${step2}` : `1. ${step1}`;
 
+    let textHeight = isCompact ? 38 : 40;
+    let hintText: Phaser.GameObjects.Text | null = null;
+    if (typeof ctx.add.text === 'function') {
+      hintText = ctx.add.text(camW / 2, bannerY + 10, hintBody, {
+        fontFamily: "'JetBrains Mono', monospace",
+        fontSize: isCompact ? '12px' : '13px',
+        color: '#f8fafc',
+        align: 'center',
+        lineSpacing: 4,
+        wordWrap: { width: bannerW - 24 }
+      });
+      hintText.setOrigin(0.5, 0);
+      hintText.setScrollFactor?.(0);
+      hintText.setDepth?.(104);
+      if (typeof hintText.height === 'number' && hintText.height > 0) {
+        textHeight = hintText.height;
+      }
+    }
+
+    const bannerH = Math.max(44, textHeight + 18);
     if (typeof ctx.add.graphics === 'function') {
       const g = ctx.add.graphics();
-      g.setDepth(2);
-      g.setAlpha(0.45);
-      g.lineStyle(2, colorNum, 0.85);
-      if (typeof g.strokeRoundedRect === 'function') {
-        g.strokeRoundedRect(anchorX - 165, anchorY - 34, 138, 56, 8);
-      } else if (typeof g.strokeRect === 'function') {
-        g.strokeRect(anchorX - 165, anchorY - 34, 138, 56);
-      }
-      if (typeof g.lineBetween === 'function') {
-        g.lineBetween(anchorX - 20, anchorY - 6, anchorX + 20, anchorY - 6);
-        g.lineBetween(anchorX + 12, anchorY - 12, anchorX + 20, anchorY - 6);
-        g.lineBetween(anchorX + 12, anchorY, anchorX + 20, anchorY - 6);
+      g.setScrollFactor?.(0);
+      g.setDepth?.(103);
+      g.fillStyle(0x0b0f19, 0.92);
+      g.lineStyle(1.5, colorNum, 0.9);
+      if (typeof g.fillRoundedRect === 'function') {
+        g.fillRoundedRect(bannerX, bannerY, bannerW, bannerH, 8);
+      } else if (typeof g.fillRect === 'function') {
+        g.fillRect(bannerX, bannerY, bannerW, bannerH);
       }
       if (typeof g.strokeRoundedRect === 'function') {
-        g.strokeRoundedRect(anchorX + 27, anchorY - 34, 138, 56, 8);
+        g.strokeRoundedRect(bannerX, bannerY, bannerW, bannerH, 8);
       } else if (typeof g.strokeRect === 'function') {
-        g.strokeRect(anchorX + 27, anchorY - 34, 138, 56);
+        g.strokeRect(bannerX, bannerY, bannerW, bannerH);
+      }
+      if (ctx.hudContainer) {
+        ctx.hudContainer.add(g);
       }
       ctx.discoveryBoxObjects.push(g);
     }
 
-    if (typeof ctx.add.text === 'function') {
-      const [step1, step2] = discovery.hintSteps;
-      const t1 = ctx.add.text(anchorX - 96, anchorY - 6, `1. ${step1}`, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '11px',
-        color: colorHex,
-        align: 'center'
-      });
-      t1.setOrigin(0.5);
-      t1.setDepth(2);
-      t1.setAlpha(0.55);
-      ctx.discoveryBoxObjects.push(t1);
+    if (hintText) {
+      if (ctx.hudContainer) {
+        ctx.hudContainer.add(hintText);
+      }
+      ctx.discoveryBoxObjects.push(hintText);
+    }
 
-      const t2 = ctx.add.text(anchorX + 96, anchorY - 6, `2. ${step2}`, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '11px',
-        color: colorHex,
-        align: 'center'
+    // Non-blocking HUD hint banner auto-fades after 3.2s (or immediately on first movement)
+    if (ctx.discoveryBoxObjects.length > 0 && ctx.tweens?.add) {
+      ctx.tweens.add({
+        targets: ctx.discoveryBoxObjects,
+        alpha: 0,
+        delay: 3200,
+        duration: 400,
+        onComplete: () => {
+          ctx.discoveryBoxDismissed = true;
+        }
       });
-      t2.setOrigin(0.5);
-      t2.setDepth(2);
-      t2.setAlpha(0.55);
-      ctx.discoveryBoxObjects.push(t2);
+    }
+  }
+
+  public dismissDiscoveryBox(): void {
+    const ctx = this.ctx;
+    if (ctx.discoveryBoxDismissed || ctx.discoveryBoxObjects.length === 0) return;
+    ctx.discoveryBoxDismissed = true;
+    const targets = ctx.discoveryBoxObjects.filter((obj) => obj && obj.active !== false);
+    if (targets.length === 0) return;
+    if (ctx.tweens?.add) {
+      ctx.tweens.add({
+        targets,
+        alpha: 0,
+        duration: 260
+      });
+    } else {
+      for (const obj of targets) {
+        (obj as unknown as { setAlpha?: (a: number) => void }).setAlpha?.(0);
+      }
     }
   }
 }

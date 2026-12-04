@@ -6,79 +6,47 @@ describe('Quantum Entanglement Mode & Physics', () => {
   const levels: Record<string, LevelData> = {};
 
   beforeAll(async () => {
-    for (const id of [110, 111, 112, 113, 114]) {
+    for (const id of [36, 40]) {
       const lvl = await loadLevel(id);
       if (lvl) levels[`level${id}`] = lvl;
     }
   });
 
-  describe('5 Dedicated Entanglement Levels Validation', () => {
-    it('defines levels 110 to 114 with proper symbols and atoms', () => {
-      expect(levels.level110).toBeDefined();
-      expect(levels.level111).toBeDefined();
-      expect(levels.level112).toBeDefined();
-      expect(levels.level113).toBeDefined();
-      expect(levels.level114).toBeDefined();
+  describe('Portrait Entanglement Signature Levels Validation (Z=36 Kr & Z=40 Zr)', () => {
+    it('defines signature entanglement levels 36 (Kr) and 40 (Zr) with proper symbols, atoms, and portrait bounds', () => {
+      expect(levels.level36).toBeDefined();
+      expect(levels.level40).toBeDefined();
 
-      expect(levels.level110.symbol).toBe('Ds');
-      expect(levels.level110.atom).toBe('Darmstadtium');
+      expect(levels.level36.symbol).toBe('Kr');
+      expect(levels.level36.atom).toBe('Krypton');
+      expect(levels.level36.width).toBeGreaterThanOrEqual(1400);
+      expect(levels.level36.roomCameraMode).toBe('follow');
 
-      expect(levels.level111.symbol).toBe('Rg');
-      expect(levels.level111.atom).toBe('Roentgenium');
-
-      expect(levels.level112.symbol).toBe('Cn');
-      expect(levels.level112.atom).toBe('Copernicium');
-
-      expect(levels.level113.symbol).toBe('Nh');
-      expect(levels.level113.atom).toBe('Nihonium');
-
-      expect(levels.level114.symbol).toBe('Fl');
-      expect(levels.level114.atom).toBe('Flerovium');
+      expect(levels.level40.symbol).toBe('Zr');
+      expect(levels.level40.atom).toBe('Zirconium');
+      expect(levels.level40.width).toBeGreaterThanOrEqual(1400);
+      expect(levels.level40.roomCameraMode).toBe('follow');
     });
 
-    it('configures mode mirror_x for levels 110 and 111', () => {
-      expect(levels.level110.entanglement?.mode).toBe('mirror_x');
-      expect(levels.level110.entanglement?.portalMode).toBe('dual');
-      expect(levels.level110.entanglement?.betaDoor).toBeDefined();
-
-      expect(levels.level111.entanglement?.mode).toBe('mirror_x');
-      expect(levels.level111.entanglement?.portalMode).toBe('single');
-      expect(levels.level111.door).toBeDefined();
+    it('configures inverted_gravity dual-portal entanglement for Z=36 Kr and Z=40 Zr', () => {
+      for (const id of [36, 40]) {
+        const lvl = levels[`level${id}`];
+        expect(lvl.entanglement?.mode).toBe('inverted_gravity');
+        expect(lvl.entanglement?.portalMode).toBe('dual');
+        expect(lvl.entanglement?.betaSpawn).toBeDefined();
+        expect(lvl.entanglement?.betaDoor).toBeDefined();
+        expect(lvl.entanglement?.betaSpawn?.y).not.toBe(lvl.player.position.y);
+        expect(lvl.entanglement?.betaDoor?.y).not.toBe(lvl.door.y);
+      }
     });
 
-    it('configures mode inverted_gravity for levels 112 and 113', () => {
-      expect(levels.level112.entanglement?.mode).toBe('inverted_gravity');
-      expect(levels.level112.entanglement?.betaSpawn?.y).toBeLessThan(
-        levels.level112.player.position.y
-      );
-      expect(levels.level112.entanglement?.betaDoor?.y).toBeLessThan(levels.level112.door.y);
-
-      expect(levels.level113.entanglement?.mode).toBe('inverted_gravity');
-      expect(levels.level113.entanglement?.portalMode).toBe('dual');
-    });
-
-    it('configures mode mirror_and_gravity for level 114 (ultimate challenge)', () => {
-      const l114 = levels.level114;
-      expect(l114.entanglement?.mode).toBe('mirror_and_gravity');
-      expect(l114.entanglement?.portalMode).toBe('dual');
-
-      // Alpha starts at bottom left, Beta starts at top right
-      expect(l114.player.position.x).toBeLessThan(800);
-      expect(l114.player.position.y).toBeGreaterThan(500);
-
-      expect(l114.entanglement?.betaSpawn?.x).toBeGreaterThan(800);
-      expect(l114.entanglement?.betaSpawn?.y).toBeLessThan(500);
-
-      // Doors are cross-positioned
-      expect(l114.door.x).toBeGreaterThan(800);
-      expect(l114.entanglement?.betaDoor?.x).toBeLessThan(800);
-    });
-
-    it('provides informative explanations for every entanglement level', () => {
-      for (const id of [110, 111, 112, 113, 114]) {
+    it('provides informative explanations and bilingual quantumChallenge for every entanglement level', () => {
+      for (const id of [36, 40]) {
         const lvl = levels[`level${id}`];
         expect(lvl.explanations).toBeDefined();
         expect(lvl.explanations?.length).toBeGreaterThan(0);
+        expect(lvl.quantumChallenge?.labelEn.length).toBeGreaterThan(0);
+        expect(lvl.quantumChallenge?.labelFr.length).toBeGreaterThan(0);
       }
     });
   });

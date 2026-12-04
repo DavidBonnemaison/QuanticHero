@@ -4,6 +4,8 @@ import {
   calculateCollapse,
   checkPauliRepulsion,
   checkTunnelObstacle,
+  checkVerticalDiveTunnel,
+  findReachedCheckpointIndex,
   togglePhase,
   updateDecayPlatform
 } from '../../mechanics/quantumMechanics';
@@ -151,29 +153,11 @@ export class QuantumSystems {
     ctx.showRetroToast(powerUpNames[type] || '');
   }
 
-  public togglePhasePlatforms(): void {
-    const ctx = this.ctx;
-    if (!ctx.hasPhasePlatforms) return;
-    this.toggleLevelPhase();
-    if (ctx.phaseIndicatorText?.active) {
-      ctx.phaseIndicatorText.setScale(1.25);
-      ctx.phaseIndicatorText.setAlpha(1);
-      if (ctx.tweens?.add) {
-        ctx.tweens.add({
-          targets: ctx.phaseIndicatorText,
-          scaleX: 1,
-          scaleY: 1,
-          duration: 180,
-          ease: 'Cubic.easeOut'
-        });
-      }
-    }
-  }
-
   public toggleLevelPhase(): void {
     const ctx = this.ctx;
     if (!ctx.hasPhasePlatforms) return;
     ctx.currentPhase = togglePhase(ctx.currentPhase);
+    ctx.lastPhaseShiftMs = ctx.time?.now ?? 0;
     this.applyPhase(ctx.currentPhase);
     gameEvents.emit('phase:shift', { phase: ctx.currentPhase });
     if (ctx.phaseIndicatorText?.active) {
@@ -184,16 +168,22 @@ export class QuantumSystems {
   }
 
   public applyPhase(phase: PlatformPhase): void {
-    const pinnedId = this.ctx.quantumPinningState.pinnedPlatformId;
     for (const { rect, phase: pPhase } of this.ctx.phasePlatforms) {
-      if (pinnedId && rect.getData('pinId') === pinnedId) {
-        continue;
-      }
       const isActive = pPhase === phase;
       rect.setAlpha(isActive ? 1.0 : 0.25);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody | null;
       if (body) {
         body.checkCollision.none = !isActive;
+      }
+    }
+    for (const { rect, gfx, phase: sPhase } of this.ctx.phaseSpikes ?? []) {
+      const isActive = sPhase === phase;
+      rect.setAlpha(isActive ? 0.25 : 0.04);
+      gfx?.setAlpha(isActive ? 1.0 : 0.18);
+      const body = rect.body as Phaser.Physics.Arcade.StaticBody | null;
+      if (body) {
+        body.checkCollision.none = !isActive;
+        body.enable = isActive;
       }
     }
   }
@@ -376,9 +366,9 @@ export class QuantumSystems {
     const ctx = this.ctx;
 
     this.matterAndFields.updateMatterStates(time, delta);
-    this.matterAndFields.updateQuantumPinning(time, delta);
     this.matterAndFields.updateWormholes(time);
     this.matterAndFields.updateBroglieCrystals(time);
+    this.updateCheckpoints(time);
 
     if (ctx.levelData.screenWrap) {
       this.updateScreenWrap(time);
@@ -708,6 +698,40 @@ export class QuantumSystems {
     const ctx = this.ctx;
     for (const hero of ctx.heroes) {
       if (!hero.active || hero.tunnelCharges <= 0 || !hero.body) continue;
+      const heroW = hero.body.width || PHYSICS.HERO_WIDTH;
+      const heroH = hero.body.height || PHYSICS.HERO_HEIGHT;
+
+      // Vertical dive tunneling through thin platforms (height <= 40 px)
+      let tunneled = false;
+      for (const p of ctx.levelData.platforms) {
+        const vertRes = checkVerticalDiveTunnel(
+          hero.x,
+          hero.y,
+          heroW,
+          heroH,
+          hero.body.velocity.y,
+          hero.upsideDown,
+          p
+        );
+        if (vertRes?.canTunnel) {
+          hero.y = vertRes.exitY;
+          hero.body.y = hero.y - hero.body.height / 2;
+          if ('prev' in hero.body && hero.body.prev) {
+            hero.body.prev.y = hero.body.y;
+          }
+          hero.tunnelCharges--;
+          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
+          ctx.showRetroToast(
+            getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.tunnelingLeft(
+              hero.tunnelCharges
+            )
+          );
+          tunneled = true;
+          break;
+        }
+      }
+      if (tunneled) continue;
+
       const rawLeft =
         (ctx.cursors?.left?.isDown ?? false) ||
         (ctx.wasd?.A?.isDown ?? false) ||
@@ -719,15 +743,12 @@ export class QuantumSystems {
       const dir = rawLeft ? 'left' : rawRight ? 'right' : null;
       if (!dir) continue;
 
-      const heroW = hero.body.width || PHYSICS.HERO_WIDTH;
-      const heroH = hero.body.height || PHYSICS.HERO_HEIGHT;
-      let tunneled = false;
       for (const p of ctx.levelData.platforms) {
         const result = checkTunnelObstacle(hero.x, hero.y, heroW, heroH, dir, p);
         if (result?.canTunnel) {
           hero.x = result.exitX;
           hero.body.x = hero.x - hero.body.width / 2;
-          if (hero.body.prev) {
+          if ('prev' in hero.body && hero.body.prev) {
             hero.body.prev.x = hero.body.x;
           }
           hero.tunnelCharges--;
@@ -754,7 +775,7 @@ export class QuantumSystems {
         if (edgeResult?.canTunnel) {
           hero.x = edgeResult.exitX;
           hero.body.x = hero.x - hero.body.width / 2;
-          if (hero.body.prev) {
+          if ('prev' in hero.body && hero.body.prev) {
             hero.body.prev.x = hero.body.x;
           }
           hero.tunnelCharges--;
@@ -764,6 +785,44 @@ export class QuantumSystems {
               hero.tunnelCharges
             )
           );
+        }
+      }
+    }
+  }
+
+  public updateCheckpoints(time: number): void {
+    const ctx = this.ctx;
+    const checkpoints = ctx.levelData?.checkpoints;
+    if (!checkpoints || checkpoints.length === 0) return;
+
+    const currentIdx = ctx.activeCheckpointIndex ?? -1;
+    let nextIdx = currentIdx;
+    for (const hero of ctx.heroes) {
+      if (!hero.active) continue;
+      nextIdx = findReachedCheckpointIndex(hero.x, hero.y, checkpoints, nextIdx);
+    }
+
+    if (nextIdx > currentIdx) {
+      const cp = checkpoints[nextIdx];
+      ctx.activeCheckpointIndex = nextIdx;
+      ctx.activeCheckpoint = { x: cp.x, y: cp.y };
+      gameEvents.emit('checkpoint:reach', { index: nextIdx, x: cp.x, y: cp.y });
+    }
+
+    if (ctx.checkpointGraphics) {
+      const g = ctx.checkpointGraphics;
+      g.clear();
+      const pulse = 0.65 + 0.25 * Math.sin(time * 0.006);
+      for (let i = 0; i < checkpoints.length; i++) {
+        const cp = checkpoints[i];
+        const isReached = i <= (ctx.activeCheckpointIndex ?? -1);
+        const color = isReached ? 0x00e5ff : 0x64748b;
+        const alpha = isReached ? pulse : 0.4;
+        g.lineStyle(isReached ? 3 : 2, color, alpha);
+        g.strokeCircle(cp.x, cp.y, 24);
+        if (isReached) {
+          g.lineStyle(1.5, 0xffffff, alpha * 0.85);
+          g.strokeCircle(cp.x, cp.y, 16);
         }
       }
     }

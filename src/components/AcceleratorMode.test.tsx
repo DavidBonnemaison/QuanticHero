@@ -147,4 +147,53 @@ describe('AcceleratorMode UI (Spec-03)', () => {
     fireEvent.click(screen.getByTestId('accelerator-exit-btn'));
     expect(screen.getByText('Modes Hub Page')).toBeInTheDocument();
   });
+
+  it('displays FLOW badge, rarity badges, pulsing SYNERGY ! badge with bonus description, and launches next 540x900 room on 1-tap (Spec-08)', () => {
+    const manager = new AcceleratorRunManager(42);
+    renderAccelerator(manager);
+
+    expect(screen.getByTestId('accelerator-flow-badge')).toHaveTextContent('FLOW');
+
+    // Clear rooms until a draft offers a potential synergy with an already-acquired mutation
+    let sawSynergyBadge = false;
+    for (let step = 0; step < 12; step++) {
+      const prevZ = manager.getState().currentZ;
+      act(() => {
+        gameEvents.emit('accelerator:room_cleared', {
+          elapsedMs: 5600,
+          jumps: 5,
+          levelId: `accelerator-${prevZ}`
+        });
+      });
+
+      expect(screen.getByTestId('mutation-choice-overlay')).toBeInTheDocument();
+      expect(screen.getByTestId('mutation-rarity-1')).toBeInTheDocument();
+      expect(screen.getByTestId('mutation-rarity-2')).toBeInTheDocument();
+
+      const badge1 = screen.queryByTestId('mutation-synergy-badge-1');
+      const badge2 = screen.queryByTestId('mutation-synergy-badge-2');
+      if (badge1 || badge2) {
+        sawSynergyBadge = true;
+        expect((badge1 ?? badge2)?.textContent).toContain('SYNERGY !');
+        expect(screen.getAllByTestId('mutation-synergy-hint').length).toBeGreaterThanOrEqual(1);
+      }
+
+      // 1-tap instant selection must close draft and launch next 1240-1400x700 follow sprint room synchronously (< 200ms)
+      const t0 = performance.now();
+      fireEvent.click(screen.getByTestId('mutation-choice-1'));
+      const dt = performance.now() - t0;
+
+      expect(dt).toBeLessThan(200);
+      expect(screen.queryByTestId('mutation-choice-overlay')).not.toBeInTheDocument();
+      expect(manager.getState().currentChamber?.width).toBeGreaterThanOrEqual(1240);
+      expect(manager.getState().currentChamber?.width).toBeLessThanOrEqual(1400);
+      expect(manager.getState().currentChamber?.height).toBe(700);
+      expect(manager.getState().currentChamber?.roomCameraMode).toBe('follow');
+
+      if (sawSynergyBadge) break;
+    }
+
+    expect(sawSynergyBadge).toBe(true);
+    expect(screen.getByTestId('accelerator-flow-badge')).toHaveTextContent(/FLOW/);
+  });
 });

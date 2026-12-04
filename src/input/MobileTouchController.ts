@@ -1,9 +1,9 @@
-export const MAX_TETHER_X = 24;
-export const DEADZONE_X = 8;
-export const FLICK_JUMP_THRESHOLD_Y = 18;
-export const JUMP_REARM_DROP_Y = 8;
-export const FLICK_DOWN_THRESHOLD_Y = 28;
-export const FLICK_DOWN_WINDOW_MS = 120;
+export const MAX_TETHER_X = 18;
+export const DEADZONE_X = 6;
+export const FLICK_JUMP_THRESHOLD_Y = 12;
+export const JUMP_REARM_DROP_Y = 6;
+export const FLICK_DOWN_THRESHOLD_Y = 24;
+export const FLICK_DOWN_WINDOW_MS = 130;
 export const DOUBLE_TAP_WINDOW_MS = 220;
 
 export interface TouchInputState {

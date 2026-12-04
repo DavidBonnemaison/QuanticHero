@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { getStrings } from '../../i18n/strings';
+import { canGhostSurf, getGhostSurfVelocity } from '../../physics/matterStates';
 import { getSwarmSpectrumTint } from '../../services/GhostManager';
 import { useGameStore } from '../../store';
 import {
@@ -7,12 +8,14 @@ import {
   decompressTrajectory,
   formatSplitDelta
 } from '../../tools/GhostRecorder';
+import { gameEvents } from '../../tools/gameEvents';
 import { GhostHero } from '../GhostHero';
 import type { GameSceneContext } from './types';
 
 /**
  * Manages Ghost Hero modes (`off / optimal / best / swarm`), instantiation,
- * frame-by-frame replay, live speedrun split delta calculation, and Ghost Surfing.
+ * frame-by-frame replay, live speedrun split delta calculation, and optional Ghost Surfing
+ * when `levelData.surfableGhost` is true.
  */
 export class GhostController {
   constructor(private readonly ctx: GameSceneContext) {}
@@ -34,8 +37,10 @@ export class GhostController {
 
     const isShared = Boolean(store.sharedLevel);
     const sharedScore = store.scores[0];
+    const isSurfableGhost = Boolean(ctx.levelData.surfableGhost && ctx.levelData.authorGhost);
     const isReplay = Boolean(
-      (scoreItem?.best && scoreItem.best > 0 && store.maxLevel > currentLvlNum) ||
+      isSurfableGhost ||
+        (scoreItem?.best && scoreItem.best > 0 && store.maxLevel > currentLvlNum) ||
         (isShared &&
           (store.sharedLevel?.authorGhost || (sharedScore?.best && sharedScore.best > 0)))
     );
@@ -95,6 +100,7 @@ export class GhostController {
     const store = useGameStore.getState();
     const activeDuel = store.activeDuel;
     const mode = store.ghostMode ?? (store.ghostEnabled ? 'optimal' : 'off');
+    const isSurfableGhost = Boolean(ctx.levelData.surfableGhost && ctx.authorTrajectory);
 
     if (ctx.ghostHero) {
       ctx.ghostHero.destroy();
@@ -127,13 +133,15 @@ export class GhostController {
     }
 
     let trajectoryToLoad: string | undefined;
-    if (mode === 'optimal') {
+    if (isSurfableGhost) {
+      trajectoryToLoad = ctx.authorTrajectory;
+    } else if (mode === 'optimal') {
       trajectoryToLoad = ctx.authorTrajectory ?? ctx.personalTrajectory;
     } else if (mode === 'best') {
       trajectoryToLoad = ctx.personalTrajectory ?? ctx.authorTrajectory;
     }
 
-    if (mode === 'swarm') {
+    if (!isSurfableGhost && mode === 'swarm') {
       ctx.ghostFrames = [];
       if (ctx.swarmBuffer.size > 0) {
         this.spawnSwarmGhosts(1);
@@ -142,7 +150,7 @@ export class GhostController {
       if (!ctx.isLevelCompleted) {
         this.destroySwarmGhosts();
       }
-      if (ctx.hasAnyGhost && mode !== 'off' && trajectoryToLoad) {
+      if ((isSurfableGhost || (ctx.hasAnyGhost && mode !== 'off')) && trajectoryToLoad) {
         ctx.ghostFrames = decompressTrajectory(trajectoryToLoad);
         if (ctx.ghostFrames.length > 0) {
           ctx.ghostHero = new GhostHero(ctx as unknown as Phaser.Scene, ctx.ghostFrames);
@@ -182,8 +190,9 @@ export class GhostController {
     const ctx = this.ctx;
     const store = useGameStore.getState();
     const hasActiveDuelGhost = Boolean(store.activeDuel?.ghostTrajectory);
+    const isSurfableGhost = Boolean(ctx.levelData.surfableGhost && ctx.ghostHero);
     const currentGhostMode = store.ghostMode ?? (store.ghostEnabled ? 'optimal' : 'off');
-    const isGhostActive = hasActiveDuelGhost || currentGhostMode !== 'off';
+    const isGhostActive = hasActiveDuelGhost || isSurfableGhost || currentGhostMode !== 'off';
 
     if (ctx.ghostHero && isGhostActive) {
       ctx.ghostHero.updateReplay(elapsedMs);
@@ -234,10 +243,35 @@ export class GhostController {
   }
 
   /**
-   * Ghosts (replay, duel, and swarm) are strictly non-interactive visual overlays.
-   * No physical collision, bounce, or surfing interaction is applied to the player hero.
+   * When `levelData.surfableGhost` is true, allows descending heroes to bounce off the
+   * active authorGhost's head (`PHYSICS.GHOST_SURF_VY = -520 px/s`).
+   * Otherwise ghosts remain strictly non-interactive visual overlays.
    */
-  public updateGhostSurfing(_isGhostActive: boolean): void {
-    // Intentionally a no-op: player hero never physically interacts with ghosts.
+  public updateGhostSurfing(isGhostActive: boolean): void {
+    const ctx = this.ctx;
+    if (!ctx.levelData?.surfableGhost || !isGhostActive || !ctx.ghostHero) {
+      return;
+    }
+
+    for (const hero of ctx.heroes) {
+      if (!hero.active || !hero.body) continue;
+      if (
+        canGhostSurf(
+          {
+            x: hero.x,
+            y: hero.y,
+            vy: hero.body.velocity.y,
+            upsideDown: hero.upsideDown,
+            hasSurfedThisJump: hero.hasSurfedThisJump
+          },
+          ctx.ghostHero
+        )
+      ) {
+        hero.setVelocityY(getGhostSurfVelocity(hero.upsideDown));
+        hero.hasSurfedThisJump = true;
+        hero.isDiving = false;
+        gameEvents.emit('hero:ghost_surf', { x: hero.x, y: hero.y });
+      }
+    }
   }
 }

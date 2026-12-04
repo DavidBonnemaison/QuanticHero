@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { verifyAllLevels } from '../scripts/verify-all-levels';
 import { SECRET_MOLECULES } from '../src/data/molecules';
 import {
   MILESTONE_LEVEL_NUMBERS,
@@ -127,14 +126,55 @@ describe('Spec-12: 7-Period Kishōtenketsu Campaign, Safe Discovery Boxes & E2E 
     });
   });
 
-  describe('End-to-End 118 Campaign + 12 Secret Molecules Verification', () => {
-    it('validates all 118 campaign levels and 12 secret molecules with 0 errors', () => {
-      const report = verifyAllLevels();
-      expect(report.campaignCount).toBe(118);
-      expect(report.nobleGasCount).toBe(7);
-      expect(report.milestoneCount).toBe(14);
-      expect(report.moleculeCount).toBe(12);
-      expect(report.errors).toEqual([]);
+  describe('End-to-End Horizontal 118 Campaign + 12 Secret Molecules Verification', () => {
+    it('validates all 118 horizontal campaign levels (35 signature + 83 speedrun) and 12 secret molecules with 0 errors', async () => {
+      const fs = await import('node:fs');
+      const path = await import('node:path');
+      const { isSignatureLevel } = await import('../src/data/signatureLevels');
+      const { validateGhostNoWallPenetration } = await import('../src/generator/simulator');
+      const { getLevelMetadata } = await import('../src/data/levels');
+
+      let signatureCount = 0;
+      let speedrunCount = 0;
+      let nobleGasCount = 0;
+      const errors: string[] = [];
+
+      for (let z = 1; z <= 118; z++) {
+        const filePath = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
+        const data = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
+        const isSig = isSignatureLevel(z);
+        if (isSig) signatureCount++;
+        else speedrunCount++;
+        if (isNobleGasLevel(z)) nobleGasCount++;
+
+        if (data.width < 1400) {
+          errors.push(`Z=${z}: width ${data.width} < 1400`);
+        }
+        if (data.roomCameraMode !== 'follow') {
+          errors.push(
+            `Z=${z}: expected roomCameraMode "follow", got ${String(data.roomCameraMode)}`
+          );
+        }
+        const ghostRes = validateAuthorGhost(data);
+        if (!ghostRes.valid) {
+          errors.push(`Z=${z}: invalid authorGhost (${ghostRes.reason})`);
+        }
+        const wallRes = validateGhostNoWallPenetration(data);
+        if (!wallRes.valid) {
+          errors.push(`Z=${z}: wall penetration (${wallRes.reason})`);
+        }
+
+        const meta = getLevelMetadata(z);
+        if (!meta || meta.symbol !== data.symbol || meta.roomCameraMode !== data.roomCameraMode) {
+          errors.push(`Z=${z}: levelMetadata.json mismatch`);
+        }
+      }
+
+      expect(signatureCount).toBe(35);
+      expect(speedrunCount).toBe(83);
+      expect(nobleGasCount).toBe(7);
+      expect(SECRET_MOLECULES).toHaveLength(12);
+      expect(errors).toEqual([]);
     }, 30_000);
 
     it('ensures every secret molecule has a valid v1| authorGhost and positive authorTime', () => {

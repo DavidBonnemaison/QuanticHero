@@ -26,18 +26,20 @@ export interface PeriodicTableElementItem {
   medal: IsotopeMedal;
   disabled: boolean;
   isNobleGas: boolean;
+  isSignature: boolean;
   isEntanglement: boolean;
   noblePlayground?: boolean;
   parJumps?: number;
   authorTime?: number;
+  cleared: boolean;
+  hasGold: boolean;
+  challengeCleared: boolean;
+  objectivesCount: number;
 }
 
 export interface PeriodicTableProps {
   elements: PeriodicTableElementItem[];
   locale: Locale;
-  activeTab: 'classic' | 'entanglement';
-  isEntanglementUnlocked: boolean;
-  onOpenEntanglement?: () => void;
   alchemyMode?: boolean;
   selectedAtomZ?: number | null;
   rejectedAtomZs?: number[];
@@ -79,6 +81,14 @@ const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 1.6;
 const ZOOM_STEP = 0.15;
 const DRAG_THRESHOLD_PX = 8;
+const MOBILE_BREAKPOINT_PX = 768;
+
+function getInitialViewMode(): MobileViewMode {
+  if (typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX) {
+    return 'period';
+  }
+  return 'table';
+}
 
 function getElementMechanics(
   item: PeriodicTableElementItem,
@@ -114,8 +124,8 @@ function getElementMechanics(
 
 function matchesFilter(item: PeriodicTableElementItem, filter: PeriodicFilter): boolean {
   if (filter === 'all') return true;
-  if (filter === 'incomplete') return !item.bestMs || item.bestMs <= 0;
-  if (filter === 'no_gold') return item.medal !== 'gold';
+  if (filter === 'incomplete') return !item.cleared;
+  if (filter === 'no_gold') return !item.hasGold;
   if (filter === 'noble_gases') return item.isNobleGas;
   return true;
 }
@@ -123,9 +133,6 @@ function matchesFilter(item: PeriodicTableElementItem, filter: PeriodicFilter): 
 export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   elements,
   locale,
-  activeTab,
-  isEntanglementUnlocked,
-  onOpenEntanglement,
   alchemyMode = false,
   selectedAtomZ = null,
   rejectedAtomZs = [],
@@ -140,7 +147,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const pt = t.periodicTable;
 
   const [filter, setFilter] = useState<PeriodicFilter>('all');
-  const [viewMode, setViewMode] = useState<MobileViewMode>('table');
+  const [viewMode, setViewMode] = useState<MobileViewMode>(getInitialViewMode);
   const [selectedPeriod, setSelectedPeriod] = useState<number>(1);
   const [highlightedPeriod, setHighlightedPeriod] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number>(1);
@@ -177,7 +184,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     [elements]
   );
 
-  // Keep previewZ valid when switching tabs (e.g. classic <-> entanglement)
   useEffect(() => {
     if (elements.length === 0) {
       setPreviewZ(null);
@@ -190,16 +196,21 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   }, [elements, previewZ]);
 
   const periodStats = useMemo(() => {
-    const map = new Map<number, { total: number; completed: number; gold: number }>();
+    const map = new Map<
+      number,
+      { total: number; completed: number; gold: number; stars: number; maxStars: number }
+    >();
     for (const p of PERIODS) {
-      map.set(p, { total: 0, completed: 0, gold: 0 });
+      map.set(p, { total: 0, completed: 0, gold: 0, stars: 0, maxStars: 0 });
     }
     for (const { item, pos } of positionedElements) {
       const entry = map.get(pos.period);
       if (!entry) continue;
       entry.total += 1;
-      if (item.bestMs && item.bestMs > 0) entry.completed += 1;
-      if (item.medal === 'gold') entry.gold += 1;
+      entry.maxStars += 3;
+      if (item.cleared) entry.completed += 1;
+      if (item.hasGold) entry.gold += 1;
+      entry.stars += item.objectivesCount;
     }
     return map;
   }, [positionedElements]);
@@ -223,19 +234,16 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
       key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'
     ): number | null => {
       const candidates =
-        activeTab === 'entanglement' || viewMode === 'period'
-          ? positionedElements.filter(({ item, pos }) =>
-              activeTab === 'entanglement'
-                ? true
-                : pos.period === selectedPeriod && matchesFilter(item, filter)
+        viewMode === 'period'
+          ? positionedElements.filter(
+              ({ item, pos }) => pos.period === selectedPeriod && matchesFilter(item, filter)
             )
           : positionedElements;
 
       const currentIndex = candidates.findIndex((c) => c.item.id === currentZ);
       if (currentIndex === -1) return null;
 
-      // Linear navigation in Period View or Entanglement strip
-      if (activeTab === 'entanglement' || viewMode === 'period') {
+      if (viewMode === 'period') {
         if (key === 'ArrowRight' || key === 'ArrowDown') {
           const next = candidates[currentIndex + 1];
           return next ? next.item.id : null;
@@ -253,7 +261,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
           .filter((c) => c.pos.gridRow === gridRow && c.pos.gridColumn > gridColumn)
           .sort((a, b) => a.pos.gridColumn - b.pos.gridColumn);
         if (sameRowRight.length > 0) return sameRowRight[0].item.id;
-        // Wrap to first element in next non-empty row
         const nextRows = candidates
           .filter((c) => c.pos.gridRow > gridRow)
           .sort((a, b) => a.pos.gridRow - b.pos.gridRow || a.pos.gridColumn - b.pos.gridColumn);
@@ -265,7 +272,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
           .filter((c) => c.pos.gridRow === gridRow && c.pos.gridColumn < gridColumn)
           .sort((a, b) => b.pos.gridColumn - a.pos.gridColumn);
         if (sameRowLeft.length > 0) return sameRowLeft[0].item.id;
-        // Wrap to last element in previous non-empty row
         const prevRows = candidates
           .filter((c) => c.pos.gridRow < gridRow)
           .sort((a, b) => b.pos.gridRow - a.pos.gridRow || b.pos.gridColumn - a.pos.gridColumn);
@@ -294,7 +300,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
       );
       return nearestRow[0]?.item.id ?? null;
     },
-    [activeTab, filter, positionedElements, selectedPeriod, viewMode]
+    [filter, positionedElements, selectedPeriod, viewMode]
   );
 
   const handleTileKeyDown = (z: number, e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -528,219 +534,142 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     [filter, positionedElements, selectedPeriod]
   );
 
+  const selectedPeriodStats = periodStats.get(selectedPeriod) ?? {
+    total: 0,
+    completed: 0,
+    gold: 0,
+    stars: 0,
+    maxStars: 0
+  };
+
   return (
     <div className={styles.wrapper} data-testid="periodic-table-root">
       {/* Controls Bar: Quick Filters + Mobile View Switch + Zoom */}
-      {activeTab === 'classic' && (
-        <div className={styles.controlsBar}>
-          <div className={styles.filterGroup} data-testid="periodic-filters">
-            {(
-              [
-                ['all', pt.filters.all],
-                ['incomplete', pt.filters.incomplete],
-                ['no_gold', pt.filters.noGold],
-                ['noble_gases', pt.filters.nobleGases]
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                data-filter={key}
-                aria-pressed={filter === key}
-                className={`${styles.filterButton} ${filter === key ? styles.filterButtonActive : ''}`}
-                onClick={() => setFilter(key)}
-              >
-                {label}
-              </button>
-            ))}
-            {isEntanglementUnlocked && onOpenEntanglement && (
-              <button
-                type="button"
-                data-filter="entanglement"
-                className={`${styles.filterButton} ${styles.filterButtonEntanglement}`}
-                onClick={onOpenEntanglement}
-              >
-                {pt.filters.entanglementShort}
-              </button>
-            )}
+      <div className={styles.controlsBar}>
+        <div className={styles.filterGroup} data-testid="periodic-filters">
+          {(
+            [
+              ['all', pt.filters.all],
+              ['incomplete', pt.filters.incomplete],
+              ['no_gold', pt.filters.noGold],
+              ['noble_gases', pt.filters.nobleGases]
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              data-filter={key}
+              aria-pressed={filter === key}
+              className={`${styles.filterButton} ${filter === key ? styles.filterButtonActive : ''}`}
+              onClick={() => setFilter(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className={styles.viewAndZoomGroup}>
+          <div className={styles.viewToggleGroup} data-testid="mobile-view-toggle">
+            <button
+              type="button"
+              aria-pressed={viewMode === 'period'}
+              className={`${styles.viewToggleButton} ${
+                viewMode === 'period' ? styles.viewToggleButtonActive : ''
+              }`}
+              onClick={() => setViewMode('period')}
+            >
+              {pt.viewPeriod}
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === 'table'}
+              className={`${styles.viewToggleButton} ${
+                viewMode === 'table' ? styles.viewToggleButtonActive : ''
+              }`}
+              onClick={() => setViewMode('table')}
+            >
+              {pt.viewTable}
+            </button>
           </div>
 
-          <div className={styles.viewAndZoomGroup}>
-            <div className={styles.viewToggleGroup} data-testid="mobile-view-toggle">
+          {viewMode === 'table' && (
+            <div className={styles.zoomControls} data-testid="table-zoom-controls">
               <button
                 type="button"
-                aria-pressed={viewMode === 'table'}
-                className={`${styles.viewToggleButton} ${
-                  viewMode === 'table' ? styles.viewToggleButtonActive : ''
-                }`}
-                onClick={() => setViewMode('table')}
+                className={styles.zoomButton}
+                aria-label={pt.zoomOut}
+                onClick={() => setZoom((z) => Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2)))}
               >
-                {pt.viewTable}
+                −
               </button>
               <button
                 type="button"
-                aria-pressed={viewMode === 'period'}
-                className={`${styles.viewToggleButton} ${
-                  viewMode === 'period' ? styles.viewToggleButtonActive : ''
-                }`}
-                onClick={() => setViewMode('period')}
+                className={styles.zoomButton}
+                aria-label={pt.zoomReset}
+                onClick={() => setZoom(1)}
               >
-                {pt.viewPeriod}
+                {Math.round(zoom * 100)}%
+              </button>
+              <button
+                type="button"
+                className={styles.zoomButton}
+                aria-label={pt.zoomIn}
+                onClick={() => setZoom((z) => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2)))}
+              >
+                +
               </button>
             </div>
+          )}
+        </div>
+      </div>
 
-            {viewMode === 'table' && (
-              <div className={styles.zoomControls} data-testid="table-zoom-controls">
-                <button
-                  type="button"
-                  className={styles.zoomButton}
-                  aria-label={pt.zoomOut}
-                  onClick={() => setZoom((z) => Math.max(MIN_ZOOM, +(z - ZOOM_STEP).toFixed(2)))}
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  className={styles.zoomButton}
-                  aria-label={pt.zoomReset}
-                  onClick={() => setZoom(1)}
-                >
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  className={styles.zoomButton}
-                  aria-label={pt.zoomIn}
-                  onClick={() => setZoom((z) => Math.min(MAX_ZOOM, +(z + ZOOM_STEP).toFixed(2)))}
-                >
-                  +
-                </button>
+      {/* Period Progress Strip (P1..P7) with Star Counter per Period */}
+      <div className={styles.periodProgressStrip} data-testid="period-progress-strip">
+        {PERIODS.map((p) => {
+          const stats = periodStats.get(p) ?? {
+            total: 0,
+            completed: 0,
+            gold: 0,
+            stars: 0,
+            maxStars: 0
+          };
+          const starsPct = stats.maxStars > 0 ? (stats.stars / stats.maxStars) * 100 : 0;
+          const goldPct = stats.total > 0 ? (stats.gold / stats.total) * 100 : 0;
+          const isActive = viewMode === 'period' ? selectedPeriod === p : highlightedPeriod === p;
+          return (
+            <button
+              key={p}
+              type="button"
+              data-period-chip={p}
+              aria-pressed={isActive}
+              className={`${styles.periodChip} ${isActive ? styles.periodChipActive : ''}`}
+              onClick={() => handlePeriodChipClick(p)}
+            >
+              <div className={styles.periodChipHeader}>
+                <strong>{pt.periodShort(p)}</strong>
+                <span className={styles.periodChipCounts} data-testid={`period-stars-${p}`}>
+                  ★{stats.stars}/{stats.maxStars}
+                </span>
               </div>
-            )}
-          </div>
-        </div>
-      )}
+              <div className={styles.periodProgressTrack}>
+                <div className={styles.periodProgressFill} style={{ width: `${starsPct}%` }} />
+                {goldPct > 0 && (
+                  <div className={styles.periodProgressGold} style={{ width: `${goldPct}%` }} />
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* Period Progress Strip (P1..P7) */}
-      {activeTab === 'classic' && (
-        <div className={styles.periodProgressStrip} data-testid="period-progress-strip">
-          {PERIODS.map((p) => {
-            const stats = periodStats.get(p) ?? { total: 0, completed: 0, gold: 0 };
-            const completedPct = stats.total > 0 ? (stats.completed / stats.total) * 100 : 0;
-            const goldPct = stats.total > 0 ? (stats.gold / stats.total) * 100 : 0;
-            const isActive = viewMode === 'period' ? selectedPeriod === p : highlightedPeriod === p;
-            return (
-              <button
-                key={p}
-                type="button"
-                data-period-chip={p}
-                aria-pressed={isActive}
-                className={`${styles.periodChip} ${isActive ? styles.periodChipActive : ''}`}
-                onClick={() => handlePeriodChipClick(p)}
-              >
-                <div className={styles.periodChipHeader}>
-                  <strong>{pt.periodShort(p)}</strong>
-                  <span className={styles.periodChipCounts}>
-                    {stats.completed}/{stats.total}
-                  </span>
-                </div>
-                <div className={styles.periodProgressTrack}>
-                  <div
-                    className={styles.periodProgressFill}
-                    style={{ width: `${completedPct}%` }}
-                  />
-                  {goldPct > 0 && (
-                    <div className={styles.periodProgressGold} style={{ width: `${goldPct}%` }} />
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Main Content: 18x7 Table View, Period Focused View, or Entanglement Cards */}
-      {activeTab === 'entanglement' ? (
-        <div className={styles.periodFocusedContainer} data-testid="entanglement-grid">
-          <div className={styles.periodCardsGrid}>
-            {positionedElements.map(({ item, pos }) => {
-              const medalInfo = getMedalDisplayInfo(item.medal, locale);
-              const isSelectedAlchemy =
-                selectedAtomZ === item.id || covalentArc?.sourceZ === item.id;
-              const isDragTarget = covalentArc?.targetZ === item.id;
-              const isAlchemyCandidate =
-                !item.disabled &&
-                ((alchemyMode && selectedAtomZ !== null && selectedAtomZ !== item.id) ||
-                  (covalentArc !== null && covalentArc.sourceZ !== item.id));
-              const isRejected = rejectedSet.has(item.id);
-              return (
-                <div
-                  key={`${item.id}-${item.symbol}`}
-                  ref={(node) => registerTileRef(item.id, node)}
-                  data-z={item.id}
-                  data-symbol={item.symbol}
-                  data-group={pos.group}
-                  data-period={pos.period}
-                  data-block={pos.block}
-                  data-alchemy-candidate={isAlchemyCandidate ? 'true' : undefined}
-                  data-alchemy-rejected={isRejected ? 'true' : undefined}
-                  data-drag-target={isDragTarget ? 'true' : undefined}
-                  role="button"
-                  tabIndex={item.disabled ? -1 : 0}
-                  className={`${styles.periodCard} ${getMedalClass(item.medal)} ${
-                    item.disabled ? styles.menuItemDisabled : ''
-                  } ${isSelectedAlchemy ? styles.menuItemSelectedAlchemy : ''} ${
-                    isAlchemyCandidate ? styles.alchemyPartnerCandidate : ''
-                  } ${isDragTarget ? styles.elementTileDragTarget : ''} ${
-                    isRejected ? styles.elementTileRejectBounce : ''
-                  }`}
-                  onPointerDown={(e) => handleTilePointerDown(item, e)}
-                  onClick={(e) => handleTileClick(item.id, e)}
-                  onMouseEnter={() => setPreviewZ(item.id)}
-                  onFocus={() => setPreviewZ(item.id)}
-                  onTouchStart={(e) => {
-                    setPreviewZ(item.id);
-                    onAtomTouchStart?.(item.id, e);
-                  }}
-                  onTouchEnd={(e) => onAtomTouchEnd?.(e)}
-                  onKeyDown={(e) => handleTileKeyDown(item.id, e)}
-                >
-                  <div
-                    className={styles.periodCardSwatch}
-                    style={{ backgroundColor: item.hue, color: item.antiHue }}
-                  >
-                    <span className={styles.tileZ}>{item.id}</span>
-                    <span className={styles.tileSymbol}>{item.symbol}</span>
-                    {item.medal !== 'none' && (
-                      <span
-                        className={styles.tileMedalStar}
-                        style={{ color: medalInfo.color }}
-                        title={medalInfo.label}
-                        aria-label={medalInfo.label}
-                      >
-                        {medalInfo.symbol}
-                      </span>
-                    )}
-                  </div>
-                  <div className={styles.periodCardInfo}>
-                    <span className={styles.periodCardName}>{item.atom}</span>
-                    <span className={styles.periodCardMeta}>
-                      {item.score}
-                      {item.bestJumps !== undefined
-                        ? ` • ${item.bestJumps}${t.levelSelection.jumpSuffix}`
-                        : ''}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : viewMode === 'period' ? (
+      {/* Main Content: Period Focused View (Mobile Portrait default) or 118-Element IUPAC Table Grid */}
+      {viewMode === 'period' ? (
         <div className={styles.periodFocusedContainer} data-testid="period-focused-view">
           <div className={styles.periodFocusedHeader}>
             <span>{pt.periodFull(selectedPeriod)}</span>
-            <span>{periodViewElements.length}</span>
+            <span className={styles.periodHeaderStars} data-testid="period-focused-stars">
+              ★ {selectedPeriodStats.stars} / {selectedPeriodStats.maxStars}
+            </span>
           </div>
           {periodViewElements.length === 0 ? (
             <div className={styles.emptyFilterState}>—</div>
@@ -768,6 +697,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-grid-row={pos.gridRow}
                     data-grid-col={pos.gridColumn}
                     data-noble={item.isNobleGas ? 'true' : undefined}
+                    data-signature={item.isSignature ? 'true' : undefined}
                     data-alchemy-candidate={isAlchemyCandidate ? 'true' : undefined}
                     data-alchemy-rejected={isRejected ? 'true' : undefined}
                     data-drag-target={isDragTarget ? 'true' : undefined}
@@ -796,9 +726,14 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                       style={{ backgroundColor: item.hue, color: item.antiHue }}
                     >
                       <span className={styles.tileZ}>{item.id}</span>
-                      {item.isNobleGas && (
-                        <span className={styles.tileNobleBadge} aria-hidden="true">
-                          ✦
+                      {item.isSignature && (
+                        <span
+                          className={styles.tileSignatureBadge}
+                          data-testid={`signature-badge-${item.id}`}
+                          title={pt.preview.signatureBadge}
+                          aria-hidden="true"
+                        >
+                          ★
                         </span>
                       )}
                       <span className={styles.tileSymbol}>{item.symbol}</span>
@@ -814,7 +749,47 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                       )}
                     </div>
                     <div className={styles.periodCardInfo}>
-                      <span className={styles.periodCardName}>{item.atom}</span>
+                      <div className={styles.periodCardTopLine}>
+                        <span className={styles.periodCardName}>{item.atom}</span>
+                        <div
+                          className={styles.objectivesRow}
+                          data-testid={`objectives-${item.id}`}
+                          data-objectives-count={item.objectivesCount}
+                        >
+                          <span
+                            className={`${styles.objectiveIcon} ${
+                              item.cleared ? styles.objectiveClearDone : styles.objectivePending
+                            }`}
+                            data-objective-clear={item.cleared ? 'true' : 'false'}
+                            title={pt.preview.objectiveClear}
+                            aria-label={`${pt.preview.objectiveClear}: ${item.cleared ? 'done' : 'pending'}`}
+                          >
+                            ●
+                          </span>
+                          <span
+                            className={`${styles.objectiveIcon} ${
+                              item.hasGold ? styles.objectiveGoldDone : styles.objectivePending
+                            }`}
+                            data-objective-gold={item.hasGold ? 'true' : 'false'}
+                            title={pt.preview.objectiveGold}
+                            aria-label={`${pt.preview.objectiveGold}: ${item.hasGold ? 'done' : 'pending'}`}
+                          >
+                            ★
+                          </span>
+                          <span
+                            className={`${styles.objectiveIcon} ${
+                              item.challengeCleared
+                                ? styles.objectiveChallengeDone
+                                : styles.objectivePending
+                            }`}
+                            data-objective-challenge={item.challengeCleared ? 'true' : 'false'}
+                            title={pt.preview.objectiveChallenge}
+                            aria-label={`${pt.preview.objectiveChallenge}: ${item.challengeCleared ? 'done' : 'pending'}`}
+                          >
+                            ◆
+                          </span>
+                        </div>
+                      </div>
                       <span className={styles.periodCardMeta}>
                         G{pos.group} · {item.score}
                       </span>
@@ -857,20 +832,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                 <span>Ac–Lr</span>
               </div>
 
-              {/* Entanglement Rift Portal in Row 7, Cols 10..14 (Z=110..114) */}
-              <button
-                type="button"
-                className={styles.entanglementRiftCell}
-                style={{ gridRow: 7, gridColumn: '10 / 15' }}
-                disabled={!isEntanglementUnlocked}
-                onClick={() => {
-                  if (isEntanglementUnlocked) onOpenEntanglement?.();
-                }}
-                title={pt.entanglementRift}
-              >
-                <span>{pt.entanglementRift}</span>
-              </button>
-
               {/* Row Labels for detached f-block rows */}
               <div
                 className={styles.seriesRowLabel}
@@ -887,7 +848,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                 {pt.actinides}
               </div>
 
-              {/* All Classic Periodic Table Tiles placed at exact IUPAC gridRow / gridColumn */}
+              {/* All 118 Periodic Table Tiles placed at exact IUPAC gridRow / gridColumn */}
               {positionedElements.map(({ item, pos }) => {
                 const medalInfo = getMedalDisplayInfo(item.medal, locale);
                 const isSelectedAlchemy =
@@ -914,6 +875,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-grid-row={pos.gridRow}
                     data-grid-col={pos.gridColumn}
                     data-noble={item.isNobleGas ? 'true' : undefined}
+                    data-signature={item.isSignature ? 'true' : undefined}
                     data-filtered-out={!isMatch ? 'true' : undefined}
                     data-alchemy-candidate={isAlchemyCandidate ? 'true' : undefined}
                     data-alchemy-rejected={isRejected ? 'true' : undefined}
@@ -950,25 +912,53 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     onKeyDown={(e) => handleTileKeyDown(item.id, e)}
                   >
                     <span className={styles.tileZ}>{item.id}</span>
-                    {item.isNobleGas && (
+                    {item.isSignature && (
                       <span
-                        className={styles.tileNobleBadge}
-                        title={pt.preview.nobleGasBadge}
+                        className={styles.tileSignatureBadge}
+                        data-testid={`signature-badge-${item.id}`}
+                        title={pt.preview.signatureBadge}
                         aria-hidden="true"
                       >
-                        ✦
+                        ★
                       </span>
                     )}
                     <span className={styles.tileSymbol}>{item.symbol}</span>
                     <span className={styles.tileName}>{item.atom}</span>
-                    {item.medal !== 'none' && (
+                    <div
+                      className={styles.tileObjectives}
+                      data-testid={`tile-objectives-${item.id}`}
+                      data-objectives-count={item.objectivesCount}
+                    >
                       <span
-                        className={styles.tileMedalStar}
-                        style={{ color: medalInfo.color }}
-                        title={medalInfo.label}
-                        aria-label={medalInfo.label}
+                        className={`${styles.tileObjectiveDot} ${
+                          item.cleared ? styles.objectiveClearDone : styles.objectivePending
+                        }`}
+                        data-objective-clear={item.cleared ? 'true' : 'false'}
                       >
-                        {medalInfo.symbol}
+                        ●
+                      </span>
+                      <span
+                        className={`${styles.tileObjectiveDot} ${
+                          item.hasGold ? styles.objectiveGoldDone : styles.objectivePending
+                        }`}
+                        data-objective-gold={item.hasGold ? 'true' : 'false'}
+                      >
+                        ★
+                      </span>
+                      <span
+                        className={`${styles.tileObjectiveDot} ${
+                          item.challengeCleared
+                            ? styles.objectiveChallengeDone
+                            : styles.objectivePending
+                        }`}
+                        data-objective-challenge={item.challengeCleared ? 'true' : 'false'}
+                      >
+                        ◆
+                      </span>
+                    </div>
+                    {item.medal !== 'none' && (
+                      <span className={styles.srOnly} aria-label={medalInfo.label}>
+                        {medalInfo.label}
                       </span>
                     )}
                   </div>
@@ -1059,6 +1049,11 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     previewEntry.pos.block
                   )}
                 </span>
+                {previewEntry.item.isSignature && (
+                  <span className={`${styles.previewBadge} ${styles.previewBadgeSignature}`}>
+                    {pt.preview.signatureBadge}
+                  </span>
+                )}
                 {previewEntry.item.isNobleGas && (
                   <span className={`${styles.previewBadge} ${styles.previewBadgeNoble}`}>
                     {pt.preview.nobleGasBadge}
@@ -1074,6 +1069,35 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
           </div>
 
           <div className={styles.previewStats}>
+            <div className={styles.previewStatBlock}>
+              <span className={styles.previewStatLabel}>{pt.preview.objectivesLabel}</span>
+              <div className={styles.previewObjectives} data-testid="preview-objectives">
+                <span
+                  className={
+                    previewEntry.item.cleared ? styles.objectiveClearDone : styles.objectivePending
+                  }
+                >
+                  ● {pt.preview.objectiveClear}
+                </span>
+                <span
+                  className={
+                    previewEntry.item.hasGold ? styles.objectiveGoldDone : styles.objectivePending
+                  }
+                >
+                  ★ {pt.preview.objectiveGold}
+                </span>
+                <span
+                  className={
+                    previewEntry.item.challengeCleared
+                      ? styles.objectiveChallengeDone
+                      : styles.objectivePending
+                  }
+                >
+                  ◆ {pt.preview.objectiveChallenge}
+                </span>
+              </div>
+            </div>
+
             <div className={styles.previewStatBlock}>
               <span className={styles.previewStatLabel}>{pt.preview.bestTime}</span>
               <span className={styles.previewStatValue}>

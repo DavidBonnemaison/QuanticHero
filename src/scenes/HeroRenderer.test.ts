@@ -144,4 +144,48 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     renderer.destroy();
     expect(gfx.destroy).toHaveBeenCalledTimes(1);
   });
+
+  it('Spec-02: renders diegetic phase orbital ring (with shift pulse) and time dilation arc respecting reducedEffects', () => {
+    const gfx = makeMockGraphics();
+    const mockScene = {
+      add: { graphics: vi.fn(() => gfx) }
+    } as unknown as Phaser.Scene;
+
+    const renderer = new HeroRenderer(mockScene);
+    const hero = makeMockHero();
+
+    const pulsedState = computeHeroVisualState(hero, 1100, {
+      reducedEffects: false,
+      hasPhasePlatforms: true,
+      activePhase: 'magenta',
+      phaseShiftAtMs: 1000,
+      isTimeDilationActive: true,
+      timeDilationRemainingRatio: 0.75
+    });
+    expect(pulsedState.hasPhaseRing).toBe(true);
+    expect(pulsedState.phaseRingColor).toBe(0xff00e5);
+    expect(pulsedState.phasePulseProgress).toBeGreaterThan(0);
+    expect(pulsedState.isTimeDilationActive).toBe(true);
+
+    // reducedEffects suppresses pulse animation
+    const reducedState = computeHeroVisualState(hero, 1100, {
+      reducedEffects: true,
+      hasPhasePlatforms: true,
+      activePhase: 'cyan',
+      phaseShiftAtMs: 1000
+    });
+    expect(reducedState.phasePulseProgress).toBe(0);
+
+    renderer.render(1100, [hero], {
+      skin: 'quantum',
+      reducedEffects: false,
+      hasPhasePlatforms: true,
+      activePhase: 'magenta',
+      phaseShiftAtMs: 1000,
+      isTimeDilationActive: true,
+      timeDilationRemainingRatio: 0.75
+    });
+    expect(gfx.strokeCircle).toHaveBeenCalled();
+    expect(gfx.arc).toHaveBeenCalled();
+  });
 });

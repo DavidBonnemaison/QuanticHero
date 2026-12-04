@@ -2,8 +2,9 @@
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 18px 16px calc(32px + env(safe-area-inset-bottom, 20px));
+  padding: 14px 12px calc(32px + env(safe-area-inset-bottom, 20px));
   box-sizing: border-box;
+  overflow-x: hidden;
   font-family: var(--font-ui);
 }
 
@@ -11,10 +12,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   border-bottom: var(--border-subtle);
-  padding-bottom: 16px;
-  margin-bottom: 20px;
-  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  gap: 8px;
 }
 
 .backButton {
@@ -24,11 +26,13 @@
   border: var(--border-strong);
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 8px 14px;
+  padding: 8px 12px;
+  min-height: 40px;
   border-radius: var(--radius-sm);
   cursor: pointer;
+  white-space: nowrap;
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
@@ -44,9 +48,10 @@
   border: var(--border-strong);
   color: var(--text-primary);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  padding: 8px 12px;
+  padding: 8px 10px;
+  min-height: 40px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color
@@ -55,6 +60,7 @@
   align-items: center;
   gap: 6px;
   user-select: none;
+  white-space: nowrap;
 }
 
 .ghostToggle:hover {
@@ -72,10 +78,11 @@
   text-align: center;
   color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: clamp(22px, 3vw, 28px);
+  font-size: clamp(18px, 4.5vw, 28px);
   margin: 0;
   font-weight: 700;
   letter-spacing: 0.04em;
+  min-width: 0;
 }
 
 .menuItem {
@@ -223,11 +230,12 @@
 
 .isotopeSummary {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
   border-radius: var(--radius-md);
   background: var(--surface-glass);
   backdrop-filter: var(--glass-blur);
@@ -236,12 +244,23 @@
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: 14px;
+}
+
+.summaryPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.summaryDivider {
+  color: var(--text-muted);
 }
 
 .goldStar {
   color: var(--accent-amber);
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .medalGold {
@@ -279,22 +298,23 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .alchemyButton {
-  flex: 1;
-  min-width: 220px;
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: 44px;
   background: rgba(168, 85, 247, 0.14);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid rgba(192, 132, 252, 0.45);
   color: #f3e8ff;
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 9px 14px;
+  padding: 9px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -312,15 +332,17 @@
 }
 
 .codexButton {
+  flex: 0 1 auto;
+  min-height: 44px;
   background: rgba(0, 229, 255, 0.12);
   backdrop-filter: var(--glass-blur);
   -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid rgba(0, 229, 255, 0.45);
   color: #e0f2fe;
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 9px 16px;
+  padding: 9px 14px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast),

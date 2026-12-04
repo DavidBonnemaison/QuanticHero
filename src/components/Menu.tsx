@@ -1,14 +1,17 @@
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { soundManager } from '../audio/SoundManager';
 import { getLevelMetadata } from '../data/levels';
 import { getStrings } from '../i18n/strings';
+import { computeObjectivesCount } from '../mechanics/quantumChallenges';
+import { resolveAcceleratorElement } from '../roguelite/AcceleratorRunManager';
 import {
   getDailyIsotopePreview,
   getPreviousDateKey,
   getTimeUntilNextDailyUtc
 } from '../services/DailyIsotopeService';
+import { TOTAL_PERIODIC_ELEMENTS } from '../services/MedalService';
 import { useGameStore } from '../store';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import formatScore from '../tools/formatScore';
@@ -21,11 +24,14 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+const TOTAL_CAMPAIGN_STARS = TOTAL_PERIODIC_ELEMENTS * 3;
+
 export default function Menu(): React.ReactElement {
   const navigate = useNavigate();
   const currentLevel = useGameStore((state) => state.currentLevel);
   const maxLevel = useGameStore((state) => state.maxLevel);
   const scores = useGameStore((state) => state.scores);
+  const acceleratorBest = useGameStore((state) => state.acceleratorBest ?? null);
   const dailyHistory = useGameStore((state) => state.dailyHistory ?? {});
   const dailyStreak = useGameStore(
     (state) => state.dailyStreak ?? { current: 0, longest: 0, lastCompletedDate: null }
@@ -34,10 +40,6 @@ export default function Menu(): React.ReactElement {
   const setSharedLevel = useGameStore((state) => state.setSharedLevel);
   const isMuted = useGameStore((state) => state.isMuted);
   const toggleMute = useGameStore((state) => state.toggleMute);
-  const hapticsEnabled = useGameStore((state) => state.hapticsEnabled);
-  const toggleHaptics = useGameStore((state) => state.toggleHaptics);
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
-  const toggleReducedEffects = useGameStore((state) => state.toggleReducedEffects);
   const heroSkin = useGameStore((state) => state.heroSkin ?? 'hazmat');
   const toggleHeroSkin = useGameStore((state) => state.toggleHeroSkin);
   const locale = useGameStore((state) => state.locale ?? 'en');
@@ -60,6 +62,21 @@ export default function Menu(): React.ReactElement {
       : Math.min(Math.max(maxLevel, 1), MAX_CLASSIC_LEVEL);
   const resumeMeta = getLevelMetadata(resumeLevel);
   const resumeSymbol = resumeMeta?.symbol ?? '?';
+
+  const totalStars = useMemo(() => {
+    let earned = 0;
+    for (let z = 1; z <= TOTAL_PERIODIC_ELEMENTS; z++) {
+      earned += computeObjectivesCount(scores[z]);
+    }
+    return earned;
+  }, [scores]);
+
+  const acceleratorSymbol = acceleratorBest
+    ? resolveAcceleratorElement(acceleratorBest.maxZ).symbol
+    : null;
+  const acceleratorRooms = acceleratorBest
+    ? (acceleratorBest.bestRooms ?? acceleratorBest.bestScore)
+    : 0;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -98,7 +115,7 @@ export default function Menu(): React.ReactElement {
     useGameStore.getState().resetGame();
     updateCurrentLevel(1);
     setShowResetConfirm(false);
-    navigate('/explanation');
+    navigate('/game');
   };
 
   const handleContinue = () => {
@@ -109,6 +126,10 @@ export default function Menu(): React.ReactElement {
 
   const handleDailyIsotope = () => {
     navigate('/daily');
+  };
+
+  const handleAccelerator = () => {
+    navigate('/accelerator');
   };
 
   const handleNewGameClick = () => {
@@ -138,20 +159,12 @@ export default function Menu(): React.ReactElement {
     toggleMute();
   };
 
-  const handleToggleHaptics = () => {
-    toggleHaptics();
-    if (!hapticsEnabled) {
-      hapticFeedback.triggerJump();
-    }
-  };
-
-  const handleToggleEffects = () => {
-    toggleReducedEffects();
-  };
-
   return (
-    <div className={styles.menuWrapper}>
-      <div className={styles.topControls}>
+    <div className={styles.menuWrapper} data-testid="menu-root">
+      <QuantumOrbitalBackground />
+
+      {/* Clean Top Bar: SND, SKIN, EN/FR */}
+      <header className={styles.topControls} data-testid="menu-top-bar">
         <button
           type="button"
           className={styles.soundButton}
@@ -160,24 +173,6 @@ export default function Menu(): React.ReactElement {
           title={isMuted ? t.menu.unmuteSound : t.menu.muteSound}
         >
           {isMuted ? t.menu.soundOff : t.menu.soundOn}
-        </button>
-        <button
-          type="button"
-          className={styles.soundButton}
-          onClick={handleToggleHaptics}
-          aria-label={hapticsEnabled ? t.menu.disableHaptics : t.menu.enableHaptics}
-          title={hapticsEnabled ? t.menu.disableHaptics : t.menu.enableHaptics}
-        >
-          {hapticsEnabled ? t.menu.hapticsOn : t.menu.hapticsOff}
-        </button>
-        <button
-          type="button"
-          className={styles.soundButton}
-          onClick={handleToggleEffects}
-          aria-label={reducedEffects ? t.menu.enableFullEffects : t.menu.enableReducedEffects}
-          title={reducedEffects ? t.menu.enableFullEffects : t.menu.enableReducedEffects}
-        >
-          {reducedEffects ? t.menu.fxLo : t.menu.fxHi}
         </button>
         <button
           type="button"
@@ -217,83 +212,140 @@ export default function Menu(): React.ReactElement {
           <span>/</span>
           <span className={locale === 'fr' ? styles.langActive : styles.langInactive}>FR</span>
         </button>
+      </header>
+
+      <div className={styles.menuContent}>
+        <h1 className={styles.title}>{t.menu.title}</h1>
+
+        {/* 3-Pillar Vertical Portrait Stack */}
+        <div className={styles.pillarsStack} data-testid="menu-pillars">
+          {/* Pillar 1: Campaign 118 Primary CTA + Global 3-Star Counter (★ X / 354) */}
+          <button
+            type="button"
+            className={`${styles.pillarCard} ${styles.campaignPillar}`}
+            onClick={hasProgress ? handleContinue : handleNewGameClick}
+            data-testid="campaign-pillar-button"
+          >
+            <div className={styles.pillarTopRow}>
+              <span className={styles.pillarEyebrow}>{t.menu.campaignLabel}</span>
+              <span className={styles.starsBadge} data-testid="campaign-stars-counter">
+                {t.menu.starsCounter(totalStars, TOTAL_CAMPAIGN_STARS)}
+              </span>
+            </div>
+            <div className={styles.pillarMainLabel}>
+              {hasProgress ? t.menu.continueCampaign(resumeLevel, resumeSymbol) : t.menu.newGame}
+            </div>
+          </button>
+
+          {/* Pillar 2: Particle Accelerator Express (Promoted to 1st rank) */}
+          <button
+            type="button"
+            className={`${styles.pillarCard} ${styles.acceleratorPillar}`}
+            onClick={handleAccelerator}
+            data-testid="accelerator-pillar-button"
+          >
+            <div className={styles.pillarTopRow}>
+              <span className={styles.acceleratorTitle}>{t.menu.acceleratorPillarTitle}</span>
+              <span className={styles.acceleratorArrow} aria-hidden="true">
+                ►
+              </span>
+            </div>
+            <div className={styles.acceleratorMeta} data-testid="accelerator-best-badge">
+              {acceleratorBest && acceleratorSymbol
+                ? t.menu.acceleratorBestCompact(
+                    acceleratorBest.maxZ,
+                    acceleratorSymbol,
+                    acceleratorRooms
+                  )
+                : t.menu.acceleratorNoRecord}
+            </div>
+          </button>
+
+          {/* Pillar 3: Daily Isotope Card */}
+          <button
+            type="button"
+            className={`${styles.pillarCard} ${styles.dailyCard}`}
+            onClick={handleDailyIsotope}
+            data-testid="daily-isotope-card"
+          >
+            <div className={styles.dailyCardHeader}>
+              <span className={styles.dailyCardTitle}>
+                {t.menu.dailyIsotopeTitle(dailyPreview.symbol, dailyPreview.atom)}
+              </span>
+              {effectiveStreak > 0 && (
+                <span className={styles.dailyStreakBadge} data-testid="daily-streak-badge">
+                  {t.menu.dailyStreak(effectiveStreak)}
+                </span>
+              )}
+            </div>
+            <div className={styles.dailyCardMeta}>
+              {todayDailyEntry ? (
+                <span className={styles.dailyCompletedBadge} data-testid="daily-completed-status">
+                  {t.menu.dailyCompleted} ·{' '}
+                  {t.menu.dailyBestTime(formatScore(todayDailyEntry.bestMs))}
+                </span>
+              ) : (
+                <span className={styles.dailyDifficultyTag}>
+                  #{dailyPreview.z} · {t.menu.dailyDifficulty(dailyPreview.difficulty)}
+                </span>
+              )}
+              <span className={styles.dailyCountdown} data-testid="daily-countdown">
+                {t.menu.dailyNextIn(dailyCountdown.formatted)}
+              </span>
+            </div>
+          </button>
+        </div>
+
+        {/* Compact Secondary Bar: Periodic Table + Labs & Editor */}
+        <div className={styles.secondaryBar} data-testid="menu-secondary-bar">
+          <button
+            type="button"
+            className={styles.secondaryBarButton}
+            onClick={handleGoToLevels}
+            data-testid="periodic-table-button"
+          >
+            {t.menu.periodicTable}
+          </button>
+          <button
+            type="button"
+            className={styles.secondaryBarButton}
+            onClick={() => navigate('/modes')}
+            data-testid="quantum-modes-button"
+          >
+            {t.menu.labsAndEditor}
+          </button>
+        </div>
+
+        {/* Subtle Footer Actions: Reset / Editor / Install */}
+        <div className={styles.footerActions}>
+          {hasProgress && (
+            <button
+              type="button"
+              className={styles.footerActionButton}
+              onClick={handleNewGameClick}
+            >
+              {t.menu.newGame}
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.footerActionButton}
+            onClick={() => navigate('/editor')}
+            data-testid="editor-button"
+          >
+            {t.menu.editorLink}
+          </button>
+          {installPrompt && (
+            <button
+              type="button"
+              className={styles.footerActionButton}
+              onClick={handleInstallClick}
+            >
+              {t.menu.installApp}
+            </button>
+          )}
+        </div>
       </div>
-      <QuantumOrbitalBackground />
-      <h1 className={styles.title}>{t.menu.title}</h1>
-      <button
-        type="button"
-        className={styles.dailyCard}
-        onClick={handleDailyIsotope}
-        data-testid="daily-isotope-card"
-      >
-        <div className={styles.dailyCardHeader}>
-          <span className={styles.dailyCardTitle}>
-            {t.menu.dailyIsotopeTitle(dailyPreview.symbol, dailyPreview.atom)}
-          </span>
-          {effectiveStreak > 0 && (
-            <span className={styles.dailyStreakBadge} data-testid="daily-streak-badge">
-              {t.menu.dailyStreak(effectiveStreak)}
-            </span>
-          )}
-        </div>
-        <div className={styles.dailyCardMeta}>
-          {todayDailyEntry ? (
-            <span className={styles.dailyCompletedBadge} data-testid="daily-completed-status">
-              {t.menu.dailyCompleted} · {t.menu.dailyBestTime(formatScore(todayDailyEntry.bestMs))}
-            </span>
-          ) : (
-            <span className={styles.dailyDifficultyTag}>
-              #{dailyPreview.z} · {t.menu.dailyDifficulty(dailyPreview.difficulty)}
-            </span>
-          )}
-          <span className={styles.dailyCountdown} data-testid="daily-countdown">
-            {t.menu.dailyNextIn(dailyCountdown.formatted)}
-          </span>
-        </div>
-      </button>
-      {hasProgress && (
-        <button
-          type="button"
-          className={`${styles.button} ${styles.primaryButton}`}
-          onClick={handleContinue}
-        >
-          {t.menu.continueAtom(resumeLevel, resumeSymbol)}
-        </button>
-      )}
-      {!hasProgress && (
-        <button
-          type="button"
-          className={`${styles.button} ${styles.primaryButton}`}
-          onClick={handleNewGameClick}
-        >
-          {t.menu.newGame}
-        </button>
-      )}
-      <button type="button" className={styles.button} onClick={handleGoToLevels}>
-        {t.menu.periodicTable}
-      </button>
-      <button
-        type="button"
-        className={styles.button}
-        onClick={() => navigate('/modes')}
-        data-testid="quantum-modes-button"
-      >
-        {t.menu.quantumModes}
-      </button>
-      {hasProgress && (
-        <button
-          type="button"
-          className={`${styles.button} ${styles.secondaryButton}`}
-          onClick={handleNewGameClick}
-        >
-          {t.menu.newGame}
-        </button>
-      )}
-      {installPrompt && (
-        <button type="button" className={styles.button} onClick={handleInstallClick}>
-          {t.menu.installApp}
-        </button>
-      )}
 
       {showResetConfirm && (
         <div className={styles.modalBackdrop} role="presentation">

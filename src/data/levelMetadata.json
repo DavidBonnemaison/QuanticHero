@@ -3,58 +3,72 @@
     "id": "1",
     "symbol": "H",
     "atom": "Hydrogen",
-    "uncertainty": 1,
     "hue": "#0a1128",
     "antiHue": "#e63946",
     "explanations": [
-      "Reduced to a single quantum.",
-      "What carries a spark across the dark?"
+      "Act 1: Sprint forward and leap across the kinetic runway at full speed.",
+      "Act 2: Skim the Cryo terrace, clear the neon chasm, and surge into the portal."
     ],
-    "authorTime": 10167,
-    "parJumps": 7
+    "authorTime": 8200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Kinetic Momentum",
+      "hintSteps": ["Sprint & leap across neon ledges", "Skim Cryo ice to carry full speed"]
+    },
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level2": {
     "id": "2",
     "symbol": "He",
     "atom": "Helium",
-    "uncertainty": 2,
     "hue": "#1c1900",
     "antiHue": "#ffd166",
-    "explanations": [],
-    "authorTime": 14533,
+    "explanations": [
+      "Helium Noble Playground: zero spikes, pure rollercoaster skyway momentum.",
+      "Chain gas updrafts, Plasma trampolines, and 45° bumpers across huge gaps!"
+    ],
+    "authorTime": 14650,
     "noblePlayground": true,
-    "parJumps": 9
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level3": {
     "id": "3",
     "symbol": "Li",
     "atom": "Lithium",
-    "uncertainty": 3,
     "hue": "#20080e",
     "antiHue": "#ff4d6d",
-    "explanations": [],
-    "authorTime": 13950,
-    "parJumps": 10
+    "explanations": [
+      "Chain high-speed leaps across tight neon ledges and decaying bridges without stopping.",
+      "Lock the mid-course checkpoint, plunge down, and surge up the final gauntlet!"
+    ],
+    "authorTime": 10900,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wall-Kick & Flow",
+      "hintSteps": ["Chain leaps across tight ledges", "Kick neon walls to keep momentum"]
+    },
+    "parJumps": 8,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level4": {
     "id": "4",
     "symbol": "Be",
     "atom": "Beryllium",
-    "uncertainty": 4,
     "hue": "#0f1416",
     "antiHue": "#70e000",
-    "explanations": [],
-    "authorTime": 12050,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "superposition_orbital",
-      "hintSteps": [
-        "JUMP / TAP",
-        "SWITCH ORBIT"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 8
+    "explanations": [
+      "Plunge down the Cryo diagonal cascade, grab the Speed orb, and clear the 475px mega-chasm!",
+      "Carry your blistering speed across the undulating Cryo valley into the portal."
+    ],
+    "authorTime": 6650,
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level5": {
     "id": "5",
@@ -63,32 +77,31 @@
     "uncertainty": 5,
     "hue": "#061a14",
     "antiHue": "#38b000",
-    "explanations": [
-      "Boron hums with a golden current.",
-      "Catch the pulse; the void widens."
-    ],
-    "authorTime": 13050,
-    "parJumps": 9
+    "explanations": ["Boron hums with a golden current.", "Catch the pulse; the void widens."],
+    "authorTime": 9567,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level6": {
     "id": "6",
     "symbol": "C",
     "atom": "Carbon",
-    "uncertainty": 6,
     "hue": "#111116",
     "antiHue": "#00f5d4",
-    "explanations": [],
-    "authorTime": 13150,
+    "explanations": [
+      "Grab the Duplicate orb, vault the decaying climb, and lock a clone on the pressure plate!",
+      "Fuse clones into Super-Quanta or blaze through the unlocked gate to the portal."
+    ],
+    "authorTime": 10400,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "clone_fusion",
-      "hintSteps": [
-        "GRAB 2x CLONE",
-        "MERGE QUANTA"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Clone & Super-Quanta",
+      "hintSteps": ["Grab Clone orb to lock the gate", "Press [⚡] to switch or fuse clones"]
     },
-    "parJumps": 9
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level7": {
     "id": "7",
@@ -98,88 +111,101 @@
     "hue": "#0b132b",
     "antiHue": "#48cae4",
     "explanations": [],
-    "authorTime": 13683,
-    "parJumps": 9
+    "authorTime": 9050,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level8": {
     "id": "8",
     "symbol": "O",
     "atom": "Oxygen",
-    "uncertainty": 8,
     "hue": "#032b1a",
     "antiHue": "#52b788",
-    "explanations": [],
-    "authorTime": 12700,
+    "explanations": [
+      "Every jump flips global phase between Cyan and Magenta.",
+      "Ride the 3-act phase rollercoaster — climb, plunge, and sprint at full speed!"
+    ],
+    "authorTime": 12267,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "phase_shift_hud",
-      "hintSteps": [
-        "JUMP / TAP HUD",
-        "CYAN ↔ MAGENTA"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Quantum Phase Shift",
+      "hintSteps": ["Every jump flips Cyan ↔ Magenta", "Leap in rhythm to solidify ledges"]
     },
-    "parJumps": 9
+    "parJumps": 9,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level9": {
     "id": "9",
     "symbol": "F",
     "atom": "Fluorine",
-    "uncertainty": 9,
     "hue": "#261a00",
     "antiHue": "#fee440",
     "explanations": [
-      "Weight is only a habit here.",
-      "How far does a step reach when gravity forgets?"
+      "Every Cryo floor is Cyan — jumping flips phase and erases the entire course!",
+      "Slide off 10 steep Cryo ledges at blistering speed with ZERO jumps."
     ],
-    "authorTime": 19767,
-    "parJumps": 9
+    "authorTime": 7717,
+    "parJumps": 9,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level10": {
     "id": "10",
     "symbol": "Ne",
     "atom": "Neon",
-    "uncertainty": 10,
     "hue": "#2b0b00",
     "antiHue": "#ff5400",
-    "explanations": [],
-    "authorTime": 13517,
+    "explanations": [
+      "Neon Noble Playground: zero spikes, wall-bounces toggle Cyan ↔ Magenta.",
+      "Blast off 5 pinball bumpers and Plasma pads across the synthwave rollercoaster!"
+    ],
+    "authorTime": 9000,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wall-Phase Pinball",
+      "hintSteps": ["Wall-kicks flip Cyan ↔ Magenta", "Ride 45° bumpers on the skyway"]
+    },
     "noblePlayground": true,
-    "parJumps": 9
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level11": {
     "id": "11",
     "symbol": "Na",
     "atom": "Sodium",
-    "uncertainty": 11,
     "hue": "#231700",
     "antiHue": "#ffbe0b",
-    "explanations": [],
-    "authorTime": 11983,
+    "explanations": [
+      "Phase-shifted spikes are intangible when out of phase!",
+      "Climb and plunge through 8 alternating phantom spike gauntlets without breaking stride!"
+    ],
+    "authorTime": 10833,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "quantum_tunneling",
-      "hintSteps": [
-        "GRAB TUNNEL ORB",
-        "PASS THROUGH WALL"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Phantom Spikes",
+      "hintSteps": ["Out-of-phase spikes cannot hurt", "Sprint through ghosts, jump late"]
     },
-    "parJumps": 8
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level12": {
     "id": "12",
     "symbol": "Mg",
     "atom": "Magnesium",
-    "uncertainty": 12,
     "hue": "#0e141a",
     "antiHue": "#90e0ef",
     "explanations": [
-      "Two trials close the primordial dawn.",
-      "Swiftness and lightness share one road."
+      "Build top speed on the Cryo ramp with Speed + Tunnel to smash through dual barriers!",
+      "Carry your boosted momentum across the 440px Cryo chasm and moving glide to the portal."
     ],
-    "authorTime": 12167,
-    "parJumps": 7
+    "authorTime": 7867,
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level13": {
     "id": "13",
@@ -188,46 +214,51 @@
     "uncertainty": 13,
     "hue": "#101728",
     "antiHue": "#93c5fd",
-    "explanations": [
-      "The Stellar Forge awakens.",
-      "Denser lattices, higher climbs."
-    ],
-    "authorTime": 12100,
-    "parJumps": 8
+    "explanations": ["The Stellar Forge awakens.", "Denser lattices, higher climbs."],
+    "authorTime": 7067,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level14": {
     "id": "14",
     "symbol": "Si",
     "atom": "Silicon",
-    "uncertainty": 4,
     "hue": "#0c1b2a",
     "antiHue": "#38bdf8",
     "explanations": [
-      "A gate that refuses a solitary traveler.",
-      "Two bodies, one plate, one passage."
+      "Chain FOUR Quantum Tunnel breaches through full-height barriers at top speed!",
+      "Clear decaying bridges, climb past the checkpoint, and never break stride."
     ],
-    "authorTime": 13417,
+    "authorTime": 25517,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "de_broglie_wave",
-      "hintSteps": [
-        "[CONDENSE] / [C] / SPACE",
-        "SOLIDIFY UNDER FEET"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Quantum Tunneling",
+      "hintSteps": ["Grab Tunnel orbs before walls", "Sprint straight through barriers"]
     },
-    "parJumps": 7
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level15": {
     "id": "15",
     "symbol": "P",
     "atom": "Phosphorus",
-    "uncertainty": 15,
     "hue": "#240816",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 13617,
-    "parJumps": 8
+    "explanations": [
+      "6 staggered Rhythm Lasers pulse in exact sync with the soundtrack BPM.",
+      "Climb, plunge past the checkpoint, and thread every laser gate on the off-beat!"
+    ],
+    "authorTime": 10333,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "BPM Rhythm Lasers",
+      "hintSteps": ["Lasers pulse in sync with BPM", "Dash through gates on off-beats"]
+    },
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level16": {
     "id": "16",
@@ -237,63 +268,71 @@
     "hue": "#1e1c05",
     "antiHue": "#facc15",
     "explanations": [],
-    "authorTime": 13817,
-    "parJumps": 8
+    "authorTime": 12717,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level17": {
     "id": "17",
     "symbol": "Cl",
     "atom": "Chlorine",
-    "uncertainty": 17,
     "hue": "#072418",
     "antiHue": "#4ade80",
-    "explanations": [],
-    "authorTime": 12183,
-    "parJumps": 8
+    "explanations": [
+      "Horizontal Torus is active: screen edges loop seamlessly!",
+      "Race across 10 undulating torus ledges, decaying bridges, and moving pads to the portal!"
+    ],
+    "authorTime": 8467,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Horizontal Torus",
+      "hintSteps": ["Screen edges loop left ↔ right", "Chain crisp leaps across the torus"]
+    },
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level18": {
     "id": "18",
     "symbol": "Ar",
     "atom": "Argon",
-    "uncertainty": 18,
     "hue": "#140a28",
     "antiHue": "#c084fc",
     "explanations": [
-      "The walls remember every impact.",
-      "What strikes sideways can rise."
+      "Argon Vertical Torus Noble Playground: zero spikes, infinite vertical velocity!",
+      "Slide down the 9-step Cryo cascade or loop vertically to shatter the cracked icebreakers!"
     ],
-    "authorTime": 13667,
-    "noblePlayground": true,
+    "authorTime": 6750,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "screen_wrap",
-      "hintSteps": [
-        "CROSS EDGE",
-        "WRAP TORUS"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Vertical Torus & Icebreaker",
+      "hintSteps": ["Bottom fall loops to the top", "Dive fast to shatter cracked ice"]
     },
-    "parJumps": 8
+    "noblePlayground": true,
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level19": {
     "id": "19",
     "symbol": "K",
     "atom": "Potassium",
-    "uncertainty": 19,
     "hue": "#1b0d2e",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 10650,
+    "explanations": [
+      "Local Gravity Zones alter gravity inside their glowing fields!",
+      "Soar across twin low-G canyons, skim the inverted ceiling field, and dive to the portal!"
+    ],
+    "authorTime": 10383,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "entanglement_reveal",
-      "hintSteps": [
-        "MOVE ALPHA",
-        "MIRROR BETA"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Local Gravity Zones",
+      "hintSteps": ["Glowing fields alter gravity", "Soar across low-G & inverted zones"]
     },
-    "parJumps": 8
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level20": {
     "id": "20",
@@ -303,8 +342,10 @@
     "hue": "#1e1005",
     "antiHue": "#fb923c",
     "explanations": [],
-    "authorTime": 10100,
-    "parJumps": 7
+    "authorTime": 8450,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level21": {
     "id": "21",
@@ -314,22 +355,30 @@
     "hue": "#0d1824",
     "antiHue": "#67e8f9",
     "explanations": [],
-    "authorTime": 15867,
-    "parJumps": 10
+    "authorTime": 8967,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level22": {
     "id": "22",
     "symbol": "Ti",
     "atom": "Titanium",
-    "uncertainty": 22,
     "hue": "#121929",
     "antiHue": "#a5f3fc",
     "explanations": [
-      "Up and down have traded places.",
-      "Fall toward the sky."
+      "Jumping does NOT change phase here — only Dive (↓) flips Cyan ↔ Magenta!",
+      "Climb and plunge across 8 alternating phased ledges with surgical mid-air dives."
     ],
-    "authorTime": 10867,
-    "parJumps": 8
+    "authorTime": 8817,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Dive-Phase Trigger",
+      "hintSteps": ["Jumps do NOT flip phase here", "Tap Dive (↓) mid-air to flip phase"]
+    },
+    "parJumps": 8,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level23": {
     "id": "23",
@@ -339,8 +388,10 @@
     "hue": "#081c1c",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 16500,
-    "parJumps": 9
+    "authorTime": 12950,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level24": {
     "id": "24",
@@ -350,8 +401,10 @@
     "hue": "#1c0915",
     "antiHue": "#fb7185",
     "explanations": [],
-    "authorTime": 14333,
-    "parJumps": 10
+    "authorTime": 9283,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level25": {
     "id": "25",
@@ -361,31 +414,30 @@
     "hue": "#1c0f2a",
     "antiHue": "#e879f9",
     "explanations": [],
-    "authorTime": 15767,
-    "parJumps": 10
+    "authorTime": 17617,
+    "parJumps": 14,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level26": {
     "id": "26",
     "symbol": "Fe",
     "atom": "Iron",
-    "uncertainty": 26,
     "hue": "#1a1110",
     "antiHue": "#e63946",
     "explanations": [
-      "The iron core burns.",
-      "Weightless and inverted, two laws collide."
+      "Duplicate a clone, grab the Pauli orb, race across decaying bridges, and lock the plate!",
+      "Blast straight through the unlocked full-height Iron gate over the final spike hurdles."
     ],
-    "authorTime": 14333,
+    "authorTime": 10483,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "entanglement_tether",
-      "hintSteps": [
-        "PULL TETHER",
-        "SWING & LAUNCH"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Pauli & Pressure Lock",
+      "hintSteps": ["Grab Clone + Pauli to lock plate", "Hold plate down to open Iron gate"]
     },
-    "parJumps": 10
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level27": {
     "id": "27",
@@ -398,8 +450,10 @@
       "Beyond iron, the star shatters.",
       "Echoes and thin walls drift in the blast."
     ],
-    "authorTime": 13767,
-    "parJumps": 7
+    "authorTime": 9067,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level28": {
     "id": "28",
@@ -409,22 +463,30 @@
     "hue": "#081c15",
     "antiHue": "#34d399",
     "explanations": [],
-    "authorTime": 13033,
-    "parJumps": 9
+    "authorTime": 6967,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level29": {
     "id": "29",
     "symbol": "Cu",
     "atom": "Copper",
-    "uncertainty": 29,
     "hue": "#041f19",
     "antiHue": "#22c55e",
     "explanations": [
-      "Solid stone, yet mostly empty space.",
-      "What passes through without breaking?"
+      "7 alternating Gravity Wells curve your jumps and slingshot you across massive chasms!",
+      "Ride the orbital peaks & plunges at full sprint straight into the Copper portal."
     ],
-    "authorTime": 10283,
-    "parJumps": 7
+    "authorTime": 9900,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Orbital Gravity Wells",
+      "hintSteps": ["Attract wells curve arcs upward", "Repel wells slingshot over voids"]
+    },
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level30": {
     "id": "30",
@@ -434,8 +496,10 @@
     "hue": "#0c1626",
     "antiHue": "#60a5fa",
     "explanations": [],
-    "authorTime": 14583,
-    "parJumps": 10
+    "authorTime": 16817,
+    "parJumps": 13,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level31": {
     "id": "31",
@@ -445,8 +509,10 @@
     "hue": "#140d2b",
     "antiHue": "#a78bfa",
     "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 8
+    "authorTime": 9883,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level32": {
     "id": "32",
@@ -456,8 +522,10 @@
     "hue": "#0a1d28",
     "antiHue": "#22d3ee",
     "explanations": [],
-    "authorTime": 13767,
-    "parJumps": 8
+    "authorTime": 17000,
+    "parJumps": 11,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level33": {
     "id": "33",
@@ -467,8 +535,10 @@
     "hue": "#1c1f0d",
     "antiHue": "#a3e635",
     "explanations": [],
-    "authorTime": 18333,
-    "parJumps": 14
+    "authorTime": 7733,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level34": {
     "id": "34",
@@ -478,46 +548,46 @@
     "hue": "#24081c",
     "antiHue": "#f472b6",
     "explanations": [],
-    "authorTime": 12967,
-    "parJumps": 9
+    "authorTime": 9633,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level35": {
     "id": "35",
     "symbol": "Br",
     "atom": "Bromine",
-    "uncertainty": 35,
     "hue": "#240909",
     "antiHue": "#f87171",
     "explanations": [
-      "Bromine pools shimmer beneath your feet.",
-      "Walk across the liquid surface, or dive (↓) to bounce high."
+      "Dive into Liquid Bromine basins and catapult off Plasma trampolines over spike valleys!",
+      "Keep holding forward to chain every buoyant launch straight into the portal."
     ],
-    "authorTime": 13067,
+    "authorTime": 12117,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "liquid_platforms",
-      "hintSteps": [
-        "WALK ON LIQUID",
-        "DIVE (↓) TO BOUNCE HIGH"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Liquid & Plasma Matter",
+      "hintSteps": ["Plunge in Liquid for buoyant lift", "Bounce off Plasma across big voids"]
     },
-    "parJumps": 9
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level36": {
     "id": "36",
     "symbol": "Kr",
     "atom": "Krypton",
-    "uncertainty": 36,
     "hue": "#150f2b",
     "antiHue": "#818cf8",
     "explanations": [
-      "Cyan and magenta take turns existing.",
-      "Every leap trades one ground for the other."
+      "Krypton Noble Playground: zero spikes, inverted-gravity entangled rollercoaster!",
+      "Synchronize Alpha and Beta across 9 mirrored Liquid & Cryo waves to both portals!"
     ],
-    "authorTime": 11500,
+    "authorTime": 11567,
     "noblePlayground": true,
-    "parJumps": 8
+    "parJumps": 8,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level37": {
     "id": "37",
@@ -527,8 +597,10 @@
     "hue": "#260618",
     "antiHue": "#e11d48",
     "explanations": [],
-    "authorTime": 13533,
-    "parJumps": 9
+    "authorTime": 14033,
+    "parJumps": 10,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level38": {
     "id": "38",
@@ -538,8 +610,10 @@
     "hue": "#260505",
     "antiHue": "#ef4444",
     "explanations": [],
-    "authorTime": 12917,
-    "parJumps": 9
+    "authorTime": 9550,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level39": {
     "id": "39",
@@ -549,28 +623,30 @@
     "hue": "#0d1a29",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 13717,
-    "parJumps": 9
+    "authorTime": 12017,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level40": {
     "id": "40",
     "symbol": "Zr",
     "atom": "Zirconium",
-    "uncertainty": 40,
     "hue": "#12182b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 10933,
+    "explanations": [
+      "Living Floor: Alpha (+g) and Beta (-g) sprint across 9 mirrored peaks & valleys!",
+      "Keep both twins synchronized across Cryo slides and tight gaps into the dual portals."
+    ],
+    "authorTime": 11483,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "living_floor",
-      "hintSteps": [
-        "ALIGN +G / -G",
-        "WALK SOLE-TO-SOLE"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Entangled Living Floor",
+      "hintSteps": ["Alpha (+g) & Beta (-g) move synced", "Guide both twins to dual portals"]
     },
-    "parJumps": 8
+    "parJumps": 8,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level41": {
     "id": "41",
@@ -580,19 +656,25 @@
     "hue": "#0a1d20",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 13017,
-    "parJumps": 9
+    "authorTime": 8250,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level42": {
     "id": "42",
     "symbol": "Mo",
     "atom": "Molybdenum",
-    "uncertainty": 42,
     "hue": "#0e1c18",
     "antiHue": "#34d399",
-    "explanations": [],
-    "authorTime": 13950,
-    "parJumps": 9
+    "explanations": [
+      "Phase Remote: grab Duplicate, climb the alternating Cyan ↔ Magenta peak, and lock the plate!",
+      "Blaze across the final phased spans straight through the unlocked Molybdenum gate."
+    ],
+    "authorTime": 9283,
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level43": {
     "id": "43",
@@ -602,8 +684,10 @@
     "hue": "#20082b",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 15267,
-    "parJumps": 10
+    "authorTime": 13050,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level44": {
     "id": "44",
@@ -613,8 +697,10 @@
     "hue": "#1d102e",
     "antiHue": "#e879f9",
     "explanations": [],
-    "authorTime": 12383,
-    "parJumps": 6
+    "authorTime": 9433,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level45": {
     "id": "45",
@@ -624,8 +710,10 @@
     "hue": "#0e1a2c",
     "antiHue": "#93c5fd",
     "explanations": [],
-    "authorTime": 13550,
-    "parJumps": 9
+    "authorTime": 10300,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level46": {
     "id": "46",
@@ -634,35 +722,31 @@
     "uncertainty": 46,
     "hue": "#111827",
     "antiHue": "#cbd5e1",
-    "explanations": [
-      "The supernova reaches its crest.",
-      "Speed, passage, and shifting ground."
-    ],
-    "authorTime": 14967,
-    "parJumps": 8
+    "explanations": ["The supernova reaches its crest.", "Speed, passage, and shifting ground."],
+    "authorTime": 8050,
+    "parJumps": 4,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level47": {
     "id": "47",
     "symbol": "Ag",
     "atom": "Silver",
-    "uncertainty": 47,
     "hue": "#0f172a",
     "antiHue": "#f1f5f9",
     "explanations": [
-      "Two neutron stars collide in silence.",
-      "Fragile footholds linger in the afterglow."
+      "Your Antimatter Cosmic Clone traces your exact path 1.5s behind — stopping is fatal!",
+      "Grab Speed orbs, clear the 475px speed chasm, and vault decaying bridges at top speed!"
     ],
-    "authorTime": 16583,
+    "authorTime": 6317,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "quantum_pinning",
-      "hintSteps": [
-        "HOLD PLATFORM",
-        "PIN PHASE"
-      ],
-      "safeZoneRatio": 0.35
+      "mechanic": "Antimatter Cosmic Clone",
+      "hintSteps": ["Antimatter clone trails 1.5s back", "Grab Speed & clear voids — run!"]
     },
-    "parJumps": 11
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level48": {
     "id": "48",
@@ -675,8 +759,10 @@
       "Light fades beneath a lingering step.",
       "Stand still, and the ground forgets you."
     ],
-    "authorTime": 13383,
-    "parJumps": 9
+    "authorTime": 13600,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level49": {
     "id": "49",
@@ -686,19 +772,30 @@
     "hue": "#0b0f30",
     "antiHue": "#6366f1",
     "explanations": [],
-    "authorTime": 13683,
-    "parJumps": 9
+    "authorTime": 13467,
+    "parJumps": 10,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level50": {
     "id": "50",
     "symbol": "Sn",
     "atom": "Tin",
-    "uncertainty": 50,
     "hue": "#121826",
     "antiHue": "#94a3b8",
-    "explanations": [],
-    "authorTime": 14417,
-    "parJumps": 10
+    "explanations": [
+      "Collect Condense orbs and trigger [⚡] (◈) to crystallize mid-air wave bridges!",
+      "Clear TWO massive 485px Tin chasms and undulating Cryo stepping ledges at full speed."
+    ],
+    "authorTime": 12133,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "De Broglie Wave Bridge",
+      "hintSteps": ["Grab Condense before giant voids", "Tap [⚡] mid-air to build bridges"]
+    },
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level51": {
     "id": "51",
@@ -708,8 +805,10 @@
     "hue": "#111b29",
     "antiHue": "#67e8f9",
     "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 9
+    "authorTime": 11683,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level52": {
     "id": "52",
@@ -722,8 +821,10 @@
       "Two identical fermions refuse the same place.",
       "Bring them close and measure the recoil."
     ],
-    "authorTime": 13500,
-    "parJumps": 9
+    "authorTime": 12700,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level53": {
     "id": "53",
@@ -733,43 +834,41 @@
     "hue": "#200730",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 13050,
-    "parJumps": 9
+    "authorTime": 8067,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level54": {
     "id": "54",
     "symbol": "Xe",
     "atom": "Xenon",
-    "uncertainty": 54,
     "hue": "#091c30",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 13067,
+    "explanations": [
+      "Xenon Noble Playground: zero spikes, Plasma trampolines, 45° Bumpers & Gravity Wells!",
+      "Ride the neon skyway rollercoaster in one breathless high-speed symphony."
+    ],
+    "authorTime": 11500,
     "noblePlayground": true,
-    "parJumps": 9
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level55": {
     "id": "55",
     "symbol": "Cs",
     "atom": "Caesium",
-    "uncertainty": 55,
     "hue": "#03071e",
     "antiHue": "#3a86ff",
     "explanations": [
-      "The clock ticks slower for the world than for you.",
-      "Move before the moment catches up."
+      "Perpetual Metronome: chain 650 ms decaying bridges at full sprint and lock the gate!",
+      "Zero hesitation — every half-life platform crumbles right behind your heels."
     ],
-    "authorTime": 12567,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "time_dilation_wormhole",
-      "hintSteps": [
-        "SLOW TIME 0.25x",
-        "ENTER WORMHOLE α↔ω"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "authorTime": 10300,
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level56": {
     "id": "56",
@@ -779,8 +878,10 @@
     "hue": "#062413",
     "antiHue": "#4ade80",
     "explanations": [],
-    "authorTime": 11250,
-    "parJumps": 8
+    "authorTime": 8550,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level57": {
     "id": "57",
@@ -790,8 +891,10 @@
     "hue": "#10172d",
     "antiHue": "#818cf8",
     "explanations": [],
-    "authorTime": 13517,
-    "parJumps": 10
+    "authorTime": 7000,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level58": {
     "id": "58",
@@ -801,8 +904,10 @@
     "hue": "#1f1606",
     "antiHue": "#f59e0b",
     "explanations": [],
-    "authorTime": 14817,
-    "parJumps": 10
+    "authorTime": 10967,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level59": {
     "id": "59",
@@ -812,8 +917,10 @@
     "hue": "#082115",
     "antiHue": "#10b981",
     "explanations": [],
-    "authorTime": 19467,
-    "parJumps": 14
+    "authorTime": 16867,
+    "parJumps": 10,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level60": {
     "id": "60",
@@ -823,8 +930,10 @@
     "hue": "#240821",
     "antiHue": "#ec4899",
     "explanations": [],
-    "authorTime": 17517,
-    "parJumps": 14
+    "authorTime": 15383,
+    "parJumps": 10,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level61": {
     "id": "61",
@@ -834,8 +943,10 @@
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
     "explanations": [],
-    "authorTime": 11550,
-    "parJumps": 9
+    "authorTime": 10183,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level62": {
     "id": "62",
@@ -845,8 +956,10 @@
     "hue": "#241008",
     "antiHue": "#f97316",
     "explanations": [],
-    "authorTime": 15300,
-    "parJumps": 8
+    "authorTime": 11117,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level63": {
     "id": "63",
@@ -856,8 +969,10 @@
     "hue": "#26060c",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 13483,
-    "parJumps": 9
+    "authorTime": 6450,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level64": {
     "id": "64",
@@ -867,8 +982,10 @@
     "hue": "#13182b",
     "antiHue": "#93c5fd",
     "explanations": [],
-    "authorTime": 14100,
-    "parJumps": 10
+    "authorTime": 13917,
+    "parJumps": 10,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level65": {
     "id": "65",
@@ -878,8 +995,10 @@
     "hue": "#072412",
     "antiHue": "#22c55e",
     "explanations": [],
-    "authorTime": 13617,
-    "parJumps": 10
+    "authorTime": 8150,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level66": {
     "id": "66",
@@ -889,8 +1008,10 @@
     "hue": "#1d1c07",
     "antiHue": "#facc15",
     "explanations": [],
-    "authorTime": 12967,
-    "parJumps": 8
+    "authorTime": 11933,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level67": {
     "id": "67",
@@ -900,22 +1021,25 @@
     "hue": "#241306",
     "antiHue": "#fb923c",
     "explanations": [],
-    "authorTime": 15833,
-    "parJumps": 10
+    "authorTime": 7967,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level68": {
     "id": "68",
     "symbol": "Er",
     "atom": "Erbium",
-    "uncertainty": 68,
     "hue": "#24081c",
     "antiHue": "#f472b6",
     "explanations": [
-      "Fleeting steps over the kilonova abyss.",
-      "Repulsion and decay share a narrow path."
+      "Assist Pass: race across decaying & moving bridges and lock the auto-switch plate!",
+      "Surge straight through the unlocked full-height gate over the Erbium spike hurdles."
     ],
-    "authorTime": 15367,
-    "parJumps": 10
+    "authorTime": 10517,
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level69": {
     "id": "69",
@@ -924,12 +1048,11 @@
     "uncertainty": 69,
     "hue": "#0b162e",
     "antiHue": "#60a5fa",
-    "explanations": [
-      "The relativistic crucible begins.",
-      "Shorter orbits, sharper turns."
-    ],
-    "authorTime": 12150,
-    "parJumps": 8
+    "explanations": ["The relativistic crucible begins.", "Shorter orbits, sharper turns."],
+    "authorTime": 7833,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level70": {
     "id": "70",
@@ -939,8 +1062,10 @@
     "hue": "#121b2b",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 14050,
-    "parJumps": 10
+    "authorTime": 6983,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level71": {
     "id": "71",
@@ -950,8 +1075,10 @@
     "hue": "#19112e",
     "antiHue": "#a78bfa",
     "explanations": [],
-    "authorTime": 13567,
-    "parJumps": 10
+    "authorTime": 9983,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level72": {
     "id": "72",
@@ -961,8 +1088,10 @@
     "hue": "#0e1c2b",
     "antiHue": "#22d3ee",
     "explanations": [],
-    "authorTime": 17317,
-    "parJumps": 12
+    "authorTime": 17483,
+    "parJumps": 11,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level73": {
     "id": "73",
@@ -972,22 +1101,30 @@
     "hue": "#091f24",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 14283,
-    "parJumps": 10
+    "authorTime": 11183,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level74": {
     "id": "74",
     "symbol": "W",
     "atom": "Tungsten",
-    "uncertainty": 74,
     "hue": "#241a05",
     "antiHue": "#fde047",
     "explanations": [
-      "The walls are closing in.",
-      "Outrun what never stops."
+      "Gravitational Cannon: warp through THREE paired Wormholes to conserve full velocity!",
+      "Chain Cryo speedways, vertical drops, and 500px+ warp leaps into the Tungsten portal."
     ],
-    "authorTime": 8983,
-    "parJumps": 6
+    "authorTime": 7250,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wormhole Cannons",
+      "hintSteps": ["Enter Wormholes to warp voids", "Your momentum carries on exit"]
+    },
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level75": {
     "id": "75",
@@ -997,8 +1134,10 @@
     "hue": "#1c1329",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 12167,
-    "parJumps": 8
+    "authorTime": 9750,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level76": {
     "id": "76",
@@ -1008,8 +1147,10 @@
     "hue": "#081a29",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 10650,
-    "parJumps": 7
+    "authorTime": 11217,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level77": {
     "id": "77",
@@ -1019,8 +1160,10 @@
     "hue": "#201809",
     "antiHue": "#facc15",
     "explanations": [],
-    "authorTime": 16000,
-    "parJumps": 10
+    "authorTime": 10200,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level78": {
     "id": "78",
@@ -1030,42 +1173,45 @@
     "hue": "#111827",
     "antiHue": "#e2e8f0",
     "explanations": [],
-    "authorTime": 19100,
-    "parJumps": 13
+    "authorTime": 11267,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level79": {
     "id": "79",
     "symbol": "Au",
     "atom": "Gold",
-    "uncertainty": 79,
     "hue": "#1c1500",
     "antiHue": "#ffb703",
-    "explanations": [],
-    "authorTime": 12800,
-    "parJumps": 9
+    "explanations": [
+      "Chrono-Loop: climb the golden ledges, hit the plate, and surge through the gate!",
+      "Press [⚡] (⟲) anytime to loop an Echo that holds the route open for you."
+    ],
+    "authorTime": 10483,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Chrono-Loop Echo",
+      "hintSteps": ["Hit plate to open golden gate", "Press [⚡] to loop a helper Echo"]
+    },
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level80": {
     "id": "80",
     "symbol": "Hg",
     "atom": "Mercury",
-    "uncertainty": 80,
     "hue": "#062024",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Dense liquid mercury carries a spring-loaded tide.",
-      "Step lightly on the surface, or dive (↓) for a buoyant super-bounce."
+      "Skim 4 Liquid Mercury basins and warp through 4 linked Wormhole pairs!",
+      "Grab Time Dilation orbs to thread every portal trajectory at blistering speed."
     ],
-    "authorTime": 12783,
-    "discoveryBox": {
-      "enabled": true,
-      "mechanic": "mercury_bath",
-      "hintSteps": [
-        "WALK ON MERCURY",
-        "DIVE (↓) FOR SUPER BOUNCE"
-      ],
-      "safeZoneRatio": 0.35
-    },
-    "parJumps": 9
+    "authorTime": 6183,
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level81": {
     "id": "81",
@@ -1075,8 +1221,10 @@
     "hue": "#072412",
     "antiHue": "#22c55e",
     "explanations": [],
-    "authorTime": 13533,
-    "parJumps": 9
+    "authorTime": 9250,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level82": {
     "id": "82",
@@ -1086,8 +1234,10 @@
     "hue": "#111827",
     "antiHue": "#94a3b8",
     "explanations": [],
-    "authorTime": 10850,
-    "parJumps": 7
+    "authorTime": 8117,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level83": {
     "id": "83",
@@ -1097,8 +1247,10 @@
     "hue": "#170d2b",
     "antiHue": "#d946ef",
     "explanations": [],
-    "authorTime": 13833,
-    "parJumps": 9
+    "authorTime": 10050,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level84": {
     "id": "84",
@@ -1111,8 +1263,10 @@
       "Three trials, one unstable core.",
       "Swift, light, and unbroken through the wall."
     ],
-    "authorTime": 24233,
-    "parJumps": 12
+    "authorTime": 7883,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level85": {
     "id": "85",
@@ -1122,20 +1276,26 @@
     "hue": "#260710",
     "antiHue": "#fb7185",
     "explanations": [],
-    "authorTime": 18450,
-    "parJumps": 14
+    "authorTime": 9350,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level86": {
     "id": "86",
     "symbol": "Rn",
     "atom": "Radon",
-    "uncertainty": 86,
     "hue": "#170829",
     "antiHue": "#a855f7",
-    "explanations": [],
-    "authorTime": 11117,
+    "explanations": [
+      "Radon Noble Playground: zero spikes, Chrono-Loop + Time Dilation rollercoaster!",
+      "Trigger Time Dilation and bumpers to blitz across 8 undulating 350 ms decay bridges!"
+    ],
+    "authorTime": 12417,
     "noblePlayground": true,
-    "parJumps": 8
+    "parJumps": 9,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level87": {
     "id": "87",
@@ -1145,31 +1305,36 @@
     "hue": "#2b0615",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 12717,
+    "authorTime": 11800,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "ghost_surfing",
-      "hintSteps": [
-        "FOLLOW GHOST",
-        "SURF TEMPORAL WAVE"
-      ],
+      "hintSteps": ["FOLLOW GHOST", "SURF TEMPORAL WAVE"],
       "safeZoneRatio": 0.35
     },
-    "parJumps": 9
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level88": {
     "id": "88",
     "symbol": "Ra",
     "atom": "Radium",
-    "uncertainty": 88,
     "hue": "#062615",
     "antiHue": "#22c55e",
     "explanations": [
-      "The transuranic threshold.",
-      "Inverted skies, shifting phases, hollow stone."
+      "Conservation Cage: DO NOT touch the 5 tempting overhead bait orbs!",
+      "Thread the low-arc undulating gauntlet to keep the golden portal cage open."
     ],
-    "authorTime": 17483,
-    "parJumps": 13
+    "authorTime": 10017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Conservation Cage",
+      "hintSteps": ["DO NOT touch overhead bait orbs!", "Stay low to keep the cage open"]
+    },
+    "parJumps": 7,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level89": {
     "id": "89",
@@ -1178,12 +1343,11 @@
     "uncertainty": 89,
     "hue": "#0b1c30",
     "antiHue": "#38bdf8",
-    "explanations": [
-      "The Island of Stability.",
-      "Every law you learned returns at once."
-    ],
-    "authorTime": 12000,
-    "parJumps": 8
+    "explanations": ["The Island of Stability.", "Every law you learned returns at once."],
+    "authorTime": 16650,
+    "parJumps": 13,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level90": {
     "id": "90",
@@ -1193,8 +1357,10 @@
     "hue": "#121b2b",
     "antiHue": "#60a5fa",
     "explanations": [],
-    "authorTime": 10700,
-    "parJumps": 7
+    "authorTime": 11183,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level91": {
     "id": "91",
@@ -1204,19 +1370,30 @@
     "hue": "#200e30",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 13517,
-    "parJumps": 9
+    "authorTime": 9883,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level92": {
     "id": "92",
     "symbol": "U",
     "atom": "Uranium",
-    "uncertainty": 92,
     "hue": "#062412",
     "antiHue": "#39ff14",
-    "explanations": [],
-    "authorTime": 11150,
-    "parJumps": 8
+    "explanations": [
+      "Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!",
+      "Press [⚡] (◉) to observe and lock the superposed exit bridges before the portal."
+    ],
+    "authorTime": 8783,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Observer & Superposition",
+      "hintSteps": ["Beam spikes kill when swept", "Press [⚡] to lock exit bridges"]
+    },
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level93": {
     "id": "93",
@@ -1226,8 +1403,10 @@
     "hue": "#091d29",
     "antiHue": "#06b6d4",
     "explanations": [],
-    "authorTime": 14167,
-    "parJumps": 8
+    "authorTime": 11783,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level94": {
     "id": "94",
@@ -1237,8 +1416,10 @@
     "hue": "#260a0a",
     "antiHue": "#f97316",
     "explanations": [],
-    "authorTime": 18717,
-    "parJumps": 13
+    "authorTime": 10167,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level95": {
     "id": "95",
@@ -1248,8 +1429,10 @@
     "hue": "#240822",
     "antiHue": "#ec4899",
     "explanations": [],
-    "authorTime": 12917,
-    "parJumps": 9
+    "authorTime": 10850,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level96": {
     "id": "96",
@@ -1259,8 +1442,10 @@
     "hue": "#1f0a2e",
     "antiHue": "#a855f7",
     "explanations": [],
-    "authorTime": 13033,
-    "parJumps": 9
+    "authorTime": 12783,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level97": {
     "id": "97",
@@ -1270,8 +1455,10 @@
     "hue": "#141a29",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 12683,
-    "parJumps": 9
+    "authorTime": 8567,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level98": {
     "id": "98",
@@ -1281,8 +1468,10 @@
     "hue": "#241208",
     "antiHue": "#fb923c",
     "explanations": [],
-    "authorTime": 17067,
-    "parJumps": 9
+    "authorTime": 13833,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level99": {
     "id": "99",
@@ -1292,22 +1481,25 @@
     "hue": "#0b2426",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 15750,
-    "parJumps": 10
+    "authorTime": 16083,
+    "parJumps": 13,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level100": {
     "id": "100",
     "symbol": "Fm",
     "atom": "Fermium",
-    "uncertainty": 100,
     "hue": "#1b0a2e",
     "antiHue": "#c084fc",
     "explanations": [
-      "One hundred elements forged.",
-      "A twin, a recoil, and a barrier."
+      "Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲) to surf your own Echo!",
+      "Or chain full-speed bumper launches, decaying ledges, and plunges across Fermium!"
     ],
-    "authorTime": 18683,
-    "parJumps": 11
+    "authorTime": 10933,
+    "parJumps": 8,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   },
   "level101": {
     "id": "101",
@@ -1317,8 +1509,10 @@
     "hue": "#260718",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 15350,
-    "parJumps": 10
+    "authorTime": 8100,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level102": {
     "id": "102",
@@ -1328,8 +1522,10 @@
     "hue": "#0e182b",
     "antiHue": "#60a5fa",
     "explanations": [],
-    "authorTime": 10050,
-    "parJumps": 6
+    "authorTime": 8067,
+    "parJumps": 4,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level103": {
     "id": "103",
@@ -1339,8 +1535,10 @@
     "hue": "#1e112b",
     "antiHue": "#a78bfa",
     "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 8
+    "authorTime": 12233,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level104": {
     "id": "104",
@@ -1350,8 +1548,10 @@
     "hue": "#091e2b",
     "antiHue": "#22d3ee",
     "explanations": [],
-    "authorTime": 18367,
-    "parJumps": 14
+    "authorTime": 15483,
+    "parJumps": 10,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level105": {
     "id": "105",
@@ -1361,8 +1561,10 @@
     "hue": "#0a2124",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 15633,
-    "parJumps": 11
+    "authorTime": 10383,
+    "parJumps": 7,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level106": {
     "id": "106",
@@ -1372,8 +1574,10 @@
     "hue": "#0d241d",
     "antiHue": "#34d399",
     "explanations": [],
-    "authorTime": 12583,
-    "parJumps": 7
+    "authorTime": 13050,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level107": {
     "id": "107",
@@ -1383,8 +1587,10 @@
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
     "explanations": [],
-    "authorTime": 11383,
-    "parJumps": 8
+    "authorTime": 10933,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level108": {
     "id": "108",
@@ -1394,8 +1600,10 @@
     "hue": "#081c2e",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 13850,
-    "parJumps": 8
+    "authorTime": 13383,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level109": {
     "id": "109",
@@ -1408,8 +1616,10 @@
       "The final crucible before entanglement.",
       "Run, phase through, slow the fall, outlast the tide."
     ],
-    "authorTime": 13100,
-    "parJumps": 9
+    "authorTime": 6900,
+    "parJumps": 4,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level110": {
     "id": "110",
@@ -1418,12 +1628,11 @@
     "uncertainty": 110,
     "hue": "#111827",
     "antiHue": "#94a3b8",
-    "explanations": [
-      "One mind, two wavefunctions.",
-      "Move one, and its twin answers."
-    ],
-    "authorTime": 14200,
-    "parJumps": 10
+    "explanations": ["One mind, two wavefunctions.", "Move one, and its twin answers."],
+    "authorTime": 12600,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level111": {
     "id": "111",
@@ -1432,12 +1641,11 @@
     "uncertainty": 111,
     "hue": "#241a06",
     "antiHue": "#f59e0b",
-    "explanations": [
-      "Twin skies, opposite weights.",
-      "One rises while the other falls."
-    ],
-    "authorTime": 11317,
-    "parJumps": 8
+    "explanations": ["Twin skies, opposite weights.", "One rises while the other falls."],
+    "authorTime": 10983,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level112": {
     "id": "112",
@@ -1446,12 +1654,11 @@
     "uncertainty": 112,
     "hue": "#072024",
     "antiHue": "#2dd4bf",
-    "explanations": [
-      "Two states bound across the void.",
-      "Keep both in phase."
-    ],
-    "authorTime": 14733,
-    "parJumps": 8
+    "explanations": ["Two states bound across the void.", "Keep both in phase."],
+    "authorTime": 15100,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level113": {
     "id": "113",
@@ -1460,12 +1667,11 @@
     "uncertainty": 113,
     "hue": "#160d2b",
     "antiHue": "#818cf8",
-    "explanations": [
-      "Parity inverted across two chambers.",
-      "Mirror paths, single will."
-    ],
-    "authorTime": 13950,
-    "parJumps": 8
+    "explanations": ["Parity inverted across two chambers.", "Mirror paths, single will."],
+    "authorTime": 13533,
+    "parJumps": 8,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level114": {
     "id": "114",
@@ -1474,12 +1680,11 @@
     "uncertainty": 114,
     "hue": "#0a1d2e",
     "antiHue": "#60a5fa",
-    "explanations": [
-      "The heart of the Island of Stability.",
-      "Crossed doors, one synthesis."
-    ],
-    "authorTime": 14700,
-    "parJumps": 9
+    "explanations": ["The heart of the Island of Stability.", "Crossed doors, one synthesis."],
+    "authorTime": 14467,
+    "parJumps": 9,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level115": {
     "id": "115",
@@ -1489,8 +1694,10 @@
     "hue": "#1e0c2b",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 14067,
-    "parJumps": 10
+    "authorTime": 9200,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level116": {
     "id": "116",
@@ -1500,8 +1707,10 @@
     "hue": "#24081c",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 11467,
-    "parJumps": 9
+    "authorTime": 8167,
+    "parJumps": 5,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level117": {
     "id": "117",
@@ -1511,22 +1720,24 @@
     "hue": "#240711",
     "antiHue": "#fb7185",
     "explanations": [],
-    "authorTime": 11533,
-    "parJumps": 8
+    "authorTime": 8250,
+    "parJumps": 6,
+    "isSignature": false,
+    "roomCameraMode": "follow"
   },
   "level118": {
     "id": "118",
     "symbol": "Og",
     "atom": "Oganesson",
-    "uncertainty": 118,
     "hue": "#16082e",
     "antiHue": "#a855f7",
     "explanations": [
-      "Oganesson: the outermost edge of the table.",
-      "From primordial spark to pure quantum symmetry."
+      "Act 1: Phase ledges & BPM Rhythm Lasers. Act 2: Gravity Wells, Bumper & Wormhole warp.",
+      "Act 3: Cryo Speed + Tunnel breach, Decay sprint & Chrono-Echo into Oganesson!"
     ],
-    "authorTime": 11417,
-    "noblePlayground": true,
-    "parJumps": 9
+    "authorTime": 10083,
+    "parJumps": 8,
+    "isSignature": true,
+    "roomCameraMode": "follow"
   }
 }

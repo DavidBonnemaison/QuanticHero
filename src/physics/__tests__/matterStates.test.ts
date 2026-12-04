@@ -1,25 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { updateDecayPlatform } from '../../mechanics/quantumMechanics';
 import { PHYSICS } from '../constants';
 import {
   buildBroglieScaffoldSegments,
   canGhostSurf,
   computeWormholeExit,
-  createQuantumPinningState,
-  findNearestPinnablePlatform,
-  findPinnablePlatformAtPoint,
   getGhostSurfVelocity,
   getLiquidEmergeVelocity,
   getPlasmaBounceVelocity,
   isHeroInWormholeInlet,
   shouldPlungeIntoLiquid,
   stepGasUpdraft,
-  stepLiquidBuoyancy,
-  stepQuantumPinning
+  stepLiquidBuoyancy
 } from '../matterStates';
 import { stepHeroControl } from '../stepHeroPhysics';
 
-describe('Spec-09: Matter States, Quantum Pinning, Wormholes, Broglie & Ghost Surfing', () => {
+describe('Spec-09: Matter States, Wormholes, Broglie & Ghost Surfing', () => {
   describe('4 Matter States (liquid, gas, cryo, plasma)', () => {
     it('liquid: floats at surface for normal arrival, plunges on dive or vy > 420', () => {
       expect(shouldPlungeIntoLiquid(200, 1, false, false)).toBe(false);
@@ -93,68 +88,6 @@ describe('Spec-09: Matter States, Quantum Pinning, Wormholes, Broglie & Ghost Su
     it('plasma: elastic trampoline bounce returns vy = -640 * upsideDown', () => {
       expect(getPlasmaBounceVelocity(1)).toBe(-640);
       expect(getPlasmaBounceVelocity(-1)).toBe(640);
-    });
-  });
-
-  describe('Quantum Pinning (Zeno Effect)', () => {
-    it('finds nearest pinnable platform within 180 px and ignores further ones', () => {
-      const plats = [
-        { id: 'p1', x: 300, y: 200, width: 80, height: 20 },
-        { id: 'p2', x: 500, y: 200, width: 80, height: 20 }
-      ];
-      // Hero at (180, 200): distance to p1 left edge (260) is 80 px <= 180
-      const nearest = findNearestPinnablePlatform(180, 200, plats, 180);
-      expect(nearest?.id).toBe('p1');
-
-      // Hero at (0, 200): distance to p1 left edge (260) is 260 px > 180
-      expect(findNearestPinnablePlatform(0, 200, plats, 180)).toBeNull();
-    });
-
-    it('finds pinnable platform under pointer coordinates', () => {
-      const plats = [{ id: 'p1', x: 300, y: 200, width: 80, height: 20 }];
-      expect(findPinnablePlatformAtPoint(310, 205, plats)?.id).toBe('p1');
-      expect(findPinnablePlatformAtPoint(500, 500, plats)).toBeNull();
-    });
-
-    it('enforces max 3.5s pin duration followed by 1.5s thermal cooldown', () => {
-      let state = createQuantumPinningState();
-      state = stepQuantumPinning(state, 'p1', 2000);
-      expect(state.pinnedPlatformId).toBe('p1');
-      expect(state.pinElapsedMs).toBe(2000);
-      expect(state.cooldownRemainingMs).toBe(0);
-
-      // Exceeding 3500 ms triggers thermal overload & 1500 ms cooldown
-      state = stepQuantumPinning(state, 'p1', 1500);
-      expect(state.pinnedPlatformId).toBeNull();
-      expect(state.cooldownRemainingMs).toBe(1500);
-
-      // Cannot pin during cooldown
-      state = stepQuantumPinning(state, 'p1', 1000);
-      expect(state.pinnedPlatformId).toBeNull();
-      expect(state.cooldownRemainingMs).toBe(500);
-
-      // Cooldown finishes
-      state = stepQuantumPinning(state, 'p1', 500);
-      expect(state.cooldownRemainingMs).toBe(0);
-
-      // Can pin again after cooldown
-      state = stepQuantumPinning(state, 'p1', 100);
-      expect(state.pinnedPlatformId).toBe('p1');
-    });
-
-    it('freezes decayMs platform countdown when decayPaused is true', () => {
-      const decayState = {
-        timerMs: 300,
-        decayMs: 1000,
-        triggered: true,
-        collapsed: false,
-        decayPaused: true
-      };
-      const res = updateDecayPlatform(decayState, 500, 1.0);
-      expect(decayState.timerMs).toBe(300);
-      expect(res.collapsed).toBe(false);
-      expect(res.solid).toBe(true);
-      expect(res.shaking).toBe(false);
     });
   });
 

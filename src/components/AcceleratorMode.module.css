@@ -451,3 +451,262 @@
   background: rgba(0, 229, 255, 0.24);
   transform: translateY(-1px);
 }
+
+.desktopOnly {
+  display: inline;
+}
+
+.mobileOnly {
+  display: none;
+}
+
+.flowChip {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent-cyan);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(0, 229, 255, 0.55);
+  background: rgba(0, 229, 255, 0.12);
+  white-space: nowrap;
+}
+
+.cardBadgesRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.synergyPulseBadge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-amber);
+  color: #0b1120;
+  background: var(--accent-amber);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.65);
+  animation: synergyPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes synergyPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.95);
+  }
+}
+
+.mutationCardSynergy {
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.22);
+}
+
+.synergyBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.synergyBannerTitle {
+  font-weight: 700;
+}
+
+.synergyBannerBonus {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  opacity: 0.92;
+}
+
+.overlayBackdrop,
+.modalPanel,
+.mutationCard,
+.summaryStatBox,
+.primaryBtn,
+.secondaryBtn {
+  box-sizing: border-box;
+}
+
+.mutationCard,
+.primaryBtn,
+.secondaryBtn,
+.hudExitBtn {
+  touch-action: manipulation;
+}
+
+/* Portrait Express Mode (<= 768px): 1-line HUD, thumb-zone stacked draft, zero overflow at 390x844 */
+@media (max-width: 768px) {
+  .desktopOnly {
+    display: none;
+  }
+
+  .mobileOnly {
+    display: inline;
+  }
+
+  .hudBar {
+    flex-wrap: nowrap;
+    height: 44px;
+    padding: 4px 8px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  .hudLeft,
+  .hudCenter {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .hudRight {
+    display: none;
+  }
+
+  .hudExitBtn {
+    padding: 4px 8px;
+    font-size: 13px;
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .elementPill,
+  .statChip,
+  .flowChip {
+    font-size: 11px;
+    padding: 3px 6px;
+    white-space: nowrap;
+  }
+
+  .heartsRow {
+    padding: 3px 6px;
+    gap: 3px;
+  }
+
+  .heartIcon {
+    width: 13px;
+    height: 13px;
+  }
+
+  .overlayBackdrop {
+    padding: 12px;
+    overflow-x: hidden;
+  }
+
+  .draftBackdrop {
+    align-items: flex-end;
+    padding: 12px 12px max(16px, env(safe-area-inset-bottom));
+  }
+
+  .modalPanel {
+    width: 100%;
+    max-width: 366px;
+    padding: 14px;
+    gap: 12px;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .draftPanel {
+    gap: 10px;
+  }
+
+  .fusionHeader {
+    font-size: 12px;
+    gap: 6px;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .modalTitle {
+    font-size: 18px;
+  }
+
+  .modalHint {
+    font-size: 12px;
+  }
+
+  .choicesGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+  }
+
+  .mutationCard {
+    width: 100%;
+    max-width: 360px;
+    min-height: 112px;
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .cardName {
+    font-size: 15px;
+  }
+
+  .cardDesc {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .summaryStatsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .summaryStatBox {
+    padding: 8px 6px;
+    min-width: 0;
+  }
+
+  .summaryStatLabel {
+    font-size: 10px;
+  }
+
+  .summaryStatValue {
+    font-size: 16px;
+    word-break: break-word;
+  }
+
+  .chipsWrap {
+    gap: 6px;
+  }
+
+  .summaryChip {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+
+  .actionsRow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .primaryBtn,
+  .secondaryBtn {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 8px;
+    font-size: 12px;
+    text-align: center;
+  }
+}

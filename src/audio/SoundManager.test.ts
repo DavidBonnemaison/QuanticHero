@@ -519,6 +519,172 @@ describe('SoundManager', () => {
     });
   });
 
+  describe('Spec-03 (Epic 07): Flow Harmonic Escalation, 4-Layer BGM Mix & BPM', () => {
+    it('exposes getCurrentBpm() from active chemical family profile (plus clone tempo boost)', () => {
+      soundManager.setAtomicNumber(2); // Noble Gas -> 108 BPM
+      expect(soundManager.getCurrentBpm()).toBe(108);
+
+      soundManager.setAtomicNumber(11); // Alkali -> 128 BPM
+      expect(soundManager.getCurrentBpm()).toBe(128);
+
+      soundManager.setAtomicNumber(26); // Transition Metal -> 120 BPM
+      expect(soundManager.getCurrentBpm()).toBe(120);
+
+      soundManager.setClonesCount(2);
+      expect(soundManager.getCurrentBpm()).toBe(127);
+
+      soundManager.setClonesCount(3);
+      expect(soundManager.getCurrentBpm()).toBe(134);
+    });
+
+    it('computes strictly ascending frequencies in scaleSemitones (with +12 octave wrap) across all 12 steps and resets on death/decoherence/resetFlowCombo', () => {
+      const atomicNumbers = [2, 11, 26, 17, 92, 14, 82]; // All 7 chemical families
+      for (const z of atomicNumbers) {
+        soundManager.setAtomicNumber(z);
+        soundManager.resetFlowCombo();
+        const freqs: number[] = [];
+        for (let step = 0; step <= 11; step++) {
+          freqs.push(soundManager.getFlowHarmonicFrequency(step));
+        }
+        for (let i = 1; i < freqs.length; i++) {
+          expect(freqs[i]).toBeGreaterThan(freqs[i - 1]);
+        }
+      }
+
+      // Event-driven escalation across all 7 Coherence actions
+      soundManager.setAtomicNumber(2);
+      soundManager.resetFlowCombo();
+      expect(soundManager.getFlowComboStep()).toBe(0);
+
+      gameEvents.emit('hero:wavedash', { x: 0, y: 0 });
+      expect(soundManager.getFlowComboStep()).toBe(1);
+      gameEvents.emit('hero:wall_bounce', { x: 0, y: 0 });
+      expect(soundManager.getFlowComboStep()).toBe(2);
+      gameEvents.emit('phase:shift', { phase: 'magenta' });
+      expect(soundManager.getFlowComboStep()).toBe(3);
+      gameEvents.emit('tunnel:use', { remaining: 1 });
+      expect(soundManager.getFlowComboStep()).toBe(4);
+      gameEvents.emit('hero:wormhole', { wormholeId: 'w1', outX: 10, outY: 20, speed: 250 });
+      expect(soundManager.getFlowComboStep()).toBe(5);
+      gameEvents.emit('hero:ghost_surf', { x: 10, y: 20 });
+      expect(soundManager.getFlowComboStep()).toBe(6);
+      gameEvents.emit('pauli:blast', { hero1Id: 1, hero2Id: 2 });
+      expect(soundManager.getFlowComboStep()).toBe(7);
+
+      // Clamped at 11
+      for (let i = 0; i < 10; i++) {
+        gameEvents.emit('hero:wavedash', { x: 0, y: 0 });
+      }
+      expect(soundManager.getFlowComboStep()).toBe(11);
+
+      // Resets on hero:death
+      gameEvents.emit('hero:death', { remaining: 0 });
+      expect(soundManager.getFlowComboStep()).toBe(0);
+
+      // Resets on coherence:changed with raw === 0
+      gameEvents.emit('phase:shift', { phase: 'cyan' });
+      expect(soundManager.getFlowComboStep()).toBe(1);
+      gameEvents.emit('coherence:changed', {
+        value: 0,
+        tier: 'x1',
+        raw: 0,
+        styleScore: 0
+      });
+      expect(soundManager.getFlowComboStep()).toBe(0);
+    });
+
+    it('updates 4-layer adaptive BGM mix gains smoothly (180ms ramp) across x1 -> x2 -> x3 -> HYPER and sweeps filters on decoherence', () => {
+      // x1 initial mix
+      expect(soundManager.getBgmLayerGains()).toEqual({
+        bass: 1.0,
+        arp: 0.15,
+        percussion: 0.0,
+        lead: 0.0
+      });
+
+      // x2 mix
+      gameEvents.emit('coherence:changed', { value: 0.35, tier: 'x2', raw: 35, styleScore: 50 });
+      expect(soundManager.getBgmLayerGains()).toEqual({
+        bass: 1.0,
+        arp: 0.75,
+        percussion: 0.35,
+        lead: 0.0
+      });
+
+      // x3 mix
+      gameEvents.emit('coherence:changed', { value: 0.65, tier: 'x3', raw: 65, styleScore: 120 });
+      expect(soundManager.getBgmLayerGains()).toEqual({
+        bass: 1.0,
+        arp: 0.85,
+        percussion: 0.85,
+        lead: 0.35
+      });
+
+      // HYPER mix
+      gameEvents.emit('coherence:changed', {
+        value: 0.95,
+        tier: 'HYPER',
+        raw: 95,
+        styleScore: 250
+      });
+      expect(soundManager.getBgmLayerGains()).toEqual({
+        bass: 1.0,
+        arp: 0.95,
+        percussion: 0.95,
+        lead: 0.9
+      });
+
+      // Verify smoothed 180ms ramp on layer gain nodes
+      const createdGains = mockCtx.createGain.mock.results.map((r) => r.value);
+      const has180msRamp = createdGains.some((g) =>
+        g.gain.linearRampToValueAtTime.mock.calls.some(
+          ([target, endTime]: [number, number]) =>
+            Math.abs(target - 0.9) < 0.001 &&
+            Math.abs(endTime - (mockCtx.currentTime + 0.18)) < 0.001
+        )
+      );
+      expect(has180msRamp).toBe(true);
+
+      // Decoherence triggers 200ms downward filter sweep and returns to x1 mix
+      const bassFilter = mockCtx.createBiquadFilter.mock.results[0]?.value;
+      bassFilter.frequency.linearRampToValueAtTime.mockClear();
+
+      gameEvents.emit('coherence:changed', {
+        value: 0,
+        tier: 'x1',
+        raw: 0,
+        styleScore: 250,
+        decoherence: true
+      });
+      expect(soundManager.getBgmLayerGains()).toEqual({
+        bass: 1.0,
+        arp: 0.15,
+        percussion: 0.0,
+        lead: 0.0
+      });
+      expect(bassFilter.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(
+        220,
+        mockCtx.currentTime + 0.2
+      );
+    });
+
+    it('remains 100% safe without an AudioContext (headless / muted)', () => {
+      const headlessSm = new SoundManager();
+      headlessSm.setContext(null);
+      headlessSm.setMuted(true);
+      expect(() => {
+        headlessSm.setCoherence(0.9, 'HYPER');
+        expect(headlessSm.getBgmLayerGains().lead).toBe(0.9);
+        expect(headlessSm.getCurrentBpm()).toBeGreaterThan(0);
+        expect(headlessSm.advanceFlowCombo()).toBeGreaterThan(0);
+        headlessSm.playWormholeSound();
+        headlessSm.playGhostSurfSound();
+        headlessSm.playDecoherence();
+        headlessSm.destroy();
+      }).not.toThrow();
+    });
+  });
+
   describe('destroy', () => {
     it('stops BGM, unhooks listeners, and closes audio context', () => {
       soundManager.startBgm();

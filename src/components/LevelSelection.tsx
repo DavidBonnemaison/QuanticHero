@@ -2,10 +2,11 @@ import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { soundManager } from '../audio/SoundManager';
-import { getAllLevelMetadata, getLevelMetadata } from '../data/levels';
+import { getAllLevelMetadata } from '../data/levels';
 import { SECRET_MOLECULES, findMoleculeByElements, getMoleculeById } from '../data/molecules';
 import { getElementSpectroscopy, isNobleGas } from '../data/spectroscopy';
 import { getStrings } from '../i18n/strings';
+import { computeObjectivesCount } from '../mechanics/quantumChallenges';
 import { TOTAL_PERIODIC_ELEMENTS, countGoldMedals } from '../services/MedalService';
 import { useGameStore } from '../store';
 import formatScore from '../tools/formatScore';
@@ -15,6 +16,8 @@ import type { IsotopeMedal } from '../types';
 import styles from './LevelSelection.module.css';
 import { MoleculeCodex } from './MoleculeCodex';
 import { PeriodicTable, type PeriodicTableElementItem } from './PeriodicTable';
+
+const TOTAL_CAMPAIGN_STARS = TOTAL_PERIODIC_ELEMENTS * 3;
 
 export const LevelSelection: React.FC = () => {
   const navigate = useNavigate();
@@ -70,63 +73,68 @@ export const LevelSelection: React.FC = () => {
     (s) => s.best > 0 && Boolean(s.ghostTrajectory)
   );
   const goldCount = countGoldMedals(scores);
+  const totalStars = useMemo(() => {
+    let earned = 0;
+    for (let z = 1; z <= TOTAL_PERIODIC_ELEMENTS; z++) {
+      earned += computeObjectivesCount(scores[z]);
+    }
+    return earned;
+  }, [scores]);
   const ghostLabel = t.ghost[ghostMode];
 
-  const isEntanglementUnlocked =
+  const isEntanglementBonusUnlocked =
     godMode || maxLevel >= 10 || location.search.includes('entanglement=1');
-  const [activeTab, setActiveTab] = useState<'classic' | 'entanglement'>(
-    isEntanglementUnlocked &&
-      (location.search.includes('tab=entanglement') || location.search.includes('entanglement=1'))
-      ? 'entanglement'
-      : 'classic'
-  );
 
   const isDisabled = (id: string | number) => {
     if (godMode) return false;
     const num = Number(id);
     if (isEntanglementLevelId(num)) {
-      return num > maxEntanglementLevel;
+      if (num <= maxLevel) return false;
+      return !(isEntanglementBonusUnlocked && num <= maxEntanglementLevel);
     }
     return num > maxLevel;
   };
 
   const enriched = useMemo<PeriodicTableElementItem[]>(() => {
-    return getAllLevelMetadata()
-      .filter((meta) => {
-        const idNum = Number(meta.id);
-        if (activeTab === 'entanglement') {
-          return isEntanglementLevelId(idNum);
-        }
-        return !isEntanglementLevelId(idNum);
-      })
-      .map((meta) => {
-        const idNum = Number(meta.id);
-        const scoreEntry = scores[idNum];
-        const medal: IsotopeMedal =
-          scoreEntry?.medal ?? (scoreEntry?.best && scoreEntry.best > 0 ? 'bronze' : 'none');
-        return {
-          id: idNum,
-          symbol: meta.symbol,
-          atom: meta.atom,
-          hue: meta.hue,
-          antiHue: meta.antiHue,
-          score: scoreEntry ? formatScore(scoreEntry.best) : '00:00:00',
-          bestMs: scoreEntry?.best,
-          bestJumps: scoreEntry?.bestJumps,
-          medal,
-          disabled: godMode
-            ? false
-            : isEntanglementLevelId(idNum)
-              ? idNum > maxEntanglementLevel
-              : idNum > maxLevel,
-          isNobleGas: isNobleGas(idNum),
-          isEntanglement: isEntanglementLevelId(idNum),
-          noblePlayground: meta.noblePlayground,
-          parJumps: meta.parJumps,
-          authorTime: meta.authorTime
-        };
-      });
-  }, [activeTab, godMode, maxEntanglementLevel, maxLevel, scores]);
+    return getAllLevelMetadata().map((meta) => {
+      const idNum = Number(meta.id);
+      const scoreEntry = scores[idNum];
+      const medal: IsotopeMedal =
+        scoreEntry?.medal ?? (scoreEntry?.best && scoreEntry.best > 0 ? 'bronze' : 'none');
+      const cleared = Boolean(scoreEntry && (scoreEntry.best > 0 || scoreEntry.last > 0));
+      const hasGold = scoreEntry?.medal === 'gold';
+      const challengeCleared = Boolean(scoreEntry?.challengeCleared);
+      const objectivesCount = computeObjectivesCount(scoreEntry);
+      const disabled = godMode
+        ? false
+        : isEntanglementLevelId(idNum)
+          ? idNum > maxLevel && !(isEntanglementBonusUnlocked && idNum <= maxEntanglementLevel)
+          : idNum > maxLevel;
+
+      return {
+        id: idNum,
+        symbol: meta.symbol,
+        atom: meta.atom,
+        hue: meta.hue,
+        antiHue: meta.antiHue,
+        score: scoreEntry ? formatScore(scoreEntry.best) : '00:00:00',
+        bestMs: scoreEntry?.best,
+        bestJumps: scoreEntry?.bestJumps,
+        medal,
+        disabled,
+        isNobleGas: isNobleGas(idNum),
+        isSignature: Boolean(meta.isSignature || isNobleGas(idNum)),
+        isEntanglement: isEntanglementLevelId(idNum),
+        noblePlayground: meta.noblePlayground,
+        parJumps: meta.parJumps,
+        authorTime: meta.authorTime,
+        cleared,
+        hasGold,
+        challengeCleared,
+        objectivesCount
+      };
+    });
+  }, [godMode, isEntanglementBonusUnlocked, maxEntanglementLevel, maxLevel, scores]);
 
   const tryCombineElements = (z1: number, z2: number) => {
     const recipe = findMoleculeByElements(z1, z2);
@@ -182,12 +190,7 @@ export const LevelSelection: React.FC = () => {
     if (isDisabled(n)) return;
     setSharedLevel(null);
     updateCurrentLevel(Number(n));
-    const targetLevel = getLevelMetadata(n);
-    if (targetLevel?.explanations && targetLevel.explanations.length > 0) {
-      navigate('/explanation');
-    } else {
-      navigate('/game');
-    }
+    navigate('/game');
   };
 
   const handleAtomClick = (id: number, e: React.MouseEvent) => {
@@ -267,9 +270,19 @@ export const LevelSelection: React.FC = () => {
       </div>
 
       <div className={styles.isotopeSummary} data-testid="gold-isotope-counter">
-        <span className={styles.goldStar}>★</span>
-        <span>
-          {t.levelSelection.goldIsotopes} <strong>{goldCount}</strong> / {TOTAL_PERIODIC_ELEMENTS}
+        <span className={styles.summaryPill} data-testid="total-stars-counter">
+          <span className={styles.goldStar}>★</span>
+          <span>
+            {t.levelSelection.totalStars} <strong>{totalStars}</strong> / {TOTAL_CAMPAIGN_STARS}
+          </span>
+        </span>
+        <span className={styles.summaryDivider} aria-hidden="true">
+          ·
+        </span>
+        <span className={styles.summaryPill}>
+          <span>
+            {t.levelSelection.goldIsotopes} <strong>{goldCount}</strong> / {TOTAL_PERIODIC_ELEMENTS}
+          </span>
         </span>
       </div>
 
@@ -348,34 +361,9 @@ export const LevelSelection: React.FC = () => {
         </div>
       )}
 
-      {isEntanglementUnlocked && (
-        <div className={styles.tabContainer}>
-          <button
-            type="button"
-            className={`${styles.tabButton} ${activeTab === 'classic' ? styles.tabButtonActive : ''}`}
-            onClick={() => setActiveTab('classic')}
-          >
-            {t.levelSelection.classicTab}
-          </button>
-          <button
-            type="button"
-            className={`${styles.tabButton} ${styles.entanglementTab} ${
-              activeTab === 'entanglement' ? styles.tabButtonActive : ''
-            }`}
-            onClick={() => setActiveTab('entanglement')}
-          >
-            {t.levelSelection.entanglementTab}
-            <span className={styles.entanglementTabBadge}>110-114</span>
-          </button>
-        </div>
-      )}
-
       <PeriodicTable
         elements={enriched}
         locale={locale}
-        activeTab={activeTab}
-        isEntanglementUnlocked={isEntanglementUnlocked}
-        onOpenEntanglement={() => setActiveTab('entanglement')}
         alchemyMode={alchemyMode}
         selectedAtomZ={selectedAtomZ}
         rejectedAtomZs={rejectedAtomZs}

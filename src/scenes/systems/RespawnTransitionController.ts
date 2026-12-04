@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
+import { soundManager } from '../../audio/SoundManager';
 import { getNextChronoLoopLevel } from '../../data/chronoLoopLevels';
 import { getLevelMetadata, loadLevel, preloadLevel } from '../../data/levels';
 import { getNextSchrodingerLevel } from '../../data/schrodingerLevels';
 import { getStrings } from '../../i18n/strings';
 import { createSuperpositionState } from '../../mechanics/wavefunctionCollapse';
 import { PHYSICS } from '../../physics/constants';
-import { createQuantumPinningState } from '../../physics/matterStates';
 import { calculateIsotopeMedal } from '../../services/MedalService';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
@@ -70,19 +70,31 @@ export class RespawnTransitionController {
     ctx.deathEchoes.push(echo);
   }
 
-  public quickRespawn(deathPosition?: { x: number; y: number }): void {
+  public quickRespawn(
+    deathPosition?: { x: number; y: number },
+    options?: { fullRestart?: boolean }
+  ): void {
     const ctx = this.ctx;
     if (ctx.isRespawning || ctx.isLevelCompleted || ctx.isTransitioningLevel) {
       return;
     }
     ctx.isRespawning = true;
 
+    if (options?.fullRestart) {
+      ctx.activeCheckpoint = null;
+      ctx.activeCheckpointIndex = -1;
+    }
+
     if (deathPosition) {
       this.spawnDeathEcho(deathPosition.x, deathPosition.y);
     }
 
-    // 0. Full reset clears all Chrono-Loop echoes and resets cycle timer
+    // 0. Full reset clears all Chrono-Loop echoes, juice hit-stop, challenge tracker & zero-button mechanics
     ctx.timeLoopSystem?.resetAllLoops();
+    ctx.juiceController?.reset();
+    ctx.challengeTracker?.reset();
+    ctx.zeroButtonMechanicsController?.reset();
+    soundManager.resetFlowCombo();
 
     // 1. Reset physics world & active power-up states
     if (ctx.physics?.world) {
@@ -97,7 +109,6 @@ export class RespawnTransitionController {
     ctx.diveTrailGraphics?.clear();
     ctx.focusArcGraphics?.clear();
     ctx.fusionHaloGraphics?.clear();
-    ctx.quantumPinGraphics?.clear();
     ctx.wavefunctionGraphics?.clear();
     ctx.observerBeamGraphics?.clear();
     ctx.activeObserverFlash = null;
@@ -117,9 +128,6 @@ export class RespawnTransitionController {
         if (body.checkCollision) body.checkCollision.none = true;
       }
     }
-    ctx.quantumPinningState = createQuantumPinningState();
-    ctx.activePinPointerWorld = null;
-    ctx.activePinPointerId = null;
     ctx.hasCondenseAbility = false;
     for (const crystal of ctx.broglieCrystals) {
       crystal.rect.destroy();
@@ -133,7 +141,7 @@ export class RespawnTransitionController {
       ctx.dilationIndicatorText.setVisible(false);
     }
 
-    // 2. Respawn heroes at initial spawn (destroys secondary clones)
+    // 2. Respawn heroes at active checkpoint or initial spawn (destroys secondary clones)
     ctx.spawnHeroes();
     ctx.updateEdgePips();
 
@@ -157,7 +165,7 @@ export class RespawnTransitionController {
     }
     ctx.bohrBackground?.resetValenceElectrons();
 
-    // 4. Restore phase platforms to 'cyan'
+    // 4. Restore phase platforms & spikes to 'cyan'
     if (ctx.hasPhasePlatforms) {
       ctx.currentPhase = 'cyan';
       ctx.applyPhase('cyan');
@@ -249,7 +257,7 @@ export class RespawnTransitionController {
     ctx.lastSplitColor = '';
     ctx.lastSplitUpdateMs = 0;
     if (ctx.timerText?.active) {
-      ctx.timerText.setText('00:00:00');
+      ctx.timerText.setText('00.00s');
       ctx.timerText.setColor('#ffffff');
     }
     if (ctx.splitDeltaText?.active) {
@@ -279,8 +287,8 @@ export class RespawnTransitionController {
     ctx.touchController.reset();
 
     // 10. Quantum implosion flash (120 ms)
-    const startX = ctx.levelData.player.position.x;
-    const startY = ctx.levelData.player.position.y;
+    const startX = ctx.activeCheckpoint?.x ?? ctx.levelData.player.position.x;
+    const startY = ctx.activeCheckpoint?.y ?? ctx.levelData.player.position.y;
     if (ctx.add?.circle && ctx.tweens?.add) {
       const implosionRing = ctx.add.circle(startX, startY, 34, 0x00e5ff, 0.65);
       implosionRing.setDepth(30);
@@ -424,6 +432,13 @@ export class RespawnTransitionController {
             ? (store.scores[0]?.best ?? 0)
             : (store.scores[currentLvl]?.best ?? 0);
 
+    const challengeCleared = ctx.challengeTracker
+      ? ctx.challengeTracker.evaluateAtFinish(
+          ctx.levelData.quantumChallenge,
+          ctx.coherenceSystem?.getTier?.() ?? 'x1'
+        )
+      : false;
+
     let nextLevelNumber: number | null = null;
     if (dailyDateKey) {
       store.recordDailyScore(dailyDateKey, elapsedMs, ctx.jumpCount, medal, trajectory);
@@ -434,7 +449,8 @@ export class RespawnTransitionController {
           switchCount: ctx.switchCount,
           medal,
           coherentRun: ctx.coherenceSystem?.isCoherentRun?.() ?? false,
-          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0
+          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0,
+          challengeCleared
         });
       }
       if (customModeId) {
@@ -443,20 +459,23 @@ export class RespawnTransitionController {
           switchCount: ctx.switchCount,
           medal,
           coherentRun: ctx.coherenceSystem?.isCoherentRun?.() ?? false,
-          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0
+          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0,
+          challengeCleared
         });
       }
       if (isShared) {
         store.recordScore(0, elapsedMs, trajectory, {
           jumpCount: ctx.jumpCount,
           switchCount: ctx.switchCount,
-          medal
+          medal,
+          challengeCleared
         });
       } else {
         store.recordScore(currentLvl, elapsedMs, trajectory, {
           jumpCount: ctx.jumpCount,
           switchCount: ctx.switchCount,
-          medal
+          medal,
+          challengeCleared
         });
         const nextLevel = getNextLevelId(currentLvl);
         if (nextLevel !== null) {
@@ -540,7 +559,14 @@ export class RespawnTransitionController {
       ctx.spawnSwarmGhosts(2);
     }
 
-    ctx.showLevelCompleteOverlay(elapsedMs, newBest, prevBest, nextLevelNumber, medal);
+    ctx.showLevelCompleteOverlay(
+      elapsedMs,
+      newBest,
+      prevBest,
+      nextLevelNumber,
+      medal,
+      challengeCleared
+    );
 
     if (ctx.time?.delayedCall) {
       ctx.time.delayedCall(280, () => {

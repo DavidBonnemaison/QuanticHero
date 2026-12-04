@@ -9,12 +9,13 @@ import type { QuantumEffectsManager } from '../effects/QuantumEffectsManager';
 import { assembleCampaignLevel, assemblePacedLevel } from '../generator/chunkAssembler';
 import { MobileTouchController } from '../input/MobileTouchController';
 import { CoherenceSystem } from '../mechanics/coherenceSystem';
-import { getScreenWrapAxes } from '../physics/entanglementTether';
 import {
-  type QuantumPinningState,
-  createQuantumPinningState,
-  findPinnablePlatformAtPoint
-} from '../physics/matterStates';
+  type ContextualQuantumAction,
+  resolveContextualQuantumAction
+} from '../mechanics/contextualQuantumAction';
+import { QuantumChallengeTracker } from '../mechanics/quantumChallenges';
+import { PHYSICS } from '../physics/constants';
+import { getScreenWrapAxes } from '../physics/entanglementTether';
 import {
   type AggregatedMutationModifiers,
   DEFAULT_MUTATION_MODIFIERS
@@ -31,6 +32,7 @@ import type {
   IsotopeMedal,
   LevelData,
   PlatformPhase,
+  QuantumCheckpoint,
   TetherPylon
 } from '../types';
 import type { GhostHero } from './GhostHero';
@@ -39,10 +41,12 @@ import type { HeroRenderer } from './HeroRenderer';
 import { CameraDirector } from './systems/CameraDirector';
 import { GhostController } from './systems/GhostController';
 import { HudController } from './systems/HudController';
+import { JuiceController } from './systems/JuiceController';
 import { LevelBuilder } from './systems/LevelBuilder';
 import { QuantumSystems } from './systems/QuantumSystems';
 import { RespawnTransitionController } from './systems/RespawnTransitionController';
 import { TimeLoopSystem } from './systems/TimeLoopSystem';
+import { ZeroButtonMechanicsController } from './systems/ZeroButtonMechanicsController';
 import type {
   ActiveObserverFlash,
   BroglieCrystal,
@@ -54,13 +58,14 @@ import type {
   MoleculeParticle,
   MovingPlatform,
   PhasePlatformEntry,
-  PinnablePlatformEntry,
+  PhaseSpikeEntry,
   PressurePlateEntry,
   SuperposedPlatformEntry,
   SuperposedSpikeEntry
 } from './systems/types';
 
 export type { Gate, PressurePlate } from './systems/types';
+export { resolveContextualQuantumAction } from '../mechanics/contextualQuantumAction';
 
 export default class GameScene extends Phaser.Scene implements GameSceneContext {
   public levelData!: LevelData;
@@ -92,6 +97,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public hudContainer: Phaser.GameObjects.Container | null = null;
 
   public phasePlatforms: PhasePlatformEntry[] = [];
+  public phaseSpikes: PhaseSpikeEntry[] = [];
   public decayPlatforms: DecayPlatformEntry[] = [];
   public collapseTopSpikes: Phaser.GameObjects.Rectangle | null = null;
   public collapseBottomSpikes: Phaser.GameObjects.Rectangle | null = null;
@@ -138,18 +144,18 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public timerStarted = false;
   public timerText!: Phaser.GameObjects.Text;
   public hudBarGraphics: Phaser.GameObjects.Graphics | null = null;
+  public pauseButtonBg: Phaser.GameObjects.Rectangle | null = null;
+  public pauseButtonLabel: Phaser.GameObjects.Text | null = null;
+  public pauseButtonZone: Phaser.GameObjects.Zone | null = null;
+  public levelIdentifierText: Phaser.GameObjects.Text | null = null;
+  public objectiveIconsText: Phaser.GameObjects.Text | null = null;
+  public towerProgressGraphics: Phaser.GameObjects.Graphics | null = null;
   public thumbRestartBg: Phaser.GameObjects.Rectangle | null = null;
   public thumbRestartLabel: Phaser.GameObjects.Text | null = null;
   public thumbRestartZone: Phaser.GameObjects.Zone | null = null;
-  public condenseButtonBg: Phaser.GameObjects.Rectangle | null = null;
-  public condenseButtonLabel: Phaser.GameObjects.Text | null = null;
-  public condenseButtonZone: Phaser.GameObjects.Zone | null = null;
-  public loopButtonBg: Phaser.GameObjects.Rectangle | null = null;
-  public loopButtonLabel: Phaser.GameObjects.Text | null = null;
-  public loopButtonZone: Phaser.GameObjects.Zone | null = null;
-  public observeButtonBg: Phaser.GameObjects.Rectangle | null = null;
-  public observeButtonLabel: Phaser.GameObjects.Text | null = null;
-  public observeButtonZone: Phaser.GameObjects.Zone | null = null;
+  public quantumActionBtnBg: Phaser.GameObjects.Rectangle | null = null;
+  public quantumActionBtnLabel: Phaser.GameObjects.Text | null = null;
+  public quantumActionBtnZone: Phaser.GameObjects.Zone | null = null;
   public timeLoopIndicatorText: Phaser.GameObjects.Text | null = null;
   public superposedPlatforms: SuperposedPlatformEntry[] = [];
   public superposedSpikes: SuperposedSpikeEntry[] = [];
@@ -164,6 +170,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public lastSplitString = '';
   public lastSplitColor = '';
   public lastSplitUpdateMs = 0;
+  public lastPhaseShiftMs = 0;
   public phaseIndicatorText: Phaser.GameObjects.Text | null = null;
   public dilationIndicatorText: Phaser.GameObjects.Text | null = null;
   public readonly coherenceSystem: CoherenceSystem = new CoherenceSystem();
@@ -171,6 +178,10 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public coherenceTierText: Phaser.GameObjects.Text | null = null;
   public lastCoherenceValue = -1;
   public lastCoherenceTier: CoherenceTier = 'x1';
+  public isPaused = false;
+  public pauseStartedAtMs = 0;
+  public pauseModalOverlay: Phaser.GameObjects.Container | null = null;
+  public discoveryBoxDismissed = false;
   public isLevelCompleted = false;
   public isRespawning = false;
   public isTransitioningLevel = false;
@@ -188,15 +199,12 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public fusionHaloGraphics: Phaser.GameObjects.Graphics | null = null;
   public liquidPlatforms: LiquidPlatformEntry[] = [];
   public gasPlatforms: Phaser.GameObjects.Rectangle[] = [];
-  public pinnablePlatforms: PinnablePlatformEntry[] = [];
-  public quantumPinningState: QuantumPinningState = createQuantumPinningState();
-  public quantumPinGraphics: Phaser.GameObjects.Graphics | null = null;
   public wormholeGraphics: Phaser.GameObjects.Graphics | null = null;
   public broglieCrystals: BroglieCrystal[] = [];
   public hasCondenseAbility = false;
-  public fKey: Phaser.Input.Keyboard.Key | null = null;
-  public activePinPointerWorld: { x: number; y: number } | null = null;
-  public activePinPointerId: number | null = null;
+  public activeCheckpoint: QuantumCheckpoint | null = null;
+  public activeCheckpointIndex = -1;
+  public checkpointGraphics: Phaser.GameObjects.Graphics | null = null;
   public alphaArrivalTimeMs: number | null = null;
   public betaArrivalTimeMs: number | null = null;
   public ephemeralPlatforms: Phaser.GameObjects.Rectangle[] = [];
@@ -218,6 +226,11 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public readonly cameraDirector: CameraDirector;
   public readonly respawnTransitionController: RespawnTransitionController;
   public readonly timeLoopSystem: TimeLoopSystem;
+  public readonly juiceController: JuiceController;
+  public readonly zeroButtonMechanicsController: ZeroButtonMechanicsController;
+  public readonly challengeTracker: QuantumChallengeTracker;
+  private wasFocusedGrounded = true;
+  private unsubChallengeJump: (() => void) | null = null;
 
   constructor() {
     super('Game');
@@ -228,9 +241,16 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.cameraDirector = new CameraDirector(this, this.hudController);
     this.respawnTransitionController = new RespawnTransitionController(this);
     this.timeLoopSystem = new TimeLoopSystem(this);
+    this.juiceController = new JuiceController(this);
+    this.zeroButtonMechanicsController = new ZeroButtonMechanicsController(this);
+    this.challengeTracker = new QuantumChallengeTracker();
   }
 
   init(): void {
+    this.isPaused = false;
+    this.pauseStartedAtMs = 0;
+    this.discoveryBoxDismissed = false;
+    this.lastPhaseShiftMs = 0;
     this.isLevelCompleted = false;
     this.isRespawning = false;
     this.isTransitioningLevel = false;
@@ -360,52 +380,50 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       const tabKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TAB);
       tabKey.on('down', (_key: Phaser.Input.Keyboard.Key, event?: KeyboardEvent) => {
         event?.preventDefault?.();
+        if (this.isPaused) return;
         if (!this.tryInFlightFission()) {
           this.cycleFocusNext();
         }
       });
 
-      this.input.keyboard
-        .addKey(Phaser.Input.Keyboard.KeyCodes.X)
-        .on('down', () => this.tryInFlightFission());
       this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E).on('down', () => {
-        if (
-          !this.isLevelCompleted &&
-          !this.isTransitioningLevel &&
-          this.quantumSystems.hasWavefunctionMechanics()
-        ) {
-          this.triggerActiveObservation();
-        } else {
-          this.cycleFocusNext();
-        }
+        if (this.isPaused) return;
+        this.triggerQuantumAction();
       });
       this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT).on('down', () => {
-        if (
-          !this.isLevelCompleted &&
-          !this.isTransitioningLevel &&
-          this.quantumSystems.hasWavefunctionMechanics()
-        ) {
-          this.triggerActiveObservation();
-        }
+        if (this.isPaused) return;
+        this.triggerQuantumAction();
       });
-      this.input.keyboard
-        .addKey(Phaser.Input.Keyboard.KeyCodes.ONE)
-        .on('down', () => this.switchFocusByIndex(0));
-      this.input.keyboard
-        .addKey(Phaser.Input.Keyboard.KeyCodes.TWO)
-        .on('down', () => this.switchFocusByIndex(1));
-      this.input.keyboard
-        .addKey(Phaser.Input.Keyboard.KeyCodes.THREE)
-        .on('down', () => this.switchFocusByIndex(2));
+      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE).on('down', () => {
+        if (this.isPaused) return;
+        this.switchFocusByIndex(0);
+      });
+      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO).on('down', () => {
+        if (this.isPaused) return;
+        this.switchFocusByIndex(1);
+      });
+      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.THREE).on('down', () => {
+        if (this.isPaused) return;
+        this.switchFocusByIndex(2);
+      });
+
+      if (Phaser.Input.Keyboard.KeyCodes.ESC !== undefined) {
+        this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC).on('down', () => {
+          if (!this.isLevelCompleted && !this.isTransitioningLevel) {
+            this.togglePause();
+          }
+        });
+      }
 
       this.input.keyboard
         .addKey(Phaser.Input.Keyboard.KeyCodes.R)
         .on('down', (_key: Phaser.Input.Keyboard.Key, event?: KeyboardEvent) => {
+          if (this.isPaused) return;
           if (!this.isLevelCompleted && !this.isTransitioningLevel) {
             if (this.timeLoopSystem.isActive() && !event?.shiftKey) {
               this.triggerTimeLoopRewind();
             } else {
-              this.quickRespawn();
+              this.quickRespawn(undefined, { fullRestart: true });
             }
           }
         });
@@ -413,10 +431,6 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => {
         if (this.isLevelCompleted && this.canAdvanceLevel) {
           this.advanceToNextLevel();
-        } else if (!this.isLevelCompleted && !this.isTransitioningLevel) {
-          if (!this.tryInFlightFission() && this.hasCondenseAbility) {
-            this.tryCrystallizeBroglieTrail();
-          }
         }
       });
 
@@ -425,36 +439,34 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
           this.advanceToNextLevel();
         }
       });
-
-      this.fKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.F);
-      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q).on('down', () => {
-        if (!this.isLevelCompleted && !this.isTransitioningLevel) {
-          this.togglePhasePlatforms();
-        }
-      });
-      this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.C).on('down', () => {
-        if (!this.isLevelCompleted && !this.isTransitioningLevel) {
-          this.tryCrystallizeBroglieTrail();
-        }
-      });
     }
 
     this.setupPointerControls();
 
     this.events.on('hero-clicked', (clickedHero: Hero) => {
       this.uiPointerConsumed = true;
-      this.switchFocusTo(clickedHero);
+      if (!this.isPaused) {
+        this.switchFocusTo(clickedHero);
+      }
     });
 
     soundManager.init();
     hapticFeedback.init();
     this.coherenceSystem.attach();
+    this.unsubChallengeJump?.();
+    this.unsubChallengeJump = gameEvents.on('hero:jump', () => {
+      this.challengeTracker.recordJump();
+    });
 
     this.scale?.on?.('resize', this.handleResize, this);
 
     const cleanupScene = () => {
       this.scale?.off?.('resize', this.handleResize, this);
       this.coherenceSystem.detach();
+      this.unsubChallengeJump?.();
+      this.unsubChallengeJump = null;
+      this.juiceController.destroy();
+      this.zeroButtonMechanicsController.destroy();
       soundManager.stopBgm();
       this.clearLevelObjects();
     };
@@ -480,39 +492,29 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         this.uiPointerConsumed = false;
         return;
       }
+      if (this.isPaused) {
+        return;
+      }
       if (this.isLevelCompleted) {
         if (this.canAdvanceLevel && !useGameStore.getState().activeDuel) {
           this.advanceToNextLevel();
         }
         return;
       }
-      if (pointer.y <= 54) return;
+      if (pointer.y <= 44) return;
 
       const worldPt = this.getPointerWorldCoords(pointer);
       if (this.quantumSystems.hasSuperposedObjectAtPoint(worldPt.x, worldPt.y)) {
         this.triggerActiveObservation(worldPt);
       }
-      const touchedPinnable = Boolean(
-        findPinnablePlatformAtPoint(worldPt.x, worldPt.y, this.pinnablePlatforms)
-      );
 
       if (
         this.touchController.isPointerDown &&
         this.touchController.activePointerId !== null &&
         this.touchController.activePointerId !== pointer.id
       ) {
-        if (touchedPinnable) {
-          this.activePinPointerWorld = worldPt;
-          this.activePinPointerId = pointer.id;
-        } else {
-          this.tryCrystallizeBroglieTrail();
-        }
+        this.triggerQuantumAction();
         return;
-      }
-
-      if (touchedPinnable) {
-        this.activePinPointerWorld = worldPt;
-        this.activePinPointerId = pointer.id;
       }
 
       const { doubleTap } = this.touchController.onPointerDown(
@@ -522,29 +524,13 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         pointer.id
       );
       if (doubleTap) {
-        if (this.tryInFlightFission()) return;
-        if (this.hasCondenseAbility && this.tryCrystallizeBroglieTrail()) return;
-        if (this.heroes.length > 1 && !this.isEntangled) {
-          this.cycleFocusNext();
-        }
+        this.triggerQuantumAction();
       }
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      const worldPt = this.getPointerWorldCoords(pointer);
       if (
-        pointer.isDown &&
-        (this.activePinPointerId === null || this.activePinPointerId === pointer.id)
-      ) {
-        if (findPinnablePlatformAtPoint(worldPt.x, worldPt.y, this.pinnablePlatforms)) {
-          this.activePinPointerWorld = worldPt;
-          this.activePinPointerId = pointer.id;
-        } else if (this.activePinPointerId === pointer.id) {
-          this.activePinPointerWorld = null;
-          this.activePinPointerId = null;
-        }
-      }
-      if (
+        this.isPaused ||
         !this.touchController.isPointerDown ||
         (this.touchController.activePointerId !== null &&
           this.touchController.activePointerId !== pointer.id)
@@ -568,10 +554,6 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     });
 
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      if (this.activePinPointerId === null || this.activePinPointerId === pointer.id) {
-        this.activePinPointerWorld = null;
-        this.activePinPointerId = null;
-      }
       if (
         this.touchController.activePointerId === null ||
         this.touchController.activePointerId === pointer.id
@@ -584,7 +566,11 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   // --- LevelBuilder delegations ---
   public buildLevel(): void {
     this.coherenceSystem.reset(true);
+    this.challengeTracker.reset();
+    this.juiceController.reset();
+    this.wasFocusedGrounded = true;
     this.levelBuilder.buildLevel();
+    this.zeroButtonMechanicsController.setup(this.levelData);
   }
   public spawnHeroes(): void {
     this.levelBuilder.spawnHeroes();
@@ -595,8 +581,17 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public renderSafeDiscoveryBox(): void {
     this.levelBuilder.renderSafeDiscoveryBox();
   }
+  public dismissDiscoveryBox(): void {
+    this.levelBuilder.dismissDiscoveryBox();
+  }
 
   // --- HudController delegations ---
+  public setPaused(paused: boolean): void {
+    this.hudController.setPaused(paused);
+  }
+  public togglePause(): void {
+    this.hudController.togglePause();
+  }
   public createHUD(): void {
     this.hudController.createHUD();
   }
@@ -620,14 +615,16 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     bestMs: number,
     prevBestMs: number,
     nextLevelNumber: number | null,
-    medal: IsotopeMedal = 'bronze'
+    medal: IsotopeMedal = 'bronze',
+    challengeCleared?: boolean
   ): void {
     this.hudController.showLevelCompleteOverlay(
       elapsedMs,
       bestMs,
       prevBestMs,
       nextLevelNumber,
-      medal
+      medal,
+      challengeCleared
     );
   }
 
@@ -650,12 +647,15 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.cameraDirector.setupInitialFraming(initialHero);
   }
   public switchFocusTo(targetHero: Hero): void {
+    this.challengeTracker.recordSwitchUsed();
     this.cameraDirector.switchFocusTo(targetHero);
   }
   public cycleFocusNext(): void {
+    this.challengeTracker.recordSwitchUsed();
     this.cameraDirector.cycleFocusNext();
   }
   public switchFocusByIndex(index: number): void {
+    this.challengeTracker.recordSwitchUsed();
     this.cameraDirector.switchFocusByIndex(index);
   }
   public handleResize(gameSize?: { width: number; height: number }): void {
@@ -669,9 +669,12 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   }
 
   // --- RespawnTransitionController delegations ---
-  public quickRespawn(deathPosition?: { x: number; y: number }): void {
+  public quickRespawn(
+    deathPosition?: { x: number; y: number },
+    options?: { fullRestart?: boolean }
+  ): void {
     this.coherenceSystem.reset(true);
-    this.respawnTransitionController.quickRespawn(deathPosition);
+    this.respawnTransitionController.quickRespawn(deathPosition, options);
   }
   public killHero(hero: Hero): void {
     this.respawnTransitionController.killHero(hero);
@@ -711,10 +714,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.quantumSystems.entanglement.drawTetherPylons();
   }
   public collectParticle(hero: Hero, particle: Phaser.Physics.Arcade.Sprite): void {
+    this.challengeTracker.recordParticleCollected();
     this.quantumSystems.collectParticle(hero, particle);
-  }
-  public togglePhasePlatforms(): void {
-    this.quantumSystems.togglePhasePlatforms();
   }
   public toggleLevelPhase(): void {
     this.quantumSystems.toggleLevelPhase();
@@ -723,10 +724,48 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.quantumSystems.applyPhase(phase);
   }
   public triggerTimeLoopRewind(): void {
+    this.challengeTracker.recordLoopUsed();
     this.timeLoopSystem.triggerLoopRewind(true);
   }
   public triggerActiveObservation(targetWorldPoint?: { x: number; y: number }): number {
+    this.challengeTracker.recordObservationUsed();
     return this.quantumSystems.triggerActiveObservation(targetWorldPoint);
+  }
+
+  public getContextualQuantumAction(): ContextualQuantumAction {
+    return resolveContextualQuantumAction({
+      levelData: this.levelData,
+      hasWavefunctionMechanics: this.quantumSystems.hasWavefunctionMechanics(),
+      hasCondenseAbility: this.hasCondenseAbility,
+      heroes: this.heroes,
+      isEntangled: this.isEntangled
+    });
+  }
+
+  public triggerQuantumAction(): ContextualQuantumAction {
+    if (this.isLevelCompleted || this.isTransitioningLevel) {
+      return 'none';
+    }
+    const action = this.getContextualQuantumAction();
+    switch (action) {
+      case 'rewind':
+        this.triggerTimeLoopRewind();
+        break;
+      case 'observe':
+        this.triggerActiveObservation();
+        break;
+      case 'condense':
+        this.tryCrystallizeBroglieTrail();
+        break;
+      case 'clone_switch':
+        if (!this.tryInFlightFission()) {
+          this.cycleFocusNext();
+        }
+        break;
+      case 'none':
+        break;
+    }
+    return action;
   }
 
   public tryCrystallizeBroglieTrail(): boolean {
@@ -784,16 +823,34 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
   private renderHeroSkin(time: number): void {
     const storeState = useGameStore.getState();
+    const dilationRemainingMs = this.isTimeDilationActive
+      ? Math.max(0, this.timeDilationUntil - time)
+      : 0;
+    const dilationRatio = this.isTimeDilationActive
+      ? Math.min(1, dilationRemainingMs / Math.max(1, PHYSICS.TIME_DILATION_DURATION_MS))
+      : 0;
     this.heroRenderer?.render(time, this.heroes, {
       skin: storeState.heroSkin ?? 'hazmat',
       reducedEffects: storeState.reducedEffects ?? false,
       activePhase: this.currentPhase,
       hasPhasePlatforms: this.hasPhasePlatforms,
-      isPauliActive: this.isPauliActive
+      phaseShiftAtMs: this.lastPhaseShiftMs,
+      isPauliActive: this.isPauliActive,
+      isTimeDilationActive: this.isTimeDilationActive,
+      timeDilationRemainingRatio: dilationRatio
     });
   }
 
   update(time: number, delta: number): void {
+    if (this.isPaused) {
+      return;
+    }
+
+    if (this.juiceController.update(delta)) {
+      this.renderHeroSkin(time);
+      return;
+    }
+
     if (this.isLevelCompleted || this.isTransitioningLevel || this.isRespawning) {
       this.ghostController.updateSwarmVictoryPlayback(delta);
       this.quantumEffects?.update(
@@ -844,10 +901,23 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
     const focusedHero = this.heroes.find((h) => h.isFocused && h.active) || this.heroes[0];
     if (focusedHero?.body) {
+      if (
+        !this.discoveryBoxDismissed &&
+        this.discoveryBoxObjects.length > 0 &&
+        (Math.abs(focusedHero.body.velocity.x) > 20 ||
+          Math.abs(focusedHero.body.velocity.y) > 20 ||
+          this.touchController.isPointerDown)
+      ) {
+        this.dismissDiscoveryBox();
+      }
       const isGrounded =
         focusedHero.upsideDown === 1
           ? Boolean(focusedHero.body.touching.down || focusedHero.body.blocked.down)
           : Boolean(focusedHero.body.touching.up || focusedHero.body.blocked.up);
+      if (isGrounded && !this.wasFocusedGrounded) {
+        this.challengeTracker.recordSolidLanding();
+      }
+      this.wasFocusedGrounded = isGrounded;
       const coherenceMult = this.acceleratorModifiers?.coherenceGainMultiplier ?? 1;
       this.coherenceSystem.update(delta * coherenceMult, focusedHero.body.velocity.x, isGrounded);
     }
@@ -860,7 +930,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       return;
     }
 
-    this.ghostController.updateActiveGhostsAndSplit(time, elapsedMs);
+    const isGhostActive = this.ghostController.updateActiveGhostsAndSplit(time, elapsedMs);
+    this.ghostController.updateGhostSurfing(isGhostActive);
 
     this.quantumEffects?.update(
       time,
@@ -905,6 +976,20 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       }
     }
     this.touchController.consumeFrameFlags();
+
+    this.zeroButtonMechanicsController.update(
+      delta * timeDilationFactor,
+      this.dilatedElapsedMs,
+      soundManager.getCurrentBpm(),
+      this.heroes,
+      {
+        onKillHero: (hero) => this.killHero(hero),
+        onBumperHit: (_hero, bumper, vx, vy) => {
+          this.coherenceSystem.addCoherence(15);
+          gameEvents.emit('bumper:hit', { x: bumper.x, y: bumper.y, vx, vy });
+        }
+      }
+    );
 
     this.timeLoopSystem.update(time, delta);
     this.quantumSystems.updateWorldMechanics(time, delta, elapsedMs, timeDilationFactor);

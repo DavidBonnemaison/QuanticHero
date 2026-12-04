@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { getStrings } from '../../i18n/strings';
 import { checkPauliRepulsion } from '../../mechanics/quantumMechanics';
 import { PHYSICS } from '../../physics/constants';
-import { createQuantumPinningState, getGhostSurfVelocity } from '../../physics/matterStates';
+import { getGhostSurfVelocity } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type Hero from '../Hero';
@@ -530,10 +530,6 @@ export class TimeLoopSystem {
     ctx.diveTrailGraphics?.clear();
     ctx.focusArcGraphics?.clear();
     ctx.fusionHaloGraphics?.clear();
-    ctx.quantumPinGraphics?.clear();
-    ctx.quantumPinningState = createQuantumPinningState();
-    ctx.activePinPointerWorld = null;
-    ctx.activePinPointerId = null;
     ctx.hasCondenseAbility = false;
     for (const crystal of ctx.broglieCrystals) {
       crystal.rect.destroy();

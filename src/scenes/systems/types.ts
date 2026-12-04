@@ -3,9 +3,10 @@ import type { BohrBackgroundRenderer } from '../../effects/BohrBackgroundRendere
 import type { QuantumEffectsManager } from '../../effects/QuantumEffectsManager';
 import type { MobileTouchController } from '../../input/MobileTouchController';
 import type { CoherenceSystem } from '../../mechanics/coherenceSystem';
+import type { ContextualQuantumAction } from '../../mechanics/contextualQuantumAction';
+import type { QuantumChallengeTracker } from '../../mechanics/quantumChallenges';
 import type { DecayPlatformState } from '../../mechanics/quantumMechanics';
 import type { SuperpositionRuntimeState } from '../../mechanics/wavefunctionCollapse';
-import type { PinnablePlatformRef, QuantumPinningState } from '../../physics/matterStates';
 import type { AggregatedMutationModifiers } from '../../roguelite/mutations';
 import type { SessionSwarmBuffer } from '../../services/GhostManager';
 import type { GhostFrame, GhostRecorder } from '../../tools/GhostRecorder';
@@ -15,13 +16,16 @@ import type {
   IsotopeMedal,
   LevelData,
   PlatformPhase,
+  QuantumCheckpoint,
   SuperpositionConfig,
   TetherPylon
 } from '../../types';
 import type { GhostHero } from '../GhostHero';
 import type Hero from '../Hero';
 import type { HeroRenderer } from '../HeroRenderer';
+import type { JuiceController } from './JuiceController';
 import type { TimeLoopSystem } from './TimeLoopSystem';
+import type { ZeroButtonMechanicsController } from './ZeroButtonMechanicsController';
 
 export interface Gate {
   id: string;
@@ -77,6 +81,12 @@ export interface PhasePlatformEntry {
   phase: PlatformPhase;
 }
 
+export interface PhaseSpikeEntry {
+  rect: Phaser.GameObjects.Rectangle;
+  gfx: Phaser.GameObjects.Graphics | null;
+  phase: PlatformPhase;
+}
+
 export interface DecayPlatformEntry {
   rect: Phaser.GameObjects.Rectangle;
   state: DecayPlatformState;
@@ -95,12 +105,6 @@ export interface LiquidPlatformEntry {
   startY: number;
   waveGfx?: Phaser.GameObjects.Graphics;
 }
-
-export type PinnablePlatformEntry = PinnablePlatformRef & {
-  rect: Phaser.GameObjects.Rectangle;
-  phase?: PlatformPhase;
-  decayState?: DecayPlatformState;
-};
 
 export interface BroglieCrystal {
   rect: Phaser.GameObjects.Rectangle;
@@ -190,6 +194,7 @@ export interface GameSceneContext {
   currentPhase: PlatformPhase;
   hasPhasePlatforms: boolean;
   phasePlatforms: PhasePlatformEntry[];
+  phaseSpikes?: PhaseSpikeEntry[];
   decayPlatforms: DecayPlatformEntry[];
   collapseTopSpikes: Phaser.GameObjects.Rectangle | null;
   collapseBottomSpikes: Phaser.GameObjects.Rectangle | null;
@@ -230,20 +235,23 @@ export interface GameSceneContext {
   duelBadgeText: Phaser.GameObjects.Text | null;
   ghostButton: Phaser.GameObjects.Text | null;
   hudBarGraphics: Phaser.GameObjects.Graphics | null;
+  pauseButtonBg?: Phaser.GameObjects.Rectangle | null;
+  pauseButtonLabel?: Phaser.GameObjects.Text | null;
+  pauseButtonZone?: Phaser.GameObjects.Zone | null;
+  levelIdentifierText?: Phaser.GameObjects.Text | null;
+  objectiveIconsText?: Phaser.GameObjects.Text | null;
+  towerProgressGraphics?: Phaser.GameObjects.Graphics | null;
   thumbRestartBg: Phaser.GameObjects.Rectangle | null;
   thumbRestartLabel: Phaser.GameObjects.Text | null;
   thumbRestartZone: Phaser.GameObjects.Zone | null;
-  condenseButtonBg: Phaser.GameObjects.Rectangle | null;
-  condenseButtonLabel: Phaser.GameObjects.Text | null;
-  condenseButtonZone: Phaser.GameObjects.Zone | null;
-  loopButtonBg?: Phaser.GameObjects.Rectangle | null;
-  loopButtonLabel?: Phaser.GameObjects.Text | null;
-  loopButtonZone?: Phaser.GameObjects.Zone | null;
-  observeButtonBg?: Phaser.GameObjects.Rectangle | null;
-  observeButtonLabel?: Phaser.GameObjects.Text | null;
-  observeButtonZone?: Phaser.GameObjects.Zone | null;
+  quantumActionBtnBg?: Phaser.GameObjects.Rectangle | null;
+  quantumActionBtnLabel?: Phaser.GameObjects.Text | null;
+  quantumActionBtnZone?: Phaser.GameObjects.Zone | null;
   timeLoopIndicatorText?: Phaser.GameObjects.Text | null;
   timeLoopSystem?: TimeLoopSystem;
+  juiceController?: JuiceController;
+  zeroButtonMechanicsController?: ZeroButtonMechanicsController;
+  challengeTracker?: QuantumChallengeTracker;
   superposedPlatforms?: SuperposedPlatformEntry[];
   superposedSpikes?: SuperposedSpikeEntry[];
   wavefunctionGraphics?: Phaser.GameObjects.Graphics | null;
@@ -257,6 +265,7 @@ export interface GameSceneContext {
   lastSplitString: string;
   lastSplitColor: string;
   lastSplitUpdateMs: number;
+  lastPhaseShiftMs?: number;
   phaseIndicatorText: Phaser.GameObjects.Text | null;
   dilationIndicatorText: Phaser.GameObjects.Text | null;
   coherenceSystem: CoherenceSystem;
@@ -266,6 +275,10 @@ export interface GameSceneContext {
   lastCoherenceTier: CoherenceTier;
 
   // Lifecycle & transition state
+  isPaused?: boolean;
+  pauseStartedAtMs?: number;
+  pauseModalOverlay?: Phaser.GameObjects.Container | null;
+  discoveryBoxDismissed?: boolean;
   isLevelCompleted: boolean;
   isRespawning: boolean;
   isTransitioningLevel: boolean;
@@ -276,7 +289,7 @@ export interface GameSceneContext {
   levelCompleteOverlay: Phaser.GameObjects.Container | null;
   quantumEffects: QuantumEffectsManager | null;
 
-  // Spec-08 / Spec-09 / Spec-10 / Spec-11 state
+  // Spec-08 / Spec-09 / Spec-10 / Spec-11 / Epic-07 Spec-01 state
   crackedPlatforms: Phaser.GameObjects.Rectangle[];
   hookedTetherPylon: TetherPylon | null;
   tetherPylonGraphics: Phaser.GameObjects.Graphics | null;
@@ -285,15 +298,12 @@ export interface GameSceneContext {
   fusionHaloGraphics: Phaser.GameObjects.Graphics | null;
   liquidPlatforms: LiquidPlatformEntry[];
   gasPlatforms: Phaser.GameObjects.Rectangle[];
-  pinnablePlatforms: PinnablePlatformEntry[];
-  quantumPinningState: QuantumPinningState;
-  quantumPinGraphics: Phaser.GameObjects.Graphics | null;
   wormholeGraphics: Phaser.GameObjects.Graphics | null;
   broglieCrystals: BroglieCrystal[];
   hasCondenseAbility: boolean;
-  fKey: Phaser.Input.Keyboard.Key | null;
-  activePinPointerWorld: { x: number; y: number } | null;
-  activePinPointerId: number | null;
+  activeCheckpoint?: QuantumCheckpoint | null;
+  activeCheckpointIndex?: number;
+  checkpointGraphics?: Phaser.GameObjects.Graphics | null;
   alphaArrivalTimeMs: number | null;
   betaArrivalTimeMs: number | null;
   ephemeralPlatforms: Phaser.GameObjects.Rectangle[];
@@ -316,6 +326,9 @@ export interface GameSceneContext {
   clearLevelObjects(): void;
   spawnHeroes(): void;
   renderSafeDiscoveryBox(): void;
+  dismissDiscoveryBox?(): void;
+  setPaused?(paused: boolean): void;
+  togglePause?(): void;
   createHUD(): void;
   drawHudBar(camW: number): void;
   updateEdgePips(): void;
@@ -327,7 +340,8 @@ export interface GameSceneContext {
     bestMs: number,
     prevBestMs: number,
     nextLevelNumber: number | null,
-    medal?: IsotopeMedal
+    medal?: IsotopeMedal,
+    challengeCleared?: boolean
   ): void;
   initGhostForLevel(): void;
   applyGhostMode(): void;
@@ -345,7 +359,9 @@ export interface GameSceneContext {
   loadAcceleratorChamber?(nextLevelData: LevelData, modifiers: AggregatedMutationModifiers): void;
   triggerTimeLoopRewind?(): void;
   triggerActiveObservation?(targetWorldPoint?: { x: number; y: number }): number;
-  quickRespawn(deathPosition?: { x: number; y: number }): void;
+  getContextualQuantumAction?(): ContextualQuantumAction;
+  triggerQuantumAction?(): ContextualQuantumAction;
+  quickRespawn(deathPosition?: { x: number; y: number }, options?: { fullRestart?: boolean }): void;
   killHero(hero: Hero): void;
   completeLevel(): void;
   advanceToNextLevel(): void;
@@ -356,7 +372,6 @@ export interface GameSceneContext {
     isBetaPortal: boolean
   ): void;
   collectParticle(hero: Hero, particle: Phaser.Physics.Arcade.Sprite): void;
-  togglePhasePlatforms(): void;
   toggleLevelPhase(): void;
   applyPhase(phase: PlatformPhase): void;
   vanishEphemeralPlatform(plat: Phaser.GameObjects.Rectangle): void;

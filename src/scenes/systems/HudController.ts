@@ -1,114 +1,186 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import { soundManager } from '../../audio/SoundManager';
-import { getStrings } from '../../i18n/strings';
+import {
+  QUANTUM_ACTION_GLYPHS,
+  resolveContextualQuantumAction
+} from '../../mechanics/contextualQuantumAction';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
-import { formatScore } from '../../tools/formatScore';
-import { isGodMode } from '../../tools/godMode';
-import { formatDuelSeconds } from '../../tools/levelCodec';
 import type { IsotopeMedal } from '../../types';
 import {
+  destroyPauseModalOverlay,
   showLevelCompleteOverlay as renderLevelCompleteOverlay,
   showLevelTitle as renderLevelTitle,
+  showPauseModalOverlay as renderPauseModalOverlay,
   showRetroToast as renderRetroToast
 } from './HudOverlayRenderer';
 import type { GameSceneContext } from './types';
 
+export const HUD_TOP_BAR_HEIGHT = 44;
+
+export function formatHudChrono(ms: number): string {
+  const safeMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
+  const seconds = (safeMs / 1000).toFixed(2);
+  return `${seconds.padStart(5, '0')}s`;
+}
+
+export function formatLevelIdentifier(ctx: GameSceneContext): string {
+  const symbol = ctx.levelData?.symbol || '?';
+  const rawId = String(ctx.levelData?.id ?? '');
+  if (rawId.startsWith('daily:')) {
+    return `DAILY · ${symbol}`;
+  }
+  const numericZ = Number.parseInt(rawId, 10);
+  if (!Number.isNaN(numericZ) && String(numericZ) === rawId) {
+    return `${symbol} · Z=${numericZ}`;
+  }
+  return `${symbol} · ${rawId || 'LAB'}`;
+}
+
+export function formatObjectiveIcons(ctx: GameSceneContext): { text: string; color: string } {
+  const rawId = String(ctx.levelData?.id ?? '');
+  const numericZ = Number.parseInt(rawId, 10);
+  const scores = useGameStore.getState().scores ?? {};
+  const score = !Number.isNaN(numericZ) ? scores[numericZ] : undefined;
+
+  const hasClear = Boolean(score && score.best > 0);
+  const parTimeMs = ctx.levelData?.parTimeMs;
+  const liveGoldActive =
+    typeof parTimeMs === 'number' && parTimeMs > 0 ? ctx.dilatedElapsedMs <= parTimeMs : false;
+  const hasGold = score?.medal === 'gold' || liveGoldActive;
+
+  const challengeSpec = ctx.levelData?.quantumChallenge;
+  const clearIcon = hasClear ? '●' : '○';
+  const goldIcon = hasGold ? '★' : '☆';
+
+  if (!challengeSpec) {
+    const hasLegacyChallenge = Boolean(
+      score?.challengeCleared || score?.coherentRun || score?.bellSync
+    );
+    const challengeIcon = hasLegacyChallenge ? '◆' : '◇';
+    const color = hasGold
+      ? '#fbbf24'
+      : hasLegacyChallenge
+        ? '#00e5ff'
+        : hasClear
+          ? '#34d399'
+          : '#64748b';
+    return {
+      text: `${clearIcon} ${goldIcon} ${challengeIcon}`,
+      color
+    };
+  }
+
+  const tier = ctx.coherenceSystem?.getTier?.() ?? 'x1';
+  const liveStatus = ctx.challengeTracker
+    ? ctx.challengeTracker.getLiveStatus(challengeSpec, tier)
+    : 'pending';
+  const challengeCleared = Boolean(score?.challengeCleared) || liveStatus === 'succeeded';
+  const challengeFailed = liveStatus === 'failed' && !score?.challengeCleared;
+  const challengeIcon = challengeCleared || liveStatus === 'active' ? '◆' : '◇';
+
+  const color = challengeFailed
+    ? '#ef4444'
+    : hasGold
+      ? '#fbbf24'
+      : challengeCleared || liveStatus === 'active'
+        ? '#00e5ff'
+        : hasClear
+          ? '#34d399'
+          : '#64748b';
+  return {
+    text: `${clearIcon} ${goldIcon} ${challengeIcon}`,
+    color
+  };
+}
+
 /**
- * Manages the in-canvas HUD: creation, dirty-checked timer & indicators,
- * interactive buttons (RST/SND/HAP/FX/GHOST), clickable phase badge,
- * clone edge pips, thumb-ribbon feedback, resize anchoring, and overlays.
+ * Manages the minimal mobile-first portrait HUD (`44px` top bar), Pause Modal `[≡]`,
+ * Thumb Zone controls (`[↻]` bottom-left, `[⚡]` bottom-right), diegetic coherence
+ * screen-edge borders, vertical tower progress gauge, clone edge pips, and overlays.
  */
 export class HudController {
-  private topHudButtons: Phaser.GameObjects.Text[] = [];
-  private lastRow2Signature = '';
-
   constructor(private readonly ctx: GameSceneContext) {}
 
-  private layoutTopHudButtons(camW: number): void {
-    const isCompact = camW < 460;
-    const fontSize = isCompact ? '12px' : '15px';
-    const charWidth = isCompact ? 7.6 : 9.4;
-    const gap = isCompact ? 6 : 12;
-    const row1Y = isCompact ? 7 : 6;
-    const row2Y = 29;
-    const timerReserve = isCompact ? 102 : 136;
-    const row1MaxRight = Math.max(200, camW - timerReserve);
+  private exitToMenu(): void {
+    const ctx = this.ctx;
+    this.setPaused(false);
+    soundManager.stopBgm();
+    useGameStore.getState().setSharedLevel(null);
+    try {
+      ctx.game.destroy(true);
+    } catch {
+      // safe
+    }
+    window.game = null;
+    const rawId = String(ctx.levelData?.id ?? '');
+    const isQuantumModeLevel = /^(?:chrono|schrodinger|accelerator)-/i.test(rawId);
+    push(isQuantumModeLevel ? '/modes' : '/');
+  }
 
-    let cursorX = 40;
-    let cursorY = row1Y;
-    let wrappedToRow2 = false;
+  public setPaused(paused: boolean): void {
+    const ctx = this.ctx;
+    if (paused && (ctx.isLevelCompleted || ctx.isTransitioningLevel)) {
+      return;
+    }
+    if (Boolean(ctx.isPaused) === paused) {
+      return;
+    }
 
-    for (const btn of this.topHudButtons) {
-      if (!btn?.active) continue;
-      if (typeof btn.setFontSize === 'function') {
-        btn.setFontSize(fontSize);
+    ctx.isPaused = paused;
+    const now = ctx.time?.now ?? 0;
+
+    if (paused) {
+      ctx.pauseStartedAtMs = now;
+      ctx.physics?.world?.pause?.();
+      ctx.touchController?.reset?.();
+      renderPauseModalOverlay(ctx, {
+        onResume: () => this.setPaused(false),
+        onRestart: () => {
+          this.setPaused(false);
+          if (!ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+            ctx.quickRespawn(undefined, { fullRestart: true });
+          }
+        },
+        onExit: () => this.exitToMenu()
+      });
+    } else {
+      const pauseDelta = Math.max(0, now - (ctx.pauseStartedAtMs ?? now));
+      if (ctx.timerStarted) {
+        ctx.startTime += pauseDelta;
       }
-      const measuredW =
-        typeof btn.width === 'number' && btn.width > 0
-          ? btn.width
-          : Math.ceil((btn.text?.length ?? 5) * charWidth);
-
-      if (!wrappedToRow2 && cursorX > 40 && cursorX + measuredW > row1MaxRight) {
-        wrappedToRow2 = true;
-        cursorX = 40;
-        cursorY = row2Y;
+      if (ctx.isTimeDilationActive) {
+        ctx.timeDilationUntil += pauseDelta;
       }
-
-      btn.setPosition(cursorX, cursorY);
-      cursorX += Math.ceil(measuredW) + gap;
+      ctx.pauseStartedAtMs = 0;
+      destroyPauseModalOverlay(ctx);
+      ctx.physics?.world?.resume?.();
     }
   }
 
-  private layoutRow2Indicators(camW: number, force = false): void {
-    const ctx = this.ctx;
-    const isCompact = camW < 460;
-    const fontSize = isCompact ? '11px' : '14px';
-    const charWidth = isCompact ? 6.8 : 8.6;
-    const gap = isCompact ? 6 : 12;
-    const row2Y = isCompact ? 30 : 29;
-    const items = [
-      ctx.duelBadgeText,
-      ctx.ghostButton,
-      ctx.phaseIndicatorText,
-      ctx.dilationIndicatorText,
-      ctx.timeLoopIndicatorText
-    ];
-
-    const sig = `${camW}|${items.map((el) => (el?.active && el.visible ? el.text : '')).join('|')}`;
-    if (!force && sig === this.lastRow2Signature) return;
-    this.lastRow2Signature = sig;
-
-    let cursorX = 40;
-    for (const el of items) {
-      if (!el?.active || !el.visible || !el.text) continue;
-      if (typeof el.setFontSize === 'function') {
-        el.setFontSize(fontSize);
-      }
-      el.setPosition(cursorX, row2Y);
-      const measuredW =
-        typeof el.width === 'number' && el.width > 0
-          ? el.width
-          : Math.ceil(el.text.length * charWidth);
-      cursorX += Math.ceil(measuredW) + gap;
-    }
+  public togglePause(): void {
+    this.setPaused(!this.ctx.isPaused);
   }
 
   public createHUD(): void {
     const ctx = this.ctx;
     const camW = ctx.cameras.main.width;
     const camH = ctx.cameras.main.height;
-    const hudHeight = 54;
     const isCompact = camW < 460;
-    const topBtnFontSize = isCompact ? '12px' : '15px';
-    const row2FontSize = isCompact ? '13px' : '15px';
-    const getHudStrings = () => getStrings(useGameStore.getState().locale ?? 'en');
-    const initialStrings = getHudStrings();
-    this.topHudButtons = [];
+    const hideTopHud = Boolean(ctx.acceleratorMode);
 
     ctx.hudContainer = ctx.add.container(0, 0);
     ctx.hudContainer.setScrollFactor(0);
     ctx.hudContainer.setDepth(100);
+
+    // Diegetic screen-edge coherence borders & thumb ribbon
+    ctx.coherenceBarGraphics = ctx.add.graphics();
+    ctx.coherenceBarGraphics.setVisible(!hideTopHud);
+    ctx.hudContainer.add(ctx.coherenceBarGraphics);
+
+    ctx.towerProgressGraphics = ctx.add.graphics();
+    ctx.towerProgressGraphics.setVisible(!hideTopHud && ctx.levelData?.roomCameraMode === 'tower');
+    ctx.hudContainer.add(ctx.towerProgressGraphics);
 
     ctx.thumbRibbonGraphics = ctx.add.graphics();
     ctx.hudContainer.add(ctx.thumbRibbonGraphics);
@@ -118,306 +190,93 @@ export class HudController {
     this.drawHudBar(camW);
     ctx.hudContainer.add(hudBar);
 
-    const backButton = ctx.add.text(18, hudHeight / 2, '◄', {
+    // Clear legacy Row 2 text indicators (replaced by diegetic visuals + Pause Modal)
+    ctx.ghostButton = null;
+    ctx.duelBadgeText = null;
+    ctx.phaseIndicatorText = null;
+    ctx.dilationIndicatorText = null;
+    ctx.timeLoopIndicatorText = null;
+
+    // Top-left: 44x44 Pause Modal button [≡]
+    const pauseBg = ctx.add.rectangle(22, 22, 44, 44, 0x0f172a, 0.9);
+    pauseBg.setStrokeStyle?.(1, 0x334155, 0.9);
+    pauseBg.setScrollFactor?.(0);
+    const pauseLabel = ctx.add.text(22, 22, '≡', {
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: '24px',
+      color: '#f8fafc'
+    });
+    pauseLabel.setOrigin(0.5);
+    pauseLabel.setScrollFactor?.(0);
+    const pauseZone = ctx.add.zone(22, 22, 44, 44);
+    pauseZone.setScrollFactor?.(0);
+    pauseZone.setInteractive({ useHandCursor: true });
+    pauseZone.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        this.togglePause();
+      }
+    );
+    pauseBg.setVisible(!hideTopHud);
+    pauseLabel.setVisible(!hideTopHud);
+    pauseZone.setVisible(!hideTopHud);
+    ctx.pauseButtonBg = pauseBg;
+    ctx.pauseButtonLabel = pauseLabel;
+    ctx.pauseButtonZone = pauseZone;
+    ctx.hudContainer.add(pauseBg);
+    ctx.hudContainer.add(pauseLabel);
+    ctx.hudContainer.add(pauseZone);
+
+    // Top-center: Compact level identifier (H · Z=1) + 3 micro-objective icons (● ★ ◆)
+    const levelIdText = ctx.add.text(camW / 2, 5, formatLevelIdentifier(ctx), {
+      fontFamily: "'JetBrains Mono', monospace",
+      fontSize: isCompact ? '13px' : '15px',
+      color: '#e2e8f0',
+      align: 'center'
+    });
+    levelIdText.setOrigin(0.5, 0);
+    levelIdText.setScrollFactor?.(0);
+    levelIdText.setVisible(!hideTopHud);
+    ctx.levelIdentifierText = levelIdText;
+    ctx.hudContainer.add(levelIdText);
+
+    const objState = formatObjectiveIcons(ctx);
+    const objText = ctx.add.text(camW / 2, 24, objState.text, {
+      fontFamily: "'JetBrains Mono', monospace",
+      fontSize: isCompact ? '12px' : '13px',
+      color: objState.color,
+      align: 'center'
+    });
+    objText.setOrigin(0.5, 0);
+    objText.setScrollFactor?.(0);
+    objText.setVisible(!hideTopHud);
+    ctx.objectiveIconsText = objText;
+    ctx.hudContainer.add(objText);
+
+    // Top-right: Chrono (00.00s) + live Split Delta + HYPER micro-badge
+    ctx.timerText = ctx.add.text(camW - 10, 4, '00.00s', {
+      fontFamily: "'JetBrains Mono', monospace",
+      fontSize: isCompact ? '16px' : '18px',
       color: '#ffffff'
     });
-    backButton.setOrigin(0.5);
-    backButton.setScrollFactor(0);
-    backButton.setInteractive({ useHandCursor: true });
-    backButton.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      soundManager.stopBgm();
-      useGameStore.getState().setSharedLevel(null);
-      try {
-        ctx.game.destroy(true);
-      } catch {
-        // safe
-      }
-      window.game = null;
-      const rawId = String(ctx.levelData?.id ?? '');
-      const isQuantumModeLevel = /^(?:chrono|schrodinger|accelerator)-/i.test(rawId);
-      push(isQuantumModeLevel ? '/modes' : '/');
-    });
-    ctx.hudContainer.add(backButton);
-
-    const restartButton = ctx.add.text(40, 6, initialStrings.hud.restart, {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: topBtnFontSize,
-      color: '#fbbf24'
-    });
-    restartButton.setScrollFactor(0);
-    restartButton.setInteractive({ useHandCursor: true });
-    restartButton.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      if (!ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
-        ctx.quickRespawn();
-      }
-    });
-    ctx.hudContainer.add(restartButton);
-    this.topHudButtons.push(restartButton);
-
-    const getSoundLabel = () => {
-      const s = getHudStrings().hud;
-      return useGameStore.getState().isMuted ? s.soundOff : s.soundOn;
-    };
-    const soundButton = ctx.add.text(100, 6, getSoundLabel(), {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: topBtnFontSize,
-      color: '#00ffcc'
-    });
-    soundButton.setScrollFactor(0);
-    soundButton.setInteractive({ useHandCursor: true });
-    soundButton.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      useGameStore.getState().toggleMute();
-      soundButton.setText(getSoundLabel());
-      this.layoutTopHudButtons(ctx.cameras.main.width);
-    });
-    ctx.hudContainer.add(soundButton);
-    this.topHudButtons.push(soundButton);
-
-    const getHapticLabel = () => {
-      const s = getHudStrings().hud;
-      return useGameStore.getState().hapticsEnabled ? s.hapticsOn : s.hapticsOff;
-    };
-    const hapticButton = ctx.add.text(170, 6, getHapticLabel(), {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: topBtnFontSize,
-      color: '#00ffcc'
-    });
-    hapticButton.setScrollFactor(0);
-    hapticButton.setInteractive({ useHandCursor: true });
-    hapticButton.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      useGameStore.getState().toggleHaptics();
-      hapticButton.setText(getHapticLabel());
-      this.layoutTopHudButtons(ctx.cameras.main.width);
-    });
-    ctx.hudContainer.add(hapticButton);
-    this.topHudButtons.push(hapticButton);
-
-    const getFxLabel = () => {
-      const s = getHudStrings().hud;
-      return useGameStore.getState().reducedEffects ? s.fxLo : s.fxHi;
-    };
-    const fxButton = ctx.add.text(240, 6, getFxLabel(), {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: topBtnFontSize,
-      color: '#00ffcc'
-    });
-    fxButton.setScrollFactor(0);
-    fxButton.setInteractive({ useHandCursor: true });
-    fxButton.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      useGameStore.getState().toggleReducedEffects();
-      fxButton.setText(getFxLabel());
-      this.layoutTopHudButtons(ctx.cameras.main.width);
-    });
-    ctx.hudContainer.add(fxButton);
-    this.topHudButtons.push(fxButton);
-
-    const getSkinLabel = () => {
-      const s = getHudStrings().hud;
-      const skin = useGameStore.getState().heroSkin ?? 'hazmat';
-      const labels: Record<string, string> = {
-        pico: 'SKN:PIC',
-        gameboy: s.skinGameboy,
-        megabit: 'SKN:MEG',
-        astronaut: 'SKN:AST',
-        cybercat: 'SKN:CAT',
-        hazmat: 'SKN:HAZ',
-        samurai: 'SKN:SAM',
-        bot: 'SKN:BOT',
-        wizard: 'SKN:WIZ',
-        ninja: 'SKN:NIN',
-        neo: s.skinNeo,
-        quantum: s.skinQuantum,
-        classic: s.skinClassic
-      };
-      return labels[skin] ?? 'SKN:PIC';
-    };
-    const skinButton = ctx.add.text(300, 6, getSkinLabel(), {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: topBtnFontSize,
-      color: '#38bdf8'
-    });
-    skinButton.setScrollFactor(0);
-    skinButton.setInteractive({ useHandCursor: true });
-    skinButton.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      useGameStore.getState().toggleHeroSkin();
-      skinButton.setText(getSkinLabel());
-      this.layoutTopHudButtons(ctx.cameras.main.width);
-    });
-    ctx.hudContainer.add(skinButton);
-    this.topHudButtons.push(skinButton);
+    ctx.timerText.setOrigin(1, 0);
+    ctx.timerText.setScrollFactor?.(0);
+    ctx.timerText.setVisible(!hideTopHud);
+    ctx.hudContainer.add(ctx.timerText);
 
     const initialActiveDuel = useGameStore.getState().activeDuel;
     const currentMode =
       useGameStore.getState().ghostMode ??
       (useGameStore.getState().ghostEnabled ? 'optimal' : 'off');
-    const ghostLabel = initialStrings.ghost[currentMode];
-    ctx.ghostButton = ctx.add.text(40, 29, ghostLabel, {
+    ctx.splitDeltaText = ctx.add.text(camW - 10, 24, '--', {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: row2FontSize,
-      color: '#38bdf8'
-    });
-    ctx.ghostButton.setScrollFactor(0);
-    ctx.ghostButton.setAlpha(currentMode !== 'off' ? 1 : 0.45);
-    ctx.ghostButton.setVisible(!initialActiveDuel && (ctx.hasAnyGhost || ctx.swarmBuffer.size > 0));
-    ctx.ghostButton.setInteractive({ useHandCursor: true });
-    ctx.ghostButton.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      const hasBest = Boolean(ctx.personalTrajectory);
-      useGameStore.getState().toggleGhost(hasBest, ctx.swarmBuffer.size > 0);
-      ctx.applyGhostMode();
-    });
-    ctx.hudContainer.add(ctx.ghostButton);
-
-    const getDuelBadgeLabel = () => {
-      const duel = useGameStore.getState().activeDuel;
-      if (!duel) return '';
-      return getHudStrings().duel.rivalBadge(
-        duel.challengerName,
-        formatDuelSeconds(duel.challengerTimeMs)
-      );
-    };
-    ctx.duelBadgeText = ctx.add.text(40, 29, getDuelBadgeLabel(), {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: row2FontSize,
-      color: '#fbbf24'
-    });
-    ctx.duelBadgeText.setScrollFactor(0);
-    ctx.duelBadgeText.setVisible(Boolean(initialActiveDuel));
-    ctx.hudContainer.add(ctx.duelBadgeText);
-
-    if (ctx.hasPhasePlatforms) {
-      const phaseX = ctx.hasAnyGhost || initialActiveDuel ? 196 : 40;
-      ctx.phaseIndicatorText = ctx.add.text(
-        phaseX,
-        29,
-        initialStrings.hud.phase(ctx.currentPhase),
-        {
-          fontFamily: "'JetBrains Mono', monospace",
-          fontSize: row2FontSize,
-          color: ctx.currentPhase === 'cyan' ? '#00ffff' : '#ec4899'
-        }
-      );
-      ctx.phaseIndicatorText.setInteractive({
-        useHandCursor: true,
-        hitArea: new Phaser.Geom.Rectangle(-8, -8, 120, 36),
-        hitAreaCallback: Phaser.Geom.Rectangle.Contains
-      });
-      ctx.phaseIndicatorText.on('pointerdown', () => {
-        ctx.uiPointerConsumed = true;
-        ctx.togglePhasePlatforms();
-      });
-      ctx.hudContainer.add(ctx.phaseIndicatorText);
-    }
-
-    const dilationX = ctx.hasAnyGhost || initialActiveDuel ? 196 : 40;
-    ctx.dilationIndicatorText = ctx.add.text(dilationX, 29, initialStrings.hud.timeDilation, {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: row2FontSize,
-      color: '#22d3ee'
-    });
-    ctx.dilationIndicatorText.setVisible(false);
-    ctx.hudContainer.add(ctx.dilationIndicatorText);
-
-    if (ctx.levelData?.timeLoop) {
-      const loopIndicatorX = ctx.hasAnyGhost || initialActiveDuel ? 196 : 40;
-      const initSec = (ctx.levelData.timeLoop.cycleMs / 1000).toFixed(1);
-      ctx.timeLoopIndicatorText = ctx.add.text(
-        loopIndicatorX,
-        29,
-        initialStrings.hud.timeLoopStatus(0, ctx.levelData.timeLoop.maxEchoes, initSec),
-        {
-          fontFamily: "'JetBrains Mono', monospace",
-          fontSize: row2FontSize,
-          color: '#00e5ff'
-        }
-      );
-      ctx.timeLoopIndicatorText.setScrollFactor(0);
-      ctx.hudContainer.add(ctx.timeLoopIndicatorText);
-    }
-
-    if (isGodMode()) {
-      const godBadge = ctx.add.text(380, 6, '[GOD]', {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: topBtnFontSize,
-        color: '#fbbf24'
-      });
-      ctx.hudContainer.add(godBadge);
-      this.topHudButtons.push(godBadge);
-    }
-
-    this.layoutTopHudButtons(camW);
-    this.layoutRow2Indicators(camW, true);
-
-    if (ctx.unsubHudStore) {
-      ctx.unsubHudStore();
-    }
-    ctx.unsubHudStore = useGameStore.subscribe(() => {
-      const s = getHudStrings();
-      const duel = useGameStore.getState().activeDuel;
-      if (soundButton.active) {
-        soundButton.setText(getSoundLabel());
-      }
-      if (hapticButton.active) {
-        hapticButton.setText(getHapticLabel());
-      }
-      if (fxButton.active) {
-        fxButton.setText(getFxLabel());
-      }
-      if (skinButton.active) {
-        skinButton.setText(getSkinLabel());
-      }
-      const w = ctx.cameras?.main?.width ?? 800;
-      this.layoutTopHudButtons(w);
-      if (ctx.duelBadgeText?.active) {
-        ctx.duelBadgeText.setText(getDuelBadgeLabel());
-        ctx.duelBadgeText.setVisible(Boolean(duel));
-      }
-      if (ctx.phaseIndicatorText?.active) {
-        ctx.phaseIndicatorText.setText(s.hud.phase(ctx.currentPhase));
-      }
-      if (ctx.dilationIndicatorText?.active) {
-        ctx.dilationIndicatorText.setText(s.hud.timeDilation);
-      }
-      if (ctx.condenseButtonLabel?.active) {
-        ctx.condenseButtonLabel.setText(s.hud.condenseButton);
-      }
-      if (ctx.loopButtonLabel?.active) {
-        ctx.loopButtonLabel.setText(s.hud.loopButton);
-      }
-      if (ctx.observeButtonLabel?.active) {
-        ctx.observeButtonLabel.setText(s.hud.observeButton);
-      }
-      if (ctx.ghostButton?.active) {
-        ctx.applyGhostMode();
-      }
-      this.layoutRow2Indicators(w, true);
-    });
-
-    const hideTopHud = Boolean(ctx.acceleratorMode);
-
-    ctx.timerText = ctx.add.text(camW - 10, isCompact ? 5 : 3, '00:00:00', {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '18px' : '22px',
-      color: '#ffffff'
-    });
-    ctx.timerText.setOrigin(1, 0);
-    ctx.timerText.setVisible(!hideTopHud);
-    ctx.hudContainer.add(ctx.timerText);
-
-    ctx.splitDeltaText = ctx.add.text(camW - 10, 28, '--', {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '18px',
+      fontSize: isCompact ? '12px' : '13px',
       color: '#94a3b8'
     });
     ctx.splitDeltaText.setOrigin(1, 0);
+    ctx.splitDeltaText.setScrollFactor?.(0);
     ctx.splitDeltaText.setVisible(
       !hideTopHud &&
         (Boolean(initialActiveDuel?.ghostTrajectory) || currentMode !== 'off') &&
@@ -425,52 +284,57 @@ export class HudController {
     );
     ctx.hudContainer.add(ctx.splitDeltaText);
 
-    ctx.coherenceBarGraphics = ctx.add.graphics();
-    ctx.coherenceBarGraphics.setVisible(!hideTopHud);
-    ctx.hudContainer.add(ctx.coherenceBarGraphics);
-
-    const coherenceTierX = camW < 440 ? camW - 76 : camW - 110;
-    ctx.coherenceTierText = ctx.add.text(coherenceTierX, 28, 'x1', {
+    const hyperX = isCompact ? camW - 84 : camW - 96;
+    ctx.coherenceTierText = ctx.add.text(hyperX, 6, 'HYPER', {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: camW < 440 ? '16px' : '18px',
-      color: '#38bdf8'
+      fontSize: isCompact ? '11px' : '12px',
+      color: '#fbbf24'
     });
     ctx.coherenceTierText.setOrigin(1, 0);
-    ctx.coherenceTierText.setAlpha(0.45);
-    ctx.coherenceTierText.setVisible(!hideTopHud);
+    ctx.coherenceTierText.setScrollFactor?.(0);
+    ctx.coherenceTierText.setVisible(false);
     ctx.hudContainer.add(ctx.coherenceTierText);
 
-    if (hideTopHud) {
-      backButton.setVisible(false);
-      restartButton.setVisible(false);
-      soundButton.setVisible(false);
-      hapticButton.setVisible(false);
-      fxButton.setVisible(false);
-      skinButton.setVisible(false);
-      ctx.ghostButton.setVisible(false);
-      ctx.duelBadgeText.setVisible(false);
-      ctx.phaseIndicatorText?.setVisible(false);
-      ctx.dilationIndicatorText?.setVisible(false);
-      ctx.timeLoopIndicatorText?.setVisible(false);
+    if (ctx.unsubHudStore) {
+      ctx.unsubHudStore();
     }
+    ctx.unsubHudStore = useGameStore.subscribe(() => {
+      if (ctx.objectiveIconsText?.active) {
+        const nextObj = formatObjectiveIcons(ctx);
+        ctx.objectiveIconsText.setText(nextObj.text);
+        ctx.objectiveIconsText.setColor(nextObj.color);
+      }
+      this.updateCoherenceGauge(true);
+    });
 
-    const thumbRestartBg = ctx.add.rectangle(camW - 36, camH - 36, 48, 48, 0x0b0f19, 0.35);
-    thumbRestartBg.setStrokeStyle(1.5, 0xfbbf24, 0.35);
-    const thumbRestartLabel = ctx.add.text(camW - 36, camH - 36, '↻', {
+    // Bottom-left Thumb Zone (52x52px, alpha: 0.45): Full Restart [↻]
+    const restartX = 38;
+    const restartY = camH - 38;
+    const thumbRestartBg = ctx.add.rectangle(restartX, restartY, 52, 52, 0x0b0f19, 0.45);
+    thumbRestartBg.setStrokeStyle?.(1.5, 0xfbbf24, 0.45);
+    thumbRestartBg.setAlpha(0.45);
+    thumbRestartBg.setScrollFactor?.(0);
+    const thumbRestartLabel = ctx.add.text(restartX, restartY, '↻', {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '28px',
+      fontSize: '26px',
       color: '#fbbf24'
     });
     thumbRestartLabel.setOrigin(0.5);
-    thumbRestartLabel.setAlpha(0.35);
-    const thumbRestartZone = ctx.add.zone(camW - 36, camH - 36, 48, 48);
+    thumbRestartLabel.setAlpha(0.45);
+    thumbRestartLabel.setScrollFactor?.(0);
+    const thumbRestartZone = ctx.add.zone(restartX, restartY, 52, 52);
+    thumbRestartZone.setScrollFactor?.(0);
     thumbRestartZone.setInteractive({ useHandCursor: true });
-    thumbRestartZone.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      if (!ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
-        ctx.quickRespawn();
+    thumbRestartZone.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+          ctx.quickRespawn(undefined, { fullRestart: true });
+        }
       }
-    });
+    );
     ctx.thumbRestartBg = thumbRestartBg;
     ctx.thumbRestartLabel = thumbRestartLabel;
     ctx.thumbRestartZone = thumbRestartZone;
@@ -478,109 +342,43 @@ export class HudController {
     ctx.hudContainer.add(thumbRestartLabel);
     ctx.hudContainer.add(thumbRestartZone);
 
-    const actionBtnW = 116;
-    const actionBtnX = camW - Math.ceil(actionBtnW / 2) - 10;
-    const condenseX = actionBtnX;
-    const condenseY = camH - 96;
-    const condenseBg = ctx.add.rectangle(condenseX, condenseY, actionBtnW, 42, 0x083344, 0.88);
-    condenseBg.setStrokeStyle(2, 0x00e5ff, 0.95);
-    const condenseLabel = ctx.add.text(condenseX, condenseY, initialStrings.hud.condenseButton, {
+    // Bottom-right Thumb Zone (64x64px): Contextual Quantum Action [⚡], hidden when 'none'
+    const qaX = camW - 44;
+    const qaY = camH - 44;
+    const initialAction = resolveContextualQuantumAction(ctx);
+    const qaVisible = initialAction !== 'none';
+    const qaBg = ctx.add.rectangle(qaX, qaY, 64, 64, 0x083344, 0.88);
+    qaBg.setStrokeStyle?.(2, 0x00e5ff, 0.95);
+    qaBg.setScrollFactor?.(0);
+    const qaLabel = ctx.add.text(qaX, qaY, QUANTUM_ACTION_GLYPHS[initialAction], {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '15px',
+      fontSize: '28px',
       color: '#00e5ff'
     });
-    condenseLabel.setOrigin(0.5);
-    const condenseZone = ctx.add.zone(condenseX, condenseY, actionBtnW, 42);
-    condenseZone.setInteractive({ useHandCursor: true });
-    condenseZone.on('pointerdown', () => {
-      ctx.uiPointerConsumed = true;
-      if (!ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
-        ctx.tryCrystallizeBroglieTrail();
+    qaLabel.setOrigin(0.5);
+    qaLabel.setScrollFactor?.(0);
+    const qaZone = ctx.add.zone(qaX, qaY, 64, 64);
+    qaZone.setScrollFactor?.(0);
+    qaZone.setInteractive({ useHandCursor: true });
+    qaZone.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+          ctx.triggerQuantumAction?.();
+        }
       }
-    });
-    const showCondense = Boolean(ctx.hasCondenseAbility);
-    condenseBg.setVisible(showCondense);
-    condenseLabel.setVisible(showCondense);
-    condenseZone.setVisible(showCondense);
-    ctx.condenseButtonBg = condenseBg;
-    ctx.condenseButtonLabel = condenseLabel;
-    ctx.condenseButtonZone = condenseZone;
-    ctx.hudContainer.add(condenseBg);
-    ctx.hudContainer.add(condenseLabel);
-    ctx.hudContainer.add(condenseZone);
-
-    if (ctx.levelData?.timeLoop) {
-      const loopX = actionBtnX;
-      const loopY = camH - 96;
-      const loopBg = ctx.add.rectangle(loopX, loopY, actionBtnW, 42, 0x1e1035, 0.88);
-      loopBg.setStrokeStyle(2, 0xa855f7, 0.95);
-      loopBg.setScrollFactor?.(0);
-      const loopLabel = ctx.add.text(loopX, loopY, initialStrings.hud.loopButton, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '15px',
-        color: '#00e5ff'
-      });
-      loopLabel.setOrigin(0.5);
-      loopLabel.setScrollFactor?.(0);
-      const loopZone = ctx.add.zone(loopX, loopY, actionBtnW, 42);
-      loopZone.setScrollFactor?.(0);
-      loopZone.setInteractive({ useHandCursor: true });
-      loopZone.on(
-        'pointerdown',
-        (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
-          ctx.uiPointerConsumed = true;
-          ev?.stopPropagation?.();
-          if (!ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
-            ctx.triggerTimeLoopRewind?.();
-          }
-        }
-      );
-      ctx.loopButtonBg = loopBg;
-      ctx.loopButtonLabel = loopLabel;
-      ctx.loopButtonZone = loopZone;
-      ctx.hudContainer.add(loopBg);
-      ctx.hudContainer.add(loopLabel);
-      ctx.hudContainer.add(loopZone);
-    }
-
-    const hasWavefunctionMechanics = Boolean(
-      (ctx.superposedPlatforms && ctx.superposedPlatforms.length > 0) ||
-        (ctx.superposedSpikes && ctx.superposedSpikes.length > 0) ||
-        (ctx.levelData?.observerBeams && ctx.levelData.observerBeams.length > 0)
     );
-    if (hasWavefunctionMechanics) {
-      const observeX = actionBtnX;
-      const observeY = ctx.levelData?.timeLoop ? camH - 148 : camH - 96;
-      const observeBg = ctx.add.rectangle(observeX, observeY, actionBtnW, 42, 0x1e1035, 0.88);
-      observeBg.setStrokeStyle(2, 0xfbbf24, 0.95);
-      observeBg.setScrollFactor?.(0);
-      const observeLabel = ctx.add.text(observeX, observeY, initialStrings.hud.observeButton, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '15px',
-        color: '#fbbf24'
-      });
-      observeLabel.setOrigin(0.5);
-      observeLabel.setScrollFactor?.(0);
-      const observeZone = ctx.add.zone(observeX, observeY, actionBtnW, 42);
-      observeZone.setScrollFactor?.(0);
-      observeZone.setInteractive({ useHandCursor: true });
-      observeZone.on(
-        'pointerdown',
-        (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
-          ctx.uiPointerConsumed = true;
-          ev?.stopPropagation?.();
-          if (!ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
-            ctx.triggerActiveObservation?.();
-          }
-        }
-      );
-      ctx.observeButtonBg = observeBg;
-      ctx.observeButtonLabel = observeLabel;
-      ctx.observeButtonZone = observeZone;
-      ctx.hudContainer.add(observeBg);
-      ctx.hudContainer.add(observeLabel);
-      ctx.hudContainer.add(observeZone);
-    }
+    qaBg.setVisible(qaVisible);
+    qaLabel.setVisible(qaVisible);
+    qaZone.setVisible(qaVisible);
+    ctx.quantumActionBtnBg = qaBg;
+    ctx.quantumActionBtnLabel = qaLabel;
+    ctx.quantumActionBtnZone = qaZone;
+    ctx.hudContainer.add(qaBg);
+    ctx.hudContainer.add(qaLabel);
+    ctx.hudContainer.add(qaZone);
 
     if (ctx.betaPipCamera) {
       ctx.betaPipCamera.ignore?.(ctx.hudContainer);
@@ -593,6 +391,7 @@ export class HudController {
     }
 
     this.updateCoherenceGauge(true);
+    this.updateTowerProgressGauge();
     this.updateEdgePips();
     this.syncHudTransform();
   }
@@ -611,7 +410,7 @@ export class HudController {
     }
 
     const camH = ctx.cameras.main.height;
-    const pipY = camH - 70;
+    const pipY = camH - 104;
     const subscripts = ['ψ₁', 'ψ₂', 'ψ₃'];
 
     ctx.heroes.slice(0, 3).forEach((hero, index) => {
@@ -625,7 +424,7 @@ export class HudController {
         isFocused ? 0x083344 : 0x0b0f19,
         isFocused ? 0.85 : 0.45
       );
-      bg.setStrokeStyle(2, isFocused ? 0x00e5ff : 0x64748b, isFocused ? 0.95 : 0.5);
+      bg.setStrokeStyle?.(2, isFocused ? 0x00e5ff : 0x64748b, isFocused ? 0.95 : 0.5);
 
       const label = ctx.add.text(pipX, pipY, subscripts[index] ?? `ψ${index + 1}`, {
         fontFamily: "'JetBrains Mono', monospace",
@@ -636,10 +435,14 @@ export class HudController {
 
       const hitArea = ctx.add.zone(pipX, pipY, 64, 64);
       hitArea.setInteractive({ useHandCursor: true });
-      hitArea.on('pointerdown', () => {
-        ctx.uiPointerConsumed = true;
-        ctx.switchFocusTo(hero);
-      });
+      hitArea.on(
+        'pointerdown',
+        (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
+          ctx.uiPointerConsumed = true;
+          ev?.stopPropagation?.();
+          ctx.switchFocusTo(hero);
+        }
+      );
 
       ctx.hudContainer?.add(bg);
       ctx.hudContainer?.add(label);
@@ -653,13 +456,10 @@ export class HudController {
     if (!hudBar || !hudBar.active) return;
     hudBar.clear();
     if (this.ctx.acceleratorMode) return;
-    const hudHeight = 54;
-    hudBar.fillStyle(0x0b0f19, 0.85);
-    hudBar.fillRect(36, 0, Math.max(0, camW - 36), hudHeight);
-    hudBar.fillStyle(0xe74c3c, 0.85);
-    hudBar.fillRect(0, 0, 36, hudHeight);
+    hudBar.fillStyle(0x0b0f19, 0.86);
+    hudBar.fillRect(0, 0, camW, HUD_TOP_BAR_HEIGHT);
     hudBar.lineStyle(1, 0x334155, 0.9);
-    hudBar.lineBetween(0, hudHeight, camW, hudHeight);
+    hudBar.lineBetween(0, HUD_TOP_BAR_HEIGHT, camW, HUD_TOP_BAR_HEIGHT);
   }
 
   public syncHudTransform(): void {
@@ -678,88 +478,68 @@ export class HudController {
       ctx.levelCompleteOverlay.setScale?.(inv);
       ctx.levelCompleteOverlay.setPosition?.(offsetX, offsetY);
     }
+    if (ctx.pauseModalOverlay?.active) {
+      ctx.pauseModalOverlay.setScale?.(inv);
+      ctx.pauseModalOverlay.setPosition?.(offsetX, offsetY);
+    }
   }
 
   public repositionOnResize(camW: number, camH: number): void {
     const ctx = this.ctx;
     const isCompact = camW < 460;
     this.drawHudBar(camW);
-    this.layoutTopHudButtons(camW);
-    this.layoutRow2Indicators(camW, true);
 
+    if (ctx.levelIdentifierText?.active) {
+      ctx.levelIdentifierText.setPosition(camW / 2, 5);
+      ctx.levelIdentifierText.setFontSize?.(isCompact ? '13px' : '15px');
+    }
+    if (ctx.objectiveIconsText?.active) {
+      ctx.objectiveIconsText.setPosition(camW / 2, 24);
+      ctx.objectiveIconsText.setFontSize?.(isCompact ? '12px' : '13px');
+    }
     if (ctx.timerText?.active) {
-      ctx.timerText.setPosition(camW - 10, isCompact ? 5 : 3);
-      if (typeof ctx.timerText.setFontSize === 'function') {
-        ctx.timerText.setFontSize(isCompact ? '18px' : '22px');
-      }
+      ctx.timerText.setPosition(camW - 10, 4);
+      ctx.timerText.setFontSize?.(isCompact ? '16px' : '18px');
     }
     if (ctx.splitDeltaText?.active) {
-      ctx.splitDeltaText.setPosition(camW - 10, 28);
+      ctx.splitDeltaText.setPosition(camW - 10, 24);
+      ctx.splitDeltaText.setFontSize?.(isCompact ? '12px' : '13px');
     }
     if (ctx.coherenceTierText?.active) {
-      ctx.coherenceTierText.setPosition(camW < 440 ? camW - 76 : camW - 110, 28);
-      if (typeof ctx.coherenceTierText.setFontSize === 'function') {
-        ctx.coherenceTierText.setFontSize(camW < 440 ? '16px' : '18px');
-      }
+      ctx.coherenceTierText.setPosition(isCompact ? camW - 84 : camW - 96, 6);
+      ctx.coherenceTierText.setFontSize?.(isCompact ? '11px' : '12px');
     }
-    this.updateCoherenceGauge(true, camW);
 
-    const thumbX = camW - 36;
-    const thumbY = camH - 36;
+    this.updateCoherenceGauge(true, camW, camH);
+    this.updateTowerProgressGauge(camW, camH);
+
+    // Bottom-left 52x52 Full Restart [↻]
+    const restartX = 38;
+    const restartY = camH - 38;
     if (ctx.thumbRestartBg?.active) {
-      ctx.thumbRestartBg.setPosition(thumbX, thumbY);
+      ctx.thumbRestartBg.setPosition(restartX, restartY);
     }
     if (ctx.thumbRestartLabel?.active) {
-      ctx.thumbRestartLabel.setPosition(thumbX, thumbY);
+      ctx.thumbRestartLabel.setPosition(restartX, restartY);
     }
     if (ctx.thumbRestartZone?.active) {
-      ctx.thumbRestartZone.setPosition(thumbX, thumbY);
+      ctx.thumbRestartZone.setPosition(restartX, restartY);
     }
 
-    const actionBtnX = camW - 68;
-    const condenseX = actionBtnX;
-    const condenseY = camH - 96;
-    if (ctx.condenseButtonBg?.active) {
-      ctx.condenseButtonBg.setPosition(condenseX, condenseY);
+    // Bottom-right 64x64 Contextual Quantum Action [⚡]
+    const qaX = camW - 44;
+    const qaY = camH - 44;
+    if (ctx.quantumActionBtnBg?.active) {
+      ctx.quantumActionBtnBg.setPosition(qaX, qaY);
     }
-    if (ctx.condenseButtonLabel?.active) {
-      ctx.condenseButtonLabel.setPosition(condenseX, condenseY);
+    if (ctx.quantumActionBtnLabel?.active) {
+      ctx.quantumActionBtnLabel.setPosition(qaX, qaY);
     }
-    if (ctx.condenseButtonZone?.active) {
-      ctx.condenseButtonZone.setPosition(condenseX, condenseY);
-    }
-
-    const loopX = actionBtnX;
-    const loopY = ctx.hasCondenseAbility ? camH - 148 : camH - 96;
-    if (ctx.loopButtonBg?.active) {
-      ctx.loopButtonBg.setPosition(loopX, loopY);
-    }
-    if (ctx.loopButtonLabel?.active) {
-      ctx.loopButtonLabel.setPosition(loopX, loopY);
-    }
-    if (ctx.loopButtonZone?.active) {
-      ctx.loopButtonZone.setPosition(loopX, loopY);
+    if (ctx.quantumActionBtnZone?.active) {
+      ctx.quantumActionBtnZone.setPosition(qaX, qaY);
     }
 
-    const observeX = actionBtnX;
-    const observeY = ctx.levelData?.timeLoop
-      ? ctx.hasCondenseAbility
-        ? camH - 200
-        : camH - 148
-      : ctx.hasCondenseAbility
-        ? camH - 148
-        : camH - 96;
-    if (ctx.observeButtonBg?.active) {
-      ctx.observeButtonBg.setPosition(observeX, observeY);
-    }
-    if (ctx.observeButtonLabel?.active) {
-      ctx.observeButtonLabel.setPosition(observeX, observeY);
-    }
-    if (ctx.observeButtonZone?.active) {
-      ctx.observeButtonZone.setPosition(observeX, observeY);
-    }
-
-    const pipY = camH - 70;
+    const pipY = camH - 104;
     ctx.edgePips.forEach((pip, index) => {
       const pipX = 40 + index * 70;
       if (pip.bg.active) pip.bg.setPosition(pipX, pipY);
@@ -767,19 +547,41 @@ export class HudController {
       if (pip.hitArea.active) pip.hitArea.setPosition(pipX, pipY);
     });
 
+    if (ctx.isPaused) {
+      renderPauseModalOverlay(ctx, {
+        onResume: () => this.setPaused(false),
+        onRestart: () => {
+          this.setPaused(false);
+          if (!ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+            ctx.quickRespawn(undefined, { fullRestart: true });
+          }
+        },
+        onExit: () => this.exitToMenu()
+      });
+    }
+
     this.syncHudTransform();
   }
 
-  public updateCoherenceGauge(force = false, widthOverride?: number): void {
+  public updateCoherenceGauge(
+    force = false,
+    widthOverride?: number,
+    heightOverride?: number
+  ): void {
     const ctx = this.ctx;
     if (ctx.acceleratorMode) {
       if (ctx.coherenceBarGraphics?.active) {
         ctx.coherenceBarGraphics.clear();
       }
+      if (ctx.coherenceTierText?.active) {
+        ctx.coherenceTierText.setVisible(false);
+      }
       return;
     }
+
     const value = ctx.coherenceSystem?.getValue?.() ?? 0;
     const tier = ctx.coherenceSystem?.getTier?.() ?? 'x1';
+    const reducedEffects = useGameStore.getState().reducedEffects ?? false;
 
     if (
       !force &&
@@ -792,54 +594,98 @@ export class HudController {
     ctx.lastCoherenceValue = value;
     ctx.lastCoherenceTier = tier;
 
-    const colorHex =
-      tier === 'HYPER'
-        ? '#fbbf24'
-        : tier === 'x3'
-          ? '#c084fc'
-          : tier === 'x2'
-            ? '#00ffcc'
-            : '#38bdf8';
     const colorNum =
       tier === 'HYPER' ? 0xfbbf24 : tier === 'x3' ? 0xc084fc : tier === 'x2' ? 0x00ffcc : 0x38bdf8;
-
     const camW = widthOverride ?? ctx.cameras?.main?.width ?? 800;
+    const camH = heightOverride ?? ctx.cameras?.main?.height ?? 600;
     const gfx = ctx.coherenceBarGraphics;
-    if (gfx?.active) {
-      const trackX = 36;
-      const trackW = Math.max(0, camW - trackX);
-      const barH = 6;
-      const barY = 54 - barH;
 
+    if (gfx?.active) {
       gfx.clear();
-      gfx.fillStyle(0x1e293b, 0.8);
-      gfx.fillRect(trackX, barY, trackW, barH);
-      if (value > 0 && trackW > 0) {
-        const fillW = Math.max(3, Math.round(trackW * value));
-        gfx.fillStyle(colorNum, tier === 'HYPER' ? 1.0 : 0.92);
-        gfx.fillRect(trackX, barY, fillW, barH);
-        if (tier === 'x3' || tier === 'HYPER') {
-          gfx.fillStyle(0xffffff, tier === 'HYPER' ? 0.5 : 0.28);
-          gfx.fillRect(trackX, barY, fillW, 2);
-        }
+      if (value > 0.01 && camH > HUD_TOP_BAR_HEIGHT) {
+        const edgeW = tier === 'HYPER' ? 3 : 2;
+        const maxTrackH = camH - HUD_TOP_BAR_HEIGHT;
+        const fillH = Math.max(4, Math.round(maxTrackH * Math.min(1, value)));
+        const startY = camH - fillH;
+        const borderAlpha = reducedEffects
+          ? 0.45
+          : tier === 'HYPER'
+            ? 0.95
+            : tier === 'x3'
+              ? 0.8
+              : 0.65;
+
+        gfx.fillStyle(colorNum, borderAlpha);
+        gfx.fillRect(0, startY, edgeW, fillH);
+        gfx.fillRect(Math.max(0, camW - edgeW), startY, edgeW, fillH);
       }
     }
 
     if (ctx.coherenceTierText?.active) {
-      const label = tier === 'HYPER' ? (camW < 440 ? 'HYPER' : '⚡ HYPER') : tier;
-      ctx.coherenceTierText.setText(label);
-      ctx.coherenceTierText.setColor(colorHex);
-      ctx.coherenceTierText.setAlpha(value > 0 ? 1 : 0.45);
-      if (tier !== 'HYPER') {
+      const showHyper = tier === 'HYPER';
+      ctx.coherenceTierText.setVisible(showHyper);
+      if (showHyper) {
+        ctx.coherenceTierText.setText('HYPER');
+        ctx.coherenceTierText.setColor('#fbbf24');
+      } else {
         ctx.coherenceTierText.setScale?.(1);
       }
+    }
+  }
+
+  public updateTowerProgressGauge(widthOverride?: number, heightOverride?: number): void {
+    const ctx = this.ctx;
+    const gfx = ctx.towerProgressGraphics;
+    if (!gfx?.active) return;
+
+    const isTower = !ctx.acceleratorMode && ctx.levelData?.roomCameraMode === 'tower';
+    gfx.setVisible(isTower);
+    gfx.clear();
+    if (!isTower) return;
+
+    const camW = widthOverride ?? ctx.cameras?.main?.width ?? 800;
+    const camH = heightOverride ?? ctx.cameras?.main?.height ?? 600;
+    const levelH = Math.max(1, ctx.levelData.height || 1);
+
+    const trackX = Math.max(4, camW - 7);
+    const topY = HUD_TOP_BAR_HEIGHT + 12;
+    const bottomY = Math.max(topY + 40, camH - 96);
+    const trackH = bottomY - topY;
+    const mapY = (worldY: number) => topY + Math.max(0, Math.min(1, worldY / levelH)) * trackH;
+
+    // Discrete 3px vertical track
+    gfx.fillStyle(0x334155, 0.45);
+    gfx.fillRect(trackX, topY, 3, trackH);
+
+    // Door / portal marker (gold)
+    if (ctx.levelData.door) {
+      const doorY = mapY(ctx.levelData.door.y);
+      gfx.fillStyle(0xfbbf24, 0.95);
+      gfx.fillRect(trackX - 2, doorY - 2, 7, 4);
+    }
+
+    // Checkpoint markers (cyan / emerald if active)
+    const checkpoints = ctx.levelData.checkpoints ?? [];
+    checkpoints.forEach((cp, idx) => {
+      const cpY = mapY(cp.y);
+      const isActive = ctx.activeCheckpointIndex === idx;
+      gfx.fillStyle(isActive ? 0x34d399 : 0x38bdf8, 0.9);
+      gfx.fillRect(trackX - 1, cpY - 1, 5, 3);
+    });
+
+    // Current focused hero height marker
+    const hero = ctx.heroes.find((h) => h.isFocused && h.active) || ctx.heroes[0];
+    if (hero?.active) {
+      const heroY = mapY(hero.y);
+      gfx.fillStyle(0x00e5ff, 1);
+      gfx.fillCircle(trackX + 1.5, heroY, 3.5);
     }
   }
 
   public updateTimerAndIndicators(): void {
     const ctx = this.ctx;
     if (ctx.timerText) {
-      const nextTimerStr = formatScore(ctx.dilatedElapsedMs);
+      const nextTimerStr = formatHudChrono(ctx.dilatedElapsedMs);
       if (nextTimerStr !== ctx.lastTimerString) {
         ctx.lastTimerString = nextTimerStr;
         ctx.timerText.setText(nextTimerStr);
@@ -850,38 +696,43 @@ export class HudController {
         ctx.timerText.setColor(nextTimerColor);
       }
     }
-    if (ctx.dilationIndicatorText?.active) {
-      ctx.dilationIndicatorText.setVisible(ctx.isTimeDilationActive);
+
+    const action = resolveContextualQuantumAction(ctx);
+    const showAction = action !== 'none';
+    if (ctx.quantumActionBtnBg?.active) {
+      ctx.quantumActionBtnBg.setVisible(showAction);
     }
-    const showCondense = Boolean(ctx.hasCondenseAbility);
-    if (ctx.condenseButtonBg?.active) {
-      ctx.condenseButtonBg.setVisible(showCondense);
+    if (ctx.quantumActionBtnLabel?.active) {
+      ctx.quantumActionBtnLabel.setVisible(showAction);
+      const nextGlyph = QUANTUM_ACTION_GLYPHS[action];
+      if (ctx.quantumActionBtnLabel.text !== nextGlyph) {
+        ctx.quantumActionBtnLabel.setText(nextGlyph);
+      }
     }
-    if (ctx.condenseButtonLabel?.active) {
-      ctx.condenseButtonLabel.setVisible(showCondense);
+    if (ctx.quantumActionBtnZone?.active) {
+      ctx.quantumActionBtnZone.setVisible(showAction);
     }
-    if (ctx.condenseButtonZone?.active) {
-      ctx.condenseButtonZone.setVisible(showCondense);
+
+    if (ctx.objectiveIconsText?.active) {
+      const nextObj = formatObjectiveIcons(ctx);
+      if (ctx.objectiveIconsText.text !== nextObj.text) {
+        ctx.objectiveIconsText.setText(nextObj.text);
+      }
+      ctx.objectiveIconsText.setColor(nextObj.color);
     }
-    if (ctx.timeLoopIndicatorText?.active && ctx.timeLoopSystem?.isActive()) {
-      const s = getStrings(useGameStore.getState().locale ?? 'en');
-      const remMs = ctx.timeLoopSystem.getRemainingMs();
-      const remSec = (remMs / 1000).toFixed(1);
-      ctx.timeLoopIndicatorText.setText(
-        s.hud.timeLoopStatus(
-          ctx.timeLoopSystem.getEchoCount(),
-          ctx.timeLoopSystem.getMaxEchoes(),
-          remSec
-        )
-      );
-      ctx.timeLoopIndicatorText.setColor(remMs <= 1000 ? '#f43f5e' : '#00e5ff');
-    }
-    this.layoutRow2Indicators(ctx.cameras?.main?.width ?? 800);
+
     this.updateCoherenceGauge();
+    this.updateTowerProgressGauge();
+
+    const reducedEffects = useGameStore.getState().reducedEffects ?? false;
     if (ctx.coherenceTierText?.active && ctx.lastCoherenceTier === 'HYPER') {
-      const nowMs = ctx.time?.now ?? Date.now();
-      const pulse = 1 + 0.12 * Math.sin(nowMs * 0.012);
-      ctx.coherenceTierText.setScale?.(pulse);
+      if (reducedEffects) {
+        ctx.coherenceTierText.setScale?.(1);
+      } else {
+        const nowMs = ctx.time?.now ?? Date.now();
+        const pulse = 1 + 0.1 * Math.sin(nowMs * 0.012);
+        ctx.coherenceTierText.setScale?.(pulse);
+      }
     }
   }
 
@@ -918,8 +769,17 @@ export class HudController {
     bestMs: number,
     prevBestMs: number,
     nextLevelNumber: number | null,
-    medal: IsotopeMedal = 'bronze'
+    medal: IsotopeMedal = 'bronze',
+    challengeCleared?: boolean
   ): void {
-    renderLevelCompleteOverlay(this.ctx, elapsedMs, bestMs, prevBestMs, nextLevelNumber, medal);
+    renderLevelCompleteOverlay(
+      this.ctx,
+      elapsedMs,
+      bestMs,
+      prevBestMs,
+      nextLevelNumber,
+      medal,
+      challengeCleared
+    );
   }
 }

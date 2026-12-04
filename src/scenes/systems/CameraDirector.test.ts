@@ -32,6 +32,7 @@ function makeCameraContext(): GameSceneContext {
       this.height = h;
     }),
     setBounds: vi.fn(),
+    removeBounds: vi.fn(),
     setZoom: vi.fn(function (this: { zoom: number }, z: number) {
       this.zoom = z;
     }),
@@ -159,7 +160,7 @@ describe('CameraDirector', () => {
     const director = new CameraDirector(ctx, hud);
     director.setupInitialFraming(ctx.heroes[0]);
 
-    expect(ctx.cameras.main.zoom).toBeGreaterThanOrEqual(0.65);
+    expect(ctx.cameras.main.zoom).toBeGreaterThanOrEqual(0.56);
     expect(ctx.cameras.main.centerOn).toHaveBeenCalledWith(190, 831);
   });
 
@@ -350,5 +351,131 @@ describe('CameraDirector', () => {
     director.shake(280, 0.014);
     expect(ctx.cameras.main.shake).toHaveBeenCalledTimes(1);
     useGameStore.setState({ reducedEffects: false });
+  });
+
+  it('Spec-02 fit mode: frames 540x900 room with zero scrolling and zoom >= 0.56 in 390x844 and 1280x800', () => {
+    const ctx = makeCameraContext();
+    ctx.isEntangled = false;
+    ctx.betaHero = null;
+    ctx.levelData = {
+      ...ctx.levelData,
+      width: 540,
+      height: 900,
+      entanglement: undefined,
+      roomCameraMode: 'fit'
+    };
+    ctx.heroes = [
+      {
+        id: 'h1',
+        x: 120,
+        y: 800,
+        isFocused: true,
+        active: true,
+        body: { velocity: { x: 250, y: -300 } }
+      }
+    ] as unknown as GameSceneContext['heroes'];
+
+    const hud = { repositionOnResize: vi.fn() } as unknown as HudController;
+    const director = new CameraDirector(ctx, hud);
+
+    // Portrait 390x844
+    ctx.cameras.main.width = 390;
+    ctx.cameras.main.height = 844;
+    director.setupInitialFraming(ctx.heroes[0]);
+
+    expect(ctx.cameras.main.zoom).toBeGreaterThanOrEqual(CameraDirector.MIN_FIT_ZOOM);
+    expect(390 / ctx.cameras.main.zoom).toBeGreaterThanOrEqual(540);
+    expect(844 / ctx.cameras.main.zoom).toBeGreaterThanOrEqual(900);
+    expect(ctx.cameras.main.startFollow).not.toHaveBeenCalled();
+    expect(ctx.cameras.main.centerOn).toHaveBeenCalledWith(270, expect.any(Number));
+
+    // Zero scrolling during updateFraming
+    (ctx.cameras.main.centerOn as ReturnType<typeof vi.fn>).mockClear();
+    ctx.heroes[0].x = 450;
+    ctx.heroes[0].y = 150;
+    director.updateFraming(16);
+    expect(ctx.cameras.main.centerOn).not.toHaveBeenCalled();
+
+    // Desktop landscape 1280x800: horizontally centered with Bohr margins
+    director.handleResize({ width: 1280, height: 800 });
+    expect(ctx.cameras.main.zoom).toBeGreaterThanOrEqual(CameraDirector.MIN_FIT_ZOOM);
+    expect(1280 / ctx.cameras.main.zoom).toBeGreaterThanOrEqual(540);
+    expect(800 / ctx.cameras.main.zoom).toBeGreaterThanOrEqual(900);
+    expect(ctx.cameras.main.centerOn).toHaveBeenLastCalledWith(270, expect.any(Number));
+  });
+
+  it('Spec-02 tower mode: locks horizontal scroll to 0 and smoothly follows vertically with look-ahead on 540x2400 in 390x844 and 1280x800', () => {
+    const ctx = makeCameraContext();
+    ctx.isEntangled = false;
+    ctx.betaHero = null;
+    ctx.levelData = {
+      ...ctx.levelData,
+      width: 540,
+      height: 2400,
+      entanglement: undefined,
+      roomCameraMode: 'tower'
+    };
+    ctx.heroes = [
+      {
+        id: 'h1',
+        x: 90,
+        y: 2200,
+        isFocused: true,
+        isDiving: false,
+        active: true,
+        body: { velocity: { x: 240, y: 0 } }
+      }
+    ] as unknown as GameSceneContext['heroes'];
+
+    const hud = { repositionOnResize: vi.fn() } as unknown as HudController;
+    const director = new CameraDirector(ctx, hud);
+
+    // Portrait 390x844
+    ctx.cameras.main.width = 390;
+    ctx.cameras.main.height = 844;
+    director.setupInitialFraming(ctx.heroes[0]);
+
+    const expectedPortraitZoom = Math.min((390 - 8) / 540, 1.15);
+    expect(ctx.cameras.main.zoom).toBeCloseTo(expectedPortraitZoom, 5);
+    expect(ctx.cameras.main.startFollow).not.toHaveBeenCalled();
+
+    const [initX, initY] = (ctx.cameras.main.centerOn as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(initX).toBe(270); // Exact horizontal center -> zero horizontal scroll
+    const portraitHalfH = 844 / expectedPortraitZoom / 2;
+    expect(initY).toBeLessThanOrEqual(2400 - portraitHalfH + 0.01);
+    expect(initY).toBeGreaterThanOrEqual(portraitHalfH - 0.01);
+
+    // Move hero horizontally & ascend -> X stays locked at 270, Y moves upward with look-ahead
+    ctx.heroes[0].x = 480;
+    ctx.heroes[0].y = 1200;
+    (ctx.heroes[0].body as { velocity: { x: number; y: number } }).velocity = { x: 200, y: -450 };
+    for (let i = 0; i < 20; i++) {
+      director.updateFraming(16);
+    }
+    const ascendCalls = (ctx.cameras.main.centerOn as ReturnType<typeof vi.fn>).mock.calls;
+    const [ascX, ascY] = ascendCalls[ascendCalls.length - 1];
+    expect(ascX).toBe(270);
+    expect(ascY).toBeLessThan(1200); // Predictive upward look-ahead
+
+    // Dive downward -> X stays 270, Y looks ahead below hero
+    ctx.heroes[0].isDiving = true;
+    (ctx.heroes[0].body as { velocity: { x: number; y: number } }).velocity = { x: 0, y: 600 };
+    for (let i = 0; i < 40; i++) {
+      director.updateFraming(16);
+    }
+    const diveCalls = (ctx.cameras.main.centerOn as ReturnType<typeof vi.fn>).mock.calls;
+    const [diveX, diveY] = diveCalls[diveCalls.length - 1];
+    expect(diveX).toBe(270);
+    expect(diveY).toBeGreaterThan(1200); // Predictive downward look-ahead
+
+    // Desktop landscape 1280x800: towerZoom caps at 1.15, centered horizontally at 270
+    director.handleResize({ width: 1280, height: 800 });
+    expect(ctx.cameras.main.zoom).toBeCloseTo(1.15, 5);
+    const resizeCalls = (ctx.cameras.main.centerOn as ReturnType<typeof vi.fn>).mock.calls;
+    const [deskX, deskY] = resizeCalls[resizeCalls.length - 1];
+    expect(deskX).toBe(270);
+    const deskHalfH = 800 / 1.15 / 2;
+    expect(deskY).toBeGreaterThanOrEqual(deskHalfH - 0.01);
+    expect(deskY).toBeLessThanOrEqual(2400 - deskHalfH + 0.01);
   });
 });

@@ -4,21 +4,18 @@ import { PHYSICS } from '../../physics/constants';
 import {
   buildBroglieScaffoldSegments,
   computeWormholeExit,
-  findNearestPinnablePlatform,
-  findPinnablePlatformAtPoint,
   getLiquidEmergeVelocity,
   isHeroInWormholeInlet,
   isHeroOverlappingRect,
   stepGasUpdraft,
-  stepLiquidBuoyancy,
-  stepQuantumPinning
+  stepLiquidBuoyancy
 } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type { GameSceneContext } from './types';
 
 /**
- * Handles matter states (liquid buoyancy, noble gas updraft), quantum pinning,
+ * Handles matter states (liquid buoyancy, noble gas updraft),
  * wormhole teleportation, and de Broglie crystal scaffolding.
  */
 export class MatterAndFieldController {
@@ -201,85 +198,6 @@ export class MatterAndFieldController {
             hero.isDiving = false;
             break;
           }
-        }
-      }
-    }
-  }
-
-  public updateQuantumPinning(time: number, delta: number): void {
-    const ctx = this.ctx;
-    if (ctx.pinnablePlatforms.length === 0) return;
-
-    const prevPinnedId = ctx.quantumPinningState.pinnedPlatformId;
-    let targetPinId: string | null = null;
-
-    if (ctx.fKey?.isDown) {
-      const focused = ctx.heroes.find((h) => h.isFocused && h.active) || ctx.heroes[0];
-      if (focused) {
-        const nearest = findNearestPinnablePlatform(
-          focused.x,
-          focused.y,
-          ctx.pinnablePlatforms,
-          PHYSICS.QUANTUM_PIN_RADIUS
-        );
-        if (nearest) {
-          targetPinId = nearest.id;
-        }
-      }
-    } else if (ctx.activePinPointerWorld) {
-      const underPointer = findPinnablePlatformAtPoint(
-        ctx.activePinPointerWorld.x,
-        ctx.activePinPointerWorld.y,
-        ctx.pinnablePlatforms
-      );
-      if (underPointer) {
-        targetPinId = underPointer.id;
-      }
-    }
-
-    ctx.quantumPinningState = stepQuantumPinning(ctx.quantumPinningState, targetPinId, delta);
-    const nextPinnedId = ctx.quantumPinningState.pinnedPlatformId;
-
-    for (const pp of ctx.pinnablePlatforms) {
-      if (pp.decayState) {
-        pp.decayState.decayPaused = pp.id === nextPinnedId;
-      }
-    }
-
-    if (prevPinnedId !== nextPinnedId) {
-      if (nextPinnedId) {
-        gameEvents.emit('quantum:pin', {
-          platformId: nextPinnedId,
-          pinned: true,
-          cooldownMs: 0
-        });
-      } else if (prevPinnedId) {
-        gameEvents.emit('quantum:pin', {
-          platformId: prevPinnedId,
-          pinned: false,
-          cooldownMs: ctx.quantumPinningState.cooldownRemainingMs
-        });
-      }
-    }
-
-    if (ctx.quantumPinGraphics) {
-      const g = ctx.quantumPinGraphics;
-      g.clear();
-      if (nextPinnedId) {
-        const pinned = ctx.pinnablePlatforms.find((p) => p.id === nextPinnedId);
-        if (pinned) {
-          const pulse = 0.7 + 0.25 * Math.sin(time * 0.01);
-          g.lineStyle(3, 0xfbbf24, pulse);
-          g.strokeRect(
-            pinned.x - pinned.width / 2 - 4,
-            pinned.y - pinned.height / 2 - 4,
-            pinned.width + 8,
-            pinned.height + 8
-          );
-          g.lineStyle(2, 0xfef08a, pulse);
-          g.strokeCircle(pinned.x, pinned.y, 12);
-          g.fillStyle(0xfbbf24, pulse);
-          g.fillCircle(pinned.x, pinned.y, 4);
         }
       }
     }

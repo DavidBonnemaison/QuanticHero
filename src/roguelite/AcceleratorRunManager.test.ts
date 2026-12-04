@@ -99,4 +99,34 @@ describe('AcceleratorRunManager & Procedural Chambers (Spec-03)', () => {
     expect(storedBest).not.toBeNull();
     expect(storedBest?.maxZ).toBe(1);
   });
+
+  it('generates 1240-1400x700 follow sprint express rooms with full seed determinism and no consecutive duplicate templates (Spec-08)', () => {
+    const runA = new AcceleratorRunManager(2026);
+    const runB = new AcceleratorRunManager(2026);
+
+    let stateA = runA.startRun(2026);
+    let stateB = runB.startRun(2026);
+
+    const archetypes: string[] = [];
+    for (let room = 0; room < 6; room++) {
+      expect(stateA.currentChamber).toEqual(stateB.currentChamber);
+      expect(stateA.currentChamber?.width).toBeGreaterThanOrEqual(1240);
+      expect(stateA.currentChamber?.width).toBeLessThanOrEqual(1400);
+      expect(stateA.currentChamber?.height).toBe(700);
+      expect(stateA.currentChamber?.roomCameraMode).toBe('follow');
+
+      const arch = stateA.currentChamber?.archetype ?? '';
+      if (archetypes.length > 0) {
+        expect(arch).not.toBe(archetypes[archetypes.length - 1]);
+      }
+      archetypes.push(arch);
+
+      const draftA = runA.completeRoom(5800);
+      const draftB = runB.completeRoom(5800);
+      expect(draftA.pendingChoices).toEqual(draftB.pendingChoices);
+
+      stateA = runA.chooseMutation(0);
+      stateB = runB.chooseMutation(0);
+    }
+  });
 });

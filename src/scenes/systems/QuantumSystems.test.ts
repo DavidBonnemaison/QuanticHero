@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createQuantumPinningState } from '../../physics/matterStates';
 import { gameEvents } from '../../tools/gameEvents';
 
 vi.mock('phaser', () => {
@@ -167,7 +166,6 @@ function makeQuantumContext(): GameSceneContext {
         }
       }
     ],
-    quantumPinningState: createQuantumPinningState(),
     ephemeralPlatforms: [],
     screenWrapGhosts: [],
     molecules: [],
