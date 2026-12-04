@@ -80,11 +80,11 @@ describe('Spec-05 — 35 Handcrafted Horizontal Signature Levels', () => {
     }
   });
 
-  it('enforces fast horizontal momentum dimensions (1400-2800 x 760-960) and follow camera for all 35 levels', () => {
+  it('enforces fast horizontal momentum dimensions (1400-3600 x 760-960) and follow camera for all 35 levels', () => {
     for (const z of EXPECTED_SIGNATURE_IDS) {
       const level = SIGNATURE_LEVELS[z];
       expect(level.width, `Z=${z} width`).toBeGreaterThanOrEqual(1400);
-      expect(level.width, `Z=${z} width`).toBeLessThanOrEqual(2800);
+      expect(level.width, `Z=${z} width`).toBeLessThanOrEqual(3600);
       expect(level.height, `Z=${z} height`).toBeGreaterThanOrEqual(760);
       expect(level.height, `Z=${z} height`).toBeLessThanOrEqual(960);
       expect(level.roomCameraMode, `Z=${z} roomCameraMode`).toBe('follow');

@@ -1044,9 +1044,9 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     };
     scene.create();
 
-    expect(scene.discoveryBoxObjects).toHaveLength(3);
+    expect(scene.discoveryBoxObjects).toHaveLength(2);
     for (const obj of scene.discoveryBoxObjects as any[]) {
-      expect(obj.depth).toBe(2);
+      expect(obj.depth).toBeGreaterThanOrEqual(100);
     }
   });
 

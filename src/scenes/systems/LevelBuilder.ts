@@ -552,65 +552,71 @@ export class LevelBuilder {
     const discovery = ctx.levelData?.discoveryBox;
     if (!discovery?.enabled || !ctx.add) return;
 
-    const anchorX = Math.max(200, (ctx.levelData.player?.position?.x ?? 120) + 150);
-    const anchorY = Math.max(130, (ctx.levelData.player?.position?.y ?? 500) - 110);
-    const colorHex = ctx.levelData.antiHue || '#00f5d4';
+    const camW = ctx.cameras?.main?.width || 390;
+    const isCompact = camW < 460;
+    const bannerW = Math.min(camW - 24, isCompact ? 358 : 480);
+    const bannerX = (camW - bannerW) / 2;
+    const bannerY = 54;
+    const colorHex = ctx.levelData.antiHue || '#00e5ff';
     const colorNum = Phaser.Display.Color.HexStringToColor(colorHex).color;
+    const [step1, step2] = discovery.hintSteps;
+    const hintBody = step2 ? `1. ${step1}\n2. ${step2}` : `1. ${step1}`;
 
+    let textHeight = isCompact ? 38 : 40;
+    let hintText: Phaser.GameObjects.Text | null = null;
+    if (typeof ctx.add.text === 'function') {
+      hintText = ctx.add.text(camW / 2, bannerY + 10, hintBody, {
+        fontFamily: "'JetBrains Mono', monospace",
+        fontSize: isCompact ? '12px' : '13px',
+        color: '#f8fafc',
+        align: 'center',
+        lineSpacing: 4,
+        wordWrap: { width: bannerW - 24 }
+      });
+      hintText.setOrigin(0.5, 0);
+      hintText.setScrollFactor?.(0);
+      hintText.setDepth?.(104);
+      if (typeof hintText.height === 'number' && hintText.height > 0) {
+        textHeight = hintText.height;
+      }
+    }
+
+    const bannerH = Math.max(44, textHeight + 18);
     if (typeof ctx.add.graphics === 'function') {
       const g = ctx.add.graphics();
-      g.setDepth(2);
-      g.setAlpha(0.45);
-      g.lineStyle(2, colorNum, 0.85);
-      if (typeof g.strokeRoundedRect === 'function') {
-        g.strokeRoundedRect(anchorX - 165, anchorY - 34, 138, 56, 8);
-      } else if (typeof g.strokeRect === 'function') {
-        g.strokeRect(anchorX - 165, anchorY - 34, 138, 56);
-      }
-      if (typeof g.lineBetween === 'function') {
-        g.lineBetween(anchorX - 20, anchorY - 6, anchorX + 20, anchorY - 6);
-        g.lineBetween(anchorX + 12, anchorY - 12, anchorX + 20, anchorY - 6);
-        g.lineBetween(anchorX + 12, anchorY, anchorX + 20, anchorY - 6);
+      g.setScrollFactor?.(0);
+      g.setDepth?.(103);
+      g.fillStyle(0x0b0f19, 0.92);
+      g.lineStyle(1.5, colorNum, 0.9);
+      if (typeof g.fillRoundedRect === 'function') {
+        g.fillRoundedRect(bannerX, bannerY, bannerW, bannerH, 8);
+      } else if (typeof g.fillRect === 'function') {
+        g.fillRect(bannerX, bannerY, bannerW, bannerH);
       }
       if (typeof g.strokeRoundedRect === 'function') {
-        g.strokeRoundedRect(anchorX + 27, anchorY - 34, 138, 56, 8);
+        g.strokeRoundedRect(bannerX, bannerY, bannerW, bannerH, 8);
       } else if (typeof g.strokeRect === 'function') {
-        g.strokeRect(anchorX + 27, anchorY - 34, 138, 56);
+        g.strokeRect(bannerX, bannerY, bannerW, bannerH);
+      }
+      if (ctx.hudContainer) {
+        ctx.hudContainer.add(g);
       }
       ctx.discoveryBoxObjects.push(g);
     }
 
-    if (typeof ctx.add.text === 'function') {
-      const [step1, step2] = discovery.hintSteps;
-      const t1 = ctx.add.text(anchorX - 96, anchorY - 6, `1. ${step1}`, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '11px',
-        color: colorHex,
-        align: 'center'
-      });
-      t1.setOrigin(0.5);
-      t1.setDepth(2);
-      t1.setAlpha(0.55);
-      ctx.discoveryBoxObjects.push(t1);
-
-      const t2 = ctx.add.text(anchorX + 96, anchorY - 6, `2. ${step2}`, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '11px',
-        color: colorHex,
-        align: 'center'
-      });
-      t2.setOrigin(0.5);
-      t2.setDepth(2);
-      t2.setAlpha(0.55);
-      ctx.discoveryBoxObjects.push(t2);
+    if (hintText) {
+      if (ctx.hudContainer) {
+        ctx.hudContainer.add(hintText);
+      }
+      ctx.discoveryBoxObjects.push(hintText);
     }
 
-    // Spec-02 §3.5: non-blocking diegetic banner auto-fades after 2.5s
+    // Non-blocking HUD hint banner auto-fades after 3.2s (or immediately on first movement)
     if (ctx.discoveryBoxObjects.length > 0 && ctx.tweens?.add) {
       ctx.tweens.add({
         targets: ctx.discoveryBoxObjects,
         alpha: 0,
-        delay: 2500,
+        delay: 3200,
         duration: 400,
         onComplete: () => {
           ctx.discoveryBoxDismissed = true;

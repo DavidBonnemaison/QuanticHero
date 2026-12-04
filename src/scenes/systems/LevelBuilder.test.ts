@@ -329,7 +329,7 @@ describe('LevelBuilder', () => {
     expect(ctx.movingPlatforms).toHaveLength(1);
     expect(ctx.gatesMap.has('g1')).toBe(true);
     expect(ctx.pressurePlatesList).toHaveLength(1);
-    expect(ctx.discoveryBoxObjects).toHaveLength(3);
+    expect(ctx.discoveryBoxObjects).toHaveLength(2);
     expect(ctx.heroes).toHaveLength(1);
     expect(ctx.setupInitialCameraFraming).toHaveBeenCalledTimes(1);
     expect(ctx.createHUD).toHaveBeenCalledTimes(1);

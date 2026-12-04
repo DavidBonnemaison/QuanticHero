@@ -63,7 +63,7 @@ describe('Spec-06: Horizontal Momentum Campaign Signature Levels & Metadata Cont
         expect(levelData.atom).toBe(expected.atom);
         expect(levelData.archetype).toBe(expected.archetype);
         expect(levelData.width).toBeGreaterThanOrEqual(1400);
-        expect(levelData.width).toBeLessThanOrEqual(2800);
+        expect(levelData.width).toBeLessThanOrEqual(3600);
         expect(levelData.height).toBeGreaterThanOrEqual(760);
         expect(levelData.height).toBeLessThanOrEqual(960);
         expect(levelData.roomCameraMode).toBe('follow');
