@@ -727,12 +727,9 @@ async function run() {
       if (levelInfo.platformsCount < 3) {
         throw new Error(`Level ${lvl} has insufficient platforms: ${levelInfo.platformsCount}`);
       }
-      if (
-        levelInfo.width > 680 ||
-        (levelInfo.roomCameraMode !== 'fit' && levelInfo.roomCameraMode !== 'tower')
-      ) {
+      if (levelInfo.width < 1200 || levelInfo.roomCameraMode !== 'follow') {
         throw new Error(
-          `Level ${lvl} is not in portrait fit/tower format: ${JSON.stringify(levelInfo)}`
+          `Level ${lvl} is not in fast horizontal follow format: ${JSON.stringify(levelInfo)}`
         );
       }
       if (!levelInfo.hasQuantumChallenge) {

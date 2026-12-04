@@ -2,11 +2,15 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { SIGNATURE_LEVELS } from '../src/data/signatureLevels';
+import { assembleCampaignLevel } from '../src/generator/chunkAssembler';
 import {
-  generatePortraitTowerLevel,
-  validatePortraitLevel
-} from '../src/generator/portraitTowerGenerator';
-import type { LevelData } from '../src/types';
+  detectTrivialShortcut,
+  simulateLevelData,
+  validateAuthorGhost,
+  validateGhostNoWallPenetration
+} from '../src/generator/simulator';
+import { countJumpsInTrajectory } from '../src/services/MedalService';
+import type { LevelData, QuantumChallengeSpec } from '../src/types';
 
 interface CampaignOptions {
   from: number;
@@ -50,12 +54,52 @@ function stripMetaPath(level: LevelData): LevelData {
   return restLevel;
 }
 
+function buildGeneratedQuantumChallenge(
+  z: number,
+  level: LevelData,
+  parJumps: number
+): QuantumChallengeSpec {
+  const hasSpeedOrBoost = (level.particles ?? []).some(
+    (p) => p.type === 'speed' || p.type === 'lowGravity'
+  );
+  const hasNoParticles = (level.particles ?? []).length === 0;
+  const jumpTarget = Math.max(2, parJumps + 1);
+
+  if (level.cosmicClone || hasSpeedOrBoost || z % 4 === 0) {
+    return {
+      kind: 'hyper_finish',
+      labelEn: `Cross the ${level.atom} portal in HYPER coherence`,
+      labelFr: `Franchis le portail ${level.atom} en cohérence HYPER`
+    };
+  }
+  if (hasNoParticles && z % 3 === 1) {
+    return {
+      kind: 'no_ground_after_first_jump',
+      labelEn: `Keep clean momentum across ${level.atom}`,
+      labelFr: `Conserve un élan fluide sur ${level.atom}`
+    };
+  }
+  if ((level.particles ?? []).length > 0 && z % 5 === 2) {
+    return {
+      kind: 'no_particles',
+      labelEn: `Finish ${level.atom} without touching optional orbs`,
+      labelFr: `Termine ${level.atom} sans toucher d’orbe optionnel`
+    };
+  }
+  return {
+    kind: 'max_jumps',
+    target: jumpTarget,
+    labelEn: `Clear ${level.atom} in ${jumpTarget} jumps or fewer`,
+    labelFr: `Termine ${level.atom} en ${jumpTarget} sauts ou moins`
+  };
+}
+
 export function generateCampaign(options: CampaignOptions): void {
   const { from, to, baseSeed, dryRun } = options;
   const seedOffset = baseSeed - 42;
 
   console.log('===============================================================');
-  console.log(` QuanticHero - Unified Portrait 118 Pipeline (Levels ${from} to ${to})`);
+  console.log(` QuanticHero - Reforged Horizontal 118 Pipeline (Levels ${from} to ${to})`);
   console.log('===============================================================');
 
   const metadataPath = path.resolve(process.cwd(), 'src/data', 'levelMetadata.json');
@@ -69,38 +113,179 @@ export function generateCampaign(options: CampaignOptions): void {
     : {};
 
   let signatureCount = 0;
-  let towerCount = 0;
-  let prevDominant: string | null = null;
+  let generatedCount = 0;
 
   for (let z = from; z <= to; z++) {
     const signatureLevel = SIGNATURE_LEVELS[z];
     let levelData: LevelData;
     let isSignature = false;
-    let dominantPattern: string | null = null;
 
     if (signatureLevel) {
-      levelData = stripMetaPath(signatureLevel);
       isSignature = true;
       signatureCount++;
-      dominantPattern = levelData.archetype ?? null;
-    } else {
-      const result = generatePortraitTowerLevel(z, {
-        forbiddenDominantPatterns: prevDominant ? [prevDominant] : [],
-        seedOffset
+
+      const sim = simulateLevelData(signatureLevel);
+      if (!sim.success) {
+        throw new Error(
+          `[SIMULATOR ERROR] Signature Level Z=${z} (${signatureLevel.symbol} - ${signatureLevel.atom}) ` +
+            `failed 60Hz simulation: ${sim.failureReason ?? 'unknown reason'}`
+        );
+      }
+
+      const simJumps = countJumpsInTrajectory(sim.frames);
+      const enriched: LevelData = stripMetaPath({
+        ...signatureLevel,
+        roomCameraMode: 'follow',
+        authorGhost: sim.authorGhost,
+        authorTime: sim.authorTime,
+        parTimeMs: Math.round(sim.authorTime * 1.18),
+        parJumps: simJumps
       });
-      levelData = stripMetaPath(result.level);
-      towerCount++;
-      dominantPattern = result.dominantPattern;
-    }
 
-    prevDominant = dominantPattern;
+      const ghostCheck = validateAuthorGhost(enriched);
+      if (!ghostCheck.valid) {
+        throw new Error(
+          `[GHOST ERROR] Signature Level Z=${z} (${enriched.symbol}) invalid authorGhost: ${ghostCheck.reason}`
+        );
+      }
+      const wallCheck = validateGhostNoWallPenetration(enriched);
+      if (!wallCheck.valid) {
+        throw new Error(
+          `[WALL ERROR] Signature Level Z=${z} (${enriched.symbol}) ghost wall penetration: ${wallCheck.reason}`
+        );
+      }
 
-    const validationErrors = validatePortraitLevel(levelData, { isSignature });
-    if (validationErrors.length > 0) {
-      throw new Error(
-        `[VALIDATION ERROR] Level ${z} (${levelData.symbol} - ${levelData.atom}) failed portrait validation:\n` +
-          validationErrors.map((e) => `  - ${e}`).join('\n')
-      );
+      levelData = enriched;
+    } else {
+      generatedCount++;
+      let chosen: LevelData | null = null;
+      let lastError = 'no seed succeeded';
+
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const seed = 42 + z * 7 + seedOffset + attempt * 97;
+        const assembly = assembleCampaignLevel(z, seed);
+        let baseData = assembly.levelData;
+
+        if (
+          !assembly.simulation.success &&
+          baseData.entanglement?.mode === 'inverted_gravity' &&
+          baseData.entanglement.allowHeroCollision &&
+          baseData.entanglement.betaSpawn &&
+          baseData.entanglement.betaDoor
+        ) {
+          const origAlphaY = Math.round(baseData.height - baseData.player.position.y - 84);
+          const origDoorY = Math.round(baseData.height - baseData.door.y - 40);
+          const lowerPlats = baseData.platforms
+            .filter((p) => p.y > baseData.height * 0.48 && p.kind !== 'wall')
+            .sort((a, b) => a.x - b.x);
+          const bridgePlats = [...baseData.platforms];
+          for (let idx = 0; idx < lowerPlats.length - 1; idx++) {
+            const cur = lowerPlats[idx];
+            const nxt = lowerPlats[idx + 1];
+            const gap = nxt.x - (cur.x + cur.width);
+            if (gap > 250) {
+              const steps = Math.ceil(gap / 240);
+              for (let s = 1; s < steps; s++) {
+                const bx = Math.round(cur.x + cur.width + (gap * s) / steps - 80);
+                const by = Math.round(cur.y + ((nxt.y - cur.y) * s) / steps);
+                bridgePlats.push({ x: bx, y: by, width: 160, height: 22 });
+                bridgePlats.push({
+                  x: bx,
+                  y: Math.round(baseData.height - by - 22),
+                  width: 160,
+                  height: 22
+                });
+              }
+            }
+          }
+          baseData = {
+            ...baseData,
+            platforms: bridgePlats,
+            player: {
+              position: { x: baseData.player.position.x, y: origAlphaY }
+            },
+            door: { x: baseData.door.x, y: origDoorY },
+            entanglement: {
+              ...baseData.entanglement,
+              betaSpawn: {
+                x: baseData.player.position.x,
+                y: Math.round(baseData.height - origAlphaY)
+              },
+              betaDoor: {
+                x: baseData.door.x,
+                y: Math.round(baseData.height - origDoorY)
+              }
+            }
+          };
+        } else if (!assembly.simulation.success) {
+          lastError = assembly.simulation.failureReason ?? 'assembly simulation failed';
+          continue;
+        }
+
+        let candidate: LevelData = stripMetaPath({
+          ...baseData,
+          roomCameraMode: 'follow'
+        });
+
+        // Optional safe Spec-04B spice: Cosmic Clone pursuit on select Period 5-7 horizontal runs
+        const canAddCosmicClone =
+          z >= 45 &&
+          z % 6 === 0 &&
+          !candidate.entanglement &&
+          !candidate.collapse &&
+          !candidate.noblePlayground &&
+          candidate.height <= 1250;
+        if (canAddCosmicClone) {
+          candidate = {
+            ...candidate,
+            cosmicClone: { delayMs: 1600, startAfterMs: 800 }
+          };
+        }
+
+        // Re-verify independently with simulateLevelData (exact same check CI tests run)
+        const sim = simulateLevelData(candidate);
+        if (!sim.success) {
+          lastError = sim.failureReason ?? 'simulateLevelData failed';
+          continue;
+        }
+
+        const simJumps = countJumpsInTrajectory(sim.frames);
+        const enriched: LevelData = {
+          ...candidate,
+          authorGhost: sim.authorGhost,
+          authorTime: sim.authorTime,
+          parTimeMs: Math.round(sim.authorTime * 1.18),
+          parJumps: simJumps,
+          quantumChallenge: buildGeneratedQuantumChallenge(z, candidate, simJumps)
+        };
+
+        const ghostCheck = validateAuthorGhost(enriched);
+        if (!ghostCheck.valid) {
+          lastError = ghostCheck.reason ?? 'invalid authorGhost';
+          continue;
+        }
+        const wallCheck = validateGhostNoWallPenetration(enriched);
+        if (!wallCheck.valid) {
+          lastError = wallCheck.reason ?? 'wall penetration';
+          continue;
+        }
+        const shortcut = detectTrivialShortcut(enriched);
+        if (shortcut.hasShortcut) {
+          lastError = `trivial shortcut (${shortcut.policy} in ${shortcut.timeMs}ms)`;
+          continue;
+        }
+
+        chosen = enriched;
+        break;
+      }
+
+      if (!chosen) {
+        throw new Error(
+          `[GEN ERROR] Level Z=${z} failed to produce a 60Hz-verified horizontal level after 25 seeds: ${lastError}`
+        );
+      }
+
+      levelData = chosen;
     }
 
     const outFileName = `level${z}.json`;
@@ -127,13 +312,14 @@ export function generateCampaign(options: CampaignOptions): void {
       };
     }
 
-    const kindTag = isSignature ? 'SIG  ' : 'TOWER';
+    const kindTag = isSignature ? 'SIG' : 'RUN';
     console.log(
       `✓ Z=${z.toString().padStart(3, ' ')} [${levelData.symbol.padEnd(2, ' ')} - ${levelData.atom.padEnd(13, ' ')}] ` +
         `${kindTag} ` +
         `${levelData.width}x${levelData.height.toString().padEnd(4, ' ')} ` +
-        `cam=${(levelData.roomCameraMode ?? 'fit').padEnd(5, ' ')} ` +
-        `arch=${(dominantPattern ?? '-').padEnd(24, ' ')} ` +
+        `cam=${(levelData.roomCameraMode ?? 'follow').padEnd(6, ' ')} ` +
+        `time=${String(levelData.authorTime ?? 0).padStart(5, ' ')}ms ` +
+        `jumps=${String(levelData.parJumps ?? 0).padStart(2, ' ')} ` +
         `-> ${outFileName}`
     );
   }
@@ -144,8 +330,8 @@ export function generateCampaign(options: CampaignOptions): void {
 
   console.log('---------------------------------------------------------------');
   console.log(
-    `Successfully generated and validated ${signatureCount + towerCount} portrait levels ` +
-      `(${signatureCount} signature + ${towerCount} towers) with 100% pass!`
+    `Successfully generated and 60Hz-verified ${signatureCount + generatedCount} horizontal levels ` +
+      `(${signatureCount} signature + ${generatedCount} speedrun) with 100% pass!`
   );
 }
 

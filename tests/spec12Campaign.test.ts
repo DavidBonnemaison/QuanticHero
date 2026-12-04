@@ -126,16 +126,16 @@ describe('Spec-12: 7-Period Kishōtenketsu Campaign, Safe Discovery Boxes & E2E 
     });
   });
 
-  describe('End-to-End Unified Portrait 118 Campaign + 12 Secret Molecules Verification', () => {
-    it('validates all 118 unified portrait campaign levels (35 signature + 83 towers) and 12 secret molecules with 0 errors', async () => {
+  describe('End-to-End Horizontal 118 Campaign + 12 Secret Molecules Verification', () => {
+    it('validates all 118 horizontal campaign levels (35 signature + 83 speedrun) and 12 secret molecules with 0 errors', async () => {
       const fs = await import('node:fs');
       const path = await import('node:path');
       const { isSignatureLevel } = await import('../src/data/signatureLevels');
-      const { validatePortraitLevel } = await import('../src/generator/portraitTowerGenerator');
+      const { validateGhostNoWallPenetration } = await import('../src/generator/simulator');
       const { getLevelMetadata } = await import('../src/data/levels');
 
       let signatureCount = 0;
-      let towerCount = 0;
+      let speedrunCount = 0;
       let nobleGasCount = 0;
       const errors: string[] = [];
 
@@ -144,12 +144,24 @@ describe('Spec-12: 7-Period Kishōtenketsu Campaign, Safe Discovery Boxes & E2E 
         const data = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
         const isSig = isSignatureLevel(z);
         if (isSig) signatureCount++;
-        else towerCount++;
+        else speedrunCount++;
         if (isNobleGasLevel(z)) nobleGasCount++;
 
-        const levelErrors = validatePortraitLevel(data, { isSignature: isSig });
-        for (const err of levelErrors) {
-          errors.push(`Z=${z}: ${err}`);
+        if (data.width < 1400) {
+          errors.push(`Z=${z}: width ${data.width} < 1400`);
+        }
+        if (data.roomCameraMode !== 'follow') {
+          errors.push(
+            `Z=${z}: expected roomCameraMode "follow", got ${String(data.roomCameraMode)}`
+          );
+        }
+        const ghostRes = validateAuthorGhost(data);
+        if (!ghostRes.valid) {
+          errors.push(`Z=${z}: invalid authorGhost (${ghostRes.reason})`);
+        }
+        const wallRes = validateGhostNoWallPenetration(data);
+        if (!wallRes.valid) {
+          errors.push(`Z=${z}: wall penetration (${wallRes.reason})`);
         }
 
         const meta = getLevelMetadata(z);
@@ -159,7 +171,7 @@ describe('Spec-12: 7-Period Kishōtenketsu Campaign, Safe Discovery Boxes & E2E 
       }
 
       expect(signatureCount).toBe(35);
-      expect(towerCount).toBe(83);
+      expect(speedrunCount).toBe(83);
       expect(nobleGasCount).toBe(7);
       expect(SECRET_MOLECULES).toHaveLength(12);
       expect(errors).toEqual([]);

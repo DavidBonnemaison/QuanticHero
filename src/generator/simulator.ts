@@ -25,14 +25,24 @@ import {
   stepHeroControl,
   stepMovingPlatform
 } from '../physics/stepHeroPhysics';
+import {
+  BUMPER_COOLDOWN_MS,
+  computeBumperImpulse,
+  computeGravityWellAccel,
+  resolveLocalGravity
+} from '../physics/zeroButtonMechanics';
 import { type GhostFrame, compressTrajectory, decompressTrajectory } from '../tools/GhostRecorder';
 import type {
   CollapseConfig,
+  DirectionalBumper,
   Door,
   EntanglementConfig,
   Gate,
+  GravityWell,
   LevelData,
+  LocalGravityZone,
   Particle,
+  PhaseTrigger,
   Platform,
   PressurePlate,
   Spike,
@@ -84,6 +94,8 @@ export interface SimHeroState {
     expiresAtMs: number;
   }>;
   wormholeCooldownUntil?: number;
+  bumperCooldownUntil?: number;
+  baseUpsideDown?: number;
 }
 
 export interface SimInput {
@@ -109,6 +121,10 @@ export interface SimWorld {
   screenWrap?: boolean | 'horizontal' | 'vertical' | 'both';
   entanglement?: EntanglementConfig;
   tetherPylons?: TetherPylon[];
+  phaseTrigger?: PhaseTrigger;
+  directionalBumpers?: DirectionalBumper[];
+  gravityWells?: GravityWell[];
+  localGravityZones?: LocalGravityZone[];
 }
 
 export interface TrajectoryPoint {
@@ -260,6 +276,16 @@ export function stepSimulation(
   next.flipX = ctrl.flipX;
   next.animState = ctrl.animState;
 
+  const hasPhasedEntities =
+    world.platforms.some((p) => Boolean(p.phase)) ||
+    (world.spikes?.some((s) => Boolean(s.phase)) ?? false);
+  const phaseTrigger = world.phaseTrigger ?? 'jump';
+  const togglePhase = () => {
+    if (hasPhasedEntities) {
+      next.currentPhase = next.currentPhase === 'cyan' ? 'magenta' : 'cyan';
+    }
+  };
+
   if (ctrl.jumped) {
     next.touchingGround = false;
     next.hasJumpedSinceGrounded = true;
@@ -271,12 +297,15 @@ export function stepSimulation(
       next.waveDashUntilMs = next.timeMs + PHYSICS.WAVE_DASH_DURATION_MS;
       next.lastDiveEndTimeMs = Number.NEGATIVE_INFINITY;
     }
-    if (world.platforms.some((p) => Boolean(p.phase))) {
-      next.currentPhase = next.currentPhase === 'cyan' ? 'magenta' : 'cyan';
+    if (phaseTrigger === 'jump') {
+      togglePhase();
     }
   } else {
     if (ctrl.dived) {
       next.isDiving = true;
+      if (phaseTrigger === 'dive') {
+        togglePhase();
+      }
     }
     if (ctrl.jumpCut) {
       next.jumpCutApplied = true;
@@ -288,9 +317,38 @@ export function stepSimulation(
   }
   next.prevJumpPressed = input.jump;
 
-  // 2. Physics integration (asymmetric gravity + apex hang-time + terminal velocity)
+  // 2. Physics integration (local gravity zones + gravity wells + asymmetric gravity + terminal velocity)
   const dt = deltaMs / 1000;
-  const gravityMultiplier = next.gravityMultiplier ?? 1;
+  let localGravScale = 1;
+  if (world.localGravityZones && world.localGravityZones.length > 0) {
+    const resolved = resolveLocalGravity(next.x, next.y, world.localGravityZones);
+    if (resolved.active) {
+      if (next.baseUpsideDown === undefined) {
+        next.baseUpsideDown = next.upsideDown === -1 ? -1 : 1;
+      }
+      next.upsideDown = resolved.gravitySign;
+      localGravScale = resolved.gravityScale;
+    } else if (next.baseUpsideDown !== undefined) {
+      next.upsideDown = next.baseUpsideDown;
+      next.baseUpsideDown = undefined;
+    }
+  }
+
+  if (world.gravityWells && world.gravityWells.length > 0) {
+    let totalAx = 0;
+    let totalAy = 0;
+    for (const well of world.gravityWells) {
+      const { ax, ay } = computeGravityWellAccel(next.x, next.y, well);
+      totalAx += ax;
+      totalAy += ay;
+    }
+    if (totalAx !== 0 || totalAy !== 0) {
+      next.vx += totalAx * dt;
+      next.vy += totalAy * dt;
+    }
+  }
+
+  const gravityMultiplier = (next.gravityMultiplier ?? 1) * localGravScale;
   const asymFactor = getAsymmetricGravityMultiplier(next.vy, next.upsideDown, next.touchingGround);
   const gravity =
     (world.gravityY ?? PHYSICS.GRAVITY_Y) * gravityMultiplier * asymFactor * next.upsideDown;
@@ -324,6 +382,7 @@ export function stepSimulation(
         } else if (next.vy * next.upsideDown > -50) {
           next.vy = PHYSICS.WALL_RECOIL_VY * next.upsideDown;
         }
+        if (phaseTrigger === 'wall') togglePhase();
       }
     } else {
       next.vx = 0;
@@ -342,6 +401,7 @@ export function stepSimulation(
         } else if (next.vy * next.upsideDown > -50) {
           next.vy = PHYSICS.WALL_RECOIL_VY * next.upsideDown;
         }
+        if (phaseTrigger === 'wall') togglePhase();
       }
     } else {
       next.vx = 0;
@@ -367,6 +427,7 @@ export function stepSimulation(
             next.recoilTimer = PHYSICS.WALL_RECOIL_TIMER_MS;
             next.vy = -400 * next.upsideDown;
           }
+          if (phaseTrigger === 'wall') togglePhase();
         }
       }
     }
@@ -737,6 +798,29 @@ export function stepSimulation(
     }
   }
 
+  // 6e-bis. Directional neon bumpers
+  if (
+    world.directionalBumpers &&
+    world.directionalBumpers.length > 0 &&
+    next.timeMs >= (next.bumperCooldownUntil ?? 0)
+  ) {
+    for (const bumper of world.directionalBumpers) {
+      const hitRadius = bumper.radius + 18;
+      if (Math.hypot(newX - bumper.x, newY - bumper.y) <= hitRadius) {
+        const { vx, vy } = computeBumperImpulse(bumper);
+        next.vx = vx;
+        next.vy = vy;
+        next.recoilVx = vx;
+        next.recoilTimer = Math.min(260, PHYSICS.WALL_RECOIL_TIMER_MS);
+        next.hasJumpedSinceGrounded = false;
+        next.isDiving = false;
+        landed = false;
+        next.bumperCooldownUntil = next.timeMs + BUMPER_COOLDOWN_MS;
+        break;
+      }
+    }
+  }
+
   // 6f. Toroidal screen-wrap
   if (wrapAxes.horizontal || wrapAxes.vertical) {
     const wrapped = applyToroidalScreenWrap(
@@ -864,6 +948,12 @@ export function simulatePlatformTransition(
       wallBounced = true;
     }
 
+    const avoidJumpForPhase =
+      (world.phaseTrigger ?? 'jump') === 'jump' &&
+      Boolean(toPlatform.phase) &&
+      toPlatform.phase === current.currentPhase &&
+      liveTo.y > liveFrom.y + 15;
+
     if (!jumped) {
       // Phase 1: Move towards edge and trigger jump
       if (isTargetRight) {
@@ -871,7 +961,11 @@ export function simulatePlatformTransition(
         // Jump when approaching the right edge of fromPlatform or already past it
         const jumpTriggerX = liveFrom.x + liveFrom.width - halfW - 10;
         const pastEdge = current.x >= liveFrom.x + liveFrom.width - 4;
-        if (
+        if (avoidJumpForPhase) {
+          if (pastEdge || !current.touchingGround) {
+            jumped = true;
+          }
+        } else if (
           (current.touchingGround &&
             (current.x >= jumpTriggerX || current.x >= liveTargetCenterX - 20)) ||
           pastEdge
@@ -914,7 +1008,11 @@ export function simulatePlatformTransition(
         // Jump when approaching the left edge of fromPlatform
         const jumpTriggerX = liveFrom.x + halfW + 10;
         const pastEdge = current.x <= liveFrom.x + 4;
-        if (
+        if (avoidJumpForPhase) {
+          if (pastEdge || !current.touchingGround) {
+            jumped = true;
+          }
+        } else if (
           (current.touchingGround &&
             (current.x <= jumpTriggerX || current.x <= liveTargetCenterX + 20)) ||
           pastEdge
@@ -1041,16 +1139,30 @@ export function simulatePlatformTransition(
       }
     }
 
+    // Dive-phase trigger: tap dive mid-air to flip phase when target platform is in the opposite phase
+    if (
+      world.phaseTrigger === 'dive' &&
+      !current.touchingGround &&
+      !current.isDiving &&
+      toPlatform.phase &&
+      current.currentPhase &&
+      toPlatform.phase !== current.currentPhase &&
+      current.vy * current.upsideDown > 20
+    ) {
+      input.dive = true;
+    }
+
     // Keep jump held while ascending so Variable Jump Cut does not shorten full bot jumps
     if (!current.touchingGround && current.vy * current.upsideDown < 0 && !usedPauliChasm) {
       input.jump = true;
     }
 
-    // Reflexively jump over any spike directly ahead on the current platform
+    // Reflexively jump over any active spike directly ahead on the current platform
     if (current.touchingGround && world.spikes && world.spikes.length > 0) {
       const dir = input.right ? 1 : input.left ? -1 : 0;
       if (dir !== 0) {
         const spikeAhead = world.spikes.some((s) => {
+          if (s.phase && current.currentPhase && s.phase !== current.currentPhase) return false;
           const sw = s.width ?? 32;
           const sh = s.height ?? 32;
           const vertOverlap = s.y < current.y + halfH && s.y + sh > current.y - halfH;
@@ -1097,6 +1209,7 @@ export function simulatePlatformTransition(
 
     if (world.spikes && world.spikes.length > 0) {
       for (const s of world.spikes) {
+        if (s.phase && current.currentPhase && s.phase !== current.currentPhase) continue;
         const sw = s.width ?? 32;
         const sh = s.height ?? 32;
         if (
@@ -1174,6 +1287,7 @@ function checkHeroHazards(hero: SimHeroState, world: SimWorld): string | null {
 
   if (world.spikes && world.spikes.length > 0) {
     for (const s of world.spikes) {
+      if (s.phase && hero.currentPhase && s.phase !== hero.currentPhase) continue;
       const sw = s.width ?? 32;
       const sh = s.height ?? 32;
       if (
@@ -1483,6 +1597,10 @@ export function simulateLevelData(levelData: LevelData): SimulationResult {
     screenWrap: levelData.screenWrap,
     entanglement: levelData.entanglement,
     tetherPylons: levelData.tetherPylons,
+    phaseTrigger: levelData.phaseTrigger,
+    directionalBumpers: levelData.directionalBumpers,
+    gravityWells: levelData.gravityWells,
+    localGravityZones: levelData.localGravityZones,
     bounceWalls: true
   };
 
@@ -1810,6 +1928,10 @@ export function detectTrivialShortcut(level: LevelData): TrivialShortcutResult {
     screenWrap: level.screenWrap,
     entanglement: level.entanglement,
     tetherPylons: level.tetherPylons,
+    phaseTrigger: level.phaseTrigger,
+    directionalBumpers: level.directionalBumpers,
+    gravityWells: level.gravityWells,
+    localGravityZones: level.localGravityZones,
     bounceWalls: true
   };
 

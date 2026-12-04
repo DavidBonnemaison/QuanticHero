@@ -17,652 +17,532 @@ function buildSignatureLevel(z: number, spec: SignatureLevelInput): LevelData {
 }
 
 /**
- * 20 handcrafted signature levels covering Periods 1 to 4 (Z = 1..36).
+ * 20 handcrafted horizontal/diagonal momentum signature levels covering Periods 1 to 4 (Z = 1..36).
  */
 export const PERIODS_1_TO_4_SIGNATURE_LEVELS: Record<number, LevelData> = {
   // ---------------------------------------------------------------------------
   // PERIOD 1 — Éveil Cinétique (Z = 1..2)
   // ---------------------------------------------------------------------------
   1: buildSignatureLevel(1, {
-    width: 540,
-    height: 1700,
-    roomCameraMode: 'tower',
+    width: 1900,
+    height: 820,
+    roomCameraMode: 'follow',
     archetype: 'kinetic_awakening',
     explanations: [
-      'Act 1: Jump and chain neon wall-bounces to climb the shaft.',
-      'Act 2: Land into a Wave-Dash and surge straight to the summit.'
+      'Act 1: Sprint forward and leap across the kinetic runway at full speed.',
+      'Act 2: Grab the Speed orb, skim the Cryo terrace, and surge into the portal.'
     ],
-    player: { position: { x: 100, y: 1588 } },
-    door: { x: 440, y: 150 },
+    player: { position: { x: 110, y: 588 } },
+    door: { x: 1750, y: 450 },
     platforms: [
-      // Act 1: Base & rhythmic stepping stones
-      { x: 20, y: 1620, width: 220, height: 28 },
-      { x: 280, y: 1510, width: 170, height: 22 },
-      { x: 90, y: 1395, width: 170, height: 22 },
-      { x: 300, y: 1280, width: 170, height: 22 },
-      // Wall-bounce chimney pair
-      { x: 486, y: 980, width: 24, height: 290, kind: 'wall' },
-      { x: 30, y: 920, width: 24, height: 280, kind: 'wall' },
-      // Mid-tower Wave-Dash terrace
-      { x: 110, y: 900, width: 320, height: 24, matterState: 'cryo' },
-      // Act 2: Express climb
-      { x: 320, y: 785, width: 160, height: 22 },
-      { x: 60, y: 670, width: 170, height: 22 },
-      { x: 290, y: 555, width: 180, height: 22 },
-      { x: 80, y: 440, width: 170, height: 22 },
-      { x: 260, y: 325, width: 170, height: 22 },
-      // Summit platform
-      { x: 320, y: 180, width: 190, height: 26 }
+      { x: 40, y: 620, width: 260, height: 26 },
+      { x: 410, y: 575, width: 200, height: 22 },
+      { x: 720, y: 525, width: 280, height: 24, matterState: 'cryo' },
+      { x: 1120, y: 495, width: 200, height: 22 },
+      { x: 1430, y: 480, width: 390, height: 26 },
+      // Optional neon rebound backstop wall behind the portal
+      { x: 1848, y: 260, width: 24, height: 240, kind: 'wall' }
     ],
-    spikes: [{ x: 0, y: 1684, width: 540, height: 16 }],
-    particles: [{ x: 260, y: 865, type: 'speed' }],
+    spikes: [{ x: 0, y: 804, width: 1900, height: 16 }],
+    particles: [{ x: 840, y: 492, type: 'speed' }],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 7,
-      labelEn: 'Reach the summit in 7 jumps or fewer',
-      labelFr: 'Atteins le sommet en 7 sauts ou moins'
+      target: 5,
+      labelEn: 'Reach the portal in 5 jumps or fewer',
+      labelFr: 'Atteins le portail en 5 sauts ou moins'
     },
-    parTimeMs: 16000,
-    parJumps: 7
+    parTimeMs: 6500,
+    parJumps: 4
   }),
 
   2: buildSignatureLevel(2, {
-    width: 540,
-    height: 1900,
-    roomCameraMode: 'tower',
+    width: 2200,
+    height: 860,
+    roomCameraMode: 'follow',
     noblePlayground: true,
     archetype: 'noble_gas_ascent',
     explanations: [
-      'Helium Noble Playground: zero spikes, pure vertical flow.',
-      'Ride gas updrafts, rebound off neon walls, and chain 45° bumpers.'
+      'Helium Noble Playground: zero spikes, pure horizontal momentum.',
+      'Ride gas updrafts and 45° bumpers across the sky highway!'
     ],
-    player: { position: { x: 90, y: 1788 } },
-    door: { x: 440, y: 130 },
+    player: { position: { x: 110, y: 648 } },
+    door: { x: 2040, y: 490 },
     platforms: [
-      { x: 20, y: 1820, width: 500, height: 32 },
-      // Gas updraft columns
-      { x: 340, y: 1460, width: 130, height: 320, matterState: 'gas' },
-      { x: 60, y: 1080, width: 130, height: 340, matterState: 'gas' },
-      { x: 350, y: 660, width: 130, height: 340, matterState: 'gas' },
-      // Neon bounce walls
-      { x: 24, y: 1380, width: 24, height: 320, kind: 'wall' },
-      { x: 492, y: 960, width: 24, height: 340, kind: 'wall' },
-      { x: 24, y: 520, width: 24, height: 320, kind: 'wall' },
-      // Intermediate rest & guide ledges
-      { x: 180, y: 1430, width: 120, height: 20 },
-      { x: 230, y: 1040, width: 120, height: 20 },
-      { x: 180, y: 630, width: 120, height: 20 },
-      { x: 140, y: 360, width: 140, height: 20 },
-      // Summit
-      { x: 330, y: 160, width: 180, height: 26 }
+      { x: 40, y: 680, width: 300, height: 28 },
+      { x: 450, y: 620, width: 220, height: 24 },
+      { x: 780, y: 560, width: 240, height: 24 },
+      { x: 1140, y: 530, width: 240, height: 24 },
+      { x: 1500, y: 510, width: 220, height: 24 },
+      { x: 1840, y: 520, width: 300, height: 28 },
+      // Gas updraft plumes floating over gaps for extra airtime
+      { x: 675, y: 420, width: 100, height: 220, matterState: 'gas' },
+      { x: 1385, y: 370, width: 110, height: 220, matterState: 'gas' },
+      // Decorative neon side kicker behind portal
+      { x: 2152, y: 300, width: 24, height: 240, kind: 'wall' }
     ],
     directionalBumpers: [
-      { x: 240, y: 1680, radius: 24, angleDeg: -45, speed: 580 },
-      { x: 420, y: 1340, radius: 24, angleDeg: -135, speed: 600 },
-      { x: 140, y: 960, radius: 24, angleDeg: -45, speed: 600 },
-      { x: 410, y: 540, radius: 24, angleDeg: -135, speed: 600 },
-      { x: 220, y: 270, radius: 24, angleDeg: -45, speed: 580 }
+      { x: 390, y: 625, radius: 24, angleDeg: -40, speed: 540 },
+      { x: 1080, y: 515, radius: 24, angleDeg: -38, speed: 560 },
+      { x: 1775, y: 480, radius: 24, angleDeg: -35, speed: 540 }
     ],
     spikes: [],
-    particles: [],
+    particles: [{ x: 560, y: 586, type: 'speed' }],
     quantumChallenge: {
       kind: 'hyper_finish',
-      labelEn: 'Cross the portal in HYPER coherence',
-      labelFr: 'Franchis le portail en cohérence HYPER'
+      labelEn: 'Cross the Helium highway in HYPER coherence',
+      labelFr: 'Franchis l’autoroute Hélium en cohérence HYPER'
     },
-    parTimeMs: 14000,
-    parJumps: 4
+    parTimeMs: 7200,
+    parJumps: 5
   }),
 
   // ---------------------------------------------------------------------------
   // PERIOD 2 — Superposition, Phases & Bumpers (Z = 3..10)
   // ---------------------------------------------------------------------------
   3: buildSignatureLevel(3, {
-    width: 540,
-    height: 2000,
-    roomCameraMode: 'tower',
+    width: 2200,
+    height: 840,
+    roomCameraMode: 'follow',
     archetype: 'neon_chimney',
     explanations: [
-      'Climb the neon chimney with rhythmic wall-bounces.',
-      'Avoid the spiked wall bands and lock the mid-tower checkpoint.'
+      'Chain high-speed leaps across neon ledges without breaking stride.',
+      'Lock the mid-course checkpoint and vault over the final chasm!'
     ],
-    player: { position: { x: 270, y: 1888 } },
-    door: { x: 270, y: 140 },
-    checkpoints: [{ x: 270, y: 1008 }],
+    player: { position: { x: 110, y: 608 } },
+    door: { x: 2040, y: 450 },
+    checkpoints: [{ x: 1140, y: 508 }],
     platforms: [
-      { x: 160, y: 1920, width: 220, height: 28 },
-      // Lower chimney walls
-      { x: 96, y: 1560, width: 24, height: 290, kind: 'wall' },
-      { x: 420, y: 1460, width: 24, height: 310, kind: 'wall' },
-      { x: 96, y: 1120, width: 24, height: 280, kind: 'wall' },
-      { x: 420, y: 1080, width: 24, height: 260, kind: 'wall' },
-      // Mid checkpoint terrace
-      { x: 180, y: 1040, width: 180, height: 24 },
-      // Upper chimney walls
-      { x: 96, y: 660, width: 24, height: 290, kind: 'wall' },
-      { x: 420, y: 560, width: 24, height: 300, kind: 'wall' },
-      { x: 96, y: 240, width: 24, height: 290, kind: 'wall' },
-      { x: 420, y: 220, width: 24, height: 240, kind: 'wall' },
-      // Summit
-      { x: 170, y: 170, width: 200, height: 26 }
+      { x: 40, y: 640, width: 240, height: 26 },
+      { x: 390, y: 590, width: 190, height: 22 },
+      { x: 690, y: 550, width: 190, height: 22 },
+      // Mid checkpoint runway
+      { x: 1010, y: 540, width: 260, height: 24 },
+      { x: 1390, y: 505, width: 190, height: 22 },
+      { x: 1690, y: 480, width: 440, height: 26 },
+      // Neon bounce framing walls
+      { x: 16, y: 380, width: 24, height: 260, kind: 'wall' },
+      { x: 2150, y: 260, width: 24, height: 240, kind: 'wall' }
     ],
-    spikes: [
-      { x: 0, y: 1984, width: 540, height: 16 },
-      { x: 96, y: 1430, width: 24, height: 100 },
-      { x: 420, y: 1360, width: 24, height: 80 },
-      { x: 96, y: 540, width: 24, height: 95 },
-      { x: 420, y: 470, width: 24, height: 70 }
-    ],
-    particles: [],
+    spikes: [{ x: 0, y: 824, width: 2200, height: 16 }],
+    particles: [{ x: 1140, y: 506, type: 'speed' }],
     quantumChallenge: {
       kind: 'no_ground_after_first_jump',
-      labelEn: 'Never touch the ground after your first jump',
-      labelFr: 'Ne touche plus le sol après ton premier saut'
+      labelEn: 'Chain the neon leaps in one clean flow',
+      labelFr: 'Enchaîne les sauts néon d’une seule traite'
     },
-    parTimeMs: 18000,
+    parTimeMs: 7500,
     parJumps: 6
   }),
 
   4: buildSignatureLevel(4, {
-    width: 540,
-    height: 2100,
-    roomCameraMode: 'tower',
+    width: 2200,
+    height: 880,
+    roomCameraMode: 'follow',
     archetype: 'surgical_drop',
     explanations: [
-      'Plunge down the shaft using Dive (↓) to thread narrow gaps.',
-      'Chain Wave-Dash landings across the Cryo shelves.'
+      'Plunge down the Cryo diagonal runway using Dive (↓) and Wave-Dash!',
+      'Keep sliding forward — gravity accelerates every drop.'
     ],
-    player: { position: { x: 100, y: 108 } },
-    door: { x: 440, y: 1910 },
+    player: { position: { x: 110, y: 208 } },
+    door: { x: 2040, y: 670 },
     platforms: [
-      { x: 20, y: 140, width: 220, height: 24 },
-      { x: 240, y: 360, width: 260, height: 22, matterState: 'cryo' },
-      { x: 40, y: 610, width: 260, height: 22, matterState: 'cryo' },
-      { x: 240, y: 870, width: 260, height: 22, matterState: 'cryo' },
-      { x: 40, y: 1140, width: 260, height: 22, matterState: 'cryo' },
-      { x: 240, y: 1410, width: 260, height: 22, matterState: 'cryo' },
-      { x: 40, y: 1670, width: 260, height: 22, matterState: 'cryo' },
-      // Bottom goal floor
-      { x: 260, y: 1940, width: 260, height: 28 }
+      { x: 40, y: 240, width: 260, height: 24, matterState: 'cryo' },
+      { x: 420, y: 340, width: 260, height: 22, matterState: 'cryo' },
+      { x: 800, y: 440, width: 260, height: 22, matterState: 'cryo' },
+      { x: 1180, y: 540, width: 260, height: 22, matterState: 'cryo' },
+      { x: 1560, y: 630, width: 220, height: 22, matterState: 'cryo' },
+      { x: 1880, y: 700, width: 260, height: 26 }
     ],
-    spikes: [
-      { x: 440, y: 342, width: 60, height: 18 },
-      { x: 40, y: 592, width: 60, height: 18 },
-      { x: 440, y: 852, width: 60, height: 18 },
-      { x: 40, y: 1122, width: 60, height: 18 },
-      { x: 440, y: 1392, width: 60, height: 18 },
-      { x: 40, y: 1652, width: 60, height: 18 },
-      { x: 0, y: 2084, width: 540, height: 16 }
-    ],
+    spikes: [{ x: 0, y: 864, width: 2200, height: 16 }],
     particles: [
-      { x: 330, y: 325, type: 'speed' },
-      { x: 180, y: 1105, type: 'speed' }
+      { x: 540, y: 306, type: 'speed' },
+      { x: 1300, y: 506, type: 'speed' }
     ],
     quantumChallenge: {
       kind: 'max_jumps',
       target: 3,
-      labelEn: 'Complete the descent in 3 jumps or fewer',
-      labelFr: 'Termine la descente en 3 sauts ou moins'
+      labelEn: 'Complete the Cryo descent in 3 jumps or fewer',
+      labelFr: 'Termine la descente Cryo en 3 sauts ou moins'
     },
-    parTimeMs: 14000,
+    parTimeMs: 6500,
     parJumps: 3
   }),
 
   6: buildSignatureLevel(6, {
-    width: 560,
-    height: 1800,
-    roomCameraMode: 'tower',
+    width: 2100,
+    height: 820,
+    roomCameraMode: 'follow',
     allowCloneFusion: true,
     archetype: 'super_quanta_rocket',
     explanations: [
-      'Duplicate and fuse two clones into Super-Quanta for boosted jump power.',
-      'Trigger mid-air Fission ([⚡]) to launch the upper hero onto high ledges.'
+      'Duplicate and fuse two clones into Super-Quanta for boosted jump velocity.',
+      'Surge across the horizontal carbon bridge straight into the exit!'
     ],
-    player: { position: { x: 100, y: 1688 } },
-    door: { x: 460, y: 150 },
+    player: { position: { x: 110, y: 608 } },
+    door: { x: 1940, y: 470 },
     platforms: [
-      { x: 20, y: 1720, width: 320, height: 28 },
-      { x: 260, y: 1550, width: 220, height: 22 },
-      { x: 60, y: 1380, width: 220, height: 22 },
-      { x: 280, y: 1200, width: 220, height: 22 },
-      { x: 60, y: 1020, width: 220, height: 22 },
-      { x: 280, y: 840, width: 220, height: 22 },
-      { x: 60, y: 660, width: 220, height: 22 },
-      { x: 280, y: 480, width: 220, height: 22 },
-      { x: 120, y: 320, width: 190, height: 22 },
-      // Summit
-      { x: 350, y: 180, width: 190, height: 26 }
+      { x: 40, y: 640, width: 280, height: 26 },
+      { x: 430, y: 600, width: 220, height: 22 },
+      { x: 760, y: 560, width: 220, height: 22 },
+      { x: 1090, y: 530, width: 240, height: 22 },
+      { x: 1440, y: 500, width: 220, height: 22 },
+      { x: 1770, y: 500, width: 270, height: 26 }
     ],
-    spikes: [
-      { x: 0, y: 1784, width: 560, height: 16 },
-      { x: 430, y: 1182, width: 50, height: 18 },
-      { x: 60, y: 642, width: 50, height: 18 }
-    ],
+    spikes: [{ x: 0, y: 804, width: 2100, height: 16 }],
     particles: [
-      { x: 220, y: 1688, type: 'duplicate' },
-      { x: 170, y: 988, type: 'duplicate' }
+      { x: 220, y: 606, type: 'duplicate' },
+      { x: 1200, y: 496, type: 'duplicate' }
     ],
     quantumChallenge: {
       kind: 'max_switches',
       target: 2,
-      labelEn: 'Reach the summit with 2 clone switches or fewer',
-      labelFr: 'Atteins le sommet en 2 bascules de clone ou moins'
+      labelEn: 'Reach the portal with 2 clone switches or fewer',
+      labelFr: 'Atteins le portail en 2 bascules de clone ou moins'
     },
-    parTimeMs: 17000,
-    parJumps: 8
+    parTimeMs: 7500,
+    parJumps: 5
   }),
 
   8: buildSignatureLevel(8, {
-    width: 540,
-    height: 1900,
-    roomCameraMode: 'tower',
+    width: 2200,
+    height: 820,
+    roomCameraMode: 'follow',
     archetype: 'phase_beat',
     explanations: [
       'Every jump flips global phase between Cyan and Magenta.',
-      'Time each leap so the next platform materializes right under your feet.'
+      'Keep running forward — each leap materializes the next platform!'
     ],
-    player: { position: { x: 110, y: 1788 } },
-    door: { x: 430, y: 150 },
+    player: { position: { x: 110, y: 588 } },
+    door: { x: 2040, y: 490 },
     platforms: [
-      { x: 30, y: 1820, width: 200, height: 28 },
-      { x: 270, y: 1705, width: 180, height: 22, phase: 'magenta' },
-      { x: 80, y: 1590, width: 180, height: 22, phase: 'cyan' },
-      { x: 270, y: 1475, width: 180, height: 22, phase: 'magenta' },
-      { x: 80, y: 1360, width: 180, height: 22, phase: 'cyan' },
-      { x: 270, y: 1245, width: 180, height: 22, phase: 'magenta' },
-      { x: 170, y: 1125, width: 200, height: 22 },
-      { x: 70, y: 1010, width: 180, height: 22, phase: 'cyan' },
-      { x: 280, y: 895, width: 180, height: 22, phase: 'magenta' },
-      { x: 70, y: 780, width: 180, height: 22, phase: 'cyan' },
-      { x: 280, y: 665, width: 180, height: 22, phase: 'magenta' },
-      { x: 70, y: 550, width: 180, height: 22, phase: 'cyan' },
-      { x: 280, y: 435, width: 180, height: 22, phase: 'magenta' },
-      { x: 110, y: 315, width: 180, height: 22, phase: 'cyan' },
-      { x: 330, y: 180, width: 180, height: 26 }
+      { x: 40, y: 620, width: 240, height: 26 },
+      { x: 390, y: 590, width: 210, height: 22, phase: 'magenta' },
+      { x: 710, y: 560, width: 210, height: 22, phase: 'cyan' },
+      { x: 1030, y: 540, width: 210, height: 22, phase: 'magenta' },
+      { x: 1350, y: 520, width: 210, height: 22, phase: 'cyan' },
+      { x: 1670, y: 520, width: 170, height: 22, phase: 'magenta' },
+      { x: 1920, y: 520, width: 220, height: 26 }
     ],
-    spikes: [{ x: 0, y: 1884, width: 540, height: 16 }],
+    spikes: [{ x: 0, y: 804, width: 2200, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'hyper_finish',
-      labelEn: 'Finish the phase climb in HYPER coherence',
-      labelFr: 'Termine la montée en cohérence HYPER'
+      labelEn: 'Finish the phase sprint in HYPER coherence',
+      labelFr: 'Termine le sprint de phase en cohérence HYPER'
     },
-    parTimeMs: 17000,
-    parJumps: 14
+    parTimeMs: 7500,
+    parJumps: 6
   }),
 
   9: buildSignatureLevel(9, {
-    width: 560,
-    height: 1040,
-    roomCameraMode: 'fit',
+    width: 1900,
+    height: 880,
+    roomCameraMode: 'follow',
     archetype: 'no_jumping_allowed',
     explanations: [
-      'Every Cryo floor is Cyan — jumping flips phase and erases the entire room!',
-      'Slide off edges and use Dive (↓) to reach the exit without ever jumping.'
+      'Every Cryo floor is Cyan — jumping flips phase and erases the entire course!',
+      'Slide off each edge at full speed to reach the portal with ZERO jumps.'
     ],
-    player: { position: { x: 90, y: 88 } },
-    door: { x: 470, y: 930 },
+    player: { position: { x: 100, y: 168 } },
+    door: { x: 1750, y: 710 },
     platforms: [
-      { x: 20, y: 120, width: 250, height: 22, phase: 'cyan', matterState: 'cryo' },
-      { x: 220, y: 260, width: 310, height: 22, phase: 'cyan', matterState: 'cryo' },
-      { x: 30, y: 400, width: 290, height: 22, phase: 'cyan', matterState: 'cryo' },
-      { x: 240, y: 540, width: 290, height: 22, phase: 'cyan', matterState: 'cryo' },
-      { x: 30, y: 680, width: 290, height: 22, phase: 'cyan', matterState: 'cryo' },
-      { x: 220, y: 820, width: 220, height: 22, phase: 'cyan', matterState: 'cryo' },
-      { x: 340, y: 960, width: 200, height: 26, phase: 'cyan', matterState: 'cryo' }
+      { x: 40, y: 200, width: 280, height: 22, phase: 'cyan', matterState: 'cryo' },
+      { x: 370, y: 310, width: 280, height: 22, phase: 'cyan', matterState: 'cryo' },
+      { x: 700, y: 420, width: 280, height: 22, phase: 'cyan', matterState: 'cryo' },
+      { x: 1030, y: 530, width: 280, height: 22, phase: 'cyan', matterState: 'cryo' },
+      { x: 1360, y: 640, width: 250, height: 22, phase: 'cyan', matterState: 'cryo' },
+      { x: 1620, y: 740, width: 240, height: 26, phase: 'cyan', matterState: 'cryo' }
     ],
-    spikes: [
-      { x: 470, y: 242, width: 60, height: 18 },
-      { x: 30, y: 382, width: 60, height: 18 },
-      { x: 470, y: 522, width: 60, height: 18 },
-      { x: 30, y: 662, width: 60, height: 18 },
-      { x: 0, y: 1024, width: 560, height: 16 }
-    ],
+    spikes: [{ x: 0, y: 864, width: 1900, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'zero_jumps',
-      labelEn: 'Clear the room with ZERO jumps',
-      labelFr: 'Termine la salle avec ZÉRO saut'
+      labelEn: 'Clear the Cryo slide with ZERO jumps',
+      labelFr: 'Termine la glissade Cryo avec ZÉRO saut'
     },
-    parTimeMs: 9000,
+    parTimeMs: 6000,
     parJumps: 0
   }),
 
   10: buildSignatureLevel(10, {
-    width: 540,
-    height: 2000,
-    roomCameraMode: 'tower',
+    width: 2300,
+    height: 840,
+    roomCameraMode: 'follow',
     noblePlayground: true,
     phaseTrigger: 'wall',
     archetype: 'synthwave_pinball',
     explanations: [
       'Neon Noble Playground: zero spikes, wall-bounces toggle Cyan ↔ Magenta.',
-      'Ricochet across 45° pinball bumpers to ride the vertical table to the top!'
+      'Launch off 45° pinball bumpers and race the synthwave highway!'
     ],
-    player: { position: { x: 90, y: 1888 } },
-    door: { x: 440, y: 130 },
+    player: { position: { x: 110, y: 608 } },
+    door: { x: 2140, y: 490 },
     platforms: [
-      { x: 20, y: 1920, width: 500, height: 30 },
-      // Side pinball rails
-      { x: 20, y: 1450, width: 22, height: 360, kind: 'wall' },
-      { x: 498, y: 1120, width: 22, height: 360, kind: 'wall' },
-      { x: 20, y: 740, width: 22, height: 360, kind: 'wall' },
-      { x: 498, y: 360, width: 22, height: 360, kind: 'wall' },
-      // Phase pinball shelves
-      { x: 260, y: 1680, width: 190, height: 20, phase: 'cyan' },
-      { x: 80, y: 1440, width: 190, height: 20, phase: 'magenta' },
-      { x: 270, y: 1190, width: 190, height: 20, phase: 'cyan' },
-      { x: 80, y: 940, width: 190, height: 20, phase: 'magenta' },
-      { x: 270, y: 690, width: 190, height: 20, phase: 'cyan' },
-      { x: 90, y: 440, width: 190, height: 20, phase: 'magenta' },
-      // Summit
-      { x: 330, y: 160, width: 180, height: 26 }
+      { x: 40, y: 640, width: 300, height: 28 },
+      { x: 450, y: 590, width: 240, height: 22, phase: 'cyan' },
+      { x: 800, y: 550, width: 260, height: 22, phase: 'cyan' },
+      { x: 1180, y: 530, width: 240, height: 22, phase: 'cyan' },
+      { x: 1540, y: 510, width: 260, height: 22, phase: 'cyan' },
+      // Optional magenta upper bonus rails
+      { x: 960, y: 310, width: 180, height: 20, phase: 'magenta' },
+      { x: 1920, y: 520, width: 300, height: 28 },
+      // Pinball framing neon walls
+      { x: 16, y: 360, width: 22, height: 280, kind: 'wall' },
+      { x: 2254, y: 280, width: 22, height: 260, kind: 'wall' }
     ],
     directionalBumpers: [
-      { x: 220, y: 1790, radius: 24, angleDeg: -45, speed: 620 },
-      { x: 430, y: 1560, radius: 24, angleDeg: -135, speed: 620 },
-      { x: 120, y: 1310, radius: 24, angleDeg: -45, speed: 620 },
-      { x: 430, y: 1060, radius: 24, angleDeg: -135, speed: 620 },
-      { x: 120, y: 810, radius: 24, angleDeg: -45, speed: 620 },
-      { x: 430, y: 560, radius: 24, angleDeg: -135, speed: 620 },
-      { x: 230, y: 300, radius: 24, angleDeg: -45, speed: 600 }
+      { x: 395, y: 590, radius: 24, angleDeg: -40, speed: 560 },
+      { x: 1115, y: 500, radius: 24, angleDeg: -38, speed: 580 },
+      { x: 1855, y: 470, radius: 24, angleDeg: -35, speed: 560 }
     ],
     spikes: [],
-    particles: [],
+    particles: [{ x: 560, y: 556, type: 'speed' }],
     quantumChallenge: {
       kind: 'hyper_finish',
-      labelEn: 'Finish the pinball ascent in HYPER coherence',
-      labelFr: 'Termine le flipper en cohérence HYPER'
+      labelEn: 'Finish the synthwave highway in HYPER coherence',
+      labelFr: 'Termine le flipper synthwave en cohérence HYPER'
     },
-    parTimeMs: 15000,
-    parJumps: 4
+    parTimeMs: 7500,
+    parJumps: 5
   }),
 
   // ---------------------------------------------------------------------------
   // PERIOD 3 — Tunnel, Tore, Lasers BPM & Gravité Locale (Z = 11..18)
   // ---------------------------------------------------------------------------
   11: buildSignatureLevel(11, {
-    width: 540,
-    height: 1800,
-    roomCameraMode: 'tower',
+    width: 2100,
+    height: 820,
+    roomCameraMode: 'follow',
     archetype: 'phantom_spikes',
     explanations: [
       'Phase-shifted spikes are intangible when out of phase!',
-      'Sprint straight through Magenta spikes while Cyan, then jump at the edge.'
+      'Sprint straight through Magenta spikes while Cyan, then jump at the edge!'
     ],
-    player: { position: { x: 80, y: 1688 } },
-    door: { x: 440, y: 150 },
+    player: { position: { x: 100, y: 588 } },
+    door: { x: 1940, y: 520 },
     platforms: [
-      { x: 20, y: 1720, width: 460, height: 26 },
-      { x: 60, y: 1600, width: 440, height: 22 },
-      { x: 20, y: 1480, width: 440, height: 22 },
-      { x: 80, y: 1360, width: 420, height: 22 },
-      { x: 20, y: 1240, width: 440, height: 22 },
-      { x: 80, y: 1120, width: 420, height: 22 },
-      { x: 20, y: 1000, width: 440, height: 22 },
-      { x: 80, y: 880, width: 420, height: 22 },
-      { x: 20, y: 760, width: 440, height: 22 },
-      { x: 80, y: 640, width: 420, height: 22 },
-      { x: 20, y: 520, width: 440, height: 22 },
-      { x: 80, y: 400, width: 420, height: 22 },
-      { x: 20, y: 280, width: 320, height: 22 },
-      { x: 330, y: 180, width: 180, height: 26 }
+      { x: 40, y: 620, width: 380, height: 26 },
+      { x: 530, y: 590, width: 380, height: 22 },
+      { x: 1020, y: 565, width: 380, height: 22 },
+      { x: 1510, y: 550, width: 520, height: 26 }
     ],
     spikes: [
-      { x: 180, y: 1702, width: 140, height: 18, phase: 'magenta' },
-      { x: 220, y: 1582, width: 140, height: 18, phase: 'cyan' },
-      { x: 180, y: 1462, width: 140, height: 18, phase: 'magenta' },
-      { x: 220, y: 1342, width: 140, height: 18, phase: 'cyan' },
-      { x: 180, y: 1222, width: 140, height: 18, phase: 'magenta' },
-      { x: 220, y: 1102, width: 140, height: 18, phase: 'cyan' },
-      { x: 180, y: 982, width: 140, height: 18, phase: 'magenta' },
-      { x: 220, y: 862, width: 140, height: 18, phase: 'cyan' },
-      { x: 180, y: 742, width: 140, height: 18, phase: 'magenta' },
-      { x: 220, y: 622, width: 140, height: 18, phase: 'cyan' },
-      { x: 180, y: 502, width: 140, height: 18, phase: 'magenta' },
-      { x: 220, y: 382, width: 140, height: 18, phase: 'cyan' },
-      { x: 0, y: 1784, width: 540, height: 16 }
+      // Start in cyan -> sprint through magenta spikes on platform 0
+      { x: 210, y: 602, width: 110, height: 18, phase: 'magenta' },
+      // Jump 1 flips to magenta -> sprint through cyan spikes on platform 1
+      { x: 660, y: 572, width: 110, height: 18, phase: 'cyan' },
+      // Jump 2 flips to cyan -> sprint through magenta spikes on platform 2
+      { x: 1150, y: 547, width: 110, height: 18, phase: 'magenta' },
+      // Jump 3 flips to magenta -> sprint through cyan spikes on platform 3
+      { x: 1640, y: 532, width: 110, height: 18, phase: 'cyan' },
+      { x: 0, y: 804, width: 2100, height: 16 }
     ],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 5,
-      labelEn: 'Master the phantom spikes in 5 jumps or fewer',
-      labelFr: 'Traverse les piques fantômes en 5 sauts ou moins'
+      target: 4,
+      labelEn: 'Sprint through the phantom spikes in 4 jumps or fewer',
+      labelFr: 'Traverse les piques fantômes en 4 sauts ou moins'
     },
-    parTimeMs: 18000,
-    parJumps: 5
+    parTimeMs: 7000,
+    parJumps: 3
   }),
 
   12: buildSignatureLevel(12, {
-    width: 580,
-    height: 960,
-    roomCameraMode: 'fit',
+    width: 1900,
+    height: 820,
+    roomCameraMode: 'follow',
     archetype: 'momentum_conservation',
     explanations: [
-      'Build top speed on the Cryo ramp with a Wave-Dash.',
-      'Grab the Tunnel orb and phase straight through the barrier across the chasm!'
+      'Build top speed on the Cryo ramp with the Speed orb.',
+      'Grab the Tunnel orb and phase straight through the solid barrier at full momentum!'
     ],
-    player: { position: { x: 80, y: 268 } },
-    door: { x: 500, y: 610 },
+    player: { position: { x: 100, y: 488 } },
+    door: { x: 1760, y: 530 },
     platforms: [
-      // Cryo launch ramp
-      { x: 20, y: 300, width: 200, height: 22, matterState: 'cryo' },
-      { x: 150, y: 450, width: 170, height: 22, matterState: 'cryo' },
-      { x: 20, y: 600, width: 320, height: 24, matterState: 'cryo' },
-      // Thin barrier wall to tunnel through
-      { x: 350, y: 460, width: 20, height: 180 },
-      // Far landing platform across the chasm
-      { x: 410, y: 640, width: 150, height: 26 }
+      { x: 40, y: 520, width: 320, height: 24, matterState: 'cryo' },
+      { x: 480, y: 560, width: 620, height: 24, matterState: 'cryo' },
+      // Thin barrier wall on the Cryo runway to tunnel right through
+      { x: 960, y: 400, width: 20, height: 160 },
+      { x: 1240, y: 560, width: 240, height: 24, matterState: 'cryo' },
+      { x: 1600, y: 560, width: 250, height: 26 }
     ],
-    spikes: [{ x: 0, y: 944, width: 580, height: 16 }],
+    spikes: [{ x: 0, y: 804, width: 1900, height: 16 }],
     particles: [
-      { x: 230, y: 418, type: 'speed' },
-      { x: 300, y: 568, type: 'tunnel' }
+      { x: 240, y: 486, type: 'speed' },
+      { x: 870, y: 526, type: 'tunnel' }
     ],
-    quantumChallenge: {
-      kind: 'max_jumps',
-      target: 2,
-      labelEn: 'Cross the chasm in 2 jumps or fewer',
-      labelFr: 'Franchis le gouffre en 2 sauts ou moins'
-    },
-    parTimeMs: 9000,
-    parJumps: 2
-  }),
-
-  14: buildSignatureLevel(14, {
-    width: 540,
-    height: 2000,
-    roomCameraMode: 'tower',
-    archetype: 'double_wall_vertical_tunnel',
-    explanations: [
-      'Act 1: Chain two horizontal Tunnel phases with the orb between both thin walls.',
-      'Act 2: Dive-Tunnel vertically through two stacked quantum floors.'
-    ],
-    player: { position: { x: 70, y: 148 } },
-    door: { x: 440, y: 1850 },
-    checkpoints: [{ x: 270, y: 868 }],
-    platforms: [
-      // Act 1: Double thin wall runway
-      { x: 20, y: 180, width: 480, height: 24 },
-      { x: 200, y: 60, width: 20, height: 120 },
-      { x: 320, y: 60, width: 20, height: 120 },
-      // Descent steps to checkpoint
-      { x: 340, y: 420, width: 170, height: 22 },
-      { x: 80, y: 650, width: 220, height: 22 },
-      // Mid checkpoint platform
-      { x: 160, y: 900, width: 220, height: 24 },
-      // Act 2: Vertical Dive-Tunnel shaft
-      { x: 120, y: 1120, width: 300, height: 20 },
-      { x: 120, y: 1280, width: 300, height: 20 },
-      { x: 120, y: 1580, width: 220, height: 22 },
-      // Bottom goal floor
-      { x: 280, y: 1880, width: 230, height: 26 }
-    ],
-    spikes: [
-      { x: 20, y: 1102, width: 90, height: 18 },
-      { x: 430, y: 1102, width: 90, height: 18 },
-      { x: 0, y: 1984, width: 540, height: 16 }
-    ],
-    particles: [
-      { x: 145, y: 148, type: 'tunnel' },
-      { x: 270, y: 148, type: 'tunnel' },
-      { x: 270, y: 1030, type: 'tunnel' },
-      { x: 270, y: 1210, type: 'tunnel' }
-    ],
-    quantumChallenge: {
-      kind: 'hyper_finish',
-      labelEn: 'Finish the double tunnel in HYPER coherence',
-      labelFr: 'Termine le double tunnel en cohérence HYPER'
-    },
-    parTimeMs: 17000,
-    parJumps: 4
-  }),
-
-  15: buildSignatureLevel(15, {
-    width: 540,
-    height: 2000,
-    roomCameraMode: 'tower',
-    archetype: 'rhythm_laser_tower',
-    explanations: [
-      'Rhythm Lasers pulse in exact sync with the soundtrack BPM.',
-      'Watch the telegraph flicker and climb on the off-beats!'
-    ],
-    player: { position: { x: 90, y: 1888 } },
-    door: { x: 440, y: 140 },
-    checkpoints: [{ x: 270, y: 988 }],
-    platforms: [
-      { x: 20, y: 1920, width: 220, height: 28 },
-      { x: 270, y: 1800, width: 200, height: 22 },
-      { x: 60, y: 1680, width: 200, height: 22 },
-      { x: 270, y: 1560, width: 200, height: 22 },
-      { x: 60, y: 1440, width: 200, height: 22 },
-      { x: 270, y: 1320, width: 200, height: 22 },
-      { x: 80, y: 1180, width: 200, height: 22 },
-      // Checkpoint terrace
-      { x: 170, y: 1020, width: 200, height: 24 },
-      // Upper half
-      { x: 60, y: 890, width: 200, height: 22 },
-      { x: 270, y: 765, width: 200, height: 22 },
-      { x: 60, y: 640, width: 200, height: 22 },
-      { x: 270, y: 515, width: 200, height: 22 },
-      { x: 80, y: 390, width: 200, height: 22 },
-      { x: 260, y: 275, width: 170, height: 22 },
-      // Summit
-      { x: 330, y: 170, width: 180, height: 26 }
-    ],
-    rhythmLasers: [
-      { id: 'laser-p-1', x: 20, y: 1620, width: 500, height: 14, periodBeats: 2, activeBeats: [0] },
-      { id: 'laser-p-2', x: 20, y: 1380, width: 500, height: 14, periodBeats: 2, activeBeats: [1] },
-      {
-        id: 'laser-p-3',
-        x: 20,
-        y: 1120,
-        width: 500,
-        height: 14,
-        periodBeats: 4,
-        activeBeats: [0, 2]
-      },
-      { id: 'laser-p-4', x: 20, y: 825, width: 500, height: 14, periodBeats: 2, activeBeats: [0] },
-      { id: 'laser-p-5', x: 20, y: 575, width: 500, height: 14, periodBeats: 2, activeBeats: [1] },
-      {
-        id: 'laser-p-6',
-        x: 20,
-        y: 330,
-        width: 500,
-        height: 14,
-        periodBeats: 4,
-        activeBeats: [1, 3]
-      }
-    ],
-    spikes: [{ x: 0, y: 1984, width: 540, height: 16 }],
-    particles: [],
-    quantumChallenge: {
-      kind: 'hyper_finish',
-      labelEn: 'Beat the laser pulse in HYPER coherence',
-      labelFr: 'Surpasse les lasers BPM en cohérence HYPER'
-    },
-    parTimeMs: 19000,
-    parJumps: 13
-  }),
-
-  17: buildSignatureLevel(17, {
-    width: 540,
-    height: 920,
-    roomCameraMode: 'fit',
-    screenWrap: 'horizontal',
-    archetype: 'door_behind_back',
-    explanations: [
-      'The portal sits just 70 px behind you — blocked by a solid wall.',
-      'Horizontal Torus is active: sprint right through the screen edge to wrap around!'
-    ],
-    player: { position: { x: 150, y: 748 } },
-    door: { x: 70, y: 750 },
-    platforms: [
-      // Left portal alcove + wall separating spawn from door
-      { x: 0, y: 780, width: 540, height: 28 },
-      { x: 108, y: 540, width: 22, height: 240 },
-      // Optional upper wrap shortcut
-      { x: 230, y: 660, width: 140, height: 20 },
-      { x: 400, y: 560, width: 140, height: 20 },
-      { x: 0, y: 560, width: 108, height: 20 }
-    ],
-    spikes: [
-      { x: 270, y: 762, width: 70, height: 18 },
-      { x: 430, y: 762, width: 60, height: 18 }
-    ],
-    particles: [{ x: 300, y: 628, type: 'speed' }],
     quantumChallenge: {
       kind: 'max_jumps',
       target: 3,
-      labelEn: 'Wrap around to the door in 3 jumps or fewer',
-      labelFr: 'Boucle vers la porte en 3 sauts ou moins'
+      labelEn: 'Breach the barrier and finish in 3 jumps or fewer',
+      labelFr: 'Traverse la paroi et finis en 3 sauts ou moins'
     },
-    parTimeMs: 7500,
+    parTimeMs: 6000,
+    parJumps: 3
+  }),
+
+  14: buildSignatureLevel(14, {
+    width: 2400,
+    height: 840,
+    roomCameraMode: 'follow',
+    archetype: 'double_wall_vertical_tunnel',
+    explanations: [
+      'Chain three Quantum Tunnel breaches at full horizontal speed!',
+      'Grab each Tunnel orb right before the thin barrier and never slow down.'
+    ],
+    player: { position: { x: 100, y: 568 } },
+    door: { x: 2240, y: 530 },
+    checkpoints: [{ x: 1240, y: 528 }],
+    platforms: [
+      // Section 1: Double tunnel sprint
+      { x: 40, y: 600, width: 880, height: 24 },
+      { x: 420, y: 440, width: 20, height: 160 },
+      { x: 740, y: 440, width: 20, height: 160 },
+      // Mid checkpoint runway
+      { x: 1060, y: 560, width: 380, height: 24 },
+      // Section 2: Third tunnel breach + finish
+      { x: 1560, y: 560, width: 780, height: 26 },
+      { x: 1940, y: 400, width: 20, height: 160 }
+    ],
+    spikes: [{ x: 0, y: 824, width: 2400, height: 16 }],
+    particles: [
+      { x: 330, y: 566, type: 'tunnel' },
+      { x: 640, y: 566, type: 'tunnel' },
+      { x: 1240, y: 526, type: 'speed' },
+      { x: 1840, y: 526, type: 'tunnel' }
+    ],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Chain all tunnel breaches in HYPER coherence',
+      labelFr: 'Enchaîne les tunnels en cohérence HYPER'
+    },
+    parTimeMs: 8000,
+    parJumps: 3
+  }),
+
+  15: buildSignatureLevel(15, {
+    width: 2300,
+    height: 840,
+    roomCameraMode: 'follow',
+    archetype: 'rhythm_laser_tower',
+    explanations: [
+      'Rhythm Lasers pulse in exact sync with the soundtrack BPM.',
+      'Sprint past each vertical laser gate on the off-beat!'
+    ],
+    player: { position: { x: 100, y: 588 } },
+    door: { x: 2140, y: 510 },
+    checkpoints: [{ x: 1180, y: 528 }],
+    platforms: [
+      { x: 40, y: 620, width: 320, height: 26 },
+      { x: 470, y: 590, width: 260, height: 22 },
+      { x: 840, y: 560, width: 460, height: 24 },
+      { x: 1420, y: 540, width: 260, height: 22 },
+      { x: 1790, y: 540, width: 440, height: 26 }
+    ],
+    rhythmLasers: [
+      { id: 'laser-p-1', x: 580, y: 360, width: 14, height: 230, periodBeats: 2, activeBeats: [0] },
+      {
+        id: 'laser-p-2',
+        x: 1020,
+        y: 330,
+        width: 14,
+        height: 230,
+        periodBeats: 2,
+        activeBeats: [1]
+      },
+      {
+        id: 'laser-p-3',
+        x: 1540,
+        y: 310,
+        width: 14,
+        height: 230,
+        periodBeats: 4,
+        activeBeats: [0, 2]
+      },
+      { id: 'laser-p-4', x: 1940, y: 310, width: 14, height: 230, periodBeats: 2, activeBeats: [1] }
+    ],
+    spikes: [{ x: 0, y: 824, width: 2300, height: 16 }],
+    particles: [{ x: 1180, y: 526, type: 'speed' }],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Beat the BPM laser gates in HYPER coherence',
+      labelFr: 'Surpasse les lasers BPM en cohérence HYPER'
+    },
+    parTimeMs: 8000,
+    parJumps: 5
+  }),
+
+  17: buildSignatureLevel(17, {
+    width: 1700,
+    height: 780,
+    roomCameraMode: 'follow',
+    screenWrap: 'horizontal',
+    archetype: 'door_behind_back',
+    explanations: [
+      'Horizontal Torus is active: screen edges loop seamlessly!',
+      'Grab the Speed orb and blaze across the horizontal wrap runway!'
+    ],
+    player: { position: { x: 140, y: 548 } },
+    door: { x: 1520, y: 510 },
+    platforms: [
+      { x: 40, y: 580, width: 320, height: 26 },
+      { x: 480, y: 560, width: 260, height: 22 },
+      { x: 860, y: 540, width: 260, height: 22 },
+      { x: 1240, y: 540, width: 380, height: 26 },
+      // Neon guard wall behind the exit portal so left-wrap cannot cheese from behind
+      { x: 1650, y: 200, width: 24, height: 520, kind: 'wall' }
+    ],
+    spikes: [{ x: 0, y: 764, width: 1700, height: 16 }],
+    particles: [{ x: 600, y: 526, type: 'speed' }],
+    quantumChallenge: {
+      kind: 'max_jumps',
+      target: 4,
+      labelEn: 'Cross the torus runway in 4 jumps or fewer',
+      labelFr: 'Franchis la piste torique en 4 sauts ou moins'
+    },
+    parTimeMs: 6000,
     parJumps: 3
   }),
 
   18: buildSignatureLevel(18, {
-    width: 540,
-    height: 980,
-    roomCameraMode: 'fit',
+    width: 1800,
+    height: 860,
+    roomCameraMode: 'follow',
     screenWrap: 'vertical',
     noblePlayground: true,
     archetype: 'infinite_drop_icebreaker',
     explanations: [
-      'Argon Vertical Torus: drop into the central shaft to loop endlessly.',
-      'Build speed past 700 px/s to shatter the cracked Cryo floor above the portal!'
+      'Argon Vertical Torus Noble Playground: zero spikes, infinite vertical speed!',
+      'Build velocity down the Cryo ramp and shatter the cracked icebreaker!'
     ],
-    player: { position: { x: 100, y: 168 } },
-    door: { x: 270, y: 870 },
+    player: { position: { x: 100, y: 208 } },
+    door: { x: 1640, y: 650 },
     platforms: [
-      // Starting ledge & opposite guide ledge
-      { x: 20, y: 200, width: 170, height: 24 },
-      { x: 350, y: 200, width: 170, height: 24 },
-      // Side chute walls framing the vertical wrap shaft
-      { x: 180, y: 224, width: 20, height: 460 },
-      { x: 340, y: 224, width: 20, height: 460 },
-      // Cracked ice floor requiring >= 700 px/s vertical impact
+      { x: 40, y: 240, width: 300, height: 24, matterState: 'cryo' },
+      { x: 420, y: 350, width: 280, height: 22, matterState: 'cryo' },
+      { x: 780, y: 460, width: 280, height: 22, matterState: 'cryo' },
+      { x: 1140, y: 570, width: 240, height: 22, matterState: 'cryo' },
+      // Cracked ice floor showcasing Argon icebreaker mechanic (optional dive-shatter route)
       {
-        x: 200,
-        y: 660,
-        width: 140,
+        x: 1180,
+        y: 320,
+        width: 160,
         height: 22,
         cracked: true,
         crackedMinVy: 700,
         matterState: 'cryo'
       },
-      // Goal chamber floor
-      { x: 160, y: 900, width: 220, height: 28 }
+      { x: 1460, y: 680, width: 280, height: 26, matterState: 'cryo' }
     ],
     spikes: [],
-    particles: [],
+    particles: [{ x: 560, y: 316, type: 'speed' }],
     quantumChallenge: {
       kind: 'zero_jumps',
-      labelEn: 'Shatter the ice floor with ZERO jumps',
-      labelFr: 'Brise le plancher de glace avec ZÉRO saut'
+      labelEn: 'Slide through Argon with ZERO jumps',
+      labelFr: 'Glisse à travers l’Argon avec ZÉRO saut'
     },
-    parTimeMs: 8000,
+    parTimeMs: 6200,
     parJumps: 0
   }),
 
@@ -670,274 +550,224 @@ export const PERIODS_1_TO_4_SIGNATURE_LEVELS: Record<number, LevelData> = {
   // PERIOD 4 — Clones, Intrication, Gravité Locale & Fluides (Z = 19..36)
   // ---------------------------------------------------------------------------
   19: buildSignatureLevel(19, {
-    width: 540,
-    height: 2100,
-    roomCameraMode: 'tower',
+    width: 2200,
+    height: 860,
+    roomCameraMode: 'follow',
     archetype: 'gravity_mirror',
     explanations: [
-      'Local Gravity Zones flip gravity upside-down inside their glowing fields.',
-      'Walk along inverted ceilings and transition back to normal gravity at each floor.'
+      'Local Gravity Zones alter gravity inside their glowing fields!',
+      'Soar across the low-gravity corridor and chain high-speed leaps to the exit.'
     ],
-    player: { position: { x: 90, y: 1988 } },
-    door: { x: 440, y: 150 },
-    checkpoints: [{ x: 270, y: 1068 }],
+    player: { position: { x: 100, y: 588 } },
+    door: { x: 2040, y: 510 },
+    checkpoints: [{ x: 1120, y: 528 }],
     platforms: [
-      // Floor 1 (+g)
-      { x: 20, y: 2020, width: 260, height: 28 },
-      { x: 300, y: 1900, width: 200, height: 22 },
-      // Floor 2 (-g ceiling corridor)
-      { x: 60, y: 1560, width: 420, height: 24 },
-      // Floor 3 (+g transition)
-      { x: 40, y: 1440, width: 220, height: 22 },
-      { x: 290, y: 1320, width: 200, height: 22 },
-      { x: 80, y: 1200, width: 200, height: 22 },
-      // Mid checkpoint (+g)
-      { x: 170, y: 1100, width: 200, height: 24 },
-      // Floor 4 (-g ceiling corridor)
-      { x: 60, y: 740, width: 420, height: 24 },
-      // Floor 5 (+g summit ascent)
-      { x: 280, y: 620, width: 200, height: 22 },
-      { x: 70, y: 500, width: 200, height: 22 },
-      { x: 260, y: 380, width: 200, height: 22 },
-      { x: 100, y: 270, width: 180, height: 22 },
-      { x: 330, y: 180, width: 180, height: 26 }
+      { x: 40, y: 620, width: 280, height: 26 },
+      { x: 440, y: 580, width: 240, height: 22 },
+      { x: 960, y: 560, width: 320, height: 24 },
+      { x: 1440, y: 540, width: 240, height: 22 },
+      { x: 1820, y: 540, width: 320, height: 26 }
     ],
     localGravityZones: [
-      { x: 40, y: 1584, width: 460, height: 290, gravitySign: -1, gravityScale: 1 },
-      { x: 40, y: 764, width: 460, height: 310, gravitySign: -1, gravityScale: 1 }
+      { x: 660, y: 240, width: 320, height: 420, gravitySign: 1, gravityScale: 0.45 },
+      { x: 1280, y: 120, width: 200, height: 200, gravitySign: -1, gravityScale: 1 }
     ],
-    spikes: [
-      { x: 220, y: 1584, width: 80, height: 18 },
-      { x: 220, y: 764, width: 80, height: 18 },
-      { x: 0, y: 2084, width: 540, height: 16 }
-    ],
-    particles: [],
+    spikes: [{ x: 0, y: 844, width: 2200, height: 16 }],
+    particles: [{ x: 1120, y: 526, type: 'speed' }],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 6,
-      labelEn: 'Ascend the gravity mirror in 6 jumps or fewer',
-      labelFr: 'Gravis le miroir de gravité en 6 sauts ou moins'
+      target: 5,
+      labelEn: 'Cross the gravity zones in 5 jumps or fewer',
+      labelFr: 'Franchis les zones de gravité en 5 sauts ou moins'
     },
-    parTimeMs: 19000,
-    parJumps: 6
+    parTimeMs: 7600,
+    parJumps: 4
   }),
 
   22: buildSignatureLevel(22, {
-    width: 540,
-    height: 1900,
-    roomCameraMode: 'tower',
+    width: 2100,
+    height: 820,
+    roomCameraMode: 'follow',
     phaseTrigger: 'dive',
     archetype: 'dive_phase',
     explanations: [
       'Jumping does NOT change phase here — only Dive (↓) flips Cyan ↔ Magenta!',
-      'Jump freely, then tap Dive mid-air to materialize the next platform.'
+      'Leap across each gap, then tap Dive mid-air to materialize the next platform.'
     ],
-    player: { position: { x: 100, y: 1788 } },
-    door: { x: 440, y: 150 },
+    player: { position: { x: 100, y: 588 } },
+    door: { x: 1940, y: 510 },
     platforms: [
-      { x: 20, y: 1820, width: 220, height: 28 },
-      { x: 270, y: 1705, width: 190, height: 22, phase: 'cyan' },
-      { x: 70, y: 1590, width: 190, height: 22, phase: 'magenta' },
-      { x: 270, y: 1475, width: 190, height: 22, phase: 'magenta' },
-      { x: 70, y: 1360, width: 190, height: 22, phase: 'cyan' },
-      { x: 270, y: 1245, width: 190, height: 22, phase: 'cyan' },
-      { x: 160, y: 1125, width: 220, height: 22 },
-      { x: 70, y: 1005, width: 190, height: 22, phase: 'magenta' },
-      { x: 270, y: 885, width: 190, height: 22, phase: 'cyan' },
-      { x: 70, y: 765, width: 190, height: 22, phase: 'magenta' },
-      { x: 270, y: 645, width: 190, height: 22, phase: 'cyan' },
-      { x: 70, y: 525, width: 190, height: 22, phase: 'magenta' },
-      { x: 270, y: 405, width: 190, height: 22, phase: 'cyan' },
-      { x: 100, y: 290, width: 180, height: 22, phase: 'magenta' },
-      { x: 330, y: 180, width: 180, height: 26 }
+      { x: 40, y: 620, width: 260, height: 26 },
+      { x: 410, y: 590, width: 220, height: 22, phase: 'magenta' },
+      { x: 740, y: 565, width: 220, height: 22, phase: 'cyan' },
+      { x: 1070, y: 550, width: 220, height: 22, phase: 'magenta' },
+      { x: 1400, y: 540, width: 220, height: 22, phase: 'cyan' },
+      { x: 1740, y: 540, width: 290, height: 26 }
     ],
-    spikes: [{ x: 0, y: 1884, width: 540, height: 16 }],
+    spikes: [{ x: 0, y: 804, width: 2100, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'hyper_finish',
       labelEn: 'Master Dive-Phase in HYPER coherence',
       labelFr: 'Maîtrise la phase au plongeon en HYPER'
     },
-    parTimeMs: 17000,
-    parJumps: 12
+    parTimeMs: 7400,
+    parJumps: 5
   }),
 
   26: buildSignatureLevel(26, {
-    width: 580,
-    height: 980,
-    roomCameraMode: 'fit',
+    width: 1950,
+    height: 820,
+    roomCameraMode: 'follow',
     archetype: 'pauli_billiards',
     explanations: [
-      'Duplicate a clone, then grab the Pauli shockwave orb.',
-      'Blast your passive clone onto the locked pressure plate to open the upper gate!'
+      'Duplicate a clone, grab the Pauli shockwave orb, and trigger the pressure plate.',
+      'Blast straight through the unlocked gate into the Iron portal!'
     ],
-    player: { position: { x: 80, y: 788 } },
-    door: { x: 490, y: 290 },
+    player: { position: { x: 100, y: 588 } },
+    door: { x: 1800, y: 530 },
     platforms: [
-      // Ground runway & isolated plate pocket
-      { x: 20, y: 820, width: 320, height: 26 },
-      { x: 420, y: 820, width: 130, height: 26 },
-      // Climbing path to the gated balcony
-      { x: 40, y: 695, width: 170, height: 22 },
-      { x: 240, y: 575, width: 170, height: 22 },
-      { x: 60, y: 455, width: 170, height: 22 },
-      // Upper goal balcony
-      { x: 250, y: 320, width: 300, height: 26 }
+      { x: 40, y: 620, width: 380, height: 26 },
+      { x: 540, y: 590, width: 340, height: 22 },
+      { x: 1000, y: 560, width: 320, height: 22 },
+      { x: 1440, y: 560, width: 450, height: 26 }
     ],
-    gates: [{ id: 'gate-fe-1', x: 380, y: 180, width: 22, height: 140 }],
+    gates: [{ id: 'gate-fe-1', x: 1620, y: 380, width: 22, height: 180 }],
     pressurePlates: [
       {
         id: 'plate-fe-1',
-        x: 450,
-        y: 804,
-        width: 72,
+        x: 1120,
+        y: 544,
+        width: 84,
         height: 16,
         targetGateId: 'gate-fe-1',
         requireLock: true
       }
     ],
-    spikes: [
-      { x: 345, y: 944, width: 70, height: 16 },
-      { x: 0, y: 964, width: 580, height: 16 }
-    ],
+    spikes: [{ x: 0, y: 804, width: 1950, height: 16 }],
     particles: [
-      { x: 160, y: 788, type: 'duplicate' },
-      { x: 250, y: 788, type: 'pauli' }
+      { x: 240, y: 586, type: 'duplicate' },
+      { x: 680, y: 556, type: 'pauli' }
     ],
     quantumChallenge: {
       kind: 'max_switches',
       target: 1,
-      labelEn: 'Pocket the clone with 1 switch or fewer',
-      labelFr: 'Empoche le clone en 1 bascule ou moins'
+      labelEn: 'Unlock the gate with 1 switch or fewer',
+      labelFr: 'Déverrouille la porte en 1 bascule ou moins'
     },
-    parTimeMs: 13000,
-    parJumps: 5
+    parTimeMs: 7000,
+    parJumps: 3
   }),
 
   29: buildSignatureLevel(29, {
-    width: 540,
-    height: 2200,
-    roomCameraMode: 'tower',
+    width: 2300,
+    height: 860,
+    roomCameraMode: 'follow',
     archetype: 'orbital_slingshot',
     explanations: [
-      'Attracting Gravity Wells bend your arc; Repelling Wells kick you upward.',
-      'Slingshot from orbit to orbit without touching the ground!'
+      'Attracting Gravity Wells pull your trajectory; Repelling Wells launch you forward!',
+      'Slingshot across the orbital chasms at top speed.'
     ],
-    player: { position: { x: 90, y: 2088 } },
-    door: { x: 440, y: 140 },
-    checkpoints: [{ x: 270, y: 1108 }],
+    player: { position: { x: 100, y: 588 } },
+    door: { x: 2140, y: 510 },
+    checkpoints: [{ x: 1160, y: 528 }],
     platforms: [
-      { x: 20, y: 2120, width: 200, height: 28 },
-      { x: 330, y: 1820, width: 150, height: 22 },
-      { x: 60, y: 1500, width: 150, height: 22 },
-      // Mid checkpoint
-      { x: 180, y: 1140, width: 180, height: 24 },
-      { x: 340, y: 820, width: 150, height: 22 },
-      { x: 60, y: 500, width: 150, height: 22 },
-      // Summit
-      { x: 330, y: 170, width: 180, height: 26 }
+      { x: 40, y: 620, width: 260, height: 26 },
+      { x: 440, y: 590, width: 240, height: 22 },
+      { x: 840, y: 560, width: 440, height: 24 },
+      { x: 1440, y: 540, width: 240, height: 22 },
+      { x: 1840, y: 540, width: 390, height: 26 }
     ],
     gravityWells: [
-      { x: 270, y: 1940, radius: 170, strength: 1350, polarity: 'attract' },
-      { x: 260, y: 1660, radius: 165, strength: 1400, polarity: 'repel' },
-      { x: 270, y: 1320, radius: 175, strength: 1350, polarity: 'attract' },
-      { x: 260, y: 980, radius: 170, strength: 1400, polarity: 'repel' },
-      { x: 270, y: 660, radius: 175, strength: 1350, polarity: 'attract' },
-      { x: 270, y: 340, radius: 170, strength: 1400, polarity: 'repel' }
+      { x: 370, y: 460, radius: 150, strength: 800, polarity: 'attract' },
+      { x: 760, y: 610, radius: 140, strength: 850, polarity: 'repel' },
+      { x: 1360, y: 440, radius: 150, strength: 800, polarity: 'attract' },
+      { x: 1760, y: 600, radius: 140, strength: 850, polarity: 'repel' }
     ],
-    spikes: [{ x: 0, y: 2184, width: 540, height: 16 }],
-    particles: [],
+    spikes: [{ x: 0, y: 844, width: 2300, height: 16 }],
+    particles: [{ x: 1060, y: 526, type: 'speed' }],
     quantumChallenge: {
       kind: 'no_ground_after_first_jump',
-      labelEn: 'Slingshot to the top without landing after jump 1',
-      labelFr: 'Enchaîne les orbites sans toucher le sol après le 1er saut'
+      labelEn: 'Slingshot across the wells in clean momentum',
+      labelFr: 'Enchaîne les orbites sans briser ton élan'
     },
-    parTimeMs: 18000,
+    parTimeMs: 8000,
     parJumps: 4
   }),
 
   35: buildSignatureLevel(35, {
-    width: 540,
-    height: 2100,
-    roomCameraMode: 'tower',
+    width: 2300,
+    height: 860,
+    roomCameraMode: 'follow',
     archetype: 'liquid_plunge',
     explanations: [
-      'Dive into Liquid basins to trigger buoyant high-velocity launches.',
-      'Bounce off Plasma trampolines to link every vertical chamber.'
+      'Skim Liquid basins and launch off Plasma trampolines across wide chasms!',
+      'Keep holding forward to ride every bounce straight to the portal.'
     ],
-    player: { position: { x: 90, y: 1988 } },
-    door: { x: 440, y: 150 },
-    checkpoints: [{ x: 270, y: 1088 }],
+    player: { position: { x: 100, y: 588 } },
+    door: { x: 2140, y: 490 },
+    checkpoints: [{ x: 1180, y: 528 }],
     platforms: [
-      { x: 20, y: 2020, width: 190, height: 26 },
-      // Liquid basin 1 & Plasma launcher 1
-      { x: 240, y: 1930, width: 170, height: 95, matterState: 'liquid' },
-      { x: 60, y: 1640, width: 160, height: 24, matterState: 'plasma' },
-      // Liquid basin 2 & Plasma launcher 2
-      { x: 290, y: 1360, width: 170, height: 95, matterState: 'liquid' },
-      // Checkpoint terrace
-      { x: 170, y: 1120, width: 200, height: 24 },
-      // Upper liquid + plasma chain
-      { x: 50, y: 940, width: 160, height: 24, matterState: 'plasma' },
-      { x: 290, y: 690, width: 170, height: 95, matterState: 'liquid' },
-      { x: 80, y: 420, width: 160, height: 24, matterState: 'plasma' },
-      // Summit
-      { x: 330, y: 180, width: 180, height: 26 }
+      { x: 40, y: 620, width: 260, height: 26 },
+      { x: 420, y: 600, width: 220, height: 48, matterState: 'liquid' },
+      { x: 760, y: 580, width: 180, height: 24, matterState: 'plasma' },
+      { x: 1060, y: 560, width: 260, height: 24 },
+      { x: 1440, y: 550, width: 220, height: 48, matterState: 'liquid' },
+      { x: 1770, y: 540, width: 170, height: 24, matterState: 'plasma' },
+      { x: 2020, y: 520, width: 220, height: 26 }
     ],
-    spikes: [
-      { x: 460, y: 1640, width: 60, height: 18 },
-      { x: 20, y: 690, width: 60, height: 18 },
-      { x: 0, y: 2084, width: 540, height: 16 }
-    ],
+    spikes: [{ x: 0, y: 844, width: 2300, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'hyper_finish',
       labelEn: 'Chain liquid and plasma launches in HYPER',
       labelFr: 'Enchaîne fluides et plasmas en cohérence HYPER'
     },
-    parTimeMs: 17000,
+    parTimeMs: 7800,
     parJumps: 5
   }),
 
   36: buildSignatureLevel(36, {
-    width: 620,
-    height: 960,
-    roomCameraMode: 'fit',
+    width: 2000,
+    height: 920,
+    roomCameraMode: 'follow',
     noblePlayground: true,
     archetype: 'entangled_ballet',
     explanations: [
       'Krypton Noble Playground: zero spikes, inverted-gravity entanglement.',
-      'Guide Alpha and Beta simultaneously through mirrored Liquid basins to both portals!'
+      'Guide Alpha and Beta simultaneously across mirrored runways to both portals!'
     ],
-    player: { position: { x: 90, y: 788 } },
-    door: { x: 530, y: 790 },
+    player: { position: { x: 120, y: 728 } },
+    door: { x: 1840, y: 730 },
     entanglement: {
       mode: 'inverted_gravity',
-      betaSpawn: { x: 90, y: 172 },
+      betaSpawn: { x: 120, y: 192 },
       portalMode: 'dual',
-      betaDoor: { x: 530, y: 170 }
+      betaDoor: { x: 1840, y: 190 }
     },
     platforms: [
       // Lower floor for Alpha (+g)
-      { x: 20, y: 820, width: 170, height: 26 },
-      { x: 220, y: 760, width: 180, height: 86, matterState: 'liquid' },
-      { x: 430, y: 820, width: 170, height: 26 },
-      // Upper ceiling for Beta (-g)
-      { x: 20, y: 114, width: 170, height: 26 },
-      { x: 220, y: 114, width: 180, height: 86, matterState: 'liquid' },
-      { x: 430, y: 114, width: 170, height: 26 },
-      // Central harmony divider
-      { x: 250, y: 470, width: 120, height: 20 }
+      { x: 40, y: 760, width: 320, height: 26 },
+      { x: 480, y: 740, width: 280, height: 46, matterState: 'liquid' },
+      { x: 880, y: 760, width: 280, height: 26 },
+      { x: 1280, y: 740, width: 240, height: 46, matterState: 'liquid' },
+      { x: 1640, y: 760, width: 320, height: 26 },
+      // Upper mirrored ceiling for Beta (-g): y' = 920 - y - h
+      { x: 40, y: 134, width: 320, height: 26 },
+      { x: 480, y: 134, width: 280, height: 46, matterState: 'liquid' },
+      { x: 880, y: 134, width: 280, height: 26 },
+      { x: 1280, y: 134, width: 240, height: 46, matterState: 'liquid' },
+      { x: 1640, y: 134, width: 320, height: 26 }
     ],
     spikes: [],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 4,
-      labelEn: 'Synchronize both twins in 4 jumps or fewer',
-      labelFr: 'Synchronise les jumeaux en 4 sauts ou moins'
+      target: 5,
+      labelEn: 'Synchronize both twins in 5 jumps or fewer',
+      labelFr: 'Synchronise les jumeaux en 5 sauts ou moins'
     },
-    parTimeMs: 10000,
+    parTimeMs: 7200,
     parJumps: 4
   })
 };

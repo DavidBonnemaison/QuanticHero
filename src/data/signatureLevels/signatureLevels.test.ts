@@ -1,4 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import {
+  simulateLevelData,
+  validateAuthorGhost,
+  validateGhostNoWallPenetration
+} from '../../generator/simulator';
 import type { Spike } from '../../types';
 import { getElementSpectroscopy } from '../spectroscopy';
 import { SIGNATURE_LEVELS, SIGNATURE_LEVEL_IDS, isSignatureLevel } from './index';
@@ -36,7 +41,7 @@ function minDistanceToSpikes(x: number, y: number, spikes: readonly Spike[]): nu
   return minDist;
 }
 
-describe('Spec-05 — 35 Handcrafted Signature Levels', () => {
+describe('Spec-05 — 35 Handcrafted Horizontal Signature Levels', () => {
   it('registers the exact 35 signature levels across all 7 periods', () => {
     expect(SIGNATURE_LEVEL_IDS).toHaveLength(35);
     expect(SIGNATURE_LEVEL_IDS).toEqual([...EXPECTED_SIGNATURE_IDS]);
@@ -75,24 +80,36 @@ describe('Spec-05 — 35 Handcrafted Signature Levels', () => {
     }
   });
 
-  it('enforces portrait dimensions and coherent roomCameraMode for all 35 levels', () => {
+  it('enforces fast horizontal momentum dimensions (1400-2800 x 760-960) and follow camera for all 35 levels', () => {
     for (const z of EXPECTED_SIGNATURE_IDS) {
       const level = SIGNATURE_LEVELS[z];
-      expect(level.width).toBeLessThanOrEqual(680);
-      expect(level.width).toBeGreaterThanOrEqual(520);
-
-      if (level.roomCameraMode === 'fit') {
-        expect(level.height).toBeLessThanOrEqual(1120);
-        expect(level.height).toBeGreaterThanOrEqual(840);
-      } else if (level.roomCameraMode === 'tower') {
-        expect(level.width).toBeLessThanOrEqual(580);
-        expect(level.height).toBeGreaterThanOrEqual(1600);
-        expect(level.height).toBeLessThanOrEqual(2600);
-      } else {
-        throw new Error(`Z=${z} has unexpected roomCameraMode: ${String(level.roomCameraMode)}`);
-      }
+      expect(level.width, `Z=${z} width`).toBeGreaterThanOrEqual(1400);
+      expect(level.width, `Z=${z} width`).toBeLessThanOrEqual(2800);
+      expect(level.height, `Z=${z} height`).toBeGreaterThanOrEqual(760);
+      expect(level.height, `Z=${z} height`).toBeLessThanOrEqual(960);
+      expect(level.roomCameraMode, `Z=${z} roomCameraMode`).toBe('follow');
     }
   });
+
+  it('proves 35 / 35 signature levels solvable via 60Hz simulateLevelData with valid v1| authorGhost and zero wall penetration', () => {
+    for (const z of EXPECTED_SIGNATURE_IDS) {
+      const level = SIGNATURE_LEVELS[z];
+      const sim = simulateLevelData(level);
+      expect(sim.success, `Z=${z} (${level.symbol}) sim failed: ${sim.failureReason}`).toBe(true);
+      expect(sim.authorTime, `Z=${z} authorTime`).toBeGreaterThan(0);
+
+      const withGhost = {
+        ...level,
+        authorGhost: sim.authorGhost,
+        authorTime: sim.authorTime
+      };
+      const ghostCheck = validateAuthorGhost(withGhost);
+      expect(ghostCheck.valid, `Z=${z} authorGhost: ${ghostCheck.reason}`).toBe(true);
+
+      const wallCheck = validateGhostNoWallPenetration(withGhost);
+      expect(wallCheck.valid, `Z=${z} wall penetration: ${wallCheck.reason}`).toBe(true);
+    }
+  }, 30_000);
 
   it('keeps spawn, checkpoints, and door strictly within bounds and >= 36px clear of spikes', () => {
     for (const z of EXPECTED_SIGNATURE_IDS) {

@@ -5,9 +5,10 @@ import { getAllLevelMetadata, getLevelMetadata } from '../src/data/levels';
 import { SIGNATURE_LEVELS, SIGNATURE_LEVEL_IDS } from '../src/data/signatureLevels';
 import { NOBLE_GAS_LEVELS } from '../src/generator/campaignDirector';
 import {
-  MAX_PORTRAIT_WIDTH_PX,
-  validatePortraitLevel
-} from '../src/generator/portraitTowerGenerator';
+  simulateLevelData,
+  validateAuthorGhost,
+  validateGhostNoWallPenetration
+} from '../src/generator/simulator';
 import type { LevelData } from '../src/types';
 
 function loadCampaignLevel(z: number): LevelData {
@@ -15,7 +16,7 @@ function loadCampaignLevel(z: number): LevelData {
   return JSON.parse(fs.readFileSync(filePath, 'utf-8')) as LevelData;
 }
 
-describe('Spec-06: Unified Portrait Campaign Signature Levels & Metadata Contract', () => {
+describe('Spec-06: Horizontal Momentum Campaign Signature Levels & Metadata Contract', () => {
   it('registers all 118 elements in levelMetadata.json with exact 35 handcrafted signature markers', () => {
     const allMeta = getAllLevelMetadata();
     expect(allMeta).toHaveLength(118);
@@ -27,7 +28,7 @@ describe('Spec-06: Unified Portrait Campaign Signature Levels & Metadata Contrac
       expect(meta?.id).toBe(String(z));
       expect(meta?.symbol.length).toBeGreaterThan(0);
       expect(meta?.atom.length).toBeGreaterThan(0);
-      expect(meta?.roomCameraMode === 'fit' || meta?.roomCameraMode === 'tower').toBe(true);
+      expect(meta?.roomCameraMode).toBe('follow');
       if (meta?.isSignature) {
         signatureMetaIds.push(z);
       }
@@ -41,7 +42,8 @@ describe('Spec-06: Unified Portrait Campaign Signature Levels & Metadata Contrac
     for (const z of NOBLE_GAS_LEVELS) {
       expect(SIGNATURE_LEVEL_IDS).toContain(z);
       const data = loadCampaignLevel(z);
-      expect(data.width).toBeLessThanOrEqual(MAX_PORTRAIT_WIDTH_PX);
+      expect(data.width).toBeGreaterThanOrEqual(1400);
+      expect(data.roomCameraMode).toBe('follow');
       if (z < 118) {
         expect(data.noblePlayground, `Noble Gas Z=${z} noblePlayground`).toBe(true);
         expect(data.spikes, `Noble Gas Z=${z} spikes`).toEqual([]);
@@ -55,19 +57,21 @@ describe('Spec-06: Unified Portrait Campaign Signature Levels & Metadata Contrac
     describe(`Signature Level Z=${z} (${expected.symbol}) — ${expected.archetype ?? 'signature'}`, () => {
       const levelData = loadCampaignLevel(z);
 
-      it('matches the Spec-05 signature definition and passes portrait validation', () => {
+      it('matches the signature definition, uses horizontal follow flow, and passes 60Hz simulator', () => {
         expect(levelData.id).toBe(String(z));
         expect(levelData.symbol).toBe(expected.symbol);
         expect(levelData.atom).toBe(expected.atom);
         expect(levelData.archetype).toBe(expected.archetype);
-        expect(levelData.width).toBeLessThanOrEqual(MAX_PORTRAIT_WIDTH_PX);
-        expect(levelData.roomCameraMode === 'fit' || levelData.roomCameraMode === 'tower').toBe(
-          true
-        );
+        expect(levelData.width).toBeGreaterThanOrEqual(1400);
+        expect(levelData.width).toBeLessThanOrEqual(2800);
+        expect(levelData.height).toBeGreaterThanOrEqual(760);
+        expect(levelData.height).toBeLessThanOrEqual(960);
+        expect(levelData.roomCameraMode).toBe('follow');
         expect(levelData.meta?.path).toBeUndefined();
 
-        const errors = validatePortraitLevel(levelData, { isSignature: true });
-        expect(errors).toEqual([]);
+        expect(validateAuthorGhost(levelData).valid).toBe(true);
+        expect(validateGhostNoWallPenetration(levelData).valid).toBe(true);
+        expect(simulateLevelData(levelData).success).toBe(true);
       });
 
       it('defines bilingual FR/EN quantumChallenge and realistic par metrics', () => {

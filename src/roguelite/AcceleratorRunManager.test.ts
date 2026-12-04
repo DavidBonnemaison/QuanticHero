@@ -100,7 +100,7 @@ describe('AcceleratorRunManager & Procedural Chambers (Spec-03)', () => {
     expect(storedBest?.maxZ).toBe(1);
   });
 
-  it('generates 540x900 fit portrait express rooms with full seed determinism and no consecutive duplicate templates (Spec-08)', () => {
+  it('generates 1240-1400x700 follow sprint express rooms with full seed determinism and no consecutive duplicate templates (Spec-08)', () => {
     const runA = new AcceleratorRunManager(2026);
     const runB = new AcceleratorRunManager(2026);
 
@@ -110,9 +110,10 @@ describe('AcceleratorRunManager & Procedural Chambers (Spec-03)', () => {
     const archetypes: string[] = [];
     for (let room = 0; room < 6; room++) {
       expect(stateA.currentChamber).toEqual(stateB.currentChamber);
-      expect(stateA.currentChamber?.width).toBe(540);
-      expect(stateA.currentChamber?.height).toBe(900);
-      expect(stateA.currentChamber?.roomCameraMode).toBe('fit');
+      expect(stateA.currentChamber?.width).toBeGreaterThanOrEqual(1240);
+      expect(stateA.currentChamber?.width).toBeLessThanOrEqual(1400);
+      expect(stateA.currentChamber?.height).toBe(700);
+      expect(stateA.currentChamber?.roomCameraMode).toBe('follow');
 
       const arch = stateA.currentChamber?.archetype ?? '';
       if (archetypes.length > 0) {

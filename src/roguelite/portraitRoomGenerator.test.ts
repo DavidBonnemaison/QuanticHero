@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { getHorizontalGap, isReachable } from '../generator/kinematics';
+import { simulateLevelData } from '../generator/simulator';
 import type { LevelData, Platform } from '../types';
 import {
   ALL_PORTRAIT_TEMPLATES,
   MAX_CLIMB_DX,
   MAX_CLIMB_UP_DY,
+  MIN_HEADROOM_PX,
   MIN_SPAWN_TO_DOOR_DISTANCE,
   PORTRAIT_ROOM_HEIGHT,
-  PORTRAIT_ROOM_WIDTH,
   type PortraitRoomTemplateId,
+  SPRINT_ROOM_MAX_WIDTH,
+  SPRINT_ROOM_MIN_WIDTH,
   generatePortraitAcceleratorRoom,
   selectPortraitTemplate
 } from './portraitRoomGenerator';
@@ -39,11 +42,11 @@ function rectsOverlap(
   return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
 }
 
-function getWalkableClimbPlatforms(level: LevelData): Platform[] {
-  return level.platforms.filter((p) => p.kind !== 'wall');
+function getWalkableSprintPlatforms(level: LevelData): Platform[] {
+  return level.platforms.filter((p) => p.kind !== 'wall' && !(p.width <= 80 && p.height >= 100));
 }
 
-describe('portraitRoomGenerator (Spec-08)', () => {
+describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
   it('is 100% deterministic for the same (seed, roomIndex, z)', () => {
     const a = generatePortraitAcceleratorRoom(1337, 4, 12);
     const b = generatePortraitAcceleratorRoom(1337, 4, 12);
@@ -53,7 +56,7 @@ describe('portraitRoomGenerator (Spec-08)', () => {
     expect(c).not.toEqual(a);
   });
 
-  it('validates 50 seeds x 10 rooms (= 500 rooms) against all Spec-08 invariants', () => {
+  it('validates 50 seeds x 10 rooms (= 500 rooms) against all horizontal sprint & safety invariants', () => {
     const seenTemplates = new Set<string>();
     let roomsChecked = 0;
 
@@ -66,10 +69,11 @@ describe('portraitRoomGenerator (Spec-08)', () => {
         const room = generatePortraitAcceleratorRoom(seed, roomIndex, z);
         roomsChecked++;
 
-        // 1. Portrait dimensions & camera mode
-        expect(room.width).toBe(PORTRAIT_ROOM_WIDTH);
+        // 1. Horizontal sprint dimensions & follow camera mode
+        expect(room.width).toBeGreaterThanOrEqual(SPRINT_ROOM_MIN_WIDTH);
+        expect(room.width).toBeLessThanOrEqual(SPRINT_ROOM_MAX_WIDTH);
         expect(room.height).toBe(PORTRAIT_ROOM_HEIGHT);
-        expect(room.roomCameraMode).toBe('fit');
+        expect(room.roomCameraMode).toBe('follow');
 
         // 2. Zero NaN / non-finite numbers anywhere
         expect(hasAnyNaN(room)).toBe(false);
@@ -87,17 +91,18 @@ describe('portraitRoomGenerator (Spec-08)', () => {
         prevTemplate = tpl;
         seenTemplates.add(tpl);
 
-        // 4. Spawn & door inside bounds and Euclidean distance >= 450 px (no trivial shortcut)
+        // 4. Spawn on left (x ≈ 90), portal on right (x ≈ width - 110), distance >= 900 px
         const spawn = room.player.position;
         const door = room.door;
-        expect(spawn.x).toBeGreaterThanOrEqual(0);
-        expect(spawn.x).toBeLessThanOrEqual(PORTRAIT_ROOM_WIDTH);
+        expect(spawn.x).toBeGreaterThanOrEqual(70);
+        expect(spawn.x).toBeLessThanOrEqual(110);
         expect(spawn.y).toBeGreaterThanOrEqual(0);
-        expect(spawn.y).toBeLessThanOrEqual(PORTRAIT_ROOM_HEIGHT);
-        expect(door.x).toBeGreaterThanOrEqual(0);
-        expect(door.x).toBeLessThanOrEqual(PORTRAIT_ROOM_WIDTH);
+        expect(spawn.y).toBeLessThanOrEqual(room.height);
+
+        expect(door.x).toBeGreaterThanOrEqual(room.width - 130);
+        expect(door.x).toBeLessThanOrEqual(room.width - 90);
         expect(door.y).toBeGreaterThanOrEqual(0);
-        expect(door.y).toBeLessThanOrEqual(PORTRAIT_ROOM_HEIGHT);
+        expect(door.y).toBeLessThanOrEqual(room.height);
 
         const spawnToDoorDist = Math.hypot(door.x - spawn.x, door.y - spawn.y);
         expect(
@@ -105,19 +110,33 @@ describe('portraitRoomGenerator (Spec-08)', () => {
           `Seed ${seed} room ${roomIndex}: spawn-to-door distance ${spawnToDoorDist.toFixed(1)} < ${MIN_SPAWN_TO_DOOR_DISTANCE}`
         ).toBeGreaterThanOrEqual(MIN_SPAWN_TO_DOOR_DISTANCE);
 
-        // 5. All platforms within 540x900 bounds & consecutive climb platforms respect kinematics
+        // 5. All platforms within bounds, generous headroom (>= 180px), zero ceiling traps
         for (const p of room.platforms) {
           expect(p.x).toBeGreaterThanOrEqual(0);
-          expect(p.x + p.width).toBeLessThanOrEqual(PORTRAIT_ROOM_WIDTH);
+          expect(p.x + p.width).toBeLessThanOrEqual(room.width);
           expect(p.y).toBeGreaterThanOrEqual(0);
-          expect(p.y + p.height).toBeLessThanOrEqual(PORTRAIT_ROOM_HEIGHT);
+          expect(p.y + p.height).toBeLessThanOrEqual(room.height);
         }
 
-        const climb = getWalkableClimbPlatforms(room);
-        expect(climb.length).toBeGreaterThanOrEqual(5);
-        for (let i = 1; i < climb.length; i++) {
-          const prev = climb[i - 1];
-          const curr = climb[i];
+        const sprint = getWalkableSprintPlatforms(room);
+        expect(sprint.length).toBeGreaterThanOrEqual(5);
+
+        for (const p of sprint) {
+          expect(
+            p.y,
+            `Seed ${seed} room ${roomIndex}: platform headroom y=${p.y} < ${MIN_HEADROOM_PX}`
+          ).toBeGreaterThanOrEqual(MIN_HEADROOM_PX);
+        }
+
+        // Consecutive sprint platforms strictly flow forward left-to-right and satisfy kinematics
+        for (let i = 1; i < sprint.length; i++) {
+          const prev = sprint[i - 1];
+          const curr = sprint[i];
+          expect(
+            curr.x,
+            `Seed ${seed} room ${roomIndex} step ${i}: platforms overlap horizontally (ceiling trap risk)`
+          ).toBeGreaterThan(prev.x + prev.width);
+
           const dy = curr.y - prev.y;
           const dx = getHorizontalGap(prev, curr);
           expect(
@@ -134,7 +153,23 @@ describe('portraitRoomGenerator (Spec-08)', () => {
           ).toBe(true);
         }
 
-        // 6. Zero overlap between spawn, door, and spikes
+        // 6. Zero bumpers under platforms & all bumpers launch forward-upward (~45°)
+        for (const bumper of room.directionalBumpers ?? []) {
+          expect(bumper.y).toBeGreaterThanOrEqual(MIN_HEADROOM_PX);
+          expect(bumper.angleDeg).toBeGreaterThanOrEqual(-55);
+          expect(bumper.angleDeg).toBeLessThanOrEqual(-35);
+          for (const p of room.platforms) {
+            const horizontallyUnder =
+              bumper.x + bumper.radius > p.x && bumper.x - bumper.radius < p.x + p.width;
+            const belowPlatform = bumper.y > p.y;
+            expect(
+              horizontallyUnder && belowPlatform,
+              `Seed ${seed} room ${roomIndex}: bumper at (${bumper.x},${bumper.y}) is under platform (${p.x},${p.y})`
+            ).toBe(false);
+          }
+        }
+
+        // 7. Zero overlap between spawn, door, and spikes
         expect(
           rectsOverlap(spawn.x - 20, spawn.y - 24, 40, 48, door.x - 20, door.y - 24, 40, 48)
         ).toBe(false);
@@ -143,9 +178,9 @@ describe('portraitRoomGenerator (Spec-08)', () => {
           const sw = spike.width ?? 32;
           const sh = spike.height ?? 16;
           expect(spike.x).toBeGreaterThanOrEqual(0);
-          expect(spike.x + sw).toBeLessThanOrEqual(PORTRAIT_ROOM_WIDTH);
+          expect(spike.x + sw).toBeLessThanOrEqual(room.width);
           expect(spike.y).toBeGreaterThanOrEqual(0);
-          expect(spike.y + sh).toBeLessThanOrEqual(PORTRAIT_ROOM_HEIGHT);
+          expect(spike.y + sh).toBeLessThanOrEqual(room.height);
           expect(
             rectsOverlap(spawn.x - 24, spawn.y - 28, 48, 56, spike.x, spike.y, sw, sh),
             `Spike overlaps spawn on seed ${seed} room ${roomIndex}`
@@ -162,6 +197,38 @@ describe('portraitRoomGenerator (Spec-08)', () => {
     // All 5 distinct templates must appear across the 500 rooms
     for (const template of ALL_PORTRAIT_TEMPLATES) {
       expect(seenTemplates.has(template), `Template ${template} must appear`).toBe(true);
+    }
+  });
+
+  it('proves 100% real 60 Hz physics solvability via simulateLevelData across all 5 templates and representative seeds', () => {
+    const seeds = [101, 1337, 2026, 7919, 42424];
+    const solvedByTemplate = new Map<PortraitRoomTemplateId, number>();
+
+    for (const seed of seeds) {
+      for (let roomIndex = 0; roomIndex < 10; roomIndex++) {
+        const room = generatePortraitAcceleratorRoom(seed, roomIndex, roomIndex + 1);
+        const tpl = room.archetype as PortraitRoomTemplateId;
+        const sim = simulateLevelData(room);
+
+        expect(
+          sim.success,
+          `Seed ${seed} room ${roomIndex} (${tpl}) failed simulateLevelData: ${sim.failureReason ?? 'unknown'}`
+        ).toBe(true);
+
+        // Verify fast sprint pacing (under 10s simulated completion)
+        expect(sim.totalTimeMs).toBeGreaterThan(1000);
+        expect(sim.totalTimeMs).toBeLessThan(10000);
+
+        solvedByTemplate.set(tpl, (solvedByTemplate.get(tpl) ?? 0) + 1);
+      }
+    }
+
+    // Every single one of the 5 templates must be proven solvable multiple times
+    for (const template of ALL_PORTRAIT_TEMPLATES) {
+      expect(
+        solvedByTemplate.get(template) ?? 0,
+        `Template ${template} must be proven solvable by simulateLevelData`
+      ).toBeGreaterThanOrEqual(2);
     }
   });
 
@@ -187,16 +254,13 @@ describe('portraitRoomGenerator (Spec-08)', () => {
       }
     }
 
+    expect((found.vertical_zigzag?.directionalBumpers?.length ?? 0) >= 1).toBe(true);
     expect(found.vertical_zigzag?.platforms.some((p) => p.kind === 'wall')).toBe(true);
     expect(found.phase_sprint?.phaseTrigger).toBe('jump');
     expect(found.phase_sprint?.platforms.some((p) => p.phase === 'cyan')).toBe(true);
     expect(found.phase_sprint?.platforms.some((p) => p.phase === 'magenta')).toBe(true);
-    expect(found.tunnel_vault?.platforms.some((p) => p.kind === 'wall' && p.width === 60)).toBe(
-      true
-    );
-    expect(
-      found.tunnel_vault?.particles.some((p) => p.type === 'tunnel' || p.type === 'speed')
-    ).toBe(true);
+    expect(found.tunnel_vault?.platforms.some((p) => p.width <= 60 && p.height >= 100)).toBe(true);
+    expect(found.tunnel_vault?.particles.some((p) => p.type === 'tunnel')).toBe(true);
     expect((found.wormhole_slingshot?.wormholes?.length ?? 0) >= 1).toBe(true);
     expect(
       found.matter_bounce?.platforms.some(

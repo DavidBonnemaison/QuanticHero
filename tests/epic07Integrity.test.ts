@@ -1,8 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SIGNATURE_LEVELS, SIGNATURE_LEVEL_IDS } from '../src/data/signatureLevels';
-import { validatePortraitLevel } from '../src/generator/portraitTowerGenerator';
+import { SIGNATURE_LEVEL_IDS } from '../src/data/signatureLevels';
+import {
+  simulateLevelData,
+  validateAuthorGhost,
+  validateGhostNoWallPenetration
+} from '../src/generator/simulator';
 import { resolveContextualQuantumAction } from '../src/mechanics/contextualQuantumAction';
 import {
   computeBumperImpulse,
@@ -22,37 +26,48 @@ function loadCampaignLevel(z: number): LevelData {
 }
 
 describe('Epic 07: Quantum Reforge — Transversal Integrity Suite', () => {
-  it('validates all 118 unified portrait campaign levels (width <= 680, fit/tower, quantumChallenge FR/EN, zero overlap)', () => {
+  it('validates all 118 horizontal momentum campaign levels (follow camera, 60Hz simulateLevelData 118/118, valid v1| authorGhost, zero wall penetration, FR/EN quantumChallenge)', () => {
     const errors: string[] = [];
 
     for (let z = 1; z <= 118; z++) {
       const level = loadCampaignLevel(z);
-      const isSig = Boolean(SIGNATURE_LEVELS[z]);
 
-      if (level.width > 680) {
-        errors.push(`Z=${z}: width ${level.width} exceeds 680`);
+      if (level.width < 1400) {
+        errors.push(`Z=${z}: horizontal width ${level.width} < 1400`);
       }
-      if (level.roomCameraMode !== 'fit' && level.roomCameraMode !== 'tower') {
-        errors.push(`Z=${z}: invalid roomCameraMode "${String(level.roomCameraMode)}"`);
+      if (level.roomCameraMode !== 'follow') {
+        errors.push(
+          `Z=${z}: expected roomCameraMode "follow", got "${String(level.roomCameraMode)}"`
+        );
       }
       if (!level.quantumChallenge?.labelEn || !level.quantumChallenge?.labelFr) {
         errors.push(`Z=${z}: missing bilingual FR/EN quantumChallenge`);
       }
 
-      const issues = validatePortraitLevel(level, { isSignature: isSig });
-      for (const issue of issues) {
-        errors.push(`Z=${z}: ${issue}`);
+      const ghost = validateAuthorGhost(level);
+      if (!ghost.valid) {
+        errors.push(`Z=${z}: invalid authorGhost (${ghost.reason})`);
+      }
+
+      const wall = validateGhostNoWallPenetration(level);
+      if (!wall.valid) {
+        errors.push(`Z=${z}: ghost wall penetration (${wall.reason})`);
+      }
+
+      const sim = simulateLevelData(level);
+      if (!sim.success) {
+        errors.push(`Z=${z}: 60Hz simulateLevelData failed (${sim.failureReason ?? 'unknown'})`);
       }
     }
 
     expect(errors).toEqual([]);
-  });
+  }, 60_000);
 
   it('embeds all 35 Signature levels at their exact atomic numbers (7 Noble Gases, 6 Smart Archetypes, Chrono-Loop, Schrödinger, Zero-Button)', () => {
     expect(SIGNATURE_LEVEL_IDS).toHaveLength(35);
 
     const expectedSignatures: Record<number, (lvl: LevelData) => boolean> = {
-      1: (l) => l.roomCameraMode === 'tower',
+      1: (l) => l.roomCameraMode === 'follow' && l.platforms.some((p) => p.kind === 'wall'),
       2: (l) => Boolean(l.noblePlayground) && (l.directionalBumpers?.length ?? 0) > 0,
       10: (l) =>
         Boolean(l.noblePlayground) &&
@@ -60,7 +75,7 @@ describe('Epic 07: Quantum Reforge — Transversal Integrity Suite', () => {
         (l.directionalBumpers?.length ?? 0) > 0,
       11: (l) => l.spikes.some((s) => Boolean(s.phase)),
       15: (l) => (l.rhythmLasers?.length ?? 0) > 0,
-      17: (l) => l.screenWrap === 'horizontal' && l.roomCameraMode === 'fit',
+      17: (l) => l.screenWrap === 'horizontal' && l.roomCameraMode === 'follow',
       18: (l) =>
         l.screenWrap === 'vertical' && l.platforms.some((p) => (p.crackedMinVy ?? 0) >= 700),
       19: (l) => (l.localGravityZones?.length ?? 0) > 0,
@@ -79,7 +94,7 @@ describe('Epic 07: Quantum Reforge — Transversal Integrity Suite', () => {
       88: (l) => l.archetype === 'conservation_cage',
       92: (l) => (l.observerBeams?.length ?? 0) > 0,
       100: (l) => Boolean(l.timeLoop),
-      118: (l) => Boolean(l.surfableGhost) && l.roomCameraMode === 'tower'
+      118: (l) => Boolean(l.surfableGhost) && l.roomCameraMode === 'follow'
     };
 
     for (const [zStr, predicate] of Object.entries(expectedSignatures)) {
@@ -155,8 +170,8 @@ describe('Epic 07: Quantum Reforge — Transversal Integrity Suite', () => {
     expect(impulse.vy).toBeLessThan(-400);
 
     const room = generatePortraitAcceleratorRoom(1337, 0, 1);
-    expect(room.width).toBe(540);
-    expect(room.height).toBe(900);
-    expect(room.roomCameraMode).toBe('fit');
+    expect(room.width).toBeGreaterThanOrEqual(900);
+    expect(room.height).toBeGreaterThanOrEqual(600);
+    expect(room.roomCameraMode).toBe('follow');
   });
 });

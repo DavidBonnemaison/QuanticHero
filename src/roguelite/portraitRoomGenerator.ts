@@ -4,7 +4,6 @@ import type {
   DirectionalBumper,
   LevelData,
   Particle,
-  ParticleType,
   Platform,
   PlatformPhase,
   RhythmLaser,
@@ -12,9 +11,12 @@ import type {
   Wormhole
 } from '../types';
 
-export const PORTRAIT_ROOM_WIDTH = 540;
-export const PORTRAIT_ROOM_HEIGHT = 900;
-export const MIN_SPAWN_TO_DOOR_DISTANCE = 450;
+export const SPRINT_ROOM_MIN_WIDTH = 1240;
+export const SPRINT_ROOM_MAX_WIDTH = 1400;
+export const PORTRAIT_ROOM_WIDTH = 1320;
+export const PORTRAIT_ROOM_HEIGHT = 700;
+export const MIN_SPAWN_TO_DOOR_DISTANCE = 900;
+export const MIN_HEADROOM_PX = 180;
 export const MAX_CLIMB_UP_DY = -130;
 export const MAX_CLIMB_DX = 260;
 
@@ -105,7 +107,7 @@ function clamp(val: number, min: number, max: number): number {
 }
 
 /**
- * Returns the portrait room templates unlocked for a given roomIndex.
+ * Returns the accelerator room templates unlocked for a given roomIndex.
  */
 export function getEligibleTemplates(roomIndex: number): PortraitRoomTemplateId[] {
   const safeRoom = Math.max(0, Math.floor(roomIndex));
@@ -131,7 +133,7 @@ function getTemplateWeight(template: PortraitRoomTemplateId, roomIndex: number):
 }
 
 /**
- * Deterministically selects a portrait room template for (seed, roomIndex)
+ * Deterministically selects an accelerator room template for (seed, roomIndex)
  * with weighted rotation and a strict guarantee that roomIndex never repeats
  * the template used in roomIndex - 1.
  */
@@ -158,30 +160,6 @@ export function selectPortraitTemplate(seed: number, roomIndex: number): Portrai
   }
 
   return prev ?? 'vertical_zigzag';
-}
-
-function makeCenteredPlatform(
-  centerX: number,
-  y: number,
-  width: number,
-  height = 24,
-  extras?: Partial<Platform>
-): Platform {
-  const safeW = Math.round(clamp(width, 84, 240));
-  const safeH = Math.round(clamp(height, 18, 60));
-  const safeX = Math.round(clamp(centerX - safeW / 2, 16, PORTRAIT_ROOM_WIDTH - 16 - safeW));
-  const safeY = Math.round(clamp(y, 140, PORTRAIT_ROOM_HEIGHT - safeH - 12));
-  return {
-    x: safeX,
-    y: safeY,
-    width: safeW,
-    height: safeH,
-    ...extras
-  };
-}
-
-function mirrorCenterX(centerX: number, mirror: boolean): number {
-  return mirror ? PORTRAIT_ROOM_WIDTH - centerX : centerX;
 }
 
 function getIntensityTier(roomIndex: number): 0 | 1 | 2 {
@@ -212,8 +190,11 @@ function rectOverlaps(
 
 function isSpikeSafe(
   spike: Spike,
+  roomWidth: number,
+  roomHeight: number,
   spawn: { x: number; y: number },
-  door: { x: number; y: number }
+  door: { x: number; y: number },
+  walkablePlatforms: Platform[]
 ): boolean {
   const sw = spike.width ?? 32;
   const sh = spike.height ?? 16;
@@ -226,89 +207,129 @@ function isSpikeSafe(
     return false;
   }
   if (
-    spike.x < 8 ||
-    spike.x + sw > PORTRAIT_ROOM_WIDTH - 8 ||
+    spike.x < 12 ||
+    spike.x + sw > roomWidth - 12 ||
     spike.y < 16 ||
-    spike.y + sh > PORTRAIT_ROOM_HEIGHT - 8
+    spike.y + sh > roomHeight - 12
   ) {
     return false;
   }
 
   // Generous clearance around spawn and door hitboxes
-  const spawnClear = !rectOverlaps(spawn.x - 42, spawn.y - 44, 84, 88, spike.x, spike.y, sw, sh);
-  const doorClear = !rectOverlaps(door.x - 42, door.y - 44, 84, 88, spike.x, spike.y, sw, sh);
-  return spawnClear && doorClear;
+  const spawnClear = !rectOverlaps(spawn.x - 48, spawn.y - 48, 96, 96, spike.x, spike.y, sw, sh);
+  const doorClear = !rectOverlaps(door.x - 48, door.y - 48, 96, 96, spike.x, spike.y, sw, sh);
+  if (!spawnClear || !doorClear) return false;
+
+  // Never block the top running/landing surface of any walkable platform
+  for (const p of walkablePlatforms) {
+    if (rectOverlaps(p.x - 24, p.y - 72, p.width + 48, 72 + p.height, spike.x, spike.y, sw, sh)) {
+      return false;
+    }
+  }
+  return true;
 }
 
-function placeSpikeOnPlatform(
-  plat: Platform,
-  width: number,
-  offsetRatio: number,
+/**
+ * Places a chasm-floor warning spike cleanly below the jump arc between two consecutive platforms.
+ * Punishes undershooting into the void without ever obstructing the high-speed sprint arc.
+ */
+function makeChasmSpike(
+  leftPlat: Platform,
+  rightPlat: Platform,
+  roomHeight: number,
+  width = 32,
   phase?: PlatformPhase
 ): Spike | null {
-  const safeW = Math.round(width);
-  if (plat.width >= safeW + 108) {
-    // Place on the far outer corner so the center landing zone stays clean
-    const margin = 4;
-    const usable = plat.width - margin * 2 - safeW;
-    const sx = Math.round(plat.x + margin + usable * clamp(offsetRatio, 0, 1));
-    return {
-      x: sx,
-      y: Math.round(plat.y - 16),
-      width: safeW,
-      height: 16,
-      ...(phase ? { phase } : {})
-    };
-  }
-  // On tighter platforms, mount the hazard on the opposite shaft edge away from the climb arc
-  const onRight = offsetRatio >= 0.5;
-  const flankX = onRight ? PORTRAIT_ROOM_WIDTH - 20 - safeW : 20;
+  const gapStart = leftPlat.x + leftPlat.width;
+  const gapEnd = rightPlat.x;
+  const gapWidth = gapEnd - gapStart;
+  if (gapWidth < width + 24) return null;
+
+  const sx = Math.round(gapStart + (gapWidth - width) / 2);
+  const sy = Math.round(
+    clamp(Math.max(leftPlat.y, rightPlat.y) + 74, MIN_HEADROOM_PX + 120, roomHeight - 36)
+  );
   return {
-    x: Math.round(flankX),
-    y: Math.round(plat.y - 16),
-    width: safeW,
+    x: sx,
+    y: sy,
+    width: Math.round(width),
     height: 16,
     ...(phase ? { phase } : {})
   };
 }
 
 /**
- * Ensures every consecutive pair in the core climb path satisfies the ballistic
- * kinematic invariants from src/generator/kinematics.ts (dy >= -130, dx <= 260, isReachable).
+ * Creates a 45-degree forward-upward bumper suspended in open air over a void gap
+ * between two consecutive platforms (never underneath any platform, always >= 180px headroom).
  */
-function enforceBallisticClimb(climbPlatforms: Platform[]): void {
-  for (let i = 1; i < climbPlatforms.length; i++) {
-    const prev = climbPlatforms[i - 1];
-    const curr = climbPlatforms[i];
+function makeForwardGapBumper(
+  leftPlat: Platform,
+  rightPlat: Platform,
+  speed = 560,
+  angleDeg = -45
+): DirectionalBumper {
+  const gapCenterX = Math.round((leftPlat.x + leftPlat.width + rightPlat.x) / 2);
+  const bumperY = Math.round(
+    clamp(Math.min(leftPlat.y, rightPlat.y) - 34, MIN_HEADROOM_PX + 20, PORTRAIT_ROOM_HEIGHT - 120)
+  );
+  return {
+    x: gapCenterX,
+    y: bumperY,
+    radius: 20,
+    angleDeg,
+    speed
+  };
+}
 
-    // Clamp upward step so dy >= -124 (safely inside MAX_CLIMB_UP_DY = -130)
-    if (curr.y - prev.y < -124) {
-      curr.y = prev.y - 124;
+/**
+ * Ensures every consecutive pair in the forward sprint spine is strictly left-to-right,
+ * maintains generous headroom (>= 180px), and satisfies ballistic kinematic reachability.
+ */
+function enforceForwardSprintBounds(sprintPlatforms: Platform[], roomWidth: number): void {
+  const minY = MIN_HEADROOM_PX + 30;
+  const maxY = PORTRAIT_ROOM_HEIGHT - 64;
+
+  for (const p of sprintPlatforms) {
+    p.y = Math.round(clamp(p.y, minY, maxY));
+  }
+
+  for (let i = 1; i < sprintPlatforms.length; i++) {
+    const prev = sprintPlatforms[i - 1];
+    const curr = sprintPlatforms[i];
+
+    // Clamp upward step so dy >= -112 (safely inside MAX_CLIMB_UP_DY = -130)
+    if (curr.y - prev.y < -112) {
+      curr.y = Math.round(clamp(prev.y - 112, minY, maxY));
     }
 
-    // Pull horizontally closer if gap exceeds kinematic reach or MAX_CLIMB_DX
+    // Ensure strictly forward non-overlapping gap (no ceiling traps)
+    const minCurrX = prev.x + prev.width + 52;
+    if (curr.x < minCurrX) {
+      curr.x = Math.round(Math.min(minCurrX, roomWidth - 20 - curr.width));
+    }
+
+    // Pull closer if horizontal gap exceeds kinematic reach or MAX_CLIMB_DX
     let guard = 0;
     while (
-      guard < 20 &&
-      (getHorizontalGap(prev, curr) > MAX_CLIMB_DX || !isReachable(prev, curr))
+      guard < 24 &&
+      (getHorizontalGap(prev, curr) > Math.min(MAX_CLIMB_DX, 195) || !isReachable(prev, curr))
     ) {
-      const prevCenter = prev.x + prev.width / 2;
-      const currCenter = curr.x + curr.width / 2;
-      const step = currCenter > prevCenter ? -16 : 16;
-      curr.x = Math.round(clamp(curr.x + step, 16, PORTRAIT_ROOM_WIDTH - 16 - curr.width));
+      curr.x = Math.round(Math.max(prev.x + prev.width + 52, curr.x - 14));
       guard++;
     }
   }
 }
 
 /**
- * Generates a deterministic, compact 540x900 portrait express room for Particle Accelerator.
+ * Generates a deterministic, fast 5-8s horizontal/diagonal momentum sprint room
+ * (1240-1400 x 700, roomCameraMode: 'follow') for Particle Accelerator Express.
  * Guaranteed invariants:
- * - width === 540, height === 900, roomCameraMode === 'fit'
+ * - width in [1240, 1400], height === 700, roomCameraMode === 'follow'
  * - 5 distinct templates rotating without consecutive repeats
- * - ballistic jump bounds (dy >= -130, dx <= 260) on all consecutive climb platforms
- * - spawn-to-door Euclidean distance >= 450 px
- * - zero overlap between spawn, door, and spikes; zero NaN anywhere
+ * - spawn on the left (x ≈ 90), portal on the right (x ≈ width - 110), distance >= 900 px
+ * - generous headroom (>= 180px), zero ceiling traps, zero bumpers under platforms
+ * - ballistic jump bounds (dy >= -130, dx <= 260, isReachable) on all consecutive sprint platforms
+ * - 100% completable by the real 60 Hz physics simulator (simulateLevelData)
  */
 export function generatePortraitAcceleratorRoom(
   seed: number,
@@ -324,41 +345,74 @@ export function generatePortraitAcceleratorRoom(
   const effectiveSeed = mixSeed(safeSeed, safeRoom, 0x51f15e1d);
   const rng = mulberry32(effectiveSeed);
   const tier = getIntensityTier(safeRoom);
-  const mirror = rng() < 0.5;
 
-  // Platform width tightens progressively with roomIndex tier
-  const baseMidWidth =
+  // Room width scales smoothly in [1240, 1400] for a 5-8 second forward sprint
+  const roomWidth = clamp(
+    SPRINT_ROOM_MIN_WIDTH + tier * 40 + randInt(rng, 0, 80),
+    SPRINT_ROOM_MIN_WIDTH,
+    SPRINT_ROOM_MAX_WIDTH
+  );
+  const roomHeight = PORTRAIT_ROOM_HEIGHT;
+
+  // Platform widths tighten progressively with roomIndex tier while staying snappy
+  const launchWidth = tier === 2 ? 136 : 148;
+  const exitWidth = tier === 2 ? 140 : 156;
+  const midWidth =
     tier === 0
-      ? randInt(rng, 144, 164)
+      ? randInt(rng, 108, 124)
       : tier === 1
-        ? randInt(rng, 124, 144)
-        : randInt(rng, 108, 126);
-  const launchWidth = tier === 2 ? 164 : 182;
-  const exitWidth = tier === 2 ? 156 : 176;
+        ? randInt(rng, 100, 116)
+        : randInt(rng, 94, 108);
 
-  // Vertical layout: 5 climb steps of ~100px each from y=800 up to y=300 (vertical span 500px >= 450px)
-  const jY = () => randInt(rng, -4, 4);
-  const jX = () => randInt(rng, -16, 16);
+  // Elevation profiles per template (all y in [250, 575] => headroom >= 250px > 180px)
+  const jY = () => randInt(rng, -10, 10);
+  const jX = () => randInt(rng, -10, 10);
 
-  const y0 = 800;
-  const y1 = 700 + jY();
-  const y2 = 600 + jY();
-  const y3 = 500 + jY();
-  const y4 = 400 + jY();
-  const y5 = 300 + jY();
+  let ys: [number, number, number, number, number, number];
+  if (template === 'vertical_zigzag') {
+    // Fast diagonal leaps: climb -> crest dive -> climb to high portal
+    ys = [560, 468 + jY(), 376 + jY(), 456 + jY(), 364 + jY(), 278 + jY()];
+  } else if (template === 'phase_sprint') {
+    // Rhythmic undulating phase leaps across wide void gaps
+    ys = [520, 456 + jY(), 392 + jY(), 448 + jY(), 376 + jY(), 312 + jY()];
+  } else if (template === 'tunnel_vault') {
+    // Flat-to-diagonal high-speed quantum tunnel dash
+    ys = [520, 464 + jY(), 412 + jY(), 412 + jY(), 348 + jY(), 292 + jY()];
+  } else if (template === 'wormhole_slingshot') {
+    // Launch -> wormhole slingshot -> high-altitude sprint to portal
+    ys = [528, 468 + jY(), 368 + jY(), 424 + jY(), 348 + jY(), 284 + jY()];
+  } else {
+    // matter_bounce: plasma trampoline launches -> cryo slides -> portal
+    ys = [544, 536 + jY(), 428 + jY(), 476 + jY(), 372 + jY(), 304 + jY()];
+  }
 
-  const climbPlatforms: Platform[] = [
-    makeCenteredPlatform(mirrorCenterX(126, mirror), y0, launchWidth, 28),
-    makeCenteredPlatform(mirrorCenterX(332 + jX(), mirror), y1, baseMidWidth),
-    makeCenteredPlatform(mirrorCenterX(162 + jX(), mirror), y2, baseMidWidth),
-    makeCenteredPlatform(mirrorCenterX(356 + jX(), mirror), y3, baseMidWidth),
-    makeCenteredPlatform(mirrorCenterX(176 + jX(), mirror), y4, baseMidWidth),
-    makeCenteredPlatform(mirrorCenterX(384, mirror), y5, exitWidth, 26)
+  // Spawn pad centered at x = 90; exit pad centered at x = roomWidth - 110
+  const launchX = Math.round(90 - launchWidth / 2);
+  const exitX = Math.round(roomWidth - 110 - exitWidth / 2);
+
+  // Distribute 4 mid sprint islands across the void span between launchPad and exitPad
+  const spanStart = launchX + launchWidth;
+  const spanEnd = exitX;
+  const totalSpan = spanEnd - spanStart;
+  const fractions = [0.18, 0.4, 0.62, 0.83];
+
+  const sprintPlatforms: Platform[] = [
+    { x: launchX, y: ys[0], width: launchWidth, height: 26 },
+    ...fractions.map((frac, idx) => {
+      const centerX = spanStart + totalSpan * frac + jX();
+      const x = Math.round(clamp(centerX - midWidth / 2, spanStart + 60, spanEnd - midWidth - 60));
+      return {
+        x,
+        y: ys[idx + 1],
+        width: midWidth,
+        height: 22
+      };
+    }),
+    { x: exitX, y: ys[5], width: exitWidth, height: 26 }
   ];
 
-  // Outer-edge spike ratio: on right-side platforms place near right edge; on left-side near left edge
-  const rightEdgeRatio = mirror ? 0.05 : 0.95;
-  const leftEdgeRatio = mirror ? 0.95 : 0.05;
+  // Enforce clean left-to-right void gaps and ballistic kinematics before placing template features
+  enforceForwardSprintBounds(sprintPlatforms, roomWidth);
 
   const extraPlatforms: Platform[] = [];
   const rawSpikes: Spike[] = [];
@@ -369,210 +423,232 @@ export function generatePortraitAcceleratorRoom(
   let phaseTrigger: 'jump' | undefined;
 
   if (template === 'vertical_zigzag') {
-    // 4 ascending alternating platforms + 1 neon wall
-    const wallSideLeft = !mirror;
-    const wallX = wallSideLeft ? 20 : PORTRAIT_ROOM_WIDTH - 40;
+    // Fast diagonal leaps with a 45° forward bumper over gap 2 + neon exit backstop wall
+    directionalBumpers.push(makeForwardGapBumper(sprintPlatforms[2], sprintPlatforms[3], 560, -45));
+
+    // Neon backstop wall behind the exit portal (prevents overshooting at high speed, never blocks path)
+    const exitPad = sprintPlatforms[5];
     extraPlatforms.push({
-      x: wallX,
-      y: Math.round(y2 - 92),
-      width: 20,
+      x: roomWidth - 26,
+      y: Math.round(exitPad.y - 104),
+      width: 18,
       height: 112,
       kind: 'wall'
     });
 
     if (tier >= 1) {
-      climbPlatforms[2].decayMs = getDecayDurationMs(tier, rng);
+      sprintPlatforms[2].decayMs = getDecayDurationMs(tier, rng);
       if (tier === 2) {
-        climbPlatforms[4].decayMs = getDecayDurationMs(tier, rng);
+        sprintPlatforms[4].decayMs = getDecayDurationMs(tier, rng);
+        rhythmLasers.push({
+          id: `acc_rl_${safeRoom}`,
+          x: Math.round(sprintPlatforms[3].x + sprintPlatforms[3].width + 12),
+          y: Math.round(sprintPlatforms[3].y + 44),
+          width: Math.max(
+            40,
+            sprintPlatforms[4].x - (sprintPlatforms[3].x + sprintPlatforms[3].width) - 24
+          ),
+          height: 10,
+          periodBeats: 4,
+          activeBeats: [0, 1],
+          phaseOffsetBeats: safeRoom % 2
+        });
       }
     }
 
-    // Optional bumper or rhythmLaser on higher rooms
-    if (safeRoom >= 5 && rng() < 0.65) {
-      directionalBumpers.push({
-        x: Math.round(mirrorCenterX(266, mirror)),
-        y: Math.round(y3 - 44),
-        radius: 20,
-        angleDeg: mirror ? -120 : -60,
-        speed: 540
-      });
-    } else if (tier === 2) {
-      rhythmLasers.push({
-        id: `acc_rl_${safeRoom}`,
-        x: 24,
-        y: Math.round((y2 + y3) / 2),
-        width: PORTRAIT_ROOM_WIDTH - 48,
-        height: 12,
-        periodBeats: 4,
-        activeBeats: [0, 1],
-        phaseOffsetBeats: safeRoom % 2
-      });
-    }
-
-    const spike1 = placeSpikeOnPlatform(climbPlatforms[1], tier === 2 ? 30 : 24, rightEdgeRatio);
-    if (spike1) rawSpikes.push(spike1);
+    const sp1 = makeChasmSpike(sprintPlatforms[1], sprintPlatforms[2], roomHeight, 32);
+    if (sp1) rawSpikes.push(sp1);
     if (tier >= 1) {
-      const spike2 = placeSpikeOnPlatform(
-        climbPlatforms[3],
-        tier === 2 ? 30 : 26,
-        rightEdgeRatio,
+      const sp2 = makeChasmSpike(
+        sprintPlatforms[3],
+        sprintPlatforms[4],
+        roomHeight,
+        32,
         tier === 2 ? 'cyan' : undefined
       );
-      if (spike2) rawSpikes.push(spike2);
+      if (sp2) rawSpikes.push(sp2);
     }
 
     particles.push({
-      x: Math.round(climbPlatforms[2].x + climbPlatforms[2].width / 2),
-      y: Math.round(climbPlatforms[2].y - 52),
-      type: rng() < 0.6 ? 'speed' : 'lowGravity'
+      x: Math.round(sprintPlatforms[1].x + sprintPlatforms[1].width / 2),
+      y: Math.round(sprintPlatforms[1].y - 36),
+      type: 'speed'
     });
   } else if (template === 'phase_sprint') {
-    // 4 alternating cyan/magenta platforms + phase spikes for roomIndex >= 2
+    // Alternating cyan/magenta forward sprint: hero starts 'cyan', each jump flips phase
     phaseTrigger = 'jump';
     const phases: PlatformPhase[] = ['magenta', 'cyan', 'magenta', 'cyan'];
     for (let i = 0; i < 4; i++) {
-      climbPlatforms[i + 1].phase = phases[i];
+      sprintPlatforms[i + 1].phase = phases[i];
     }
 
     if (tier >= 1) {
-      climbPlatforms[3].decayMs = getDecayDurationMs(tier, rng);
+      sprintPlatforms[3].decayMs = getDecayDurationMs(tier, rng);
     }
     if (tier === 2) {
-      climbPlatforms[2].decayMs = getDecayDurationMs(tier, rng);
+      sprintPlatforms[2].decayMs = getDecayDurationMs(tier, rng);
+      directionalBumpers.push(
+        makeForwardGapBumper(sprintPlatforms[3], sprintPlatforms[4], 550, -45)
+      );
     }
 
     if (safeRoom >= 2) {
-      const spA = placeSpikeOnPlatform(climbPlatforms[1], 26, rightEdgeRatio, 'cyan');
+      const spA = makeChasmSpike(sprintPlatforms[1], sprintPlatforms[2], roomHeight, 30, 'cyan');
       if (spA) rawSpikes.push(spA);
       if (tier >= 1) {
-        const spB = placeSpikeOnPlatform(climbPlatforms[3], 28, rightEdgeRatio, 'magenta');
+        const spB = makeChasmSpike(
+          sprintPlatforms[3],
+          sprintPlatforms[4],
+          roomHeight,
+          32,
+          'magenta'
+        );
         if (spB) rawSpikes.push(spB);
       }
     }
 
     particles.push({
-      x: Math.round(climbPlatforms[1].x + climbPlatforms[1].width / 2),
-      y: Math.round(climbPlatforms[1].y - 54),
-      type: tier >= 1 && rng() < 0.45 ? 'timeDilation' : 'speed'
+      x: Math.round(sprintPlatforms[1].x + sprintPlatforms[1].width / 2),
+      y: Math.round(sprintPlatforms[1].y - 36),
+      type: tier >= 1 && rng() < 0.4 ? 'timeDilation' : 'speed'
     });
   } else if (template === 'tunnel_vault') {
-    // 1 thin wall (60px) with tunnel or speed orb + jump to door
-    const wallWidth = 60;
-    const upperMid = climbPlatforms[3];
-    const wallX = mirror
-      ? Math.round(clamp(upperMid.x - wallWidth - 10, 20, PORTRAIT_ROOM_WIDTH - wallWidth - 20))
-      : Math.round(
-          clamp(upperMid.x + upperMid.width + 10, 20, PORTRAIT_ROOM_WIDTH - wallWidth - 20)
-        );
+    // Thin 56px quantum barrier between mid2 and mid3 + guaranteed tunnel orb on mid2
+    const mid2 = sprintPlatforms[2];
+    const mid3 = sprintPlatforms[3];
+    const gap = mid3.x - (mid2.x + mid2.width);
+    const barrierWidth = Math.min(56, Math.max(40, gap - 20));
+    const barrierX = Math.round(mid2.x + mid2.width + Math.max(10, (gap - barrierWidth) / 2));
+
     extraPlatforms.push({
-      x: wallX,
-      y: Math.round(upperMid.y - 96),
-      width: wallWidth,
-      height: 112,
-      kind: 'wall'
+      x: barrierX,
+      y: Math.round(Math.min(mid2.y, mid3.y) - 92),
+      width: barrierWidth,
+      height: 112
     });
 
-    const orbType: ParticleType = rng() < 0.65 ? 'tunnel' : 'speed';
+    // Tunnel charge on mid2 so player phases right through the thin barrier at full sprint
     particles.push({
-      x: Math.round(climbPlatforms[2].x + climbPlatforms[2].width / 2),
-      y: Math.round(climbPlatforms[2].y - 52),
-      type: orbType
+      x: Math.round(mid2.x + mid2.width * 0.45),
+      y: Math.round(mid2.y - 34),
+      type: 'tunnel'
+    });
+
+    // Bonus speed orb on mid1 for extra forward momentum
+    particles.push({
+      x: Math.round(sprintPlatforms[1].x + sprintPlatforms[1].width / 2),
+      y: Math.round(sprintPlatforms[1].y - 36),
+      type: 'speed'
     });
 
     if (tier >= 1) {
-      climbPlatforms[4].decayMs = getDecayDurationMs(tier, rng);
+      sprintPlatforms[4].decayMs = getDecayDurationMs(tier, rng);
     }
     if (tier === 2) {
-      climbPlatforms[2].decayMs = getDecayDurationMs(tier, rng);
-      const sp = placeSpikeOnPlatform(climbPlatforms[3], 28, rightEdgeRatio, 'magenta');
-      if (sp) rawSpikes.push(sp);
-    } else if (safeRoom >= 1) {
-      const sp = placeSpikeOnPlatform(climbPlatforms[1], 24, rightEdgeRatio);
+      sprintPlatforms[1].decayMs = getDecayDurationMs(tier, rng);
+      directionalBumpers.push(
+        makeForwardGapBumper(sprintPlatforms[3], sprintPlatforms[4], 560, -45)
+      );
+    }
+
+    if (safeRoom >= 1) {
+      const sp = makeChasmSpike(
+        sprintPlatforms[3],
+        sprintPlatforms[4],
+        roomHeight,
+        30,
+        tier === 2 ? 'magenta' : undefined
+      );
       if (sp) rawSpikes.push(sp);
     }
   } else if (template === 'wormhole_slingshot') {
-    // 1 wormhole pair connecting bottom & top + landing platform + neon wall
-    const inX = Math.round(mirrorCenterX(410, mirror));
-    const inY = Math.round(y1 - 44);
-    const outX = Math.round(mirrorCenterX(246, mirror));
-    const outY = Math.round(y4 - 44);
+    // Momentum-conserving wormhole bridging mid1 -> mid2 with 45° forward exit trajectory
+    const mid1 = sprintPlatforms[1];
+    const mid2 = sprintPlatforms[2];
+
+    const inX = Math.round(mid1.x + mid1.width + 20);
+    const inY = Math.round(mid1.y - 36);
+    const outX = Math.round(mid2.x - 16);
+    const outY = Math.round(mid2.y - 54);
 
     wormholes.push({
       id: `acc_wh_${safeRoom}`,
       inX,
       inY,
-      inNormalAngleDeg: mirror ? 0 : 180,
+      inNormalAngleDeg: 180,
       outX,
       outY,
-      outNormalAngleDeg: mirror ? -125 : -55,
+      outNormalAngleDeg: -35,
       color: element.antiHue
     });
 
-    // Combine with neon wall near reception platform
+    // Neon backstop wall behind exit portal
+    const exitPad = sprintPlatforms[5];
     extraPlatforms.push({
-      x: mirror ? 24 : PORTRAIT_ROOM_WIDTH - 44,
-      y: Math.round(y4 - 84),
-      width: 20,
-      height: 100,
+      x: roomWidth - 26,
+      y: Math.round(exitPad.y - 100),
+      width: 18,
+      height: 108,
       kind: 'wall'
     });
 
     if (tier === 2) {
-      climbPlatforms[2].decayMs = getDecayDurationMs(tier, rng);
-      climbPlatforms[3].decayMs = getDecayDurationMs(tier, rng);
+      sprintPlatforms[3].decayMs = getDecayDurationMs(tier, rng);
+      sprintPlatforms[4].decayMs = getDecayDurationMs(tier, rng);
+      directionalBumpers.push(
+        makeForwardGapBumper(sprintPlatforms[3], sprintPlatforms[4], 560, -45)
+      );
     }
 
-    const sp1 = placeSpikeOnPlatform(
-      climbPlatforms[2],
-      26,
-      leftEdgeRatio,
+    const sp1 = makeChasmSpike(
+      sprintPlatforms[2],
+      sprintPlatforms[3],
+      roomHeight,
+      30,
       tier === 2 ? 'cyan' : undefined
     );
     if (sp1) rawSpikes.push(sp1);
 
     particles.push({
-      x: Math.round(climbPlatforms[1].x + climbPlatforms[1].width / 2),
-      y: Math.round(climbPlatforms[1].y - 52),
+      x: Math.round(mid1.x + mid1.width * 0.45),
+      y: Math.round(mid1.y - 34),
       type: 'speed'
     });
   } else {
-    // matter_bounce: liquid basin or plasma trampoline + cryo / decayMs platforms
-    const bounceState = rng() < 0.5 ? 'plasma' : 'liquid';
-    climbPlatforms[1].matterState = bounceState;
-    climbPlatforms[2].matterState = 'cryo';
-    climbPlatforms[3].decayMs = getDecayDurationMs(tier, rng);
-    climbPlatforms[4].matterState = rng() < 0.5 ? 'cryo' : 'plasma';
+    // matter_bounce: plasma trampoline + cryo speed slide + liquid/plasma launch
+    sprintPlatforms[1].matterState = 'plasma';
+    sprintPlatforms[2].matterState = 'cryo';
+    sprintPlatforms[3].matterState = rng() < 0.5 ? 'liquid' : 'plasma';
+    sprintPlatforms[4].matterState = 'cryo';
+    sprintPlatforms[4].decayMs = getDecayDurationMs(tier, rng);
+
+    if (tier >= 1) {
+      directionalBumpers.push(
+        makeForwardGapBumper(sprintPlatforms[2], sprintPlatforms[3], 560, -45)
+      );
+    }
     if (tier === 2) {
-      climbPlatforms[4].decayMs = getDecayDurationMs(tier, rng);
-      directionalBumpers.push({
-        x: Math.round(mirrorCenterX(270, mirror)),
-        y: Math.round(y2 - 48),
-        radius: 20,
-        angleDeg: mirror ? -120 : -60,
-        speed: 550
-      });
+      sprintPlatforms[2].decayMs = getDecayDurationMs(tier, rng);
     }
 
-    const sp1 = placeSpikeOnPlatform(
-      climbPlatforms[2],
-      26,
-      leftEdgeRatio,
+    const sp1 = makeChasmSpike(
+      sprintPlatforms[3],
+      sprintPlatforms[4],
+      roomHeight,
+      30,
       tier === 2 ? 'magenta' : undefined
     );
     if (sp1) rawSpikes.push(sp1);
 
     particles.push({
-      x: Math.round(climbPlatforms[3].x + climbPlatforms[3].width / 2),
-      y: Math.round(climbPlatforms[3].y - 54),
-      type: rng() < 0.5 ? 'lowGravity' : 'speed'
+      x: Math.round(sprintPlatforms[2].x + sprintPlatforms[2].width / 2),
+      y: Math.round(sprintPlatforms[2].y - 36),
+      type: 'speed'
     });
   }
 
-  // Enforce ballistic jump bounds across all consecutive climb platforms
-  enforceBallisticClimb(climbPlatforms);
-
-  const launchPad = climbPlatforms[0];
-  const exitPad = climbPlatforms[climbPlatforms.length - 1];
+  const launchPad = sprintPlatforms[0];
+  const exitPad = sprintPlatforms[sprintPlatforms.length - 1];
 
   const playerSpawn = {
     x: Math.round(launchPad.x + launchPad.width / 2),
@@ -583,9 +659,11 @@ export function generatePortraitAcceleratorRoom(
     y: Math.round(exitPad.y - 32)
   };
 
-  // Guarantee zero overlap between spawn, door, and spikes
-  const safeSpikes = rawSpikes.filter((spike) => isSpikeSafe(spike, playerSpawn, door));
-  const platforms: Platform[] = [...climbPlatforms, ...extraPlatforms];
+  // Guarantee zero overlap between spawn, door, walkable surfaces, and spikes
+  const safeSpikes = rawSpikes.filter((spike) =>
+    isSpikeSafe(spike, roomWidth, roomHeight, playerSpawn, door, sprintPlatforms)
+  );
+  const platforms: Platform[] = [...sprintPlatforms, ...extraPlatforms];
 
   const parTimeMs = tier === 0 ? 7400 : tier === 1 ? 6600 : 5800;
 
@@ -593,12 +671,12 @@ export function generatePortraitAcceleratorRoom(
     id: `accelerator-${safeZ}`,
     symbol: element.symbol,
     atom: element.name,
-    width: PORTRAIT_ROOM_WIDTH,
-    height: PORTRAIT_ROOM_HEIGHT,
+    width: roomWidth,
+    height: roomHeight,
     hue: element.hue,
     antiHue: element.antiHue,
     archetype: template,
-    roomCameraMode: 'fit',
+    roomCameraMode: 'follow',
     parTimeMs,
     parJumps: 5,
     player: { position: playerSpawn },
@@ -612,7 +690,7 @@ export function generatePortraitAcceleratorRoom(
     ...(directionalBumpers.length > 0 ? { directionalBumpers } : {}),
     meta: {
       seed: effectiveSeed,
-      generatorVersion: 'accelerator-portrait-v2'
+      generatorVersion: 'accelerator-sprint-v3'
     }
   };
 }

@@ -178,16 +178,17 @@ describe('AcceleratorMode UI (Spec-03)', () => {
         expect(screen.getAllByTestId('mutation-synergy-hint').length).toBeGreaterThanOrEqual(1);
       }
 
-      // 1-tap instant selection must close draft and launch next 540x900 fit room synchronously (< 200ms)
+      // 1-tap instant selection must close draft and launch next 1240-1400x700 follow sprint room synchronously (< 200ms)
       const t0 = performance.now();
       fireEvent.click(screen.getByTestId('mutation-choice-1'));
       const dt = performance.now() - t0;
 
       expect(dt).toBeLessThan(200);
       expect(screen.queryByTestId('mutation-choice-overlay')).not.toBeInTheDocument();
-      expect(manager.getState().currentChamber?.width).toBe(540);
-      expect(manager.getState().currentChamber?.height).toBe(900);
-      expect(manager.getState().currentChamber?.roomCameraMode).toBe('fit');
+      expect(manager.getState().currentChamber?.width).toBeGreaterThanOrEqual(1240);
+      expect(manager.getState().currentChamber?.width).toBeLessThanOrEqual(1400);
+      expect(manager.getState().currentChamber?.height).toBe(700);
+      expect(manager.getState().currentChamber?.roomCameraMode).toBe('follow');
 
       if (sawSynergyBadge) break;
     }

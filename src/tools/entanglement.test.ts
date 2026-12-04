@@ -19,13 +19,13 @@ describe('Quantum Entanglement Mode & Physics', () => {
 
       expect(levels.level36.symbol).toBe('Kr');
       expect(levels.level36.atom).toBe('Krypton');
-      expect(levels.level36.width).toBeLessThanOrEqual(680);
-      expect(levels.level36.roomCameraMode).toBe('fit');
+      expect(levels.level36.width).toBeGreaterThanOrEqual(1400);
+      expect(levels.level36.roomCameraMode).toBe('follow');
 
       expect(levels.level40.symbol).toBe('Zr');
       expect(levels.level40.atom).toBe('Zirconium');
-      expect(levels.level40.width).toBeLessThanOrEqual(680);
-      expect(levels.level40.roomCameraMode).toBe('fit');
+      expect(levels.level40.width).toBeGreaterThanOrEqual(1400);
+      expect(levels.level40.roomCameraMode).toBe('follow');
     });
 
     it('configures inverted_gravity dual-portal entanglement for Z=36 Kr and Z=40 Zr', () => {

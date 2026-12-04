@@ -160,7 +160,7 @@ describe('CameraDirector', () => {
     const director = new CameraDirector(ctx, hud);
     director.setupInitialFraming(ctx.heroes[0]);
 
-    expect(ctx.cameras.main.zoom).toBeGreaterThanOrEqual(0.65);
+    expect(ctx.cameras.main.zoom).toBeGreaterThanOrEqual(0.56);
     expect(ctx.cameras.main.centerOn).toHaveBeenCalledWith(190, 831);
   });
 

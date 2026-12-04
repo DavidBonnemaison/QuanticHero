@@ -28,9 +28,11 @@ describe('Explanation component', () => {
   it('renders explanations for current level 1 and the "Got it" button', () => {
     renderWithRouter();
 
-    expect(screen.getByText(/chain neon wall-bounces to climb the shaft/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/land into a wave-dash and surge straight to the summit/i)
+      screen.getByText(/Sprint forward and leap across the kinetic runway/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Grab the Speed orb, skim the Cryo terrace, and surge into the portal/i)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /got it/i })).toBeInTheDocument();
   });

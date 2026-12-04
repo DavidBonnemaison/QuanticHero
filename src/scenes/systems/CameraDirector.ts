@@ -139,8 +139,8 @@ export class CameraDirector {
     cam.centerOn(levelW / 2, this.towerCamY);
   }
 
-  private getSingleHeroZoom(viewW: number): number {
-    return Phaser.Math.Clamp(viewW / 620, 0.65, 1.0);
+  public getSingleHeroZoom(viewW: number): number {
+    return Phaser.Math.Clamp(viewW / 680, 0.56, 1.0);
   }
 
   public destroyBetaPipCamera(): void {
@@ -274,10 +274,16 @@ export class CameraDirector {
       }
     } else {
       this.destroyBetaPipCamera();
-      ctx.cameras.main.setZoom(1);
-      ctx.cameras.main.followOffset?.set?.(0, 0);
-      ctx.cameras.main.centerOn(initialHero.x, initialHero.y);
-      ctx.cameras.main.startFollow(initialHero, true, 0.1, 0.1);
+      const viewW = ctx.cameras.main.width;
+      const viewH = ctx.cameras.main.height;
+      const runnerZoom = this.getSingleHeroZoom(viewW);
+      const isPortrait = viewW < viewH;
+      const initialLookAheadX = isPortrait ? -110 : 0;
+      ctx.cameras.main.setZoom(runnerZoom);
+      ctx.cameras.main.followOffset?.set?.(initialLookAheadX, 0);
+      ctx.cameras.main.centerOn(initialHero.x - initialLookAheadX, initialHero.y);
+      ctx.cameras.main.startFollow(initialHero, true, 0.14, 0.12);
+      ctx.syncHudTransform?.();
     }
   }
 
@@ -384,21 +390,40 @@ export class CameraDirector {
       }
     } else {
       this.destroyBetaPipCamera();
+      const viewW = ctx.cameras.main.width;
+      const viewH = ctx.cameras.main.height;
+      const runnerZoom = this.getSingleHeroZoom(viewW);
+      if (Math.abs(ctx.cameras.main.zoom - runnerZoom) > 0.002) {
+        ctx.cameras.main.setZoom(runnerZoom);
+        ctx.syncHudTransform?.();
+      }
       const lookHero = ctx.heroes.find((h) => h.isFocused) || ctx.heroes[0];
       if (lookHero?.active && lookHero.body) {
-        const targetOffset = computeLookAheadOffset(
+        const baseOffset = computeLookAheadOffset(
           lookHero.body.velocity.x,
           lookHero.body.velocity.y
         );
+        const isPortrait = viewW < viewH;
+        let targetX = baseOffset.x;
+        if (isPortrait) {
+          const vx = lookHero.body.velocity.x;
+          if (vx > 25) {
+            targetX = -125;
+          } else if (vx < -25) {
+            targetX = 125;
+          } else {
+            targetX = lookHero.flipX ? 105 : -105;
+          }
+        }
         const lerpFactor = 1 - Math.exp(-8 * (delta / 1000));
         ctx.cameras.main.followOffset.x = Phaser.Math.Linear(
           ctx.cameras.main.followOffset.x,
-          targetOffset.x,
+          targetX,
           lerpFactor
         );
         ctx.cameras.main.followOffset.y = Phaser.Math.Linear(
           ctx.cameras.main.followOffset.y,
-          targetOffset.y,
+          baseOffset.y,
           lerpFactor
         );
       }
