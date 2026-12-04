@@ -1,62 +1,49 @@
-# Quantic Hero (v2.0)
+# Quantic Hero (v3.0 — Quantum Reforge)
 
-> **A fast-paced quantum physics & speedrun platformer across the Periodic Table of Elements.**
+> **A mobile-first portrait quantum physics & speedrun platformer across all 118 elements of the Periodic Table.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-00e5ff.svg)](./LICENSE.md)
 [![Engine: Phaser 3](https://img.shields.io/badge/Engine-Phaser%203.88-ff00e5.svg)](https://phaser.io/)
 [![UI: React 19 + Zustand 5](https://img.shields.io/badge/Stack-React%2019%20%7C%20Zustand%205%20%7C%20Vite-38bdf8.svg)](https://react.dev/)
 
-**Quantic Hero** is a local-first, zero-backend arcade platformer and puzzle-speedrun game where you guide subatomic quanta across the **Periodic Table of Elements** ($Z = 1$ Hydrogen to the superheavy transuranic frontier). Each element features its authentic optical emission spectrum palette (`hue` / `antiHue`), cosmic narrative poetry across four astrophysical acts, and deterministic ghost speedrunning.
+**Quantic Hero** is a local-first, zero-backend arcade platformer and puzzle-speedrun game designed **Mobile-First in Portrait (`390×844`)** with 1:1 desktop keyboard parity across **all 118 elements of the Periodic Table** ($Z = 1$ Hydrogen to $Z = 118$ Oganesson). Each element features its authentic optical emission spectrum palette (`hue` / `antiHue`), 3 cumulative objectives (`● Clear`, `★ Gold`, `◆ Quantum Challenge` — `354 ★` total), deterministic ghost speedrunning, and zero-cut `< 150 ms` respawns.
 
 ---
 
 ## Key Features
 
-### 1. Quantum & Relativistic Gameplay Mechanics
-- **Quantum Cloning (`duplicate`) & Multi-Body Puzzles**: Split your wavefunction into multiple active hero instances bounded by the level's quantum uncertainty (`uncertainty`), switch focus on the fly, and hold down `requireLock` pressure plates (`PressurePlate`) to open solid laser barriers (`Gate`).
-- **Quantum Entanglement ($\Psi \otimes \Psi$, Levels 110–114)**: Simultaneously control **Alpha (Cyan)** and **Beta (Magenta)** entangled twins linked by a live multi-pass quantum wave beam across three symmetry modes:
-  - `mirror_x`: Opposing horizontal parity.
-  - `inverted_gravity`: One hero runs on the floor while the twin runs inverted on the ceiling.
-  - `mirror_and_gravity`: Combined parity and gravity inversion with dual-portal docking.
-- **Pauli Exclusion Repulsion (`pauli`)**: When two identical fermions (hero clones) approach within `< 75 px` while Pauli-charged, they trigger a high-energy kinetic blast (`±620 px/s` horizontal, `-580 px/s` vertical) to catapult across massive chasms.
-- **Phase Superposition (`phase: 'cyan' | 'magenta'`)**: Every jump toggles the global quantum phase of the chamber, alternating which phase platforms are solid and which are intangible.
-- **Quantum Tunneling (`tunnel`)**: Acquire tunneling charges to phase directly through thin potential barriers (`width <= 80 px`).
-- **Radioactive Half-Life Decay (`decayMs`)**: Unstable platforms tremble and disintegrate milliseconds after initial contact before regenerating.
-- **Relativistic Time Dilation (`timeDilation`) & Gravitational Collapse (`collapse`)**: Slow down moving platforms, radioactive decay timers, the level clock, and encroaching ceiling/floor spike jaws to `0.25x` speed while maintaining full player velocity.
-- **Neon Wall Rebounds (`kind: 'wall'`) & Gravity Modifiers (`speed`, `lowGravity`, `antiGravity`)**: Chain vertical wall-jumps up gravity wells and invert world gravity mid-flight.
+### 1. Unified 118-Element Portrait Campaign (`fit` Puzzles + `tower` Ascents)
+- **35 Handcrafted Signature Levels** across all 7 Periods (7 Noble Gas zero-death playgrounds, 6 Smart Archetypes, Chrono-Loop, Schrödinger Labs, Wormholes & Oganesson Finale) seamlessly unified with **83 Multi-Floor Vertical Portrait Towers** (`540 × 1400–2600 px`, `roomCameraMode: 'tower'`) built from 24 ballistically verified vertical patterns with **Quantum Checkpoints**.
+- **3 Cumulative Objectives per Element (`354 ★` Total)**: Complete the level (`● Clear`), beat par time (`★ Gold`), and master each element's unique bilingual **Quantum Challenge** (`◆ Défi` — `max_jumps`, `zero_jumps`, `hyper_finish`, `no_particles`, `no_ground_after_first_jump`, `max_loops`, `max_observations`, `max_switches`).
+- **5 Zero-Button Portrait Mechanics**: BPM-synced **Rhythm Lasers**, orbital **Gravity Wells** (attract/repel), **Local Gravity Zones**, the **Cosmic Clone** (`1.5 s` hunter trail), and **Directional Neon Bumpers** (`45°`/lateral).
+- **Classic Quantum Mechanics**: Quantum Cloning & Entanglement ($\Psi \otimes \Psi$), Pauli Exclusion Blast, Phase Superposition (`jump` / `wall` / `dive` triggers + phased spikes), Horizontal & Vertical Dive Tunneling, Radioactive Decay, Time Dilation, Wormholes, and Molecular Alchemy (12 secret molecules).
 
-### 2. Speedrun Ghost Racing & Live Split Deltas
-- **Built-in Optimal Author Ghosts (`authorGhost`)**: Every campaign level ships with a delta-compressed (`v1|...`) trajectory verified by a headless 60 Hz physics simulator (`src/generator/simulator.ts`).
-- **3-Mode Ghost Replay**: Toggle in real time between `[GHOST: OPTIMAL]` (solver trajectory), `[GHOST: BEST]` (your personal best run), and `[GHOST: OFF]`.
-- **Live Split Delta HUD**: Real-time spatial-temporal split comparison (`-0.35s` in green when ahead of the ghost, `+0.52s` in red when behind).
+### 2. Particle Accelerator Express (Portrait Roguelite)
+- **5–8 second express portrait rooms** (`540×900`, `roomCameraMode: 'fit'`) across 5 non-repeating deterministic templates, with thumb-zone 2-card mutation drafts and glowing synergy badges.
 
-### 3. 100% Procedural Audio, Visuals & Haptics
-- **Zero-Asset WebAudio Synthesizer (`src/audio/SoundManager.ts`)**: All sound effects (binaural stereo phase-beating on clone duplication, FM sweeps on quantum tunneling, Geiger crackles on platform decay, musical arpeggios per particle type) and the ambient chiptune soundtrack (which dynamically scales tempo from `118` to `134 BPM` and shifts waveforms as clone count increases) are synthesized in real time via the WebAudio API.
-- **Quantum Luminescence (`src/effects/QuantumEffectsManager.ts`)**: Additive-blended de Broglie matter waves around moving heroes, relativistic cyan afterglow trails, and Kerr gravitational lensing vortex particles around exit portals—with automatic FPS monitoring and throttling (`FX:HI` / `FX:LO`).
-- **Tactile Haptics (`src/tools/HapticFeedback.ts`)**: Event-driven vibration patterns for mobile devices (`HAP:ON` / `HAP:OFF`).
+### 3. Visceral Juice, Adaptive WebAudio & Diegetic Portrait HUD
+- **Juice & Synesthesia**: Bounded hit-stop (`25–45 ms`), directional micro-shake, burst particles, harmonic SFX flow escalation in each chemical family's musical scale, and 4-layer adaptive BGM (`x1 → x2 → x3 → HYPER`).
+- **Minimal 44 px Portrait HUD**: `[≡]` Pause Modal (freezes physics & speedrun timer), diegetic orbital rings, screen-edge coherence borders, vertical tower progress gauge, and thumb-zone `[↻]` + contextual `[⚡]`.
 
-### 4. Deterministic Procedural Generation, Level Editor & QR Sharing
-- **4-Phase Paced Level Generator (`src/generator/chunkAssembler.ts`, `src/generator/dagGenerator.ts`)**: Levels are structured around a 4-stage dramatic curve (*Awakening 15% → Acceleration 35% → Climax 35% → Resolution 15%*) using exact parabolic reachability kinematics (`src/generator/kinematics.ts`) and Mulberry32 seeded PRNG (`?seed=42&atom=14`).
-- **Visual Drag-and-Drop Level Editor (`/editor`)**: Customize platforms, particles, dimensions, and element palettes directly in the browser.
-- **Serverless URL & QR Code Challenge Sharing (`src/tools/levelCodec.ts`)**: Compress any level—along with your personal best ghost trajectory and time to beat—into a self-contained `#custom=...` URL or scannable Arcade QR code (`ShareModal.tsx`).
-- **Offline-Ready PWA**: Installable Progressive Web App powered by `vite-plugin-pwa` and Workbox.
+### 4. Offline-Ready PWA, Level Editor & QR Sharing
+- **Visual Drag-and-Drop Level Editor (`/editor`)** & serverless LZ-compressed `#custom=...` URL / QR Code challenge sharing (`ShareModal.tsx`).
+- **Offline-Ready PWA** powered by `vite-plugin-pwa` and Workbox.
 
 ---
 
-## Controls
+## Controls (3 Verbs + 1 Contextual Quantum Action)
 
-| Action | Desktop (Keyboard) | Mobile / Touch |
+| Action | Desktop (Keyboard) | Mobile / Touch (Portrait) |
 | :--- | :--- | :--- |
 | **Move Left / Right** | `←` / `→` or `A` / `D` | Press & drag horizontally (`< -20px` / `> +20px`) |
-| **Jump (+ Phase Shift)** | `↑`, `W`, or `Space` | Drag upward (`< -20px`, or downward when gravity is inverted) |
-| **Switch Active Clone** | Click on any clone sprite | Tap on any clone sprite |
-| **HUD Toggles** | Click `[RST]`, `SND`, `HAP`, `FX`, `[GHOST]` | Tap HUD buttons |
+| **Jump / Dive** | `↑`, `W`, `Space` / `↓`, `S` | Flick Up (Jump) / Flick Down (Dive) |
+| **Contextual Quantum Action (`[⚡]`)** | `E` or `Shift` (`⟲` Rewind, `◉` Observe, `◈` Condense, `⇄` Clone Switch/Fission) | Tap `[⚡]` bottom-right (`64×64`) or Double-Tap |
+| **Full Restart / Pause** | `R` / `Esc` | Tap `[↻]` bottom-left / `[≡]` top-left |
 
 ### URL Query / Hash Parameters
-- **Procedural Seed Mode**: `/game?seed=1337&atom=29` — Generates and validates a deterministic level on the fly for the specified atomic number and seed.
+- **Procedural Seed Mode**: `/game?seed=1337&atom=29` — Generates and validates a deterministic level on the fly.
 - **Shared Challenge Mode**: `/game#custom=<lz-compressed-payload>` — Loads a shared custom level and its author ghost challenge.
-- **Entanglement Tab**: `/levels?entanglement=1` — Opens the Quantum Entanglement ($\Psi \otimes \Psi$) level selection tab directly.
-- **God Mode (Debug)**: `?god=1` — Makes heroes invulnerable to spikes and unlocks all levels in the selector.
+- **God Mode (Debug)**: `?god=1` — Makes heroes invulnerable to spikes and unlocks all 118 elements in the Periodic Table.
 
 ---
 
