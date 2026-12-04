@@ -209,6 +209,467 @@ function verifyCandidate(
   return sim;
 }
 
+function isSpawnPlatform(level: LevelData, plat: Platform): boolean {
+  const { x, y } = level.player.position;
+  return x >= plat.x - 24 && x <= plat.x + plat.width + 24 && y <= plat.y + 12 && y >= plat.y - 96;
+}
+
+function isDoorPlatform(level: LevelData, plat: Platform): boolean {
+  const { x, y } = level.door;
+  return x >= plat.x - 24 && x <= plat.x + plat.width + 24 && y <= plat.y + 16 && y >= plat.y - 96;
+}
+
+function hasPlatformAnchor(level: LevelData, plat: Platform): boolean {
+  if (plat.superposition) return true;
+
+  for (const pl of level.pressurePlates ?? []) {
+    if (
+      rectOverlapsRect(
+        plat.x,
+        plat.y - 44,
+        plat.width,
+        plat.height + 54,
+        pl.x,
+        pl.y,
+        pl.width,
+        pl.height,
+        16
+      )
+    ) {
+      return true;
+    }
+  }
+  for (const g of level.gates ?? []) {
+    if (
+      rectOverlapsRect(
+        plat.x,
+        plat.y - 60,
+        plat.width,
+        plat.height + 80,
+        g.x,
+        g.y,
+        g.width,
+        g.height,
+        20
+      )
+    ) {
+      return true;
+    }
+  }
+  for (const w of level.wormholes ?? []) {
+    if (
+      circleOverlapsRect(w.inX, w.inY, 72, plat.x, plat.y, plat.width, plat.height) ||
+      circleOverlapsRect(w.outX, w.outY, 72, plat.x, plat.y, plat.width, plat.height)
+    ) {
+      return true;
+    }
+  }
+  for (const b of level.observerBeams ?? []) {
+    if (circleOverlapsRect(b.x, b.y, 64, plat.x, plat.y, plat.width, plat.height)) {
+      return true;
+    }
+  }
+  for (const t of level.tetherPylons ?? []) {
+    if (circleOverlapsRect(t.x, t.y, t.radius + 44, plat.x, plat.y, plat.width, plat.height)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function isSpikeOnPlatform(spike: Spike, plat: Platform): boolean {
+  const sw = spike.width ?? 32;
+  const sh = spike.height ?? 18;
+  return (
+    spike.x + sw > plat.x + 2 &&
+    spike.x < plat.x + plat.width - 2 &&
+    Math.abs(spike.y + sh - plat.y) <= 22
+  );
+}
+
+function shiftPlatformY(level: LevelData, platIndex: number, rawDy: number): LevelData | null {
+  const plat = level.platforms[platIndex];
+  const minY = level.collapse ? 300 : 250;
+  const maxY = level.height - (level.collapse ? 170 : 130);
+  const newY = Math.max(minY, Math.min(maxY, Math.round(plat.y + rawDy)));
+  const delta = newY - plat.y;
+  if (Math.abs(delta) < 30) return null;
+
+  for (let j = 0; j < level.platforms.length; j++) {
+    if (j === platIndex) continue;
+    const other = level.platforms[j];
+    if (
+      rectOverlapsRect(
+        plat.x,
+        newY,
+        plat.width,
+        plat.height,
+        other.x,
+        other.y,
+        other.width,
+        other.height,
+        14
+      )
+    ) {
+      return null;
+    }
+    // Avoid creating a low head-bonk ceiling directly over/under another platform
+    if (
+      plat.x < other.x + other.width &&
+      plat.x + plat.width > other.x &&
+      Math.abs(newY - other.y) < 88
+    ) {
+      return null;
+    }
+  }
+
+  for (const g of level.gates ?? []) {
+    if (rectOverlapsRect(plat.x, newY, plat.width, plat.height, g.x, g.y, g.width, g.height, 16)) {
+      return null;
+    }
+  }
+
+  const nextSpikes: Spike[] = [];
+  for (const s of level.spikes) {
+    if (isSpikeOnPlatform(s, plat)) {
+      nextSpikes.push({ ...s, y: Math.round(s.y + delta) });
+    } else {
+      const sw = s.width ?? 32;
+      const sh = s.height ?? 18;
+      if (rectOverlapsRect(plat.x, newY, plat.width, plat.height, s.x, s.y, sw, sh, 10)) {
+        return null;
+      }
+      nextSpikes.push(s);
+    }
+  }
+
+  const nextParticles = (level.particles ?? []).map((p) => {
+    if (
+      p.x >= plat.x - 16 &&
+      p.x <= plat.x + plat.width + 16 &&
+      p.y <= plat.y + 8 &&
+      p.y >= plat.y - 110
+    ) {
+      return { ...p, y: Math.round(p.y + delta) };
+    }
+    return p;
+  });
+
+  const nextPlatforms = level.platforms.map((p, idx) =>
+    idx === platIndex ? { ...p, y: newY } : p
+  );
+  const nextDoor = isDoorPlatform(level, plat)
+    ? { ...level.door, y: Math.round(level.door.y + delta) }
+    : level.door;
+  const nextCheckpoints = level.checkpoints?.map((cp) => {
+    if (
+      cp.x >= plat.x - 16 &&
+      cp.x <= plat.x + plat.width + 16 &&
+      cp.y <= plat.y + 8 &&
+      cp.y >= plat.y - 110
+    ) {
+      return { ...cp, y: Math.round(cp.y + delta) };
+    }
+    return cp;
+  });
+
+  return {
+    ...level,
+    platforms: nextPlatforms,
+    spikes: nextSpikes,
+    particles: nextParticles,
+    door: nextDoor,
+    ...(nextCheckpoints ? { checkpoints: nextCheckpoints } : {})
+  };
+}
+
+function sculptElevationRollercoaster(
+  current: LevelData,
+  currentSim: SimulationResult,
+  z: number,
+  checkBlockingPowerups: boolean
+): EnrichmentResult {
+  if (current.entanglement) {
+    return { level: current, simulation: currentSim };
+  }
+
+  let level = current;
+  let sim = currentSim;
+  const leftToRight = level.player.position.x <= level.door.x;
+  const minY = level.collapse ? 300 : 250;
+  const maxY = level.height - (level.collapse ? 170 : 130);
+
+  const getOrderedWalkables = (lvl: LevelData) =>
+    lvl.platforms
+      .map((p, idx) => ({ p, idx }))
+      .filter(({ p }) => p.kind !== 'wall' && !p.movesTo && p.matterState !== 'gas')
+      .sort((a, b) => (leftToRight ? a.p.x - b.p.x : b.p.x - a.p.x));
+
+  const initialWalkables = getOrderedWalkables(level);
+  if (initialWalkables.length < 3) {
+    return { level, simulation: sim };
+  }
+
+  // Deterministic 3-act rollercoaster wave:
+  // Act 1 climbs/plunges 2 tiers to build immediate relief, Act 2 reverses sharply, Act 3 alternates crisply
+  const flip = deterministicHash(z, 1301) % 2 === 0 ? 1 : -1;
+  const actWave = [-1, -1, 1, 1, -1, 1, -1, 1, -1, 1, 1, -1];
+
+  for (let i = 1; i < initialWalkables.length - 1; i++) {
+    const walkables = getOrderedWalkables(level);
+    const prev = walkables[i - 1].p;
+    const curEntry = walkables[i];
+    const cur = curEntry.p;
+
+    if (
+      isSpawnPlatform(level, cur) ||
+      isDoorPlatform(level, cur) ||
+      hasPlatformAnchor(level, cur)
+    ) {
+      continue;
+    }
+
+    const currentStep = Math.abs(cur.y - prev.y);
+    const ys = walkables.map((w) => w.p.y);
+    const relief = Math.max(...ys) - Math.min(...ys);
+    if (currentStep >= 75 && relief >= 180) {
+      continue;
+    }
+
+    let dir = actWave[(i - 1) % actWave.length] * flip;
+    const climbStep = 74 + (deterministicHash(z, 1400 + i) % 32); // 74..105px
+    const plungeStep = 82 + (deterministicHash(z, 1500 + i) % 34); // 82..115px
+    const primaryStep = dir < 0 ? climbStep : plungeStep;
+
+    let primaryTargetY = Math.max(minY, Math.min(maxY, Math.round(prev.y + dir * primaryStep)));
+    if (Math.abs(primaryTargetY - prev.y) < 70) {
+      dir = -dir;
+      const altStep = dir < 0 ? climbStep : plungeStep;
+      primaryTargetY = Math.max(minY, Math.min(maxY, Math.round(prev.y + dir * altStep)));
+    }
+
+    const oppositeStep = -dir < 0 ? climbStep : plungeStep;
+    const oppositeTargetY = Math.max(minY, Math.min(maxY, Math.round(prev.y - dir * oppositeStep)));
+    const gentleTargetY = Math.max(minY, Math.min(maxY, Math.round(prev.y + dir * 72)));
+
+    const candidateTargets = [primaryTargetY, oppositeTargetY, gentleTargetY];
+    const tried = new Set<number>();
+
+    for (const targetY of candidateTargets) {
+      const dy = targetY - cur.y;
+      if (Math.abs(dy) < 30 || tried.has(targetY)) continue;
+      tried.add(targetY);
+
+      const candidate = shiftPlatformY(level, curEntry.idx, dy);
+      if (!candidate) continue;
+
+      const verified = verifyCandidate(candidate, z, checkBlockingPowerups);
+      if (verified) {
+        level = candidate;
+        sim = verified;
+        break;
+      }
+    }
+  }
+
+  // Final act flourish: if the door platform is flat relative to its predecessor or total relief < 180, sculpt it too
+  const postWalkables = getOrderedWalkables(level);
+  const ys = postWalkables.map((w) => w.p.y);
+  const postRelief = Math.max(...ys) - Math.min(...ys);
+  const lastEntry = postWalkables[postWalkables.length - 1];
+  const beforeLast = postWalkables[postWalkables.length - 2].p;
+  if (
+    lastEntry &&
+    !isSpawnPlatform(level, lastEntry.p) &&
+    !hasPlatformAnchor(level, lastEntry.p) &&
+    (postRelief < 180 || Math.abs(lastEntry.p.y - beforeLast.y) < 65)
+  ) {
+    const finaleTargets = [
+      Math.max(minY, Math.min(maxY, beforeLast.y - 84)),
+      Math.max(minY, Math.min(maxY, beforeLast.y + 92))
+    ];
+    for (const targetY of finaleTargets) {
+      const dy = targetY - lastEntry.p.y;
+      if (Math.abs(dy) < 35) continue;
+      const candidate = shiftPlatformY(level, lastEntry.idx, dy);
+      if (!candidate) continue;
+      const verified = verifyCandidate(candidate, z, checkBlockingPowerups);
+      if (verified) {
+        level = candidate;
+        sim = verified;
+        break;
+      }
+    }
+  }
+
+  return { level, simulation: sim };
+}
+
+function trimPlatformsForVoidLeaps(
+  current: LevelData,
+  currentSim: SimulationResult,
+  z: number,
+  checkBlockingPowerups: boolean
+): EnrichmentResult {
+  if (current.entanglement) {
+    return { level: current, simulation: currentSim };
+  }
+
+  let level = current;
+  let sim = currentSim;
+
+  const getLeftToRightWalkables = (lvl: LevelData) =>
+    lvl.platforms
+      .map((p, idx) => ({ p, idx }))
+      .filter(({ p }) => p.kind !== 'wall' && !p.movesTo && p.matterState !== 'gas')
+      .sort((a, b) => a.p.x - b.p.x);
+
+  const count = getLeftToRightWalkables(level).length;
+  for (let i = 0; i < count; i++) {
+    const walkables = getLeftToRightWalkables(level);
+    const entry = walkables[i];
+    if (!entry) continue;
+    const plat = entry.p;
+
+    const isSpawn = isSpawnPlatform(level, plat);
+    const isDoor = isDoorPlatform(level, plat);
+    if (isSpawn && level.discoveryBox?.enabled) continue;
+    if (hasPlatformAnchor(level, plat)) continue;
+
+    const prev = i > 0 ? walkables[i - 1].p : null;
+    const next = i < walkables.length - 1 ? walkables[i + 1].p : null;
+    const leftGap = prev ? plat.x - (prev.x + prev.width) : 999;
+    const rightGap = next ? next.x - (plat.x + plat.width) : 999;
+
+    const minWidth = isSpawn || isDoor ? 135 : 125;
+    if (plat.width < 145) continue;
+    if (plat.width < 190 && Math.min(leftGap, rightGap) >= 165) continue;
+    if (Math.min(leftGap, rightGap) >= 215) continue;
+
+    // Preserve comfortable 24px+ margins around spawn, door, particles, spikes, and checkpoints
+    let safeMinX = plat.x + plat.width;
+    let safeMaxX = plat.x;
+    const includeSpan = (minX: number, maxX: number) => {
+      safeMinX = Math.min(safeMinX, minX);
+      safeMaxX = Math.max(safeMaxX, maxX);
+    };
+
+    if (isSpawn) includeSpan(level.player.position.x - 4, level.player.position.x + 4);
+    if (isDoor) includeSpan(level.door.x - 4, level.door.x + 4);
+    for (const pt of level.particles ?? []) {
+      if (
+        pt.x >= plat.x - 8 &&
+        pt.x <= plat.x + plat.width + 8 &&
+        pt.y <= plat.y + 8 &&
+        pt.y >= plat.y - 110
+      ) {
+        includeSpan(pt.x, pt.x);
+      }
+    }
+    for (const s of level.spikes) {
+      if (isSpikeOnPlatform(s, plat)) {
+        includeSpan(s.x, s.x + (s.width ?? 32));
+      }
+    }
+    for (const cp of level.checkpoints ?? []) {
+      if (
+        cp.x >= plat.x - 8 &&
+        cp.x <= plat.x + plat.width + 8 &&
+        cp.y <= plat.y + 8 &&
+        cp.y >= plat.y - 110
+      ) {
+        includeSpan(cp.x, cp.x);
+      }
+    }
+
+    const maxTrimLeft =
+      safeMinX <= safeMaxX
+        ? Math.max(0, Math.floor(safeMinX - (plat.x + 24)))
+        : plat.width - minWidth;
+    const maxTrimRight =
+      safeMinX <= safeMaxX
+        ? Math.max(0, Math.floor(plat.x + plat.width - 24 - safeMaxX))
+        : plat.width - minWidth;
+
+    const widthBudget = plat.width - minWidth;
+    const desiredTrim =
+      plat.width >= 215
+        ? 60 + (deterministicHash(z, 1700 + i) % 26) // 60..85px
+        : plat.width >= 185
+          ? 45 + (deterministicHash(z, 1700 + i) % 21) // 45..65px
+          : 25 + (deterministicHash(z, 1700 + i) % 21); // 25..45px
+
+    const proposals: Array<{ trimLeft: number; trimRight: number }> = [];
+
+    if (plat.width >= 185 && leftGap < 200 && rightGap < 200) {
+      let tl = Math.min(65, maxTrimLeft, Math.max(0, 215 - leftGap));
+      let tr = Math.min(65, maxTrimRight, Math.max(0, 215 - rightGap));
+      if (tl + tr > widthBudget && tl + tr > 0) {
+        const scale = widthBudget / (tl + tr);
+        tl = Math.floor(tl * scale);
+        tr = Math.floor(tr * scale);
+      }
+      if (tl >= 16 && tr >= 16) {
+        proposals.push({ trimLeft: tl, trimRight: tr });
+      }
+    }
+
+    const addSingleSideProposals = (side: 'left' | 'right', gap: number, maxTrim: number) => {
+      if (gap >= 215) return;
+      const full = Math.min(desiredTrim, maxTrim, widthBudget, Math.max(0, 225 - gap));
+      if (full >= 18) {
+        proposals.push(
+          side === 'left' ? { trimLeft: full, trimRight: 0 } : { trimLeft: 0, trimRight: full }
+        );
+      }
+      const gentle = Math.min(34, full - 12);
+      if (gentle >= 18) {
+        proposals.push(
+          side === 'left' ? { trimLeft: gentle, trimRight: 0 } : { trimLeft: 0, trimRight: gentle }
+        );
+      }
+    };
+
+    if (rightGap <= leftGap) {
+      addSingleSideProposals('right', rightGap, maxTrimRight);
+      addSingleSideProposals('left', leftGap, maxTrimLeft);
+    } else {
+      addSingleSideProposals('left', leftGap, maxTrimLeft);
+      addSingleSideProposals('right', rightGap, maxTrimRight);
+    }
+
+    for (const { trimLeft, trimRight } of proposals) {
+      const newWidth = plat.width - trimLeft - trimRight;
+      if (newWidth < minWidth) continue;
+
+      const nextPlatforms = level.platforms.map((p, idx) =>
+        idx === entry.idx ? { ...p, x: p.x + trimLeft, width: newWidth } : p
+      );
+      const candidate: LevelData = { ...level, platforms: nextPlatforms };
+      const verified = verifyCandidate(candidate, z, checkBlockingPowerups);
+      if (verified) {
+        level = candidate;
+        sim = verified;
+        break;
+      }
+    }
+  }
+
+  return { level, simulation: sim };
+}
+
+export function sculptLevelTopology(
+  current: LevelData,
+  z: number,
+  currentSim: SimulationResult,
+  checkBlockingPowerups = hasBlockingPowerup(current)
+): EnrichmentResult {
+  let state: EnrichmentResult = { level: current, simulation: currentSim };
+  state = sculptElevationRollercoaster(state.level, state.simulation, z, checkBlockingPowerups);
+  state = trimPlatformsForVoidLeaps(state.level, state.simulation, z, checkBlockingPowerups);
+  return state;
+}
+
 function addMuscledSpikes(
   current: LevelData,
   currentSim: SimulationResult,
@@ -222,7 +683,7 @@ function addMuscledSpikes(
 
   const hasPhasedPlatforms = current.platforms.some((p) => Boolean(p.phase));
   const walkable = getWalkablePlatforms(current).filter(
-    (p) => !p.decayMs && p.width >= 150 && p.x + p.width > getSafeZoneX(current) + 90
+    (p) => !p.decayMs && p.width >= 125 && p.x + p.width > getSafeZoneX(current) + 90
   );
   if (walkable.length === 0) {
     return { level: current, simulation: currentSim };
@@ -642,6 +1103,7 @@ export function enrichGeneratedLevel(
   const checkBlockingPowerups = hasBlockingPowerup(level);
 
   let state: EnrichmentResult = { level, simulation: baseSimulation };
+  state = sculptLevelTopology(state.level, z, state.simulation, checkBlockingPowerups);
   state = addMuscledSpikes(state.level, state.simulation, z, period, checkBlockingPowerups);
   state = addDirectionalBumpers(state.level, state.simulation, z, period, checkBlockingPowerups);
   state = addRhythmLasers(state.level, state.simulation, z, period, checkBlockingPowerups);
