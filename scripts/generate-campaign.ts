@@ -9,6 +9,7 @@ import {
   validateAuthorGhost,
   validateGhostNoWallPenetration
 } from '../src/generator/simulator';
+import { enrichGeneratedLevel, hasBlockingPowerup } from '../src/generator/zeroButtonEnricher';
 import { countJumpsInTrajectory } from '../src/services/MedalService';
 import type { LevelData, QuantumChallengeSpec } from '../src/types';
 
@@ -92,20 +93,6 @@ function buildGeneratedQuantumChallenge(
     labelEn: `Clear ${level.atom} in ${jumpTarget} jumps or fewer`,
     labelFr: `Termine ${level.atom} en ${jumpTarget} sauts ou moins`
   };
-}
-
-const BLOCKING_POWERUP_TYPES = new Set([
-  'speed',
-  'tunnel',
-  'lowGravity',
-  'antiGravity',
-  'duplicate',
-  'pauli',
-  'condense'
-]);
-
-function hasBlockingPowerup(level: LevelData): boolean {
-  return (level.particles ?? []).some((p) => BLOCKING_POWERUP_TYPES.has(p.type));
 }
 
 export function generateCampaign(options: CampaignOptions): void {
@@ -247,41 +234,60 @@ export function generateCampaign(options: CampaignOptions): void {
           continue;
         }
 
-        let candidate: LevelData = stripMetaPath({
+        const candidate: LevelData = stripMetaPath({
           ...baseData,
           roomCameraMode: 'follow'
         });
 
-        // Optional safe Spec-04B spice: Cosmic Clone pursuit on select Period 5-7 horizontal runs
-        const canAddCosmicClone =
-          z >= 45 &&
-          z % 6 === 0 &&
-          !candidate.entanglement &&
-          !candidate.collapse &&
-          !candidate.noblePlayground &&
-          candidate.height <= 1250;
-        if (canAddCosmicClone) {
-          candidate = {
-            ...candidate,
-            cosmicClone: { delayMs: 1600, startAfterMs: 800 }
-          };
-        }
-
-        // Re-verify independently with simulateLevelData (exact same check CI tests run)
-        const sim = simulateLevelData(candidate);
-        if (!sim.success) {
-          lastError = sim.failureReason ?? 'simulateLevelData failed';
+        // Verify base candidate independently with simulateLevelData before enriching
+        const baseSim = simulateLevelData(candidate);
+        if (!baseSim.success) {
+          lastError = baseSim.failureReason ?? 'simulateLevelData failed';
           continue;
         }
 
+        const baseWithGhost: LevelData = {
+          ...candidate,
+          authorGhost: baseSim.authorGhost,
+          authorTime: baseSim.authorTime
+        };
+        if (!validateAuthorGhost(baseWithGhost).valid) {
+          lastError = 'base invalid authorGhost';
+          continue;
+        }
+        if (!validateGhostNoWallPenetration(baseWithGhost).valid) {
+          lastError = 'base wall penetration';
+          continue;
+        }
+        const baseShortcut = detectTrivialShortcut(baseWithGhost);
+        if (baseShortcut.hasShortcut) {
+          lastError = `trivial shortcut (${baseShortcut.policy} in ${baseShortcut.timeMs}ms)`;
+          continue;
+        }
+        if (z !== 88 && hasBlockingPowerup(baseWithGhost)) {
+          const withoutParticles = simulateLevelData({ ...baseWithGhost, particles: [] });
+          if (withoutParticles.success) {
+            const types = baseWithGhost.particles.map((p) => p.type).join('+');
+            lastError = `bypassable blocking power-up(s) [${types}]`;
+            continue;
+          }
+        }
+
+        // Infuse Epic 07 zero-button mechanics & muscled spike density with per-mutation 60Hz verification
+        const { level: enrichedCandidate, simulation: sim } = enrichGeneratedLevel(
+          candidate,
+          z,
+          baseSim
+        );
+
         const simJumps = countJumpsInTrajectory(sim.frames);
         const enriched: LevelData = {
-          ...candidate,
+          ...enrichedCandidate,
           authorGhost: sim.authorGhost,
           authorTime: sim.authorTime,
           parTimeMs: Math.round(sim.authorTime * 1.18),
           parJumps: simJumps,
-          quantumChallenge: buildGeneratedQuantumChallenge(z, candidate, simJumps)
+          quantumChallenge: buildGeneratedQuantumChallenge(z, enrichedCandidate, simJumps)
         };
 
         const ghostCheck = validateAuthorGhost(enriched);

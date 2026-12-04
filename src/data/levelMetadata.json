@@ -78,8 +78,8 @@
     "hue": "#061a14",
     "antiHue": "#38b000",
     "explanations": ["Boron hums with a golden current.", "Catch the pulse; the void widens."],
-    "authorTime": 13050,
-    "parJumps": 9,
+    "authorTime": 6850,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -111,7 +111,7 @@
     "hue": "#0b132b",
     "antiHue": "#48cae4",
     "explanations": [],
-    "authorTime": 12950,
+    "authorTime": 12683,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -215,7 +215,7 @@
     "hue": "#101728",
     "antiHue": "#93c5fd",
     "explanations": ["The Stellar Forge awakens.", "Denser lattices, higher climbs."],
-    "authorTime": 11400,
+    "authorTime": 10967,
     "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -268,7 +268,7 @@
     "hue": "#1e1c05",
     "antiHue": "#facc15",
     "explanations": [],
-    "authorTime": 13617,
+    "authorTime": 13417,
     "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -342,8 +342,8 @@
     "hue": "#1e1005",
     "antiHue": "#fb923c",
     "explanations": [],
-    "authorTime": 12567,
-    "parJumps": 9,
+    "authorTime": 9967,
+    "parJumps": 7,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -355,8 +355,8 @@
     "hue": "#0d1824",
     "antiHue": "#67e8f9",
     "explanations": [],
-    "authorTime": 11400,
-    "parJumps": 8,
+    "authorTime": 8600,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -388,8 +388,8 @@
     "hue": "#081c1c",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 15300,
-    "parJumps": 8,
+    "authorTime": 11650,
+    "parJumps": 4,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -401,7 +401,7 @@
     "hue": "#1c0915",
     "antiHue": "#fb7185",
     "explanations": [],
-    "authorTime": 12900,
+    "authorTime": 12600,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -414,7 +414,7 @@
     "hue": "#1c0f2a",
     "antiHue": "#e879f9",
     "explanations": [],
-    "authorTime": 18350,
+    "authorTime": 18050,
     "parJumps": 14,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -450,8 +450,8 @@
       "Beyond iron, the star shatters.",
       "Echoes and thin walls drift in the blast."
     ],
-    "authorTime": 13683,
-    "parJumps": 7,
+    "authorTime": 10350,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -463,8 +463,8 @@
     "hue": "#081c15",
     "antiHue": "#34d399",
     "explanations": [],
-    "authorTime": 10083,
-    "parJumps": 7,
+    "authorTime": 7250,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -496,7 +496,7 @@
     "hue": "#0c1626",
     "antiHue": "#60a5fa",
     "explanations": [],
-    "authorTime": 17433,
+    "authorTime": 16850,
     "parJumps": 13,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -509,8 +509,8 @@
     "hue": "#140d2b",
     "antiHue": "#a78bfa",
     "explanations": [],
-    "authorTime": 14550,
-    "parJumps": 9,
+    "authorTime": 11250,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -522,7 +522,7 @@
     "hue": "#0a1d28",
     "antiHue": "#22d3ee",
     "explanations": [],
-    "authorTime": 19383,
+    "authorTime": 18750,
     "parJumps": 14,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -535,8 +535,8 @@
     "hue": "#1c1f0d",
     "antiHue": "#a3e635",
     "explanations": [],
-    "authorTime": 13067,
-    "parJumps": 9,
+    "authorTime": 8667,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -548,7 +548,7 @@
     "hue": "#24081c",
     "antiHue": "#f472b6",
     "explanations": [],
-    "authorTime": 13167,
+    "authorTime": 14950,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -597,7 +597,7 @@
     "hue": "#260618",
     "antiHue": "#e11d48",
     "explanations": [],
-    "authorTime": 15017,
+    "authorTime": 14600,
     "parJumps": 10,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -610,7 +610,7 @@
     "hue": "#260505",
     "antiHue": "#ef4444",
     "explanations": [],
-    "authorTime": 13067,
+    "authorTime": 12800,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -623,7 +623,7 @@
     "hue": "#0d1a29",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 12983,
+    "authorTime": 12683,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -656,8 +656,8 @@
     "hue": "#0a1d20",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 12950,
-    "parJumps": 9,
+    "authorTime": 8567,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -684,7 +684,7 @@
     "hue": "#20082b",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 13583,
+    "authorTime": 13200,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -697,7 +697,7 @@
     "hue": "#1d102e",
     "antiHue": "#e879f9",
     "explanations": [],
-    "authorTime": 14683,
+    "authorTime": 14517,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -710,8 +710,8 @@
     "hue": "#0e1a2c",
     "antiHue": "#93c5fd",
     "explanations": [],
-    "authorTime": 14183,
-    "parJumps": 10,
+    "authorTime": 10033,
+    "parJumps": 7,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -723,8 +723,8 @@
     "hue": "#111827",
     "antiHue": "#cbd5e1",
     "explanations": ["The supernova reaches its crest.", "Speed, passage, and shifting ground."],
-    "authorTime": 16317,
-    "parJumps": 9,
+    "authorTime": 8850,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -772,7 +772,7 @@
     "hue": "#0b0f30",
     "antiHue": "#6366f1",
     "explanations": [],
-    "authorTime": 14783,
+    "authorTime": 14433,
     "parJumps": 10,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -805,8 +805,8 @@
     "hue": "#111b29",
     "antiHue": "#67e8f9",
     "explanations": [],
-    "authorTime": 13100,
-    "parJumps": 9,
+    "authorTime": 9717,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -821,8 +821,8 @@
       "Two identical fermions refuse the same place.",
       "Bring them close and measure the recoil."
     ],
-    "authorTime": 13550,
-    "parJumps": 9,
+    "authorTime": 7967,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -878,8 +878,8 @@
     "hue": "#062413",
     "antiHue": "#4ade80",
     "explanations": [],
-    "authorTime": 13800,
-    "parJumps": 10,
+    "authorTime": 8817,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -891,7 +891,7 @@
     "hue": "#10172d",
     "antiHue": "#818cf8",
     "explanations": [],
-    "authorTime": 12517,
+    "authorTime": 12217,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -904,8 +904,8 @@
     "hue": "#1f1606",
     "antiHue": "#f59e0b",
     "explanations": [],
-    "authorTime": 14700,
-    "parJumps": 10,
+    "authorTime": 10217,
+    "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -917,7 +917,7 @@
     "hue": "#082115",
     "antiHue": "#10b981",
     "explanations": [],
-    "authorTime": 18367,
+    "authorTime": 17800,
     "parJumps": 12,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -930,7 +930,7 @@
     "hue": "#240821",
     "antiHue": "#ec4899",
     "explanations": [],
-    "authorTime": 14733,
+    "authorTime": 14750,
     "parJumps": 10,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -943,7 +943,7 @@
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
     "explanations": [],
-    "authorTime": 11700,
+    "authorTime": 11483,
     "parJumps": 9,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -956,8 +956,8 @@
     "hue": "#241008",
     "antiHue": "#f97316",
     "explanations": [],
-    "authorTime": 17200,
-    "parJumps": 9,
+    "authorTime": 9450,
+    "parJumps": 4,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -969,8 +969,8 @@
     "hue": "#26060c",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 11483,
-    "parJumps": 8,
+    "authorTime": 7100,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -995,8 +995,8 @@
     "hue": "#072412",
     "antiHue": "#22c55e",
     "explanations": [],
-    "authorTime": 12317,
-    "parJumps": 9,
+    "authorTime": 8717,
+    "parJumps": 7,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1008,8 +1008,8 @@
     "hue": "#1d1c07",
     "antiHue": "#facc15",
     "explanations": [],
-    "authorTime": 14717,
-    "parJumps": 9,
+    "authorTime": 12033,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1021,8 +1021,8 @@
     "hue": "#241306",
     "antiHue": "#fb923c",
     "explanations": [],
-    "authorTime": 12950,
-    "parJumps": 9,
+    "authorTime": 8600,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1049,8 +1049,8 @@
     "hue": "#0b162e",
     "antiHue": "#60a5fa",
     "explanations": ["The relativistic crucible begins.", "Shorter orbits, sharper turns."],
-    "authorTime": 14250,
-    "parJumps": 10,
+    "authorTime": 8700,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1062,8 +1062,8 @@
     "hue": "#121b2b",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 12217,
-    "parJumps": 9,
+    "authorTime": 8283,
+    "parJumps": 7,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1075,8 +1075,8 @@
     "hue": "#19112e",
     "antiHue": "#a78bfa",
     "explanations": [],
-    "authorTime": 13617,
-    "parJumps": 10,
+    "authorTime": 10533,
+    "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1088,7 +1088,7 @@
     "hue": "#0e1c2b",
     "antiHue": "#22d3ee",
     "explanations": [],
-    "authorTime": 17500,
+    "authorTime": 17017,
     "parJumps": 12,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1101,8 +1101,8 @@
     "hue": "#091f24",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 15717,
-    "parJumps": 10,
+    "authorTime": 10900,
+    "parJumps": 7,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1134,8 +1134,8 @@
     "hue": "#1c1329",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 14200,
-    "parJumps": 10,
+    "authorTime": 8633,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1147,8 +1147,8 @@
     "hue": "#081a29",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 13367,
-    "parJumps": 9,
+    "authorTime": 11133,
+    "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1160,8 +1160,8 @@
     "hue": "#201809",
     "antiHue": "#facc15",
     "explanations": [],
-    "authorTime": 15867,
-    "parJumps": 10,
+    "authorTime": 11067,
+    "parJumps": 7,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1173,8 +1173,8 @@
     "hue": "#111827",
     "antiHue": "#e2e8f0",
     "explanations": [],
-    "authorTime": 14783,
-    "parJumps": 9,
+    "authorTime": 12133,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1221,8 +1221,8 @@
     "hue": "#072412",
     "antiHue": "#22c55e",
     "explanations": [],
-    "authorTime": 14183,
-    "parJumps": 10,
+    "authorTime": 8450,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1234,8 +1234,8 @@
     "hue": "#111827",
     "antiHue": "#94a3b8",
     "explanations": [],
-    "authorTime": 10817,
-    "parJumps": 7,
+    "authorTime": 8267,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1247,8 +1247,8 @@
     "hue": "#170d2b",
     "antiHue": "#d946ef",
     "explanations": [],
-    "authorTime": 15533,
-    "parJumps": 11,
+    "authorTime": 8400,
+    "parJumps": 4,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1263,8 +1263,8 @@
       "Three trials, one unstable core.",
       "Swift, light, and unbroken through the wall."
     ],
-    "authorTime": 18833,
-    "parJumps": 10,
+    "authorTime": 7200,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1276,8 +1276,8 @@
     "hue": "#260710",
     "antiHue": "#fb7185",
     "explanations": [],
-    "authorTime": 14283,
-    "parJumps": 10,
+    "authorTime": 8533,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1305,14 +1305,14 @@
     "hue": "#2b0615",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 13550,
+    "authorTime": 8933,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "ghost_surfing",
       "hintSteps": ["FOLLOW GHOST", "SURF TEMPORAL WAVE"],
       "safeZoneRatio": 0.35
     },
-    "parJumps": 10,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1344,7 +1344,7 @@
     "hue": "#0b1c30",
     "antiHue": "#38bdf8",
     "explanations": ["The Island of Stability.", "Every law you learned returns at once."],
-    "authorTime": 17150,
+    "authorTime": 16950,
     "parJumps": 13,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1357,8 +1357,8 @@
     "hue": "#121b2b",
     "antiHue": "#60a5fa",
     "explanations": [],
-    "authorTime": 12000,
-    "parJumps": 8,
+    "authorTime": 9483,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1370,8 +1370,8 @@
     "hue": "#200e30",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 12933,
-    "parJumps": 9,
+    "authorTime": 9817,
+    "parJumps": 7,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1403,8 +1403,8 @@
     "hue": "#091d29",
     "antiHue": "#06b6d4",
     "explanations": [],
-    "authorTime": 13617,
-    "parJumps": 8,
+    "authorTime": 11533,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1416,7 +1416,7 @@
     "hue": "#260a0a",
     "antiHue": "#f97316",
     "explanations": [],
-    "authorTime": 14750,
+    "authorTime": 14533,
     "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1429,7 +1429,7 @@
     "hue": "#240822",
     "antiHue": "#ec4899",
     "explanations": [],
-    "authorTime": 13867,
+    "authorTime": 13567,
     "parJumps": 10,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1442,8 +1442,8 @@
     "hue": "#1f0a2e",
     "antiHue": "#a855f7",
     "explanations": [],
-    "authorTime": 12900,
-    "parJumps": 9,
+    "authorTime": 8600,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1455,8 +1455,8 @@
     "hue": "#141a29",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 11317,
-    "parJumps": 8,
+    "authorTime": 8667,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1468,8 +1468,8 @@
     "hue": "#241208",
     "antiHue": "#fb923c",
     "explanations": [],
-    "authorTime": 15550,
-    "parJumps": 8,
+    "authorTime": 12617,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1481,8 +1481,8 @@
     "hue": "#0b2426",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 16567,
-    "parJumps": 13,
+    "authorTime": 15017,
+    "parJumps": 10,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1509,8 +1509,8 @@
     "hue": "#260718",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 12917,
-    "parJumps": 9,
+    "authorTime": 8550,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1522,8 +1522,8 @@
     "hue": "#0e182b",
     "antiHue": "#60a5fa",
     "explanations": [],
-    "authorTime": 10750,
-    "parJumps": 7,
+    "authorTime": 8783,
+    "parJumps": 6,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1535,8 +1535,8 @@
     "hue": "#1e112b",
     "antiHue": "#a78bfa",
     "explanations": [],
-    "authorTime": 13483,
-    "parJumps": 8,
+    "authorTime": 11050,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1548,7 +1548,7 @@
     "hue": "#091e2b",
     "antiHue": "#22d3ee",
     "explanations": [],
-    "authorTime": 15717,
+    "authorTime": 15833,
     "parJumps": 10,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1561,7 +1561,7 @@
     "hue": "#0a2124",
     "antiHue": "#2dd4bf",
     "explanations": [],
-    "authorTime": 15033,
+    "authorTime": 14700,
     "parJumps": 10,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1574,7 +1574,7 @@
     "hue": "#0d241d",
     "antiHue": "#34d399",
     "explanations": [],
-    "authorTime": 12200,
+    "authorTime": 12133,
     "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1587,8 +1587,8 @@
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
     "explanations": [],
-    "authorTime": 10983,
-    "parJumps": 8,
+    "authorTime": 8300,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1600,7 +1600,7 @@
     "hue": "#081c2e",
     "antiHue": "#38bdf8",
     "explanations": [],
-    "authorTime": 13750,
+    "authorTime": 13283,
     "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1616,8 +1616,8 @@
       "The final crucible before entanglement.",
       "Run, phase through, slow the fall, outlast the tide."
     ],
-    "authorTime": 13033,
-    "parJumps": 9,
+    "authorTime": 7167,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1694,8 +1694,8 @@
     "hue": "#1e0c2b",
     "antiHue": "#c084fc",
     "explanations": [],
-    "authorTime": 14800,
-    "parJumps": 10,
+    "authorTime": 12400,
+    "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
@@ -1707,7 +1707,7 @@
     "hue": "#24081c",
     "antiHue": "#f43f5e",
     "explanations": [],
-    "authorTime": 10383,
+    "authorTime": 11067,
     "parJumps": 8,
     "isSignature": false,
     "roomCameraMode": "follow"
@@ -1720,8 +1720,8 @@
     "hue": "#240711",
     "antiHue": "#fb7185",
     "explanations": [],
-    "authorTime": 11100,
-    "parJumps": 8,
+    "authorTime": 8400,
+    "parJumps": 5,
     "isSignature": false,
     "roomCameraMode": "follow"
   },
