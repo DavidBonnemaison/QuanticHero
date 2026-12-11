@@ -1048,7 +1048,7 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   const getGhostLabel = () => {
     const s = getHudStrings();
     const state = useGameStore.getState();
-    const mode = state.ghostMode ?? (state.ghostEnabled ? 'optimal' : 'off');
+    const mode = state.ghostMode ?? (state.ghostEnabled ? 'swarm' : 'off');
     return s.ghost[mode];
   };
   const getSkinLabel = () => {

@@ -19,6 +19,7 @@ describe('useGameStore', () => {
       isMuted: false,
       hapticsEnabled: true,
       reducedEffects: false,
+      ghostMode: 'swarm',
       ghostEnabled: true,
       locale: 'en'
     });
@@ -34,6 +35,7 @@ describe('useGameStore', () => {
       expect(state.isMuted).toBe(false);
       expect(state.hapticsEnabled).toBe(true);
       expect(state.reducedEffects).toBe(false);
+      expect(state.ghostMode).toBe('swarm');
       expect(state.ghostEnabled).toBe(true);
       expect(state.locale).toBe('en');
     });
@@ -99,15 +101,23 @@ describe('useGameStore', () => {
     });
 
     it('toggles ghost replay via toggleGhost and sets via setGhostEnabled', () => {
+      expect(useGameStore.getState().ghostMode).toBe('swarm');
       expect(useGameStore.getState().ghostEnabled).toBe(true);
       useGameStore.getState().toggleGhost();
+      expect(useGameStore.getState().ghostMode).toBe('optimal');
+      expect(useGameStore.getState().ghostEnabled).toBe(true);
+      useGameStore.getState().toggleGhost();
+      expect(useGameStore.getState().ghostMode).toBe('off');
       expect(useGameStore.getState().ghostEnabled).toBe(false);
       useGameStore.getState().toggleGhost();
+      expect(useGameStore.getState().ghostMode).toBe('swarm');
       expect(useGameStore.getState().ghostEnabled).toBe(true);
 
       useGameStore.getState().setGhostEnabled(false);
+      expect(useGameStore.getState().ghostMode).toBe('off');
       expect(useGameStore.getState().ghostEnabled).toBe(false);
       useGameStore.getState().setGhostEnabled(true);
+      expect(useGameStore.getState().ghostMode).toBe('swarm');
       expect(useGameStore.getState().ghostEnabled).toBe(true);
     });
 
@@ -334,7 +344,44 @@ describe('useGameStore', () => {
       expect(state.maxLevel).toBe(4);
       expect(state.scores[1]).toEqual({ last: 5000, best: 5000 });
       expect(state.isMuted).toBe(true);
+      expect(state.ghostMode).toBe('swarm');
       expect(state.ghostEnabled).toBe(true);
+    });
+
+    it('migrates v2 persisted ghostMode optimal to swarm while preserving off', async () => {
+      localStorage.setItem(
+        'qtmhro',
+        JSON.stringify({
+          state: {
+            currentLevel: 3,
+            maxLevel: 5,
+            ghostMode: 'optimal',
+            ghostEnabled: true
+          },
+          version: 2
+        })
+      );
+
+      await useGameStore.persist.rehydrate();
+      expect(useGameStore.getState().ghostMode).toBe('swarm');
+      expect(useGameStore.getState().ghostEnabled).toBe(true);
+
+      localStorage.setItem(
+        'qtmhro',
+        JSON.stringify({
+          state: {
+            currentLevel: 3,
+            maxLevel: 5,
+            ghostMode: 'off',
+            ghostEnabled: false
+          },
+          version: 2
+        })
+      );
+
+      await useGameStore.persist.rehydrate();
+      expect(useGameStore.getState().ghostMode).toBe('off');
+      expect(useGameStore.getState().ghostEnabled).toBe(false);
     });
   });
 

@@ -158,6 +158,36 @@ describe('RespawnTransitionController', () => {
     expect(ctx.isRespawning).toBe(false);
   });
 
+  it('quickRespawn preserves chrono, jumps, and ghostRecorder when respawning at an active checkpoint, and resets on fullRestart', () => {
+    const ctx = makeRespawnContext();
+    ctx.activeCheckpoint = { x: 420, y: 350 };
+    ctx.activeCheckpointIndex = 0;
+    ctx.ghostRecorder.recordFrame(1500, 220, 350, false, 'right', false);
+    const controller = new RespawnTransitionController(ctx);
+
+    controller.quickRespawn({ x: 520, y: 420 });
+
+    expect(ctx.activeCheckpoint).toEqual({ x: 420, y: 350 });
+    expect(ctx.timerStarted).toBe(true);
+    expect(ctx.startTime).toBe(100);
+    expect(ctx.dilatedElapsedMs).toBe(3200);
+    expect(ctx.jumpCount).toBe(2);
+    expect(ctx.ghostRecorder.getFrames().length).toBeGreaterThan(0);
+    expect(ctx.timerText?.setText).not.toHaveBeenCalledWith('00.00s');
+
+    // Full restart resets checkpoint and chrono back to 0
+    controller.quickRespawn(undefined, { fullRestart: true });
+
+    expect(ctx.activeCheckpoint).toBeNull();
+    expect(ctx.activeCheckpointIndex).toBe(-1);
+    expect(ctx.timerStarted).toBe(false);
+    expect(ctx.startTime).toBe(0);
+    expect(ctx.dilatedElapsedMs).toBe(0);
+    expect(ctx.jumpCount).toBe(0);
+    expect(ctx.ghostRecorder.getFrames()).toHaveLength(0);
+    expect(ctx.timerText?.setText).toHaveBeenCalledWith('00.00s');
+  });
+
   it('completeLevel records gold medal & score, then advanceToNextLevel transitions cleanly', () => {
     const ctx = makeRespawnContext();
     const controller = new RespawnTransitionController(ctx);

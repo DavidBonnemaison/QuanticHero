@@ -111,15 +111,22 @@ describe('LevelSelection component', () => {
   });
 
   it('renders ghost toggle button and toggles 3-state when clicked', () => {
-    // When no personal best run is recorded: off -> optimal -> off
-    useGameStore.setState({ ghostMode: 'optimal', ghostEnabled: true, scores: {} });
+    // When no personal best run is recorded: swarm -> optimal -> off -> swarm
+    useGameStore.setState({ ghostMode: 'swarm', ghostEnabled: true, scores: {} });
     renderWithRouter();
 
     const ghostBtn = screen.getByRole('button', { name: /ghost enabled/i });
     expect(ghostBtn).toBeInTheDocument();
-    expect(ghostBtn).toHaveTextContent('[GHOST: OPTIMAL]');
+    expect(ghostBtn).toHaveTextContent('[GHOST: SWARM]');
 
     fireEvent.click(ghostBtn);
+    expect(useGameStore.getState().ghostMode).toBe('optimal');
+    expect(useGameStore.getState().ghostEnabled).toBe(true);
+    expect(screen.getByRole('button', { name: /ghost enabled/i })).toHaveTextContent(
+      '[GHOST: OPTIMAL]'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /ghost enabled/i }));
     expect(useGameStore.getState().ghostMode).toBe('off');
     expect(useGameStore.getState().ghostEnabled).toBe(false);
     expect(screen.getByRole('button', { name: /ghost disabled/i })).toHaveTextContent(
@@ -127,26 +134,33 @@ describe('LevelSelection component', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /ghost disabled/i }));
-    expect(useGameStore.getState().ghostMode).toBe('optimal');
+    expect(useGameStore.getState().ghostMode).toBe('swarm');
     expect(useGameStore.getState().ghostEnabled).toBe(true);
     expect(screen.getByRole('button', { name: /ghost enabled/i })).toHaveTextContent(
-      '[GHOST: OPTIMAL]'
+      '[GHOST: SWARM]'
     );
   });
 
-  it('cycles through off -> optimal -> best -> off when personal best exists', () => {
+  it('cycles through swarm -> optimal -> best -> off -> swarm when personal best exists', () => {
     useGameStore.setState({
-      ghostMode: 'optimal',
+      ghostMode: 'swarm',
       ghostEnabled: true,
       scores: { 1: { best: 10000, last: 10000, ghostTrajectory: 'v1|0,10,20,0,i' } }
     });
     renderWithRouter();
 
     const ghostBtn = screen.getByRole('button', { name: /ghost enabled/i });
-    expect(ghostBtn).toHaveTextContent('[GHOST: OPTIMAL]');
+    expect(ghostBtn).toHaveTextContent('[GHOST: SWARM]');
+
+    // Click swarm -> optimal
+    fireEvent.click(ghostBtn);
+    expect(useGameStore.getState().ghostMode).toBe('optimal');
+    expect(screen.getByRole('button', { name: /ghost enabled/i })).toHaveTextContent(
+      '[GHOST: OPTIMAL]'
+    );
 
     // Click optimal -> best
-    fireEvent.click(ghostBtn);
+    fireEvent.click(screen.getByRole('button', { name: /ghost enabled/i }));
     expect(useGameStore.getState().ghostMode).toBe('best');
     expect(screen.getByRole('button', { name: /ghost enabled/i })).toHaveTextContent(
       '[GHOST: BEST]'
@@ -159,11 +173,11 @@ describe('LevelSelection component', () => {
       '[GHOST: OFF]'
     );
 
-    // Click off -> optimal
+    // Click off -> swarm
     fireEvent.click(screen.getByRole('button', { name: /ghost disabled/i }));
-    expect(useGameStore.getState().ghostMode).toBe('optimal');
+    expect(useGameStore.getState().ghostMode).toBe('swarm');
     expect(screen.getByRole('button', { name: /ghost enabled/i })).toHaveTextContent(
-      '[GHOST: OPTIMAL]'
+      '[GHOST: SWARM]'
     );
   });
 

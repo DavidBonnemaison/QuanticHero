@@ -230,7 +230,7 @@ const customStorage = {
             ? parsed.heroSkin
             : 'gameboy') as HeroSkin,
           ghostMode: (parsed.state?.ghostMode ??
-            (parsed.state?.ghostEnabled === false ? 'off' : 'optimal')) as GhostMode,
+            (parsed.state?.ghostEnabled === false ? 'off' : 'swarm')) as GhostMode,
           ghostEnabled:
             parsed.state?.ghostEnabled ??
             (parsed.state?.ghostMode ? parsed.state.ghostMode !== 'off' : true),
@@ -271,7 +271,7 @@ export const useGameStore = create<GameStore>()(
       hapticsEnabled: true,
       reducedEffects: false,
       heroSkin: 'hazmat',
-      ghostMode: 'optimal',
+      ghostMode: 'swarm',
       ghostEnabled: true,
       locale: 'en',
       unlockedMolecules: [],
@@ -319,7 +319,7 @@ export const useGameStore = create<GameStore>()(
       setLocale: (locale: Locale) => set({ locale }),
       toggleLocale: () => set((state) => ({ locale: state.locale === 'en' ? 'fr' : 'en' })),
 
-      toggleGhost: (hasPersonalBest?: boolean, hasSwarm = false) =>
+      toggleGhost: (hasPersonalBest?: boolean, _hasSwarm = false) =>
         set((state) => {
           let canUseBest = hasPersonalBest;
           if (canUseBest === undefined) {
@@ -328,15 +328,15 @@ export const useGameStore = create<GameStore>()(
           }
 
           let nextMode: GhostMode;
-          const currentMode = state.ghostMode ?? (state.ghostEnabled ? 'optimal' : 'off');
-          if (currentMode === 'off') {
+          const currentMode = state.ghostMode ?? (state.ghostEnabled ? 'swarm' : 'off');
+          if (currentMode === 'swarm') {
             nextMode = 'optimal';
           } else if (currentMode === 'optimal') {
-            nextMode = canUseBest ? 'best' : hasSwarm ? 'swarm' : 'off';
+            nextMode = canUseBest ? 'best' : 'off';
           } else if (currentMode === 'best') {
-            nextMode = hasSwarm ? 'swarm' : 'off';
-          } else {
             nextMode = 'off';
+          } else {
+            nextMode = 'swarm';
           }
 
           return {
@@ -354,7 +354,7 @@ export const useGameStore = create<GameStore>()(
       setGhostEnabled: (enabled: boolean) =>
         set({
           ghostEnabled: enabled,
-          ghostMode: enabled ? 'optimal' : 'off'
+          ghostMode: enabled ? 'swarm' : 'off'
         }),
 
       unlockMolecule: (moleculeId: string) =>
@@ -1061,7 +1061,7 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'qtmhro',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => customStorage),
       migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState ?? {}) as Record<string, unknown>;
@@ -1075,6 +1075,10 @@ export const useGameStore = create<GameStore>()(
             }
           }
           state.customLevels = Object.keys(filtered).length > 0 ? filtered : null;
+        }
+        if (version < 3 && (state.ghostMode === undefined || state.ghostMode === 'optimal')) {
+          state.ghostMode = 'swarm';
+          state.ghostEnabled = true;
         }
         return state;
       },

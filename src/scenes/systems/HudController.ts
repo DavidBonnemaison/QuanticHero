@@ -268,8 +268,7 @@ export class HudController {
 
     const initialActiveDuel = useGameStore.getState().activeDuel;
     const currentMode =
-      useGameStore.getState().ghostMode ??
-      (useGameStore.getState().ghostEnabled ? 'optimal' : 'off');
+      useGameStore.getState().ghostMode ?? (useGameStore.getState().ghostEnabled ? 'swarm' : 'off');
     ctx.splitDeltaText = ctx.add.text(camW - 10, 24, '--', {
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: isCompact ? '12px' : '13px',
