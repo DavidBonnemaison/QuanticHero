@@ -669,7 +669,9 @@ export class QuantumSystems {
                 }
               }
               otherHero.setFocus(true);
-              ctx.cameras.main.startFollow(otherHero, true, 0.1, 0.1);
+              if ((ctx.levelData?.roomCameraMode ?? 'follow') === 'follow') {
+                ctx.cameras.main.startFollow(otherHero, true, 0.1, 0.1);
+              }
               ctx.updateEdgePips();
             }
           }

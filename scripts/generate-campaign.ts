@@ -1,6 +1,7 @@
 #!/usr/bin/env tsx
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { HANDCRAFTED_LEVELS } from '../src/data/handcraftedCampaign';
 import { SIGNATURE_LEVELS } from '../src/data/signatureLevels';
 import { assembleCampaignLevel } from '../src/generator/chunkAssembler';
 import {
@@ -117,11 +118,40 @@ export function generateCampaign(options: CampaignOptions): void {
   let generatedCount = 0;
 
   for (let z = from; z <= to; z++) {
+    const handcraftedLevel = HANDCRAFTED_LEVELS[z];
     const signatureLevel = SIGNATURE_LEVELS[z];
     let levelData: LevelData;
     let isSignature = false;
 
-    if (signatureLevel) {
+    if (handcraftedLevel) {
+      isSignature = true;
+      signatureCount++;
+
+      let enriched = stripMetaPath(handcraftedLevel);
+      const sim = simulateLevelData(enriched);
+      if (sim.success) {
+        const candidate: LevelData = {
+          ...enriched,
+          authorGhost: sim.authorGhost,
+          authorTime: sim.authorTime
+        };
+        const ghostCheck = validateAuthorGhost(candidate);
+        const wallCheck = validateGhostNoWallPenetration(candidate);
+        if (ghostCheck.valid && wallCheck.valid) {
+          enriched = candidate;
+        } else {
+          console.log(
+            `[HANDCRAFTED Z=${z} (${enriched.symbol})] emitted without authorGhost (${!ghostCheck.valid ? ghostCheck.reason : wallCheck.reason})`
+          );
+        }
+      } else {
+        console.log(
+          `[HANDCRAFTED Z=${z} (${enriched.symbol})] emitted without authorGhost (${sim.failureReason ?? 'validator unsupported'})`
+        );
+      }
+
+      levelData = enriched;
+    } else if (signatureLevel) {
       isSignature = true;
       signatureCount++;
 

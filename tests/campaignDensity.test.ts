@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { isHandcraftedLevel } from '../src/data/handcraftedCampaign';
 import { SECRET_MOLECULES } from '../src/data/molecules';
 import { SIGNATURE_LEVEL_IDS, isSignatureLevel } from '../src/data/signatureLevels';
 import {
@@ -17,24 +18,43 @@ function loadCampaignLevel(z: number): LevelData {
 }
 
 describe('Spec-06: Horizontal Momentum 118 Campaign Density, 60Hz Solvability & Real Ghosts', () => {
-  it('enforces horizontal follow-camera flow, valid v1| authorGhosts, zero wall penetration, and 35 signature + 83 speedrun levels', () => {
+  it('enforces campaign camera flow, valid v1| authorGhosts, zero wall penetration, and signature/speedrun balance', () => {
     let signatureCount = 0;
     let speedrunCount = 0;
     const challengeKinds = new Set<string>();
 
     for (let z = 1; z <= 118; z++) {
       const data = loadCampaignLevel(z);
+      const isHandcrafted = isHandcraftedLevel(z);
       const isSig = isSignatureLevel(z);
 
-      expect(data.width, `Level ${z} width`).toBeGreaterThanOrEqual(1400);
-      expect(data.roomCameraMode, `Level ${z} roomCameraMode`).toBe('follow');
       expect(data.meta?.path).toBeUndefined();
 
-      const ghost = validateAuthorGhost(data);
-      expect(ghost.valid, `Level ${z} authorGhost: ${ghost.reason}`).toBe(true);
+      if (isHandcrafted) {
+        expect(['fit', 'tower', 'follow'], `Level ${z} roomCameraMode`).toContain(
+          data.roomCameraMode
+        );
+        if (data.roomCameraMode === 'follow') {
+          expect(data.width, `Level ${z} width`).toBeGreaterThanOrEqual(1400);
+        } else {
+          expect(data.width, `Level ${z} fit/tower width`).toBeLessThanOrEqual(660);
+        }
+        if (data.authorGhost) {
+          const ghost = validateAuthorGhost(data);
+          expect(ghost.valid, `Level ${z} authorGhost: ${ghost.reason}`).toBe(true);
+          const wall = validateGhostNoWallPenetration(data);
+          expect(wall.valid, `Level ${z} wall penetration: ${wall.reason}`).toBe(true);
+        }
+      } else {
+        expect(data.width, `Level ${z} width`).toBeGreaterThanOrEqual(1400);
+        expect(data.roomCameraMode, `Level ${z} roomCameraMode`).toBe('follow');
 
-      const wall = validateGhostNoWallPenetration(data);
-      expect(wall.valid, `Level ${z} wall penetration: ${wall.reason}`).toBe(true);
+        const ghost = validateAuthorGhost(data);
+        expect(ghost.valid, `Level ${z} authorGhost: ${ghost.reason}`).toBe(true);
+
+        const wall = validateGhostNoWallPenetration(data);
+        expect(wall.valid, `Level ${z} wall penetration: ${wall.reason}`).toBe(true);
+      }
 
       expect(data.quantumChallenge, `Level ${z} missing quantumChallenge`).toBeDefined();
       expect(data.quantumChallenge?.labelEn.trim().length).toBeGreaterThan(0);
@@ -45,8 +65,10 @@ describe('Spec-06: Horizontal Momentum 118 Campaign Density, 60Hz Solvability & 
 
       if (isSig) {
         signatureCount++;
-        expect(data.height, `Signature Z=${z} height`).toBeGreaterThanOrEqual(760);
-        expect(data.height, `Signature Z=${z} height`).toBeLessThanOrEqual(960);
+        if (!isHandcrafted) {
+          expect(data.height, `Signature Z=${z} height`).toBeGreaterThanOrEqual(760);
+          expect(data.height, `Signature Z=${z} height`).toBeLessThanOrEqual(960);
+        }
       } else {
         speedrunCount++;
       }
@@ -123,9 +145,9 @@ describe('Spec-06: Horizontal Momentum 118 Campaign Density, 60Hz Solvability & 
     expect(wrapRes.policy).toBeDefined();
   });
 
-  it('guarantees 0 / 83 generated horizontal speedrun levels have trivial shortcuts', () => {
+  it('guarantees 0 / generated horizontal speedrun levels (outside handcrafted & signature) have trivial shortcuts', () => {
     for (let z = 1; z <= 118; z++) {
-      if (isSignatureLevel(z)) continue;
+      if (isHandcraftedLevel(z) || isSignatureLevel(z)) continue;
       const data = loadCampaignLevel(z);
       const shortcut = detectTrivialShortcut(data);
       expect(

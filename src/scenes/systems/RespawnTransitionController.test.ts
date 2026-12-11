@@ -188,6 +188,44 @@ describe('RespawnTransitionController', () => {
     expect(ctx.timerText?.setText).toHaveBeenCalledWith('00.00s');
   });
 
+  it('killHero transfers focus without calling startFollow when roomCameraMode is fit', () => {
+    const ctx = makeRespawnContext();
+    ctx.levelData.roomCameraMode = 'fit';
+    const remainingClone = {
+      x: 200,
+      y: 450,
+      isFocused: false,
+      active: true,
+      setFocus: vi.fn((focused: boolean) => {
+        remainingClone.isFocused = focused;
+      }),
+      destroy: vi.fn()
+    };
+    const dyingHero = {
+      x: 360,
+      y: 280,
+      isFocused: true,
+      active: true,
+      setFocus: vi.fn(),
+      destroy: vi.fn()
+    };
+    ctx.heroes = [remainingClone, dyingHero] as unknown as GameSceneContext['heroes'];
+    const controller = new RespawnTransitionController(ctx);
+
+    controller.killHero(dyingHero as unknown as GameSceneContext['heroes'][number]);
+
+    expect(remainingClone.setFocus).toHaveBeenCalledWith(true);
+    expect(ctx.cameras.main.startFollow).not.toHaveBeenCalled();
+
+    // Verify 'follow' mode still follows the remaining clone
+    ctx.levelData.roomCameraMode = 'follow';
+    remainingClone.isFocused = false;
+    const secondDying = { ...dyingHero, destroy: vi.fn() };
+    ctx.heroes = [remainingClone, secondDying] as unknown as GameSceneContext['heroes'];
+    controller.killHero(secondDying as unknown as GameSceneContext['heroes'][number]);
+    expect(ctx.cameras.main.startFollow).toHaveBeenCalledWith(remainingClone, true, 0.1, 0.1);
+  });
+
   it('completeLevel records gold medal & score, then advanceToNextLevel transitions cleanly', () => {
     const ctx = makeRespawnContext();
     const controller = new RespawnTransitionController(ctx);

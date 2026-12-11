@@ -356,7 +356,9 @@ export class RespawnTransitionController {
       const anyFocused = ctx.heroes.some((h) => h.isFocused);
       if (!anyFocused && ctx.heroes.length > 0) {
         ctx.heroes[0].setFocus(true);
-        ctx.cameras.main.startFollow(ctx.heroes[0], true, 0.1, 0.1);
+        if ((ctx.levelData?.roomCameraMode ?? 'follow') === 'follow') {
+          ctx.cameras.main.startFollow(ctx.heroes[0], true, 0.1, 0.1);
+        }
       }
       ctx.updateEdgePips();
     }
