@@ -36,9 +36,9 @@
   ],
   "platforms": [
     {
-      "x": 40,
+      "x": 0,
       "y": 1340,
-      "width": 520,
+      "width": 600,
       "height": 26
     },
     {
@@ -62,16 +62,16 @@
       "kind": "wall"
     },
     {
-      "x": 30,
+      "x": 0,
       "y": 760,
-      "width": 185,
+      "width": 215,
       "height": 24
     },
     {
       "x": 128,
       "y": 200,
       "width": 22,
-      "height": 470,
+      "height": 440,
       "kind": "wall"
     },
     {

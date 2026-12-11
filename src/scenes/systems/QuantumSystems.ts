@@ -41,6 +41,7 @@ import Hero from '../Hero';
 import { drawPortalSingularity } from '../ProceduralTextures';
 import { EntanglementSystem } from './EntanglementSystem';
 import { MatterAndFieldController } from './MatterAndFieldController';
+import { PRESSURE_PLATE_ACTIVE_COLOR, PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import { SetPieceController } from './SetPieceController';
 import type { GameSceneContext, SuperposedPlatformEntry, SuperposedSpikeEntry } from './types';
 
@@ -652,7 +653,7 @@ export class QuantumSystems {
         if (!item.isPressed) {
           item.isPressed = true;
           pad.setY(item.startY + 3);
-          pad.setFillStyle(0x059669);
+          pad.setFillStyle(PRESSURE_PLATE_ACTIVE_COLOR);
           gameEvents.emit('plate:trigger', { plateId: pl.id, gateId: pl.targetGateId });
 
           if ((triggeringHero?.isFocused || pl.autoSwitchOnTrigger) && ctx.heroes.length > 1) {
@@ -685,7 +686,7 @@ export class QuantumSystems {
         if (item.isPressed) {
           item.isPressed = false;
           pad.setY(item.startY);
-          pad.setFillStyle(0x10b981);
+          pad.setFillStyle(PRESSURE_PLATE_IDLE_COLOR);
         }
         if (gateEntry) {
           gateEntry.rect.setAlpha(1);
@@ -815,16 +816,22 @@ export class QuantumSystems {
       const g = ctx.checkpointGraphics;
       g.clear();
       const pulse = 0.65 + 0.25 * Math.sin(time * 0.006);
+      const idlePulse = 0.45 + 0.25 * Math.sin(time * 0.005);
       for (let i = 0; i < checkpoints.length; i++) {
         const cp = checkpoints[i];
         const isReached = i <= (ctx.activeCheckpointIndex ?? -1);
-        const color = isReached ? 0x00e5ff : 0x64748b;
-        const alpha = isReached ? pulse : 0.4;
-        g.lineStyle(isReached ? 3 : 2, color, alpha);
+        const color = isReached ? 0x00e5ff : 0x94a3b8;
+        const alpha = isReached ? pulse : 0.82;
+        g.lineStyle(isReached ? 3 : 2.5, color, alpha);
         g.strokeCircle(cp.x, cp.y, 24);
         if (isReached) {
           g.lineStyle(1.5, 0xffffff, alpha * 0.85);
           g.strokeCircle(cp.x, cp.y, 16);
+        } else {
+          g.lineStyle(1.5, 0x38bdf8, idlePulse);
+          g.strokeCircle(cp.x, cp.y, 12);
+          g.fillStyle(0x38bdf8, 0.5);
+          g.fillCircle(cp.x, cp.y, 4);
         }
       }
     }

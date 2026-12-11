@@ -21,6 +21,9 @@ import type Hero from '../Hero';
 import { PARTICLE_TEXTURE_KEYS, PORTAL_TEXTURE_KEY } from '../ProceduralTextures';
 import type { GameSceneContext } from './types';
 
+export const PRESSURE_PLATE_IDLE_COLOR = 0xfbbf24;
+export const PRESSURE_PLATE_ACTIVE_COLOR = 0x10b981;
+
 /**
  * Builds level geometry (bounds, platforms, spikes, collapse jaws, particles,
  * portals, gates, pressure plates) and wires Arcade Physics colliders/overlaps.
@@ -500,18 +503,18 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
       const baseRect = ctx.add.rectangle(
         pl.x + pl.width / 2,
         pl.y + pl.height - 2,
-        pl.width + 4,
-        4,
-        0x334155
+        pl.width + 6,
+        5,
+        0x0f172a
       );
       const padRect = ctx.add.rectangle(
         pl.x + pl.width / 2,
         pl.y + pl.height / 2,
         pl.width,
         pl.height,
-        0x10b981
+        PRESSURE_PLATE_IDLE_COLOR
       );
-      padRect.setStrokeStyle(1, 0x34d399);
+      padRect.setStrokeStyle(1.5, 0xfef08a);
       ctx.pressurePlatesList.push({
         baseRect,
         padRect,
@@ -575,21 +578,26 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
       }
 
       if (plat.getData('kind') === 'wall') {
-        const bounceDir = hero.x < plat.x ? -1 : 1;
-        if (hero.x < plat.x) {
-          hero.bounceOffRightWall(true);
-        } else {
-          hero.bounceOffLeftWall(true);
+        const hitWallLeft = Boolean(hero.body?.touching.right || hero.body?.blocked.right);
+        const hitWallRight = Boolean(hero.body?.touching.left || hero.body?.blocked.left);
+        if (hitWallLeft || hitWallRight) {
+          const onLeftSide = hitWallLeft && (!hitWallRight || hero.x < plat.x);
+          const bounceDir = onLeftSide ? -1 : 1;
+          if (onLeftSide) {
+            hero.bounceOffRightWall(true);
+          } else {
+            hero.bounceOffLeftWall(true);
+          }
+          const wakeDuration = ctx.acceleratorModifiers?.broglieWallWakeDurationMs ?? 0;
+          if (wakeDuration > 0 && ctx.spawnBroglieWallWake) {
+            ctx.spawnBroglieWallWake(
+              hero.x - bounceDir * 14,
+              hero.y + 34 * hero.upsideDown,
+              wakeDuration
+            );
+          }
+          gameEvents.emit('hero:wall_bounce', { x: hero.x, y: hero.y });
         }
-        const wakeDuration = ctx.acceleratorModifiers?.broglieWallWakeDurationMs ?? 0;
-        if (wakeDuration > 0 && ctx.spawnBroglieWallWake) {
-          ctx.spawnBroglieWallWake(
-            hero.x - bounceDir * 14,
-            hero.y + 34 * hero.upsideDown,
-            wakeDuration
-          );
-        }
-        gameEvents.emit('hero:wall_bounce', { x: hero.x, y: hero.y });
       }
 
       const touchingTop =
@@ -713,6 +721,29 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
             hero.isDiving = false;
             gameEvents.emit('platform:liquid_plunge', { x: hero.x, y: hero.y });
           }
+          return false;
+        }
+      }
+
+      if (plat.getData('cracked') === true && hero.body) {
+        const crackedMinVy = plat.getData('crackedMinVy') as number | undefined;
+        const vy = hero.body.velocity.y;
+        const movingTowardTop = hero.upsideDown === 1 ? vy > 0 : vy < 0;
+        const impactVy = Math.max(Math.abs(vy), Math.abs(hero.lastAirborneVy ?? 0));
+        const platHalfW = (plat.width || 0) / 2;
+        const platLeft = plat.x - platHalfW;
+        const platRight = plat.x + platHalfW;
+        const heroHalfW = (hero.body.width || PHYSICS.HERO_WIDTH) / 2;
+        const horizOverlap =
+          hero.x + heroHalfW > platLeft + 4 && hero.x - heroHalfW < platRight - 4;
+        const approachingFromTop = hero.upsideDown === 1 ? hero.y < plat.y : hero.y > plat.y;
+        if (
+          movingTowardTop &&
+          horizOverlap &&
+          approachingFromTop &&
+          shouldBreakCrackedPlatform(hero.fusionStack, true, hero.isDiving, impactVy, crackedMinVy)
+        ) {
+          ctx.shatterCrackedPlatform(plat);
           return false;
         }
       }

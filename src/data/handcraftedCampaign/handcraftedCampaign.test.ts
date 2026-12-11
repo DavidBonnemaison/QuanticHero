@@ -214,4 +214,19 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 3 (Z=1..18)', () 
       }
     }
   });
+
+  it('keeps Z=3 Li spawn ground flush across full width and Z=18 Ar portal strictly below Slab 3', () => {
+    const li = HANDCRAFTED_LEVELS[3];
+    const liGround = li.platforms.find((p) => p.y === 1340);
+    expect(liGround?.x).toBe(0);
+    expect(liGround?.width).toBe(li.width);
+
+    const ar = HANDCRAFTED_LEVELS[18];
+    const crackedSlabs = ar.platforms.filter((p) => p.cracked).sort((a, b) => a.y - b.y);
+    expect(crackedSlabs).toHaveLength(3);
+    const slab3 = crackedSlabs[2];
+    const portalCenterY = ar.door.y - 96;
+    const portalRingRadius = 44;
+    expect(portalCenterY - portalRingRadius).toBeGreaterThan(slab3.y + slab3.height);
+  });
 });

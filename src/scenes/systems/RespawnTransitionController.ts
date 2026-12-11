@@ -13,6 +13,7 @@ import { getNextLevelId, isEntanglementLevelId } from '../../tools/levelProgress
 import type { LevelData } from '../../types';
 import type Hero from '../Hero';
 import { type HeroVisualState, drawProceduralHeroForSkin } from '../HeroRenderer';
+import { PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import type { GameSceneContext } from './types';
 
 /**
@@ -228,7 +229,7 @@ export class RespawnTransitionController {
     for (const item of ctx.pressurePlatesList) {
       item.isPressed = false;
       item.padRect.setY(item.startY);
-      item.padRect.setFillStyle(0x10b981);
+      item.padRect.setFillStyle(PRESSURE_PLATE_IDLE_COLOR);
     }
     for (const [, gateEntry] of ctx.gatesMap) {
       gateEntry.rect.setAlpha(1);

@@ -6,7 +6,7 @@
   "hue": "#140a28",
   "antiHue": "#c084fc",
   "width": 660,
-  "height": 720,
+  "height": 740,
   "roomCameraMode": "fit",
   "screenWrap": "vertical",
   "noblePlayground": true,
@@ -31,7 +31,7 @@
   },
   "door": {
     "x": 588,
-    "y": 689
+    "y": 694
   },
   "platforms": [
     {
@@ -50,7 +50,7 @@
     },
     {
       "x": 410,
-      "y": 140,
+      "y": 120,
       "width": 215,
       "height": 22,
       "cracked": true,
@@ -59,7 +59,7 @@
     },
     {
       "x": 410,
-      "y": 345,
+      "y": 295,
       "width": 215,
       "height": 22,
       "cracked": true,
@@ -68,7 +68,7 @@
     },
     {
       "x": 410,
-      "y": 550,
+      "y": 470,
       "width": 215,
       "height": 22,
       "cracked": true,
@@ -77,13 +77,13 @@
     },
     {
       "x": 388,
-      "y": 550,
+      "y": 470,
       "width": 22,
-      "height": 121
+      "height": 206
     },
     {
       "x": 410,
-      "y": 645,
+      "y": 650,
       "width": 230,
       "height": 26,
       "matterState": "cryo"

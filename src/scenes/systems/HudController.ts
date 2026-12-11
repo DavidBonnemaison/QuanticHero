@@ -455,7 +455,7 @@ export class HudController {
     if (!hudBar || !hudBar.active) return;
     hudBar.clear();
     if (this.ctx.acceleratorMode) return;
-    hudBar.fillStyle(0x0b0f19, 0.86);
+    hudBar.fillStyle(0x0b0f19, 1);
     hudBar.fillRect(0, 0, camW, HUD_TOP_BAR_HEIGHT);
     hudBar.lineStyle(1, 0x334155, 0.9);
     hudBar.lineBetween(0, HUD_TOP_BAR_HEIGHT, camW, HUD_TOP_BAR_HEIGHT);

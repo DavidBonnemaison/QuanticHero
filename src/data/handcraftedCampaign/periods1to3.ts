@@ -242,15 +242,15 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     checkpoints: [{ x: 105, y: 728 }],
     platforms: [
       // Ground & launch step
-      { x: 40, y: 1340, width: 520, height: 26 },
+      { x: 0, y: 1340, width: 600, height: 26 },
       { x: 240, y: 1245, width: 130, height: 20 },
       // Lower Neon Chimney (200px inner gap: x=210..410)
       { x: 188, y: 865, width: 22, height: 380, kind: 'wall' },
       { x: 410, y: 740, width: 22, height: 600, kind: 'wall' },
       // Mid Checkpoint Terrace (lands naturally exiting Lower Chimney leftward)
-      { x: 30, y: 760, width: 185, height: 24 },
+      { x: 0, y: 760, width: 215, height: 24 },
       // Upper Offset Chimney (200px inner gap: x=150..350)
-      { x: 128, y: 200, width: 22, height: 470, kind: 'wall' },
+      { x: 128, y: 200, width: 22, height: 440, kind: 'wall' },
       { x: 350, y: 245, width: 22, height: 475, kind: 'wall' },
       // Summit Portal Deck + gentle backstop wall (drops cleanly onto portal)
       { x: 372, y: 245, width: 192, height: 24 },
@@ -320,7 +320,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       enabled: true,
       mechanic: 'Clone Alibi Puzzle',
       hintSteps: [
-        'Grab ◎ Clone and hop onto the green plate',
+        'Grab ◎ Clone and hop onto the gold plate',
         'Your second body auto-focuses into the open vault!'
       ]
     },
@@ -1016,7 +1016,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
 
   18: buildHandcraftedLevel(18, {
     width: 660,
-    height: 720,
+    height: 740,
     roomCameraMode: 'fit',
     screenWrap: 'vertical',
     noblePlayground: true,
@@ -1034,7 +1034,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Loop through the open sky abyss, then smash all 3 cracked icebreaker vaults in sequence!'
     ],
     player: { position: { x: 85, y: 118 } },
-    door: { x: 588, y: 689 },
+    door: { x: 588, y: 694 },
     platforms: [
       // Upper-left launch Cryo shelf
       { x: 20, y: 150, width: 170, height: 24, matterState: 'cryo' },
@@ -1043,7 +1043,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       // 3 Stacked Icebreaker slabs (crackedMinVy: 600 shatters both in vertical-wrap freefall AND via Dive!)
       {
         x: 410,
-        y: 140,
+        y: 120,
         width: 215,
         height: 22,
         cracked: true,
@@ -1052,7 +1052,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       },
       {
         x: 410,
-        y: 345,
+        y: 295,
         width: 215,
         height: 22,
         cracked: true,
@@ -1061,7 +1061,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       },
       {
         x: 410,
-        y: 550,
+        y: 470,
         width: 215,
         height: 22,
         cracked: true,
@@ -1069,8 +1069,8 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         matterState: 'cryo'
       },
       // Vault wall preventing horizontal entry into the bottom chamber without breaking Slab 3
-      { x: 388, y: 550, width: 22, height: 121 },
-      { x: 410, y: 645, width: 230, height: 26, matterState: 'cryo' }
+      { x: 388, y: 470, width: 22, height: 206 },
+      { x: 410, y: 650, width: 230, height: 26, matterState: 'cryo' }
     ],
     spikes: [],
     particles: [],
