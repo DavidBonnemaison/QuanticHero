@@ -16,25 +16,25 @@ import { stepHeroControl } from '../stepHeroPhysics';
 
 describe('Spec-09: Matter States, Wormholes, Broglie & Ghost Surfing', () => {
   describe('4 Matter States (liquid, gas, cryo, plasma)', () => {
-    it('liquid: floats at surface for normal arrival, plunges on dive or vy > 420', () => {
-      expect(shouldPlungeIntoLiquid(200, 1, false, false)).toBe(false);
-      expect(shouldPlungeIntoLiquid(420, 1, false, false)).toBe(false);
-      expect(shouldPlungeIntoLiquid(421, 1, false, false)).toBe(true);
+    it('liquid: floats at surface for normal arrival, plunges on dive or vy > 260', () => {
+      expect(shouldPlungeIntoLiquid(120, 1, false, false)).toBe(false);
+      expect(shouldPlungeIntoLiquid(260, 1, false, false)).toBe(false);
+      expect(shouldPlungeIntoLiquid(261, 1, false, false)).toBe(true);
       expect(shouldPlungeIntoLiquid(100, 1, true, false)).toBe(true);
       expect(shouldPlungeIntoLiquid(100, 1, false, true)).toBe(true);
       // Inverted gravity
       expect(shouldPlungeIntoLiquid(-430, -1, false, false)).toBe(true);
     });
 
-    it('liquid: applies Archimedes buoyancy (vy -= 1650 * dt) and dolphin emerge (vy = -520)', () => {
+    it('liquid: applies Archimedes buoyancy (vy -= 1650 * dt) and dolphin emerge (vy = -660)', () => {
       const vyAfter = stepLiquidBuoyancy(400, 1, 0.1);
       expect(vyAfter).toBeCloseTo(235, 5);
 
       const vyInverted = stepLiquidBuoyancy(-400, -1, 0.1);
       expect(vyInverted).toBeCloseTo(-235, 5);
 
-      expect(getLiquidEmergeVelocity(1)).toBe(-520);
-      expect(getLiquidEmergeVelocity(-1)).toBe(520);
+      expect(getLiquidEmergeVelocity(1)).toBe(-660);
+      expect(getLiquidEmergeVelocity(-1)).toBe(660);
     });
 
     it('gas: applies smooth updraft clamped to [-340, 200]', () => {

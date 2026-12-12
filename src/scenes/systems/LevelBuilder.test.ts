@@ -353,4 +353,33 @@ describe('LevelBuilder', () => {
     expect(ctx.bohrBackground).toBeNull();
     expect(ctx.destroySwarmGhosts).toHaveBeenCalledTimes(1);
   });
+
+  it('builds DiscoveryBox after createHUD so hudContainer receives it and clearLevelObjects destroys active overlays', async () => {
+    const { showRetroToast } = await import('./HudOverlayRenderer');
+    const ctx = makeContext(baseLevel);
+    const hudAdd = vi.fn();
+    ctx.createHUD = vi.fn(() => {
+      ctx.hudContainer = {
+        add: hudAdd,
+        destroy: vi.fn()
+      } as unknown as GameSceneContext['hudContainer'];
+    });
+    const builder = new LevelBuilder(ctx);
+    builder.buildLevel();
+
+    expect(ctx.discoveryBoxObjects).toHaveLength(2);
+    for (const obj of ctx.discoveryBoxObjects) {
+      expect(hudAdd).toHaveBeenCalledWith(obj);
+    }
+
+    (ctx.add.text as ReturnType<typeof vi.fn>).mockClear();
+    (ctx.add.rectangle as ReturnType<typeof vi.fn>).mockClear();
+    showRetroToast(ctx, 'TUNNELING ! (0 LEFT)');
+    const toastObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    const pillObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+
+    builder.clearLevelObjects();
+    expect(toastObj.destroy).toHaveBeenCalled();
+    expect(pillObj.destroy).toHaveBeenCalled();
+  });
 });

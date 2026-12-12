@@ -10,6 +10,8 @@ vi.mock('phaser', () => {
     public flipY = false;
     public tint = 0;
     public alpha = 1;
+    public scaleX = 1;
+    public scaleY = 1;
     public body: any;
     public anims: any;
 
@@ -26,6 +28,12 @@ vi.mock('phaser', () => {
       this.anims = {
         currentAnim: { key: 'idle' }
       };
+    }
+
+    setScale(sx: number, sy?: number) {
+      this.scaleX = sx;
+      this.scaleY = sy ?? sx;
+      return this;
     }
 
     setBounce() {
@@ -285,6 +293,35 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     expect(hero.body.velocity.y).toBeGreaterThanOrEqual(320);
   });
 
+  it('does not turn Down held during plunge into an air-dive that cancels buoyancy', () => {
+    const hero = new Hero(mockScene, 200, 400, true);
+    hero.body.touching.down = false;
+    hero.inLiquid = true;
+    hero.body.velocity.y = 100;
+
+    hero.updateControl({ down: { isDown: true } } as any, null, {
+      left: false,
+      right: false,
+      jump: false
+    });
+    expect(hero.body.velocity.y).toBeLessThan(720);
+  });
+
+  it('keeps the dolphin leap intact (no air-dive, no jump-cut) until its apex', () => {
+    const hero = new Hero(mockScene, 200, 400, true);
+    hero.body.touching.down = false;
+    hero.dolphinLeap = true;
+    hero.body.velocity.y = -660;
+
+    hero.updateControl({ down: { isDown: true } } as any, null, {
+      left: false,
+      right: false,
+      jump: false
+    });
+    expect(hero.body.velocity.y).toBeLessThanOrEqual(-600);
+    expect(hero.dolphinLeap).toBe(true);
+  });
+
   it('applies coherenceSpeedMultiplier (Flow Momentum Boost) to horizontal speed', () => {
     const hero = new Hero(mockScene, 200, 400, true);
     hero.body.touching.down = true;
@@ -317,5 +354,43 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     heroLo.bounceOffRightWall(true);
     expect(shake).toHaveBeenCalledTimes(1);
     useGameStore.setState({ reducedEffects: false });
+  });
+
+  it('keeps sprite scaleX/scaleY invariant across jump, downward dive, and high-impact landing squash-stretch', () => {
+    const hero = new Hero(mockScene, 200, 200, true);
+    hero.body.touching.down = true;
+
+    // 1. Jump
+    hero.updateControl({ up: { isDown: true } } as any, null, {
+      left: false,
+      right: false,
+      jump: false
+    });
+    expect(hero.scaleX).toBe(1);
+    expect(hero.scaleY).toBe(1);
+    expect(hero.visualScaleX).toBeCloseTo(0.78, 2);
+    expect(hero.visualScaleY).toBeCloseTo(1.25, 2);
+
+    // 2. Mid-air downward dive + airborne tick to capture lastAirborneVy
+    hero.body.touching.down = false;
+    hero.updateControl({ down: { isDown: true } } as any, null, {
+      left: false,
+      right: false,
+      jump: false
+    });
+    expect(hero.isDiving).toBe(true);
+    expect(hero.body.velocity.y).toBe(720);
+
+    hero.updateControl(null, null, { left: false, right: false, jump: false });
+    expect(hero.lastAirborneVy).toBe(720);
+
+    // 3. Impact landing after downward dash: visual squash applies, physics scale stays 1
+    hero.body.touching.down = true;
+    hero.updateControl(null, null, { left: false, right: false, jump: false });
+    expect(hero.isDiving).toBe(false);
+    expect(hero.scaleX).toBe(1);
+    expect(hero.scaleY).toBe(1);
+    expect(hero.visualScaleX).toBeGreaterThan(1.2);
+    expect(hero.visualScaleY).toBeLessThan(0.8);
   });
 });

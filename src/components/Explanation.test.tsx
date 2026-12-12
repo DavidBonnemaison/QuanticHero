@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getLevelMetadata } from '../data/levels';
 import { useGameStore } from '../store';
 import Explanation from './Explanation';
 
@@ -28,12 +29,11 @@ describe('Explanation component', () => {
   it('renders explanations for current level 1 and the "Got it" button', () => {
     renderWithRouter();
 
-    expect(
-      screen.getByText(/Sprint forward and leap across the kinetic runway/i)
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Skim the Cryo terrace, clear the neon chasm, and surge into the portal/i)
-    ).toBeInTheDocument();
+    const explanations = getLevelMetadata(1)?.explanations ?? [];
+    expect(explanations.length).toBeGreaterThanOrEqual(2);
+    for (const line of explanations) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
     expect(screen.getByRole('button', { name: /got it/i })).toBeInTheDocument();
   });
 

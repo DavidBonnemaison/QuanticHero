@@ -20,6 +20,7 @@ vi.mock('phaser', () => ({
 }));
 
 import { HudController } from './HudController';
+import { clearActiveOverlays } from './HudOverlayRenderer';
 import type { GameSceneContext } from './types';
 
 function makeDisplayObj(x = 0, y = 0, text = '') {
@@ -232,10 +233,11 @@ describe('HudController', () => {
 
     expect(ctx.add.text).toHaveBeenCalledWith(
       195,
-      422,
+      Math.round(844 * 0.28),
       'DAILY — Nh Nihonium',
       expect.objectContaining({
         fontSize: '30px',
+        stroke: '#050814',
         wordWrap: { width: 358 }
       })
     );
@@ -521,5 +523,29 @@ describe('HudController', () => {
     expect(ctx.objectiveIconsText?.y).toBeLessThan(44);
     expect(ctx.timerText.y).toBeLessThan(44);
     expect(ctx.splitDeltaText?.y).toBeLessThan(44);
+    expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0x0b0f19, 1);
+  });
+
+  it('attaches toasts and level titles to hudContainer and destroys them via clearActiveOverlays before tween killAll', () => {
+    const ctx = makeHudContext();
+    const hud = new HudController(ctx);
+    hud.createHUD();
+
+    (ctx.add.text as ReturnType<typeof vi.fn>).mockClear();
+    (ctx.add.rectangle as ReturnType<typeof vi.fn>).mockClear();
+    hud.showLevelTitle();
+    const titleObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    expect(ctx.hudContainer?.add).toHaveBeenCalledWith(titleObj);
+
+    hud.showRetroToast('TUNNELING ! (0 LEFT)');
+    const toastObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[1]?.value;
+    const pillObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    expect(ctx.hudContainer?.add).toHaveBeenCalledWith(pillObj);
+    expect(ctx.hudContainer?.add).toHaveBeenCalledWith(toastObj);
+
+    clearActiveOverlays(ctx);
+    expect(titleObj.destroy).toHaveBeenCalledTimes(1);
+    expect(toastObj.destroy).toHaveBeenCalledTimes(1);
+    expect(pillObj.destroy).toHaveBeenCalledTimes(1);
   });
 });

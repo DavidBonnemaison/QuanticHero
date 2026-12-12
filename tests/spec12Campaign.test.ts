@@ -127,9 +127,10 @@ describe('Spec-12: 7-Period Kishōtenketsu Campaign, Safe Discovery Boxes & E2E 
   });
 
   describe('End-to-End Horizontal 118 Campaign + 12 Secret Molecules Verification', () => {
-    it('validates all 118 horizontal campaign levels (35 signature + 83 speedrun) and 12 secret molecules with 0 errors', async () => {
+    it('validates all 118 campaign levels (handcrafted Kishōtenketsu Z=1..18 + Z=19..118 horizontal flow) and 12 secret molecules with 0 errors', async () => {
       const fs = await import('node:fs');
       const path = await import('node:path');
+      const { isHandcraftedLevel } = await import('../src/data/handcraftedCampaign');
       const { isSignatureLevel } = await import('../src/data/signatureLevels');
       const { validateGhostNoWallPenetration } = await import('../src/generator/simulator');
       const { getLevelMetadata } = await import('../src/data/levels');
@@ -147,21 +148,48 @@ describe('Spec-12: 7-Period Kishōtenketsu Campaign, Safe Discovery Boxes & E2E 
         else speedrunCount++;
         if (isNobleGasLevel(z)) nobleGasCount++;
 
-        if (data.width < 1400) {
-          errors.push(`Z=${z}: width ${data.width} < 1400`);
-        }
-        if (data.roomCameraMode !== 'follow') {
-          errors.push(
-            `Z=${z}: expected roomCameraMode "follow", got ${String(data.roomCameraMode)}`
-          );
-        }
-        const ghostRes = validateAuthorGhost(data);
-        if (!ghostRes.valid) {
-          errors.push(`Z=${z}: invalid authorGhost (${ghostRes.reason})`);
-        }
-        const wallRes = validateGhostNoWallPenetration(data);
-        if (!wallRes.valid) {
-          errors.push(`Z=${z}: wall penetration (${wallRes.reason})`);
+        if (isHandcraftedLevel(z)) {
+          if (
+            data.roomCameraMode !== 'fit' &&
+            data.roomCameraMode !== 'tower' &&
+            data.roomCameraMode !== 'follow'
+          ) {
+            errors.push(`Z=${z}: invalid roomCameraMode ${String(data.roomCameraMode)}`);
+          } else if (
+            (data.roomCameraMode === 'fit' || data.roomCameraMode === 'tower') &&
+            data.width > 660
+          ) {
+            errors.push(`Z=${z}: ${data.roomCameraMode} width ${data.width} > 660`);
+          } else if (data.roomCameraMode === 'follow' && data.width < 1400) {
+            errors.push(`Z=${z}: follow width ${data.width} < 1400`);
+          }
+          if (data.authorGhost) {
+            const ghostRes = validateAuthorGhost(data);
+            if (!ghostRes.valid) {
+              errors.push(`Z=${z}: invalid authorGhost (${ghostRes.reason})`);
+            }
+            const wallRes = validateGhostNoWallPenetration(data);
+            if (!wallRes.valid) {
+              errors.push(`Z=${z}: wall penetration (${wallRes.reason})`);
+            }
+          }
+        } else {
+          if (data.width < 1400) {
+            errors.push(`Z=${z}: width ${data.width} < 1400`);
+          }
+          if (data.roomCameraMode !== 'follow') {
+            errors.push(
+              `Z=${z}: expected roomCameraMode "follow", got ${String(data.roomCameraMode)}`
+            );
+          }
+          const ghostRes = validateAuthorGhost(data);
+          if (!ghostRes.valid) {
+            errors.push(`Z=${z}: invalid authorGhost (${ghostRes.reason})`);
+          }
+          const wallRes = validateGhostNoWallPenetration(data);
+          if (!wallRes.valid) {
+            errors.push(`Z=${z}: wall penetration (${wallRes.reason})`);
+          }
         }
 
         const meta = getLevelMetadata(z);

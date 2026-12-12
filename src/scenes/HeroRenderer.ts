@@ -63,7 +63,8 @@ export function computeHeroVisualState(
     | 'scaleX'
     | 'scaleY'
     | 'body'
-  >,
+  > &
+    Partial<Pick<Hero, 'visualScaleX' | 'visualScaleY'>>,
   timeMs: number,
   options: Omit<HeroRenderOptions, 'skin'>
 ): HeroVisualState {
@@ -135,8 +136,8 @@ export function computeHeroVisualState(
     alpha *= 0.68 + 0.22 * Math.sin(timeMs * 0.01);
   }
 
-  const rawScaleX = Math.abs(hero.scaleX || 1);
-  const rawScaleY = Math.abs(hero.scaleY || 1);
+  const rawScaleX = Math.abs(hero.scaleX || 1) * Math.abs(hero.visualScaleX ?? 1);
+  const rawScaleY = Math.abs(hero.scaleY || 1) * Math.abs(hero.visualScaleY ?? 1);
   const diveStretchX = hero.isDiving ? 0.8 : 1;
   const diveStretchY = hero.isDiving ? 1.24 : 1;
 

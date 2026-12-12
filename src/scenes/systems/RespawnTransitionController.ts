@@ -13,6 +13,7 @@ import { getNextLevelId, isEntanglementLevelId } from '../../tools/levelProgress
 import type { LevelData } from '../../types';
 import type Hero from '../Hero';
 import { type HeroVisualState, drawProceduralHeroForSkin } from '../HeroRenderer';
+import { PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import type { GameSceneContext } from './types';
 
 /**
@@ -84,6 +85,7 @@ export class RespawnTransitionController {
       ctx.activeCheckpoint = null;
       ctx.activeCheckpointIndex = -1;
     }
+    const isCheckpointRespawn = !options?.fullRestart && Boolean(ctx.activeCheckpoint);
 
     if (deathPosition) {
       this.spawnDeathEcho(deathPosition.x, deathPosition.y);
@@ -92,7 +94,9 @@ export class RespawnTransitionController {
     // 0. Full reset clears all Chrono-Loop echoes, juice hit-stop, challenge tracker & zero-button mechanics
     ctx.timeLoopSystem?.resetAllLoops();
     ctx.juiceController?.reset();
-    ctx.challengeTracker?.reset();
+    if (!isCheckpointRespawn) {
+      ctx.challengeTracker?.reset();
+    }
     ctx.zeroButtonMechanicsController?.reset();
     soundManager.resetFlowCombo();
 
@@ -225,7 +229,7 @@ export class RespawnTransitionController {
     for (const item of ctx.pressurePlatesList) {
       item.isPressed = false;
       item.padRect.setY(item.startY);
-      item.padRect.setFillStyle(0x10b981);
+      item.padRect.setFillStyle(PRESSURE_PLATE_IDLE_COLOR);
     }
     for (const [, gateEntry] of ctx.gatesMap) {
       gateEntry.rect.setAlpha(1);
@@ -247,40 +251,45 @@ export class RespawnTransitionController {
       )?.updateFromGameObject?.();
     }
 
-    // 9. Reset timer, split delta, ghost replay & touch state
-    ctx.timerStarted = false;
-    ctx.startTime = 0;
-    ctx.dilatedElapsedMs = 0;
-    ctx.lastTimerString = '';
-    ctx.lastTimerColor = '';
-    ctx.lastSplitString = '';
-    ctx.lastSplitColor = '';
-    ctx.lastSplitUpdateMs = 0;
-    if (ctx.timerText?.active) {
-      ctx.timerText.setText('00.00s');
-      ctx.timerText.setColor('#ffffff');
-    }
-    if (ctx.splitDeltaText?.active) {
-      ctx.splitDeltaText.setText('--');
-      ctx.splitDeltaText.setColor('#94a3b8');
-    }
+    // 9. Reset timer, split delta, ghost replay & touch state (preserve chrono/counters on checkpoint respawn)
     const failedFrames = ctx.ghostRecorder.getFrames();
     if (failedFrames.length > 0) {
       ctx.swarmBuffer.addAttempt(failedFrames, false);
     }
-    ctx.jumpCount = 0;
-    ctx.switchCount = 0;
 
-    ctx.ghostRecorder.reset();
-    if (ctx.ghostHero) {
-      ctx.ghostHero.updateReplay(0);
+    if (!isCheckpointRespawn) {
+      ctx.timerStarted = false;
+      ctx.startTime = 0;
+      ctx.dilatedElapsedMs = 0;
+      ctx.lastTimerString = '';
+      ctx.lastTimerColor = '';
+      ctx.lastSplitString = '';
+      ctx.lastSplitColor = '';
+      ctx.lastSplitUpdateMs = 0;
+      if (ctx.timerText?.active) {
+        ctx.timerText.setText('00.00s');
+        ctx.timerText.setColor('#ffffff');
+      }
+      if (ctx.splitDeltaText?.active) {
+        ctx.splitDeltaText.setText('--');
+        ctx.splitDeltaText.setColor('#94a3b8');
+      }
+      ctx.jumpCount = 0;
+      ctx.switchCount = 0;
+
+      ctx.ghostRecorder.reset();
+      if (ctx.ghostHero) {
+        ctx.ghostHero.updateReplay(0);
+      }
+    } else {
+      ctx.timerStarted = ctx.timerStarted || ctx.dilatedElapsedMs > 0;
     }
+
     if (ctx.ghostButton?.active) {
       ctx.ghostButton.setVisible(ctx.hasAnyGhost || ctx.swarmBuffer.size > 0);
     }
     const currentGhostMode =
-      useGameStore.getState().ghostMode ??
-      (useGameStore.getState().ghostEnabled ? 'optimal' : 'off');
+      useGameStore.getState().ghostMode ?? (useGameStore.getState().ghostEnabled ? 'swarm' : 'off');
     if (currentGhostMode === 'swarm' && ctx.swarmBuffer.size > 0) {
       ctx.spawnSwarmGhosts(1);
     }
@@ -348,7 +357,9 @@ export class RespawnTransitionController {
       const anyFocused = ctx.heroes.some((h) => h.isFocused);
       if (!anyFocused && ctx.heroes.length > 0) {
         ctx.heroes[0].setFocus(true);
-        ctx.cameras.main.startFollow(ctx.heroes[0], true, 0.1, 0.1);
+        if ((ctx.levelData?.roomCameraMode ?? 'follow') === 'follow') {
+          ctx.cameras.main.startFollow(ctx.heroes[0], true, 0.1, 0.1);
+        }
       }
       ctx.updateEdgePips();
     }

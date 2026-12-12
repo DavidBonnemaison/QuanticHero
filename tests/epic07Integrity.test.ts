@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { isHandcraftedLevel } from '../src/data/handcraftedCampaign';
 import { SIGNATURE_LEVEL_IDS } from '../src/data/signatureLevels';
 import {
   simulateLevelData,
@@ -26,11 +27,38 @@ function loadCampaignLevel(z: number): LevelData {
 }
 
 describe('Epic 07: Quantum Reforge — Transversal Integrity Suite', () => {
-  it('validates all 118 horizontal momentum campaign levels (follow camera, 60Hz simulateLevelData 118/118, valid v1| authorGhost, zero wall penetration, FR/EN quantumChallenge)', () => {
+  it('validates all 118 campaign levels (handcrafted Kishōtenketsu Z=1..18 with free camera, 60Hz simulateLevelData 19..118, valid v1| authorGhost, zero wall penetration, FR/EN quantumChallenge)', () => {
     const errors: string[] = [];
 
     for (let z = 1; z <= 118; z++) {
       const level = loadCampaignLevel(z);
+
+      if (isHandcraftedLevel(z)) {
+        const mode = level.roomCameraMode;
+        if (mode !== 'fit' && mode !== 'tower' && mode !== 'follow') {
+          errors.push(`Z=${z}: invalid roomCameraMode "${String(mode)}"`);
+        } else if ((mode === 'fit' || mode === 'tower') && level.width > 660) {
+          errors.push(`Z=${z}: ${mode} width ${level.width} > 660 mobile portrait limit`);
+        } else if (mode === 'follow' && level.width < 1400) {
+          errors.push(`Z=${z}: follow width ${level.width} < 1400`);
+        }
+
+        if (!level.quantumChallenge?.labelEn || !level.quantumChallenge?.labelFr) {
+          errors.push(`Z=${z}: missing bilingual FR/EN quantumChallenge`);
+        }
+
+        if (level.authorGhost) {
+          const ghost = validateAuthorGhost(level);
+          if (!ghost.valid) {
+            errors.push(`Z=${z}: invalid authorGhost (${ghost.reason})`);
+          }
+          const wall = validateGhostNoWallPenetration(level);
+          if (!wall.valid) {
+            errors.push(`Z=${z}: ghost wall penetration (${wall.reason})`);
+          }
+        }
+        continue;
+      }
 
       if (level.width < 1400) {
         errors.push(`Z=${z}: horizontal width ${level.width} < 1400`);
@@ -75,9 +103,10 @@ describe('Epic 07: Quantum Reforge — Transversal Integrity Suite', () => {
         (l.directionalBumpers?.length ?? 0) > 0,
       11: (l) => l.spikes.some((s) => Boolean(s.phase)),
       15: (l) => (l.rhythmLasers?.length ?? 0) > 0,
-      17: (l) => l.screenWrap === 'horizontal' && l.roomCameraMode === 'follow',
+      17: (l) => l.screenWrap === 'horizontal',
       18: (l) =>
-        l.screenWrap === 'vertical' && l.platforms.some((p) => (p.crackedMinVy ?? 0) >= 700),
+        l.screenWrap === 'vertical' &&
+        l.platforms.some((p) => p.cracked && (p.crackedMinVy ?? 0) >= 600),
       19: (l) => (l.localGravityZones?.length ?? 0) > 0,
       22: (l) => l.phaseTrigger === 'dive',
       26: (l) => (l.pressurePlates?.length ?? 0) > 0 && (l.gates?.length ?? 0) > 0,

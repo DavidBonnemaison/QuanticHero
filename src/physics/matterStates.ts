@@ -55,7 +55,7 @@ export function stepLiquidBuoyancy(vy: number, upsideDown: number, dt: number): 
 }
 
 /**
- * Returns the dolphin-leap exit velocity when emerging out of a liquid platform (-520 * upsideDown).
+ * Returns the dolphin-leap exit velocity when emerging out of a liquid platform (-660 * upsideDown).
  */
 export function getLiquidEmergeVelocity(upsideDown: number): number {
   return PHYSICS.LIQUID_EMERGE_VY * upsideDown;

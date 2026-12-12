@@ -179,6 +179,7 @@ export default function AcceleratorMode({
         arcade: {
           gravity: { x: 0, y: 700 },
           tileBias: 32,
+          overlapBias: 12,
           fps: 120,
           fixedStep: true,
           debug: false
