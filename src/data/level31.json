@@ -13,13 +13,13 @@
     "enabled": true,
     "mechanic": "Liquid Buoyancy (↓)",
     "hintSteps": [
-      "Step onto the shimmering Liquid pool and press DOWN (↓) to plunge",
-      "Archimedes buoyancy launches you in a giant dolphin leap up the 180px ledge!"
+      "Drop off the ledge into the shimmering Liquid pool — it swallows you instantly",
+      "Archimedes buoyancy fires you in a giant dolphin leap up the 245px cliff!"
     ]
   },
   "explanations": [
-    "Ki — Pressing Down (↓) over liquid lets you sink below the surface.",
-    "Hold nothing as Archimedes upward thrust fires you higher than any ordinary jump!"
+    "Ki — Fall or press Down (↓) into a Liquid pool to sink below its surface.",
+    "Archimedes upward thrust then fires you far higher than any ordinary jump — steer toward the cliff!"
   ],
   "player": {
     "position": {
@@ -29,7 +29,7 @@
   },
   "door": {
     "x": 585,
-    "y": 359
+    "y": 354
   },
   "platforms": [
     {
@@ -40,23 +40,23 @@
     },
     {
       "x": 170,
-      "y": 495,
+      "y": 555,
       "width": 255,
-      "height": 115,
+      "height": 100,
       "matterState": "liquid"
     },
     {
       "x": 425,
-      "y": 315,
+      "y": 310,
       "width": 215,
-      "height": 295
+      "height": 345
     }
   ],
   "spikes": [],
   "particles": [],
   "quantumChallenge": {
     "kind": "zero_jumps",
-    "labelEn": "Scale the 180px Gallium cliff with ZERO jumps",
+    "labelEn": "Scale the Gallium cliff with ZERO jumps",
     "labelFr": "Franchis la falaise Gallium en ZÉRO saut"
   },
   "parTimeMs": 3600,

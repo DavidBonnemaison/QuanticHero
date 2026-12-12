@@ -702,8 +702,19 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
           (ctx.wasd?.S?.isDown ?? false) ||
           Boolean(ctx.touchController.state.diveRequested);
         const vy = hero.body ? hero.body.velocity.y : 0;
+        // Walking/jumping into the pool from the side (feet already below the surface) also plunges.
+        const platTop = plat.y - plat.height / 2;
+        const platBottom = plat.y + plat.height / 2;
+        const heroHalfH = PHYSICS.HERO_HITBOX_HALF_H;
+        if (hero.dolphinLeap) return false;
+        const enteredFromSide =
+          vy * hero.upsideDown > -100 &&
+          (hero.upsideDown === 1
+            ? hero.y + heroHalfH > platTop + 10
+            : hero.y - heroHalfH < platBottom - 10);
         if (
           hero.inLiquid ||
+          enteredFromSide ||
           shouldPlungeIntoLiquid(vy, hero.upsideDown, hero.isDiving, diveInput)
         ) {
           if (!hero.inLiquid) {

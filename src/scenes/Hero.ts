@@ -47,6 +47,8 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   public onPressurePlate = false;
   public onLiquidSurface = false;
   public inLiquid = false;
+  /** True from liquid emergence until the dolphin leap apex/landing: no air-dive or jump-cut may truncate it. */
+  public dolphinLeap = false;
   public coherenceSpeedMultiplier = 1;
   public wormholeCooldownUntil = 0;
   public hasSurfedThisJump = false;
@@ -408,6 +410,15 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       gameEvents.emit('platform:liquid_plunge', { x: this.x, y: this.y });
     }
 
+    if (
+      this.dolphinLeap &&
+      (touchingGround || this.inLiquid || this.body.velocity.y * this.upsideDown >= 0)
+    ) {
+      this.dolphinLeap = false;
+    }
+    // Holding Down to plunge must never turn into an air-dive that cancels buoyancy or the leap.
+    const diveInput = dive && !this.inLiquid && !this.dolphinLeap;
+
     const mods = this.mutationModifiers ?? DEFAULT_MUTATION_MODIFIERS;
     const effectiveVelocityMult =
       this.velocityMultiplier * this.coherenceSpeedMultiplier * mods.speedMultiplier;
@@ -431,7 +442,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         lastJumpPressedTimeMs: this.lastJumpPressedTimeMs,
         hasJumpedSinceGrounded: this.hasJumpedSinceGrounded,
         prevJumpPressed: this.prevJumpPressed,
-        jumpCutApplied: this.jumpCutApplied,
+        jumpCutApplied: this.jumpCutApplied || this.dolphinLeap,
         isDiving: this.isDiving,
         lastDiveEndTimeMs: this.lastDiveEndTimeMs,
         waveDashUntilMs: this.waveDashUntilMs,
@@ -442,7 +453,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         airControlMultiplier: mods.airControlMultiplier,
         waveDashSpeedMultiplier: mods.waveDashSpeedMultiplier
       },
-      { left: goLeft, right: goRight, jump, dive },
+      { left: goLeft, right: goRight, jump, dive: diveInput },
       delta
     );
 

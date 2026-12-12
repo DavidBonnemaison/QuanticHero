@@ -14,12 +14,12 @@
     "mechanic": "Swim Beneath the Bulkhead",
     "hintSteps": [
       "Walking on the surface hits the solid hanging wall!",
-      "Press DOWN (↓) to dive underwater and swim cleanly underneath!"
+      "Dive in just before the bulkhead and keep holding → to swim cleanly underneath!"
     ]
   },
   "explanations": [
     "Ten — Liquid is both a trampoline AND a submerged tunnel!",
-    "Press Down (↓) early in the pool so buoyancy carries you beneath the hanging bulkhead."
+    "Drop into the pool close to the bulkhead so your dive carries you beneath it."
   ],
   "player": {
     "position": {
@@ -40,7 +40,7 @@
     },
     {
       "x": 150,
-      "y": 465,
+      "y": 525,
       "width": 350,
       "height": 135,
       "matterState": "liquid"
@@ -49,7 +49,7 @@
       "x": 500,
       "y": 465,
       "width": 140,
-      "height": 135
+      "height": 235
     },
     {
       "x": 150,
@@ -58,10 +58,10 @@
       "height": 24
     },
     {
-      "x": 310,
+      "x": 373,
       "y": 144,
-      "width": 28,
-      "height": 306
+      "width": 14,
+      "height": 356
     }
   ],
   "spikes": [],

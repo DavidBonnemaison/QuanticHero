@@ -181,12 +181,14 @@ export class MatterAndFieldController {
           if (emerging) {
             hero.inLiquid = false;
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
+            hero.dolphinLeap = true;
             gameEvents.emit('platform:liquid_emerge', { x: hero.x, y: hero.y });
           }
         } else if (!overlappingLiquid && hero.inLiquid) {
           hero.inLiquid = false;
           if (hero.body.velocity.y * hero.upsideDown < 0) {
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
+            hero.dolphinLeap = true;
             gameEvents.emit('platform:liquid_emerge', { x: hero.x, y: hero.y });
           }
         }

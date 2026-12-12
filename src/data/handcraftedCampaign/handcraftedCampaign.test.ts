@@ -318,4 +318,42 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 4 (Z=1..36)', () 
     const portalRingRadius = 44;
     expect(portalCenterY - portalRingRadius).toBeGreaterThan(slab3.y + slab3.height);
   });
+
+  it('makes every handcrafted liquid pool a required, enterable dolphin-leap launcher (Z=31..35)', () => {
+    // Ordinary jump rise = 450²/(2·700) ≈ 144px; dolphin leap rise ≈ 660²/(2·700) ≈ 311px.
+    for (const id of [31, 32, 34, 35]) {
+      const plats = HANDCRAFTED_LEVELS[id].platforms;
+      const pools = plats.filter((p) => p.matterState === 'liquid');
+      expect(pools.length, `Z=${id} has pools`).toBeGreaterThan(0);
+      for (const pool of pools) {
+        // Enterable: a neighbouring solid ledge sits ABOVE/NEAR the pool surface (drop-in or side-in).
+        // Gated: some solid/plasma platform sits 160..270px above the surface within 360px horizontally.
+        const gated = plats.some(
+          (t) =>
+            t !== pool &&
+            t.matterState !== 'liquid' &&
+            t.matterState !== 'gas' &&
+            pool.y - t.y >= 160 &&
+            pool.y - t.y <= 270 &&
+            Math.abs(t.x + t.width / 2 - (pool.x + pool.width / 2)) <= 360 + pool.width / 2
+        );
+        expect(gated, `Z=${id} pool@${pool.x},${pool.y} needs a leap-gated target`).toBe(true);
+      }
+    }
+  });
+
+  it('forces the underwater swim on Z=33 (bulkhead hangs into the surface zone, pool is sunken)', () => {
+    const plats = HANDCRAFTED_LEVELS[33].platforms;
+    const pool = plats.find((p) => p.matterState === 'liquid');
+    expect(pool).toBeDefined();
+    if (!pool) return;
+    const bulkhead = plats.find((p) => p.width <= 20 && p.y + p.height > pool.y - 40);
+    expect(bulkhead, 'hanging bulkhead').toBeDefined();
+    if (!bulkhead) return;
+    // Surface walkers (hero head at pool.y-40) are blocked, submerged swimmers (>= +13px) pass.
+    expect(bulkhead.y + bulkhead.height).toBeGreaterThan(pool.y - 40);
+    expect(bulkhead.y + bulkhead.height).toBeLessThanOrEqual(pool.y - 12);
+    // Sunken: both banks are higher than the pool surface so walking in = plunging in.
+    expect(plats.some((p) => p !== pool && p.y < pool.y && p.x + p.width === pool.x)).toBe(true);
+  });
 });

@@ -293,6 +293,35 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     expect(hero.body.velocity.y).toBeGreaterThanOrEqual(320);
   });
 
+  it('does not turn Down held during plunge into an air-dive that cancels buoyancy', () => {
+    const hero = new Hero(mockScene, 200, 400, true);
+    hero.body.touching.down = false;
+    hero.inLiquid = true;
+    hero.body.velocity.y = 100;
+
+    hero.updateControl({ down: { isDown: true } } as any, null, {
+      left: false,
+      right: false,
+      jump: false
+    });
+    expect(hero.body.velocity.y).toBeLessThan(720);
+  });
+
+  it('keeps the dolphin leap intact (no air-dive, no jump-cut) until its apex', () => {
+    const hero = new Hero(mockScene, 200, 400, true);
+    hero.body.touching.down = false;
+    hero.dolphinLeap = true;
+    hero.body.velocity.y = -660;
+
+    hero.updateControl({ down: { isDown: true } } as any, null, {
+      left: false,
+      right: false,
+      jump: false
+    });
+    expect(hero.body.velocity.y).toBeLessThanOrEqual(-600);
+    expect(hero.dolphinLeap).toBe(true);
+  });
+
   it('applies coherenceSpeedMultiplier (Flow Momentum Boost) to horizontal speed', () => {
     const hero = new Hero(mockScene, 200, 400, true);
     hero.body.touching.down = true;

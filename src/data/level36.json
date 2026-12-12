@@ -55,9 +55,9 @@
     },
     {
       "x": 160,
-      "y": 580,
+      "y": 630,
       "width": 340,
-      "height": 85,
+      "height": 50,
       "matterState": "liquid"
     },
     {

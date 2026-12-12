@@ -684,27 +684,28 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       enabled: true,
       mechanic: 'Liquid Buoyancy (↓)',
       hintSteps: [
-        'Step onto the shimmering Liquid pool and press DOWN (↓) to plunge',
-        'Archimedes buoyancy launches you in a giant dolphin leap up the 180px ledge!'
+        'Drop off the ledge into the shimmering Liquid pool — it swallows you instantly',
+        'Archimedes buoyancy fires you in a giant dolphin leap up the 245px cliff!'
       ]
     },
     explanations: [
-      'Ki — Pressing Down (↓) over liquid lets you sink below the surface.',
-      'Hold nothing as Archimedes upward thrust fires you higher than any ordinary jump!'
+      'Ki — Fall or press Down (↓) into a Liquid pool to sink below its surface.',
+      'Archimedes upward thrust then fires you far higher than any ordinary jump — steer toward the cliff!'
     ],
     player: { position: { x: 80, y: 463 } },
-    door: { x: 585, y: 359 },
+    door: { x: 585, y: 354 },
     platforms: [
       { x: 20, y: 495, width: 150, height: 115 },
-      { x: 170, y: 495, width: 255, height: 115, matterState: 'liquid' },
-      // Tall 180px cliff impossible to jump without Dolphin Buoyancy leap (-520 vy)
-      { x: 425, y: 315, width: 215, height: 295 }
+      // Sunken pool (60px below the ledge): walking off the edge plunges you straight in
+      { x: 170, y: 555, width: 255, height: 100, matterState: 'liquid' },
+      // 185px cliff above the ledge: an ordinary jump reaches only ~144px, the dolphin leap ~280px
+      { x: 425, y: 310, width: 215, height: 345 }
     ],
     spikes: [],
     particles: [],
     quantumChallenge: {
       kind: 'zero_jumps',
-      labelEn: 'Scale the 180px Gallium cliff with ZERO jumps',
+      labelEn: 'Scale the Gallium cliff with ZERO jumps',
       labelFr: 'Franchis la falaise Gallium en ZÉRO saut'
     },
     parTimeMs: 3600,
@@ -720,7 +721,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       enabled: true,
       mechanic: 'Liquid ↔ Plasma Rush',
       hintSteps: [
-        'Plunge (↓) into Liquid basins to rocket onto high Plasma pads',
+        'Drop into Liquid basins: the dolphin leap is the only way up to the high Plasma pads',
         'Keep holding right through Cryo decks for pure hydro speed!'
       ]
     },
@@ -734,11 +735,11 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     platforms: [
       { x: 35, y: 620, width: 220, height: 26 },
       { x: 360, y: 590, width: 200, height: 105, matterState: 'liquid' },
-      { x: 675, y: 550, width: 165, height: 24, matterState: 'plasma' },
+      { x: 675, y: 380, width: 165, height: 24, matterState: 'plasma' },
       { x: 980, y: 460, width: 150, height: 22, matterState: 'cryo' },
       { x: 1130, y: 530, width: 260, height: 24 },
       { x: 1500, y: 590, width: 205, height: 105, matterState: 'liquid' },
-      { x: 1835, y: 550, width: 165, height: 24, matterState: 'plasma' },
+      { x: 1835, y: 380, width: 165, height: 24, matterState: 'plasma' },
       { x: 2150, y: 430, width: 270, height: 26 }
     ],
     spikes: [{ x: 0, y: 864, width: 2460, height: 16 }],
@@ -762,22 +763,23 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       mechanic: 'Swim Beneath the Bulkhead',
       hintSteps: [
         'Walking on the surface hits the solid hanging wall!',
-        'Press DOWN (↓) to dive underwater and swim cleanly underneath!'
+        'Dive in just before the bulkhead and keep holding → to swim cleanly underneath!'
       ]
     },
     explanations: [
       'Ten — Liquid is both a trampoline AND a submerged tunnel!',
-      'Press Down (↓) early in the pool so buoyancy carries you beneath the hanging bulkhead.'
+      'Drop into the pool close to the bulkhead so your dive carries you beneath it.'
     ],
     player: { position: { x: 75, y: 433 } },
     door: { x: 595, y: 509 },
     platforms: [
       { x: 20, y: 465, width: 130, height: 135 },
-      { x: 150, y: 465, width: 350, height: 135, matterState: 'liquid' },
-      { x: 500, y: 465, width: 140, height: 135 },
-      // Sealed overhead ceiling & hanging central bulkhead blocking surface walkers (y=144..450)
+      // Sunken pool: step off the ledge and you are already underwater
+      { x: 150, y: 525, width: 350, height: 135, matterState: 'liquid' },
+      { x: 500, y: 465, width: 140, height: 235 },
+      // Sealed overhead ceiling & hanging bulkhead (y=144..500) blocking surface walkers
       { x: 150, y: 120, width: 350, height: 24 },
-      { x: 310, y: 144, width: 28, height: 306 }
+      { x: 373, y: 144, width: 14, height: 356 }
     ],
     spikes: [],
     particles: [],
@@ -874,11 +876,11 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     platforms: [
       { x: 35, y: 620, width: 230, height: 26 },
       { x: 390, y: 590, width: 225, height: 105, matterState: 'liquid' },
-      { x: 750, y: 560, width: 160, height: 24, matterState: 'plasma' },
+      { x: 750, y: 380, width: 160, height: 24, matterState: 'plasma' },
       { x: 1030, y: 465, width: 135, height: 22, matterState: 'cryo' },
       { x: 1185, y: 530, width: 280, height: 24 },
       { x: 1585, y: 590, width: 225, height: 105, matterState: 'liquid' },
-      { x: 1935, y: 550, width: 165, height: 24, matterState: 'plasma' },
+      { x: 1935, y: 380, width: 165, height: 24, matterState: 'plasma' },
       { x: 2245, y: 430, width: 270, height: 26 }
     ],
     rhythmLasers: [
@@ -942,7 +944,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     platforms: [
       // Bottom symmetric runway + central Liquid basin
       { x: 20, y: 580, width: 140, height: 26, matterState: 'cryo' },
-      { x: 160, y: 580, width: 340, height: 85, matterState: 'liquid' },
+      { x: 160, y: 630, width: 340, height: 50, matterState: 'liquid' },
       { x: 500, y: 580, width: 140, height: 26, matterState: 'cryo' },
       // Mid central Plasma trampoline + Twin Gas plumes
       { x: 265, y: 390, width: 130, height: 22, matterState: 'plasma' },

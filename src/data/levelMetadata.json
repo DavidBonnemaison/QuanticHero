@@ -685,16 +685,16 @@
     "hue": "#140d2b",
     "antiHue": "#a78bfa",
     "explanations": [
-      "Ki — Pressing Down (↓) over liquid lets you sink below the surface.",
-      "Hold nothing as Archimedes upward thrust fires you higher than any ordinary jump!"
+      "Ki — Fall or press Down (↓) into a Liquid pool to sink below its surface.",
+      "Archimedes upward thrust then fires you far higher than any ordinary jump — steer toward the cliff!"
     ],
     "authorTime": 3600,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Liquid Buoyancy (↓)",
       "hintSteps": [
-        "Step onto the shimmering Liquid pool and press DOWN (↓) to plunge",
-        "Archimedes buoyancy launches you in a giant dolphin leap up the 180px ledge!"
+        "Drop off the ledge into the shimmering Liquid pool — it swallows you instantly",
+        "Archimedes buoyancy fires you in a giant dolphin leap up the 245px cliff!"
       ]
     },
     "parJumps": 0,
@@ -711,12 +711,12 @@
       "Shō — Alternates deep Liquid buoyancy pools, Cryo slides, and Plasma springs.",
       "Every dive out of the fluid converts into effortless forward airtime!"
     ],
-    "authorTime": 10933,
+    "authorTime": 7900,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Liquid ↔ Plasma Rush",
       "hintSteps": [
-        "Plunge (↓) into Liquid basins to rocket onto high Plasma pads",
+        "Drop into Liquid basins: the dolphin leap is the only way up to the high Plasma pads",
         "Keep holding right through Cryo decks for pure hydro speed!"
       ]
     },
@@ -732,7 +732,7 @@
     "antiHue": "#a3e635",
     "explanations": [
       "Ten — Liquid is both a trampoline AND a submerged tunnel!",
-      "Press Down (↓) early in the pool so buoyancy carries you beneath the hanging bulkhead."
+      "Drop into the pool close to the bulkhead so your dive carries you beneath it."
     ],
     "authorTime": 3600,
     "discoveryBox": {
@@ -740,7 +740,7 @@
       "mechanic": "Swim Beneath the Bulkhead",
       "hintSteps": [
         "Walking on the surface hits the solid hanging wall!",
-        "Press DOWN (↓) to dive underwater and swim cleanly underneath!"
+        "Dive in just before the bulkhead and keep holding → to swim cleanly underneath!"
       ]
     },
     "parJumps": 0,
@@ -780,7 +780,7 @@
       "Brace the crimson Bromine rapids: dive into basins, rebound on Plasma, and dodge BPM pulses.",
       "Keep your Cryo speed flowing past the mid-river checkpoint!"
     ],
-    "authorTime": 11033,
+    "authorTime": 8400,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Bromine Rapids & BPM Lasers",
