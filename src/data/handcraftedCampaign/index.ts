@@ -1,5 +1,6 @@
 import type { LevelData } from '../../types';
 import { PERIOD_4_HANDCRAFTED_LEVELS, PERIOD_4_KISHOTENKETSU_ARCS } from './period4';
+import { PERIOD_5_HANDCRAFTED_LEVELS, PERIOD_5_KISHOTENKETSU_ARCS } from './period5';
 import {
   type KishotenketsuArc,
   type KishotenketsuBeat,
@@ -10,17 +11,19 @@ import {
 
 export const KISHOTENKETSU_ARCS: readonly KishotenketsuArc[] = [
   ...PERIODS_1_TO_3_ARCS,
-  ...PERIOD_4_KISHOTENKETSU_ARCS
+  ...PERIOD_4_KISHOTENKETSU_ARCS,
+  ...PERIOD_5_KISHOTENKETSU_ARCS
 ];
 
 export type { KishotenketsuArc, KishotenketsuBeat, KishotenketsuRole };
 
 /**
- * Registry of handcrafted Kishōtenketsu campaign levels (Periods 1 to 4, Z=1..36).
+ * Registry of handcrafted Kishōtenketsu campaign levels (Periods 1 to 5, Z=1..54).
  */
 export const HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   ...PERIODS_1_TO_3_HANDCRAFTED_LEVELS,
-  ...PERIOD_4_HANDCRAFTED_LEVELS
+  ...PERIOD_4_HANDCRAFTED_LEVELS,
+  ...PERIOD_5_HANDCRAFTED_LEVELS
 };
 
 /**

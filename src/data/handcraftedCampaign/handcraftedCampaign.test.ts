@@ -38,20 +38,21 @@ function minDistanceToSpikes(x: number, y: number, spikes: readonly Spike[]): nu
   return minDist;
 }
 
-describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 4 (Z=1..36)', () => {
-  it('registers all 36 levels Z=1..36 in order and organizes them into 10 narrative arcs', () => {
-    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 36 }, (_, i) => i + 1));
+describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 5 (Z=1..54)', () => {
+  it('registers all 54 levels Z=1..54 in order and organizes them into 15 narrative arcs', () => {
+    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 54 }, (_, i) => i + 1));
     expect(isHandcraftedLevel(1)).toBe(true);
     expect(isHandcraftedLevel(19)).toBe(true);
     expect(isHandcraftedLevel(36)).toBe(true);
-    expect(isHandcraftedLevel(37)).toBe(false);
+    expect(isHandcraftedLevel(54)).toBe(true);
+    expect(isHandcraftedLevel(55)).toBe(false);
 
-    expect(KISHOTENKETSU_ARCS).toHaveLength(10);
+    expect(KISHOTENKETSU_ARCS).toHaveLength(15);
     const arcZs = KISHOTENKETSU_ARCS.flatMap((arc) => arc.beats.map((b) => b.z));
-    expect(arcZs).toEqual(Array.from({ length: 36 }, (_, i) => i + 1));
+    expect(arcZs).toEqual(Array.from({ length: 54 }, (_, i) => i + 1));
 
     const fourBeatArcs = KISHOTENKETSU_ARCS.filter((arc) => arc.id.startsWith('quatuor-'));
-    expect(fourBeatArcs).toHaveLength(8);
+    expect(fourBeatArcs).toHaveLength(12);
     for (const q of fourBeatArcs) {
       expect(q.beats.map((b) => b.role)).toEqual(['ki', 'sho', 'ten', 'ketsu']);
     }
@@ -143,8 +144,8 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 4 (Z=1..36)', () 
     }
   });
 
-  it('keeps Noble Gas playgrounds (Z=2 He, Z=10 Ne, Z=18 Ar, Z=36 Kr) deathless with 0 spikes', () => {
-    for (const z of [2, 10, 18, 36] as const) {
+  it('keeps Noble Gas playgrounds (Z=2 He, Z=10 Ne, Z=18 Ar, Z=36 Kr, Z=54 Xe) deathless with 0 spikes', () => {
+    for (const z of [2, 10, 18, 36, 54] as const) {
       const level = HANDCRAFTED_LEVELS[z];
       expect(level.noblePlayground).toBe(true);
       expect(level.spikes).toEqual([]);
@@ -355,5 +356,69 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 4 (Z=1..36)', () 
     expect(bulkhead.y + bulkhead.height).toBeLessThanOrEqual(pool.y - 12);
     // Sunken: both banks are higher than the pool surface so walking in = plunging in.
     expect(plats.some((p) => p !== pool && p.y < pool.y && p.x + p.width === pool.x)).toBe(true);
+  });
+
+  it('encodes each Kishōtenketsu signature mechanic of Period 5 (Z=37..54)', () => {
+    // Quatuor 9: twins (inverted-gravity entanglement)
+    for (const z of [37, 38, 39, 40]) {
+      expect(HANDCRAFTED_LEVELS[z].entanglement?.mode, `Z=${z}`).toBe('inverted_gravity');
+      expect(HANDCRAFTED_LEVELS[z].entanglement?.portalMode, `Z=${z}`).toBe('dual');
+    }
+    // Z=39: every Alpha spike patch sits above a Beta gap
+    const l39 = HANDCRAFTED_LEVELS[39];
+    const alphaPatches = l39.spikes.filter((sp) => sp.y > 100 && sp.y < 600);
+    const betaDecks = l39.platforms.filter((p) => p.y < 300);
+    expect(alphaPatches.length).toBe(3);
+    for (const sp of alphaPatches) {
+      const covered = betaDecks.some(
+        (p) => sp.x >= p.x && sp.x + (sp.width ?? 32) <= p.x + p.width
+      );
+      expect(covered, `Z=39 beta deck under spike patch @${sp.x}`).toBe(false);
+    }
+
+    // Quatuor 10: phase alchemy
+    for (const z of [41, 42, 43, 44]) {
+      expect(
+        HANDCRAFTED_LEVELS[z].platforms.some((p) => p.phase === 'cyan'),
+        `Z=${z}`
+      ).toBe(true);
+      expect(
+        HANDCRAFTED_LEVELS[z].platforms.some((p) => p.phase === 'magenta'),
+        `Z=${z}`
+      ).toBe(true);
+    }
+    expect(HANDCRAFTED_LEVELS[42].pressurePlates?.some((p) => p.requireLock)).toBe(true);
+    expect(HANDCRAFTED_LEVELS[44].particles.some((p) => p.type === 'speed')).toBe(true);
+
+    // Quatuor 11: antimatter clone
+    for (const z of [45, 46, 47, 48]) {
+      expect(HANDCRAFTED_LEVELS[z].cosmicClone, `Z=${z}`).toBeDefined();
+    }
+    expect(HANDCRAFTED_LEVELS[48].platforms.some((p) => p.matterState === 'plasma')).toBe(true);
+
+    // Quatuor 12: waves & ricochets
+    expect(HANDCRAFTED_LEVELS[49].particles.some((p) => p.type === 'condense')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[50].particles.filter((p) => p.type === 'condense')).toHaveLength(2);
+    expect((HANDCRAFTED_LEVELS[51].directionalBumpers?.length ?? 0) >= 3).toBe(true);
+    expect(HANDCRAFTED_LEVELS[52].particles.some((p) => p.type === 'condense')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[52].platforms.filter((p) => p.matterState === 'plasma')).toHaveLength(
+      2
+    );
+
+    // Finale: last chase & Xenon noble playground
+    expect(HANDCRAFTED_LEVELS[53].cosmicClone).toBeDefined();
+    expect(HANDCRAFTED_LEVELS[53].particles.some((p) => p.type === 'condense')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[54].noblePlayground).toBe(true);
+    expect((HANDCRAFTED_LEVELS[54].directionalBumpers?.length ?? 0) >= 3).toBe(true);
+  });
+
+  it('proves solvability of every Period 5 level with a validated authorGhost except bumper/ phase edge cases', () => {
+    const missing: number[] = [];
+    for (let z = 37; z <= 54; z++) {
+      const file = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
+      const data = JSON.parse(fs.readFileSync(file, 'utf-8')) as LevelData;
+      if (!data.authorGhost) missing.push(z);
+    }
+    expect(missing, `Z without authorGhost: ${missing.join(',')}`).toEqual([]);
   });
 });

@@ -821,39 +821,69 @@
     "id": "37",
     "symbol": "Rb",
     "atom": "Rubidium",
-    "uncertainty": 37,
     "hue": "#260618",
     "antiHue": "#e11d48",
-    "explanations": [],
-    "authorTime": 14033,
-    "parJumps": 10,
-    "isSignature": false,
+    "explanations": [
+      "Ki — A mirrored twin walks the ceiling: every jump you make, Beta makes too.",
+      "Hop the four short gaps and dock Alpha (floor) and Beta (ceiling) into their portals."
+    ],
+    "authorTime": 6300,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Twin Worlds (Alpha ↔ Beta)",
+      "hintSteps": [
+        "Beta lives upside-down on the ceiling and mirrors every move you make",
+        "Jump the gaps together — both twins must reach their portals!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level38": {
     "id": "38",
     "symbol": "Sr",
     "atom": "Strontium",
-    "uncertainty": 38,
     "hue": "#260505",
     "antiHue": "#ef4444",
-    "explanations": [],
-    "authorTime": 9550,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Rolling hills and icy ledges: what is a climb for Alpha is a drop for Beta.",
+      "Keep your momentum on the Cryo slides and sync both landings on the far peak."
+    ],
+    "authorTime": 8667,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Mirrored Cryo Slides",
+      "hintSteps": [
+        "The twins slide together on icy Cryo ledges — release early, jump on time",
+        "Terrain rises for Alpha exactly as it falls for Beta"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level39": {
     "id": "39",
     "symbol": "Y",
     "atom": "Yttrium",
-    "uncertainty": 39,
     "hue": "#0d1a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 12017,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ten — The twins do not share the same danger: spikes below, voids above.",
+      "Take off together right before each void so Alpha also hops its spike patch."
+    ],
+    "authorTime": 4700,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Asymmetric Twin Hazards",
+      "hintSteps": [
+        "Alpha faces spikes on a solid floor — Beta faces gaps on a broken ceiling",
+        "One single jump must clear BOTH threats at once"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level40": {
@@ -863,14 +893,17 @@
     "hue": "#12182b",
     "antiHue": "#60a5fa",
     "explanations": [
-      "Living Floor: Alpha (+g) and Beta (-g) sprint across 9 mirrored peaks & valleys!",
-      "Keep both twins synchronized across Cryo slides and tight gaps into the dual portals."
+      "Ketsu — Everything you learned in Rubidium, Strontium and Yttrium, at full sprint.",
+      "Nine mirrored peaks: land both twins on Cryo slides and glide into the dual portals."
     ],
     "authorTime": 11483,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Entangled Living Floor",
-      "hintSteps": ["Alpha (+g) & Beta (-g) move synced", "Guide both twins to dual portals"]
+      "hintSteps": [
+        "Nine mirrored peaks and valleys: Alpha (+g) and Beta (-g) move as one",
+        "Keep both twins synchronized across Cryo slides into the dual portals"
+      ]
     },
     "parJumps": 8,
     "isSignature": true,
@@ -880,13 +913,23 @@
     "id": "41",
     "symbol": "Nb",
     "atom": "Niobium",
-    "uncertainty": 41,
     "hue": "#0a1d20",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 8250,
+    "explanations": [
+      "Ki — Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.",
+      "Alternating ledges are no accident: just keep hopping from one to the next!"
+    ],
+    "authorTime": 7283,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Phase Flip on Jump",
+      "hintSteps": [
+        "Every jump flips the world between Cyan and Magenta",
+        "Land on the ledge whose color matches the phase you jump into"
+      ]
+    },
     "parJumps": 5,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level42": {
@@ -896,11 +939,19 @@
     "hue": "#0e1c18",
     "antiHue": "#34d399",
     "explanations": [
-      "Phase Remote: grab Duplicate, climb the alternating Cyan ↔ Magenta peak, and lock the plate!",
-      "Blaze across the final phased spans straight through the unlocked Molybdenum gate."
+      "Shō — Duplicate your particle, ride the phased ledges and lock the plate on the terrace.",
+      "Blaze across the final phased spans straight through the unlocked gate."
     ],
     "authorTime": 9283,
-    "parJumps": 6,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Duplicate Clone & Phase Remote",
+      "hintSteps": [
+        "Grab the Duplicate orb, climb the alternating Cyan ↔ Magenta peak",
+        "Lock the pressure plate to unlock the Molybdenum gate"
+      ]
+    },
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -908,52 +959,92 @@
     "id": "43",
     "symbol": "Tc",
     "atom": "Technetium",
-    "uncertainty": 43,
     "hue": "#20082b",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 13050,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ten — You never need to cross the gap: flip the world while standing on grey ground.",
+      "Never jump on a bridge: it would vanish beneath your feet!"
+    ],
+    "authorTime": 4800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Hop in Place",
+      "hintSteps": [
+        "The bridge ahead is missing — it is the other color!",
+        "Hop on the solid grey platform to flip phase, then walk (never jump) across"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level44": {
     "id": "44",
     "symbol": "Ru",
     "atom": "Ruthenium",
-    "uncertainty": 44,
     "hue": "#1d102e",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 9433,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Every phase trick of Niobium, Molybdenum and Technetium in one sprint.",
+      "Take the Speed orb at the checkpoint and fly across the great void."
+    ],
+    "authorTime": 10700,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Phase + Speed Chasm",
+      "hintSteps": [
+        "Hop the phase stairs, flip on grey ground, then grab the Speed orb",
+        "Sprint across the 470px void — the landing color matches your last jump!"
+      ]
+    },
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level45": {
     "id": "45",
     "symbol": "Rh",
     "atom": "Rhodium",
-    "uncertainty": 45,
     "hue": "#0e1a2c",
     "antiHue": "#93c5fd",
-    "explanations": [],
-    "authorTime": 10300,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Your antimatter twin starts chasing you shortly after you move.",
+      "Keep a steady rhythm across the platforms and reach the portal before it catches up."
+    ],
+    "authorTime": 7550,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Antimatter Cosmic Clone",
+      "hintSteps": [
+        "An antimatter clone replays your exact path, 3 seconds behind",
+        "It is lethal on contact — never stop for long!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level46": {
     "id": "46",
     "symbol": "Pd",
     "atom": "Palladium",
-    "uncertainty": 46,
     "hue": "#111827",
     "antiHue": "#cbd5e1",
-    "explanations": ["The supernova reaches its crest.", "Speed, passage, and shifting ground."],
-    "authorTime": 8050,
-    "parJumps": 4,
-    "isSignature": false,
+    "explanations": [
+      "Shō — The pursuit turns vertical: a staircase of icy and decaying ledges.",
+      "Never stall mid-climb, the clone is only two seconds behind."
+    ],
+    "authorTime": 8133,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Climbing Chase",
+      "hintSteps": [
+        "The clone replays every step, including the climb!",
+        "Chain the rising steps without hesitation"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level47": {
@@ -963,8 +1054,8 @@
     "hue": "#0f172a",
     "antiHue": "#f1f5f9",
     "explanations": [
-      "Your Antimatter Cosmic Clone traces your exact path 1.5s behind — stopping is fatal!",
-      "Grab Speed orbs, clear the 475px speed chasm, and vault decaying bridges at top speed!"
+      "Ten — The clone returns at full chase: stopping is fatal, speed is your only friend.",
+      "Grab both Speed orbs, clear the 475px chasm and vault the decaying bridges!"
     ],
     "authorTime": 6317,
     "discoveryBox": {
@@ -972,7 +1063,7 @@
       "mechanic": "Antimatter Cosmic Clone",
       "hintSteps": ["Antimatter clone trails 1.5s back", "Grab Speed & clear voids — run!"]
     },
-    "parJumps": 5,
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -980,29 +1071,46 @@
     "id": "48",
     "symbol": "Cd",
     "atom": "Cadmium",
-    "uncertainty": 48,
     "hue": "#0d1c29",
     "antiHue": "#38bdf8",
     "explanations": [
-      "Light fades beneath a lingering step.",
-      "Stand still, and the ground forgets you."
+      "Ketsu — Cryo, Plasma and decaying decks with the antimatter clone on your heels.",
+      "Hold right on the Plasma pad: the bounce carries you up to the high ledge."
     ],
-    "authorTime": 13600,
-    "parJumps": 7,
-    "isSignature": false,
+    "authorTime": 10483,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Coaster Chase",
+      "hintSteps": [
+        "Ride Cryo slides and Plasma springs without ever braking",
+        "Land the springboard on the high ledge, then keep sliding!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level49": {
     "id": "49",
     "symbol": "In",
     "atom": "Indium",
-    "uncertainty": 49,
     "hue": "#0b0f30",
     "antiHue": "#6366f1",
-    "explanations": [],
-    "authorTime": 13467,
-    "parJumps": 10,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Condense orbs let you freeze your own trail into a mid-air wave bridge.",
+      "Take the orb, run off the edge and trigger [⚡] to cross the 485px void."
+    ],
+    "authorTime": 7017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "De Broglie Wave Bridge",
+      "hintSteps": [
+        "Grab the Condense orb before the giant void",
+        "Tap [⚡] mid-air to crystallize a bridge"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level50": {
@@ -1012,8 +1120,8 @@
     "hue": "#121826",
     "antiHue": "#94a3b8",
     "explanations": [
-      "Collect Condense orbs and trigger [⚡] (◈) to crystallize mid-air wave bridges!",
-      "Clear TWO massive 485px Tin chasms and undulating Cryo stepping ledges at full speed."
+      "Shō — Two massive 485px chasms: collect a Condense orb before each one.",
+      "Chain the bridges, the Cryo ledges and the final decay hop at full speed."
     ],
     "authorTime": 12133,
     "discoveryBox": {
@@ -1021,7 +1129,7 @@
       "mechanic": "De Broglie Wave Bridge",
       "hintSteps": ["Grab Condense before giant voids", "Tap [⚡] mid-air to build bridges"]
     },
-    "parJumps": 7,
+    "parJumps": 9,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1029,42 +1137,69 @@
     "id": "51",
     "symbol": "Sb",
     "atom": "Antimony",
-    "uncertainty": 51,
     "hue": "#111b29",
     "antiHue": "#67e8f9",
-    "explanations": [],
-    "authorTime": 11683,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Bumpers float in the middle of the voids: the only bridge is the ricochet.",
+      "Trust the arrow: leave the edge, touch the bumper and steer in flight."
+    ],
+    "authorTime": 5317,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Directional Bumpers",
+      "hintSteps": [
+        "Jump into the glowing bumper to be fired along its arrow",
+        "Aim your leap so the cannon sends you to the next ledge"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level52": {
     "id": "52",
     "symbol": "Te",
     "atom": "Tellurium",
-    "uncertainty": 52,
     "hue": "#0b1d1f",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Two identical fermions refuse the same place.",
-      "Bring them close and measure the recoil."
+      "Ketsu — Wave bridge, Plasma springs and a long skyline sprint to the portal.",
+      "The Condense orb is only at the start: spend it on the very first void."
     ],
-    "authorTime": 12700,
-    "parJumps": 9,
-    "isSignature": false,
+    "authorTime": 9900,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wave Bridge + Plasma Skyway",
+      "hintSteps": [
+        "Condense a bridge to the first Plasma pad",
+        "Each pad springs you onto a higher deck — hold right!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level53": {
     "id": "53",
     "symbol": "I",
     "atom": "Iodine",
-    "uncertainty": 53,
     "hue": "#200730",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 8067,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ki — The finale begins: the clone chases you across a wave-bridged void.",
+      "Trigger [⚡] while running: stopping to think is what the clone wants."
+    ],
+    "authorTime": 9700,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Clone Chase + Wave Bridge",
+      "hintSteps": [
+        "The antimatter clone is back — keep moving",
+        "Condense a bridge mid-air without stopping!"
+      ]
+    },
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level54": {
@@ -1074,12 +1209,20 @@
     "hue": "#091c30",
     "antiHue": "#60a5fa",
     "explanations": [
-      "Xenon Noble Playground: zero spikes, Plasma trampolines, 45° Bumpers & Gravity Wells!",
+      "Ketsu — Xenon Noble Playground: zero hazards, every mechanic of Period 5 is a toy.",
       "Ride the neon skyway rollercoaster in one breathless high-speed symphony."
     ],
     "authorTime": 11500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Noble Playground: Xenon Symphony",
+      "hintSteps": [
+        "Zero spikes — ride Plasma trampolines, bumpers and Gravity Wells",
+        "Let the neon skyway carry you to the portal in one breath"
+      ]
+    },
     "noblePlayground": true,
-    "parJumps": 4,
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
