@@ -46,6 +46,32 @@ import { SetPieceController } from './SetPieceController';
 import type { GameSceneContext, SuperposedPlatformEntry, SuperposedSpikeEntry } from './types';
 
 /**
+ * Synchronizes an Arcade Physics body's position, prev, and prevFrame immediately
+ * after an instantaneous hero coordinate teleport (screen-wrap, tunnel, wormhole)
+ * so Phaser's postUpdate() delta (position - prevFrame) does not double-apply the jump.
+ */
+export function syncBodyAfterTeleport(hero: Hero, axis: 'x' | 'y' | 'both' = 'both'): void {
+  const b = hero.body as
+    | (Phaser.Physics.Arcade.Body & { prevFrame?: { x: number; y: number } })
+    | null
+    | undefined;
+  if (!b) return;
+  if ((axis === 'x' || axis === 'both') && 'x' in b) {
+    const nextBodyX = hero.x - (b.width || 0) / 2;
+    b.x = nextBodyX;
+    if ('prev' in b && b.prev) b.prev.x = nextBodyX;
+    if (b.prevFrame) b.prevFrame.x = nextBodyX;
+  }
+  if ((axis === 'y' || axis === 'both') && 'y' in b) {
+    const nextBodyY = hero.y - (b.height || 0) / 2;
+    b.y = nextBodyY;
+    if ('prev' in b && b.prev) b.prev.y = nextBodyY;
+    if (b.prevFrame) b.prevFrame.y = nextBodyY;
+  }
+  b.updateCenter?.();
+}
+
+/**
  * Main gameplay mechanics facade: particle power-ups, entanglement & tether,
  * clone fusion/fission, toroidal screen-wrap, matter states, quantum pinning,
  * wormholes, de Broglie crystallization, antigravity bubbles, and set-pieces.
@@ -284,18 +310,12 @@ export class QuantumSystems {
       );
       if (wrapped.wrappedX) {
         hero.x = wrapped.x;
-        if (hero.body && 'x' in hero.body) {
-          const b = hero.body as Phaser.Physics.Arcade.Body;
-          b.x = wrapped.x - (b.width || 0) / 2;
-        }
+        syncBodyAfterTeleport(hero, 'x');
         gameEvents.emit('hero:screen_wrap', { axis: 'x', x: hero.x, y: hero.y });
       }
       if (wrapped.wrappedY) {
         hero.y = wrapped.y;
-        if (hero.body && 'y' in hero.body) {
-          const b = hero.body as Phaser.Physics.Arcade.Body;
-          b.y = wrapped.y - (b.height || 0) / 2;
-        }
+        syncBodyAfterTeleport(hero, 'y');
         gameEvents.emit('hero:screen_wrap', { axis: 'y', x: hero.x, y: hero.y });
       }
     }
@@ -718,10 +738,7 @@ export class QuantumSystems {
         );
         if (vertRes?.canTunnel) {
           hero.y = vertRes.exitY;
-          hero.body.y = hero.y - hero.body.height / 2;
-          if ('prev' in hero.body && hero.body.prev) {
-            hero.body.prev.y = hero.body.y;
-          }
+          syncBodyAfterTeleport(hero, 'y');
           hero.tunnelCharges--;
           gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
           ctx.showRetroToast(
@@ -750,10 +767,7 @@ export class QuantumSystems {
         const result = checkTunnelObstacle(hero.x, hero.y, heroW, heroH, dir, p);
         if (result?.canTunnel) {
           hero.x = result.exitX;
-          hero.body.x = hero.x - hero.body.width / 2;
-          if ('prev' in hero.body && hero.body.prev) {
-            hero.body.prev.x = hero.body.x;
-          }
+          syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
           gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
           ctx.showRetroToast(
@@ -777,10 +791,7 @@ export class QuantumSystems {
         );
         if (edgeResult?.canTunnel) {
           hero.x = edgeResult.exitX;
-          hero.body.x = hero.x - hero.body.width / 2;
-          if ('prev' in hero.body && hero.body.prev) {
-            hero.body.prev.x = hero.body.x;
-          }
+          syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
           gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, screenEdge: true });
           ctx.showRetroToast(

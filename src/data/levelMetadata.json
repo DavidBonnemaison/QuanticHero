@@ -409,44 +409,67 @@
     "hue": "#1b0d2e",
     "antiHue": "#e879f9",
     "explanations": [
-      "Local Gravity Zones alter gravity inside their glowing fields!",
-      "Soar across twin low-G canyons, skim the inverted ceiling field, and dive to the portal!"
+      "Ki — Entering a glowing violet gravity field reverses your weight toward the ceiling.",
+      "Stroll right into the anti-gravity column and float smoothly over the spikes in zero jumps!"
     ],
-    "authorTime": 10383,
+    "authorTime": 3200,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Local Gravity Zones",
-      "hintSteps": ["Glowing fields alter gravity", "Soar across low-G & inverted zones"]
+      "mechanic": "Local Inverted Gravity",
+      "hintSteps": [
+        "Walk into the purple anti-gravity column to flip onto the ceiling",
+        "Cross above the spikes and drop back down into the portal!"
+      ]
     },
-    "parJumps": 6,
+    "parJumps": 0,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level20": {
     "id": "20",
     "symbol": "Ca",
     "atom": "Calcium",
-    "uncertainty": 20,
     "hue": "#1e1005",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 8450,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Ride the inverted gravity shafts along icy Cryo ceiling tracks.",
+      "Time each exit drop toward the checkpoint and Plasma launch deck!"
+    ],
+    "authorTime": 8017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Gravity Flip Slalom",
+      "hintSteps": [
+        "Chain Cryo ceiling runs through alternating gravity zones",
+        "Drop out cleanly onto the Plasma spring at the end!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level21": {
     "id": "21",
     "symbol": "Sc",
     "atom": "Scandium",
-    "uncertainty": 21,
     "hue": "#0d1824",
     "antiHue": "#67e8f9",
-    "explanations": [],
-    "authorTime": 8967,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Climb the entire 1320px tower purely by steering between alternating gravity elevators.",
+      "Exiting an anti-gravity column restores normal weight so you land softly on the next deck!"
+    ],
+    "authorTime": 7800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Anti-Gravity Shaft Tower",
+      "hintSteps": [
+        "Ride each violet elevator column up to the solid ceiling",
+        "Steer off the top edge — zero jumps needed to summit!"
+      ]
+    },
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level22": {
     "id": "22",
@@ -455,16 +478,19 @@
     "hue": "#121929",
     "antiHue": "#a5f3fc",
     "explanations": [
-      "Jumping does NOT change phase here — only Dive (↓) flips Cyan ↔ Magenta!",
-      "Climb and plunge across 8 alternating phased ledges with surgical mid-air dives."
+      "Ketsu — Titanium locks Jump phase and binds Cyan ↔ Magenta shifts to your Dive (↓) dash!",
+      "Leap freely, then snap Down (↓) before touchdown to materialize the matching color bridge."
     ],
-    "authorTime": 8817,
+    "authorTime": 7150,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Dive-Phase Trigger",
-      "hintSteps": ["Jumps do NOT flip phase here", "Tap Dive (↓) mid-air to flip phase"]
+      "mechanic": "Dive Phase Trigger (↓)",
+      "hintSteps": [
+        "Jumping keeps phase — press DOWN (↓) mid-air to flip Cyan ↔ Magenta!",
+        "Dive to phase onto each color ledge before landing!"
+      ]
     },
-    "parJumps": 8,
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -472,40 +498,70 @@
     "id": "23",
     "symbol": "V",
     "atom": "Vanadium",
-    "uncertainty": 23,
     "hue": "#081c1c",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 12950,
-    "parJumps": 5,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — When two particles are quantum-entangled in mirror_x, moving right pulls both inward.",
+      "Scale the crystal stairs in unison and dock Alpha + Beta into the single Vanadium portal!"
+    ],
+    "authorTime": 3533,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Quantum Entanglement (Alpha ↔ Beta)",
+      "hintSteps": [
+        "Alpha & mirror Beta share one mind — moving Right draws both inward!",
+        "Ascend the symmetric steps so both enter the central portal together"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level24": {
     "id": "24",
     "symbol": "Cr",
     "atom": "Chromium",
-    "uncertainty": 24,
     "hue": "#1c0915",
     "antiHue": "#fb7185",
-    "explanations": [],
-    "authorTime": 9283,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — Beta walks upside-down on the ceiling while an energy lasso links you both.",
+      "Sweep the center Speed orb with your tether beam so both twins soar into their portals!"
+    ],
+    "authorTime": 2800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Entanglement Laser Lasso",
+      "hintSteps": [
+        "Your connecting laser beam sweeps mid-air orbs you cannot touch alone!",
+        "Sweep the >> Speed orb across the middle to clear the 420px dual chasm"
+      ]
+    },
+    "parJumps": 1,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level25": {
     "id": "25",
     "symbol": "Mn",
     "atom": "Manganese",
-    "uncertainty": 25,
     "hue": "#1c0f2a",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 17617,
-    "parJumps": 14,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — When your beam brushes a magnetic pylon, Beta swings in a tight pendulum arc.",
+      "Hold Right across the upper skybridge to guide Beta into the bottom-left Manganese portal!"
+    ],
+    "authorTime": 3600,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Magnetic Tether Pulley",
+      "hintSteps": [
+        "Your entanglement tether hooks onto central magnetic pylons",
+        "Run across the top bridge to swing mirror Beta over the lower gap!"
+      ]
+    },
+    "parJumps": 1,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level26": {
     "id": "26",
@@ -514,16 +570,19 @@
     "hue": "#1a1110",
     "antiHue": "#e63946",
     "explanations": [
-      "Duplicate a clone, grab the Pauli orb, race across decaying bridges, and lock the plate!",
-      "Blast straight through the unlocked full-height Iron gate over the final spike hurdles."
+      "Ketsu — The Iron Core Climax: combine Pauli recoil launch and Clone Alibi lock.",
+      "Unlock the sealed Iron Core gate, time the BPM forge laser, and trigger core collapse!"
     ],
-    "authorTime": 10483,
+    "authorTime": 9200,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Pauli & Pressure Lock",
-      "hintSteps": ["Grab Clone + Pauli to lock plate", "Hold plate down to open Iron gate"]
+      "mechanic": "Iron Core Fission Vault",
+      "hintSteps": [
+        "Grab Clone + Pauli to blast over the 420px stellar forge chasm",
+        "Hold the upper gold plate with a clone and slip past the Iron gate!"
+      ]
     },
-    "parJumps": 7,
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -531,29 +590,46 @@
     "id": "27",
     "symbol": "Co",
     "atom": "Cobalt",
-    "uncertainty": 27,
     "hue": "#06132a",
     "antiHue": "#3b82f6",
     "explanations": [
-      "Beyond iron, the star shatters.",
-      "Echoes and thin walls drift in the blast."
+      "Ki — The Cobalt Supernova splits the world across an unjumpable 365px chasm.",
+      "Activate Condense mid-flight to solidify your glowing wave trail into a bridge under your boots!"
     ],
-    "authorTime": 9067,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "authorTime": 3800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "de Broglie Condense ([⚡])",
+      "hintSteps": [
+        "Grab 〰 Condense and leap out over the wide 365px supernova abyss",
+        "Tap [⚡] (E / Double-Tap) mid-air to freeze your wave trail into solid ice!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level28": {
     "id": "28",
     "symbol": "Ni",
     "atom": "Nickel",
-    "uncertainty": 28,
     "hue": "#081c15",
     "antiHue": "#34d399",
-    "explanations": [],
-    "authorTime": 6967,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Ride magnetic Gravity Wells to bend your flight path cleanly over Nickel voids.",
+      "Hold forward through every orbital ring and touch down gently on the checkpoint!"
+    ],
+    "authorTime": 6200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Orbital Gravity Wells",
+      "hintSteps": [
+        "Cyan Attract wells lift your jump arc high across wide voids",
+        "Pink Repel wells slingshot you up and forward!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level29": {
@@ -563,83 +639,136 @@
     "hue": "#041f19",
     "antiHue": "#22c55e",
     "explanations": [
-      "7 alternating Gravity Wells curve your jumps and slingshot you across massive chasms!",
-      "Ride the orbital peaks & plunges at full sprint straight into the Copper portal."
+      "Ten — Sometimes forward flight must curve backward: launch off the right corner catapult!",
+      "Hold LEFT mid-air as the upper Attract well captures your arc onto the Copper balcony!"
     ],
-    "authorTime": 9900,
+    "authorTime": 4800,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Orbital Gravity Wells",
-      "hintSteps": ["Attract wells curve arcs upward", "Repel wells slingshot over voids"]
+      "mechanic": "Binary Slingshot Puzzle",
+      "hintSteps": [
+        "The Copper exit is right above you — unreachable from the ground!",
+        "Hit the right Plasma + Repel well, then steer LEFT through the top Attract well!"
+      ]
     },
-    "parJumps": 7,
+    "parJumps": 0,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level30": {
     "id": "30",
     "symbol": "Zn",
     "atom": "Zinc",
-    "uncertainty": 30,
     "hue": "#0c1626",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 16817,
-    "parJumps": 13,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Chain Gravity Wells, de Broglie crystallization, and a directional bumper finale.",
+      "Crystallize your foothold halfway across the 450px chasm, then ride the bumper home!"
+    ],
+    "authorTime": 7333,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Orbital + de Broglie Relay",
+      "hintSteps": [
+        "Slingshot to the checkpoint and grab 〰 Condense",
+        "Solidify a mid-air crystal bridge across the 450px central void!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level31": {
     "id": "31",
     "symbol": "Ga",
     "atom": "Gallium",
-    "uncertainty": 31,
     "hue": "#140d2b",
     "antiHue": "#a78bfa",
-    "explanations": [],
-    "authorTime": 9883,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — Pressing Down (↓) over liquid lets you sink below the surface.",
+      "Hold nothing as Archimedes upward thrust fires you higher than any ordinary jump!"
+    ],
+    "authorTime": 3600,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Liquid Buoyancy (↓)",
+      "hintSteps": [
+        "Step onto the shimmering Liquid pool and press DOWN (↓) to plunge",
+        "Archimedes buoyancy launches you in a giant dolphin leap up the 180px ledge!"
+      ]
+    },
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level32": {
     "id": "32",
     "symbol": "Ge",
     "atom": "Germanium",
-    "uncertainty": 32,
     "hue": "#0a1d28",
     "antiHue": "#22d3ee",
-    "explanations": [],
-    "authorTime": 17000,
-    "parJumps": 11,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Alternates deep Liquid buoyancy pools, Cryo slides, and Plasma springs.",
+      "Every dive out of the fluid converts into effortless forward airtime!"
+    ],
+    "authorTime": 10933,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Liquid ↔ Plasma Rush",
+      "hintSteps": [
+        "Plunge (↓) into Liquid basins to rocket onto high Plasma pads",
+        "Keep holding right through Cryo decks for pure hydro speed!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level33": {
     "id": "33",
     "symbol": "As",
     "atom": "Arsenic",
-    "uncertainty": 33,
     "hue": "#1c1f0d",
     "antiHue": "#a3e635",
-    "explanations": [],
-    "authorTime": 7733,
-    "parJumps": 5,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Liquid is both a trampoline AND a submerged tunnel!",
+      "Press Down (↓) early in the pool so buoyancy carries you beneath the hanging bulkhead."
+    ],
+    "authorTime": 3600,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Swim Beneath the Bulkhead",
+      "hintSteps": [
+        "Walking on the surface hits the solid hanging wall!",
+        "Press DOWN (↓) to dive underwater and swim cleanly underneath!"
+      ]
+    },
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level34": {
     "id": "34",
     "symbol": "Se",
     "atom": "Selenium",
-    "uncertainty": 34,
     "hue": "#24081c",
     "antiHue": "#f472b6",
-    "explanations": [],
-    "authorTime": 9633,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ketsu — Combine three vertical Liquid geysers, Gas updrafts, and a summit BPM laser.",
+      "Reach the mid-tower checkpoint safely, then surf the violet gas plume skyward!"
+    ],
+    "authorTime": 8800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Hydro Geyser Ascent",
+      "hintSteps": [
+        "Dive into each Liquid basin to dolphin-leap up to the next tier",
+        "Watch the summit BPM laser rhythm before entering!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level35": {
     "id": "35",
@@ -648,16 +777,19 @@
     "hue": "#240909",
     "antiHue": "#f87171",
     "explanations": [
-      "Dive into Liquid Bromine basins and catapult off Plasma trampolines over spike valleys!",
-      "Keep holding forward to chain every buoyant launch straight into the portal."
+      "Brace the crimson Bromine rapids: dive into basins, rebound on Plasma, and dodge BPM pulses.",
+      "Keep your Cryo speed flowing past the mid-river checkpoint!"
     ],
-    "authorTime": 12117,
+    "authorTime": 11033,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Liquid & Plasma Matter",
-      "hintSteps": ["Plunge in Liquid for buoyant lift", "Bounce off Plasma across big voids"]
+      "mechanic": "Bromine Rapids & BPM Lasers",
+      "hintSteps": [
+        "Chain Liquid dives and Plasma springs over spike valleys",
+        "Time your dolphin emerges cleanly past the BPM lasers!"
+      ]
     },
-    "parJumps": 6,
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -668,14 +800,22 @@
     "hue": "#150f2b",
     "antiHue": "#818cf8",
     "explanations": [
-      "Krypton Noble Playground: zero spikes, inverted-gravity entangled rollercoaster!",
-      "Synchronize Alpha and Beta across 9 mirrored Liquid & Cryo waves to both portals!"
+      "Ketsu — Krypton Noble Playground: zero hazards, pure entangled mirror choreography!",
+      "Float through twin Gas plumes or plunge the central basin to reunite at the top!"
     ],
-    "authorTime": 11567,
+    "authorTime": 3483,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Noble Playground: Entangled Ballet",
+      "hintSteps": [
+        "Zero spikes — ride symmetric Gas plumes, Liquid pool & Plasma pad!",
+        "Lift both entangled halves up into their mirrored Krypton portals!"
+      ]
+    },
     "noblePlayground": true,
-    "parJumps": 8,
+    "parJumps": 3,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level37": {
     "id": "37",

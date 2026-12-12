@@ -38,19 +38,21 @@ function minDistanceToSpikes(x: number, y: number, spikes: readonly Spike[]): nu
   return minDist;
 }
 
-describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 3 (Z=1..18)', () => {
-  it('registers all 18 levels Z=1..18 in order and organizes them into Prologue + 4 Kishōtenketsu arcs', () => {
-    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 4 (Z=1..36)', () => {
+  it('registers all 36 levels Z=1..36 in order and organizes them into 10 narrative arcs', () => {
+    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 36 }, (_, i) => i + 1));
     expect(isHandcraftedLevel(1)).toBe(true);
-    expect(isHandcraftedLevel(18)).toBe(true);
-    expect(isHandcraftedLevel(19)).toBe(false);
+    expect(isHandcraftedLevel(19)).toBe(true);
+    expect(isHandcraftedLevel(36)).toBe(true);
+    expect(isHandcraftedLevel(37)).toBe(false);
 
-    expect(KISHOTENKETSU_ARCS).toHaveLength(5);
+    expect(KISHOTENKETSU_ARCS).toHaveLength(10);
     const arcZs = KISHOTENKETSU_ARCS.flatMap((arc) => arc.beats.map((b) => b.z));
-    expect(arcZs).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    expect(arcZs).toEqual(Array.from({ length: 36 }, (_, i) => i + 1));
 
-    const quatuors = KISHOTENKETSU_ARCS.slice(1);
-    for (const q of quatuors) {
+    const fourBeatArcs = KISHOTENKETSU_ARCS.filter((arc) => arc.id.startsWith('quatuor-'));
+    expect(fourBeatArcs).toHaveLength(8);
+    for (const q of fourBeatArcs) {
       expect(q.beats.map((b) => b.role)).toEqual(['ki', 'sho', 'ten', 'ketsu']);
     }
   });
@@ -89,7 +91,7 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 3 (Z=1..18)', () 
     }
   });
 
-  it('keeps spawn, checkpoints, door, and rendered portal within bounds and >= 36px clear of spikes', () => {
+  it('keeps spawn, checkpoints, door, portals, betaSpawn, and betaPortal within bounds and >= 36px clear of spikes', () => {
     for (const z of HANDCRAFTED_LEVEL_IDS) {
       const level = HANDCRAFTED_LEVELS[z];
       const portalCenterX = level.door.x - 48;
@@ -99,6 +101,31 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 3 (Z=1..18)', () 
         { label: 'door', x: level.door.x, y: level.door.y },
         { label: 'portal', x: portalCenterX, y: portalCenterY }
       ];
+
+      if (level.entanglement?.betaSpawn) {
+        points.push({
+          label: 'betaSpawn',
+          x: level.entanglement.betaSpawn.x,
+          y: level.entanglement.betaSpawn.y
+        });
+      }
+      if (level.entanglement?.betaDoor) {
+        const isBetaInverted =
+          level.entanglement.mode === 'inverted_gravity' ||
+          level.entanglement.mode === 'mirror_and_gravity';
+        points.push({
+          label: 'betaDoor',
+          x: level.entanglement.betaDoor.x,
+          y: level.entanglement.betaDoor.y
+        });
+        points.push({
+          label: 'betaPortal',
+          x: level.entanglement.betaDoor.x - 48,
+          y: isBetaInverted
+            ? level.entanglement.betaDoor.y + 32
+            : level.entanglement.betaDoor.y - 96
+        });
+      }
 
       for (const [idx, cp] of (level.checkpoints ?? []).entries()) {
         points.push({ label: `checkpoint[${idx}]`, x: cp.x, y: cp.y });
@@ -116,15 +143,35 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 3 (Z=1..18)', () 
     }
   });
 
-  it('keeps Noble Gas playgrounds (Z=2 He, Z=10 Ne, Z=18 Ar) deathless with 0 spikes', () => {
-    for (const z of [2, 10, 18] as const) {
+  it('keeps Noble Gas playgrounds (Z=2 He, Z=10 Ne, Z=18 Ar, Z=36 Kr) deathless with 0 spikes', () => {
+    for (const z of [2, 10, 18, 36] as const) {
       const level = HANDCRAFTED_LEVELS[z];
       expect(level.noblePlayground).toBe(true);
       expect(level.spikes).toEqual([]);
     }
   });
 
-  it('encodes each Kishōtenketsu signature mechanic across all 18 levels', () => {
+  it('protects every inverted localGravityZone with solid overhead ceiling coverage so upside-down heroes cannot hit scene bounds', () => {
+    for (const z of HANDCRAFTED_LEVEL_IDS) {
+      const level = HANDCRAFTED_LEVELS[z];
+      const invertedZones = (level.localGravityZones ?? []).filter((gz) => gz.gravitySign === -1);
+      for (const gz of invertedZones) {
+        const hasCeiling = level.platforms.some(
+          (p) =>
+            p.matterState !== 'gas' &&
+            p.x <= gz.x &&
+            p.x + p.width >= gz.x + gz.width &&
+            p.y >= 40 &&
+            p.y <= gz.y + 40
+        );
+        expect(hasCeiling, `Z=${z} inverted gravity zone at x=${gz.x} lacks ceiling catch`).toBe(
+          true
+        );
+      }
+    }
+  });
+
+  it('encodes each Kishōtenketsu signature mechanic across Periods 1 to 4 (Z=1..36)', () => {
     // Prologue
     expect(HANDCRAFTED_LEVELS[1].platforms.some((p) => p.kind === 'wall')).toBe(true);
     expect(HANDCRAFTED_LEVELS[2].platforms.some((p) => p.matterState === 'gas')).toBe(true);
@@ -188,9 +235,51 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 3 (Z=1..18)', () 
     expect(
       HANDCRAFTED_LEVELS[18].platforms.filter((p) => p.cracked && (p.crackedMinVy ?? 0) >= 600)
     ).toHaveLength(3);
+
+    // Quatuor 5: K, Ca, Sc, Ti
+    expect(HANDCRAFTED_LEVELS[19].roomCameraMode).toBe('fit');
+    expect(HANDCRAFTED_LEVELS[19].localGravityZones?.some((g) => g.gravitySign === -1)).toBe(true);
+    expect(HANDCRAFTED_LEVELS[19].quantumChallenge?.kind).toBe('zero_jumps');
+    expect((HANDCRAFTED_LEVELS[20].localGravityZones?.length ?? 0) >= 2).toBe(true);
+    expect(HANDCRAFTED_LEVELS[21].roomCameraMode).toBe('tower');
+    expect(HANDCRAFTED_LEVELS[21].quantumChallenge?.kind).toBe('zero_jumps');
+    expect(HANDCRAFTED_LEVELS[22].phaseTrigger).toBe('dive');
+
+    // Quatuor 6: V, Cr, Mn, Fe
+    expect(HANDCRAFTED_LEVELS[23].entanglement?.portalMode).toBe('single');
+    expect(HANDCRAFTED_LEVELS[24].entanglement?.mode).toBe('inverted_gravity');
+    expect(HANDCRAFTED_LEVELS[24].particles.some((p) => p.type === 'speed')).toBe(true);
+    expect((HANDCRAFTED_LEVELS[25].tetherPylons?.length ?? 0) >= 1).toBe(true);
+    expect((HANDCRAFTED_LEVELS[26].gates?.length ?? 0) >= 1).toBe(true);
+    expect(HANDCRAFTED_LEVELS[26].pressurePlates?.some((p) => p.requireLock)).toBe(true);
+    expect(HANDCRAFTED_LEVELS[26].particles.some((p) => p.type === 'pauli')).toBe(true);
+
+    // Quatuor 7: Co, Ni, Cu, Zn
+    expect(HANDCRAFTED_LEVELS[27].roomCameraMode).toBe('fit');
+    expect(HANDCRAFTED_LEVELS[27].particles.some((p) => p.type === 'condense')).toBe(true);
+    expect((HANDCRAFTED_LEVELS[28].gravityWells?.length ?? 0) >= 4).toBe(true);
+    expect(HANDCRAFTED_LEVELS[29].roomCameraMode).toBe('fit');
+    expect((HANDCRAFTED_LEVELS[29].gravityWells?.length ?? 0) >= 2).toBe(true);
+    expect(HANDCRAFTED_LEVELS[29].quantumChallenge?.kind).toBe('zero_jumps');
+    expect(HANDCRAFTED_LEVELS[30].particles.some((p) => p.type === 'condense')).toBe(true);
+
+    // Quatuor 8 & Finale: Ga, Ge, As, Se, Br, Kr
+    expect(HANDCRAFTED_LEVELS[31].roomCameraMode).toBe('fit');
+    expect(HANDCRAFTED_LEVELS[31].platforms.some((p) => p.matterState === 'liquid')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[31].quantumChallenge?.kind).toBe('zero_jumps');
+    expect(HANDCRAFTED_LEVELS[32].platforms.some((p) => p.matterState === 'plasma')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[33].roomCameraMode).toBe('fit');
+    expect(HANDCRAFTED_LEVELS[33].platforms.some((p) => p.matterState === 'liquid')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[33].quantumChallenge?.kind).toBe('zero_jumps');
+    expect(HANDCRAFTED_LEVELS[34].roomCameraMode).toBe('tower');
+    expect((HANDCRAFTED_LEVELS[34].rhythmLasers?.length ?? 0) >= 1).toBe(true);
+    expect((HANDCRAFTED_LEVELS[35].rhythmLasers?.length ?? 0) >= 2).toBe(true);
+    expect(HANDCRAFTED_LEVELS[36].roomCameraMode).toBe('fit');
+    expect(HANDCRAFTED_LEVELS[36].noblePlayground).toBe(true);
+    expect(Boolean(HANDCRAFTED_LEVELS[36].entanglement)).toBe(true);
   });
 
-  it('keeps generated JSON files and levelMetadata.json synchronized with HANDCRAFTED_LEVELS (Z=1..18)', () => {
+  it('keeps generated JSON files and levelMetadata.json synchronized with HANDCRAFTED_LEVELS (Z=1..36)', () => {
     for (const z of HANDCRAFTED_LEVEL_IDS) {
       const def = HANDCRAFTED_LEVELS[z];
       const diskPath = path.resolve(process.cwd(), 'src/data', `level${z}.json`);

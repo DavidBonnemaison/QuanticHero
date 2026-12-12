@@ -48,7 +48,7 @@ describe('Spec-06: Horizontal Momentum Campaign Signature Levels & Metadata Cont
     }
 
     expect(signatureMetaIds).toEqual(expectedSignatureMetaIds);
-    expect(signatureMetaIds).toHaveLength(39);
+    expect(signatureMetaIds).toHaveLength(expectedSignatureMetaIds.length);
   });
 
   it('includes all 7 Noble Gases in the signature roster and keeps Periods 1-6 noble playgrounds deathless', () => {

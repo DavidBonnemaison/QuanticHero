@@ -19,6 +19,7 @@ import { isGodMode } from '../../tools/godMode';
 import type { MatterState, Platform } from '../../types';
 import type Hero from '../Hero';
 import { PARTICLE_TEXTURE_KEYS, PORTAL_TEXTURE_KEY } from '../ProceduralTextures';
+import { syncBodyAfterTeleport } from './QuantumSystems';
 import type { GameSceneContext } from './types';
 
 export const PRESSURE_PLATE_IDLE_COLOR = 0xfbbf24;
@@ -682,10 +683,7 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
           );
           if (vertRes?.canTunnel) {
             hero.y = vertRes.exitY;
-            hero.body.y = hero.y - hero.body.height / 2;
-            if ('prev' in hero.body && hero.body.prev) {
-              hero.body.prev.y = hero.body.y;
-            }
+            syncBodyAfterTeleport(hero, 'y');
             hero.tunnelCharges--;
             gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
             ctx.showRetroToast(

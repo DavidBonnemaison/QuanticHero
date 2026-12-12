@@ -11,6 +11,7 @@ vi.mock('phaser', () => ({
         HexStringToColor: vi.fn(() => ({ color: 0x00e5ff }))
       }
     },
+    Physics: { Arcade: { Sprite: class {} } },
     Math: {
       Clamp: (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
     }

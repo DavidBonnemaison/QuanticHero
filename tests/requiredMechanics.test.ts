@@ -303,6 +303,7 @@ describe('Required Mechanics Invariant (Positive & Negative Tests)', () => {
   it('Global Contract (1-118): entangled levels define valid horizontal geometry and dual/single portal config', async () => {
     const fs = await import('node:fs');
     const path = await import('node:path');
+    const { isHandcraftedLevel } = await import('../src/data/handcraftedCampaign');
     let entangledCount = 0;
 
     for (let lvl = 1; lvl <= 118; lvl++) {
@@ -311,7 +312,11 @@ describe('Required Mechanics Invariant (Positive & Negative Tests)', () => {
       if (!data.entanglement) continue;
       entangledCount++;
 
-      expect(data.width).toBeGreaterThanOrEqual(1400);
+      if (isHandcraftedLevel(lvl) && data.roomCameraMode !== 'follow') {
+        expect(data.width).toBeLessThanOrEqual(660);
+      } else {
+        expect(data.width).toBeGreaterThanOrEqual(1400);
+      }
       expect(data.entanglement.betaSpawn).toBeDefined();
       if (data.entanglement.portalMode === 'dual') {
         expect(data.entanglement.betaDoor).toBeDefined();
