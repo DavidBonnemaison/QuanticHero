@@ -1,4 +1,4 @@
-import type { LevelData, Platform } from '../../types';
+import type { LevelData } from '../../types';
 import { PERIODS_5_TO_7_SIGNATURE_LEVELS } from '../signatureLevels/periods5to7';
 import { getElementSpectroscopy } from '../spectroscopy';
 import type { KishotenketsuArc } from './periods1to3';
@@ -82,11 +82,6 @@ function buildPeriod5Level(z: number, spec: HandcraftedLevelInput): LevelData {
   };
 }
 
-/** Beta (inverted gravity) mirror of Alpha platforms: y' = H - y - h. */
-function mirrorBeta(platforms: Platform[], height: number): Platform[] {
-  return platforms.map((p) => ({ ...p, y: height - p.y - p.height }));
-}
-
 /** Re-frames a validated signature level as a Kishōtenketsu beat (geometry untouched). */
 function anchor(z: number, spec: Partial<LevelData>): LevelData {
   const base = PERIODS_5_TO_7_SIGNATURE_LEVELS[z];
@@ -95,34 +90,6 @@ function anchor(z: number, spec: Partial<LevelData>): LevelData {
   }
   return { ...base, ...spec };
 }
-
-// Twin Stroll (Z=37) — Alpha floor, Beta is its vertical mirror
-const Z37_ALPHA: Platform[] = [
-  { x: 40, y: 560, width: 240, height: 26 },
-  { x: 410, y: 540, width: 200, height: 26 },
-  { x: 760, y: 520, width: 200, height: 26 },
-  { x: 1110, y: 540, width: 200, height: 26 },
-  { x: 1440, y: 560, width: 260, height: 26 }
-];
-
-// Cryo Waves (Z=38)
-const Z38_ALPHA: Platform[] = [
-  { x: 40, y: 640, width: 220, height: 26 },
-  { x: 380, y: 590, width: 170, height: 26 },
-  { x: 680, y: 540, width: 170, height: 26, matterState: 'cryo' },
-  { x: 980, y: 610, width: 170, height: 26 },
-  { x: 1280, y: 680, width: 170, height: 26, matterState: 'cryo' },
-  { x: 1580, y: 610, width: 170, height: 26 },
-  { x: 1880, y: 560, width: 260, height: 26 }
-];
-
-// One Jump, Two Threats (Z=39) — Beta gaps sit exactly under Alpha spike patches
-const Z39_BETA: Platform[] = [
-  { x: 40, y: 134, width: 340, height: 26 },
-  { x: 480, y: 134, width: 400, height: 26 },
-  { x: 980, y: 134, width: 400, height: 26 },
-  { x: 1480, y: 134, width: 360, height: 26 }
-];
 
 /**
  * 18 handcrafted campaign levels covering Period 5 (Z = 37..54, Rb to Xe):
@@ -135,132 +102,172 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   // QUATUOR 9 — Mondes Jumeaux & Plancher Vivant (Z = 37..40)
   // ---------------------------------------------------------------------------
   37: buildPeriod5Level(37, {
-    width: 1800,
-    height: 720,
+    width: 2500,
+    height: 760,
     roomCameraMode: 'follow',
-    archetype: 'twin_stroll',
+    archetype: 'twin_sprint',
     discoveryBox: {
       enabled: true,
       mechanic: 'Twin Worlds (Alpha ↔ Beta)',
       hintSteps: [
         'Beta lives upside-down on the ceiling and mirrors every move you make',
-        'Jump the gaps together — both twins must reach their portals!'
+        'Narrow decks, long gaps: watch BOTH landings, the Alpha spike patch included'
       ]
     },
     explanations: [
       'Ki — A mirrored twin walks the ceiling: every jump you make, Beta makes too.',
-      'Hop the four short gaps and dock Alpha (floor) and Beta (ceiling) into their portals.'
+      'Six 230px voids over narrow decks: land short of the spikes and keep your speed!'
     ],
-    player: { position: { x: 105, y: 528 } },
-    door: { x: 1620, y: 530 },
+    player: { position: { x: 105, y: 568 } },
+    door: { x: 2350, y: 530 },
     entanglement: {
       mode: 'inverted_gravity',
       portalMode: 'dual',
       allowHeroCollision: true,
       betaSpawn: { x: 105, y: 192 },
-      betaDoor: { x: 1620, y: 190 }
+      betaDoor: { x: 2350, y: 230 }
     },
-    platforms: [...Z37_ALPHA, ...mirrorBeta(Z37_ALPHA, 720)],
-    spikes: [
-      { x: 0, y: 704, width: 1800, height: 16 },
-      { x: 0, y: 0, width: 1800, height: 16 }
+    platforms: [
+      { x: 40, y: 600, width: 200, height: 26 },
+      { x: 470, y: 570, width: 130, height: 26 },
+      { x: 830, y: 540, width: 120, height: 26, matterState: 'cryo' },
+      { x: 1180, y: 590, width: 130, height: 26, decayMs: 1600 },
+      { x: 1540, y: 550, width: 170, height: 26 },
+      { x: 1850, y: 600, width: 120, height: 26, matterState: 'cryo' },
+      { x: 2200, y: 560, width: 200, height: 26 },
+      { x: 40, y: 134, width: 200, height: 26 },
+      { x: 470, y: 164, width: 130, height: 26 },
+      { x: 830, y: 194, width: 120, height: 26, matterState: 'cryo' },
+      { x: 1180, y: 144, width: 130, height: 26, decayMs: 1600 },
+      { x: 1540, y: 184, width: 170, height: 26 },
+      { x: 1850, y: 134, width: 120, height: 26, matterState: 'cryo' },
+      { x: 2200, y: 174, width: 200, height: 26 }
     ],
-    particles: [],
-    quantumChallenge: {
-      kind: 'max_jumps',
-      target: 6,
-      labelEn: 'Reunite both twins in 6 jumps or fewer',
-      labelFr: 'Réunis les deux jumeaux en 6 sauts ou moins'
-    },
-    parTimeMs: 7200,
-    parJumps: 4
-  }),
-
-  38: buildPeriod5Level(38, {
-    width: 2200,
-    height: 800,
-    roomCameraMode: 'follow',
-    archetype: 'twin_cryo_waves',
-    discoveryBox: {
-      enabled: true,
-      mechanic: 'Mirrored Cryo Slides',
-      hintSteps: [
-        'The twins slide together on icy Cryo ledges — release early, jump on time',
-        'Terrain rises for Alpha exactly as it falls for Beta'
-      ]
-    },
-    explanations: [
-      'Shō — Rolling hills and icy ledges: what is a climb for Alpha is a drop for Beta.',
-      'Keep your momentum on the Cryo slides and sync both landings on the far peak.'
-    ],
-    player: { position: { x: 105, y: 608 } },
-    door: { x: 2040, y: 530 },
-    entanglement: {
-      mode: 'inverted_gravity',
-      portalMode: 'dual',
-      allowHeroCollision: true,
-      betaSpawn: { x: 105, y: 192 },
-      betaDoor: { x: 2040, y: 270 }
-    },
-    platforms: [...Z38_ALPHA, ...mirrorBeta(Z38_ALPHA, 800)],
     spikes: [
-      { x: 0, y: 784, width: 2200, height: 16 },
-      { x: 0, y: 0, width: 2200, height: 16 }
+      { x: 1590, y: 532, width: 36, height: 18 },
+      { x: 0, y: 744, width: 2500, height: 16 },
+      { x: 0, y: 0, width: 2500, height: 16 }
     ],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
       target: 8,
-      labelEn: 'Cross the twin waves in 8 jumps or fewer',
-      labelFr: 'Traverse les vagues jumelles en 8 sauts ou moins'
+      labelEn: 'Reunite both twins in 8 jumps or fewer',
+      labelFr: 'Réunis les deux jumeaux en 8 sauts ou moins'
     },
-    parTimeMs: 8400,
+    parTimeMs: 9200,
     parJumps: 6
   }),
 
-  39: buildPeriod5Level(39, {
-    width: 2000,
-    height: 720,
+  38: buildPeriod5Level(38, {
+    width: 2400,
+    height: 760,
     roomCameraMode: 'follow',
-    archetype: 'one_jump_two_threats',
+    archetype: 'dual_lanes',
     discoveryBox: {
       enabled: true,
-      mechanic: 'Asymmetric Twin Hazards',
+      mechanic: 'Mirrored Lanes (mirror_x)',
       hintSteps: [
-        'Alpha faces spikes on a solid floor — Beta faces gaps on a broken ceiling',
-        'One single jump must clear BOTH threats at once'
+        'Moving right pulls Beta LEFT along its own upper lane',
+        'Two roads, one rhythm: both decks line up only in a short landing window'
       ]
     },
     explanations: [
-      'Ten — The twins do not share the same danger: spikes below, voids above.',
-      'Take off together right before each void so Alpha also hops its spike patch.'
+      'Shō — Alpha runs the lower lane rightward while Beta runs the upper lane leftward.',
+      'Each hop must land on BOTH decks: aim for the overlap, release early and brake in mid-air!'
     ],
-    player: { position: { x: 105, y: 528 } },
-    door: { x: 1760, y: 530 },
+    player: { position: { x: 105, y: 588 } },
+    door: { x: 2150, y: 590 },
+    entanglement: {
+      mode: 'mirror_x',
+      portalMode: 'dual',
+      tetherPhysical: false,
+      betaSpawn: { x: 2295, y: 268 },
+      betaDoor: { x: 180, y: 270 }
+    },
+    platforms: [
+      { x: 40, y: 620, width: 150, height: 26 },
+      { x: 370, y: 590, width: 150, height: 26 },
+      { x: 700, y: 620, width: 150, height: 26 },
+      { x: 1030, y: 570, width: 150, height: 26 },
+      { x: 1360, y: 620, width: 150, height: 26 },
+      { x: 1690, y: 590, width: 150, height: 26 },
+      { x: 2020, y: 620, width: 260, height: 26 },
+      { x: 2140, y: 300, width: 220, height: 26 },
+      { x: 1810, y: 330, width: 150, height: 26 },
+      { x: 1480, y: 300, width: 150, height: 26 },
+      { x: 1150, y: 350, width: 150, height: 26 },
+      { x: 820, y: 300, width: 150, height: 26 },
+      { x: 490, y: 330, width: 150, height: 26 },
+      { x: 50, y: 300, width: 260, height: 26 }
+    ],
+    spikes: [{ x: 0, y: 744, width: 2400, height: 16 }],
+    particles: [],
+    quantumChallenge: {
+      kind: 'max_jumps',
+      target: 9,
+      labelEn: 'Land both lanes in 9 jumps or fewer',
+      labelFr: 'Pose les deux voies en 9 sauts ou moins'
+    },
+    parTimeMs: 9800,
+    parJumps: 7
+  }),
+
+  39: buildPeriod5Level(39, {
+    width: 2300,
+    height: 760,
+    roomCameraMode: 'follow',
+    archetype: 'pulse_corridor',
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Twin Pulse Lasers',
+      hintSteps: [
+        'Floor lasers block Alpha, ceiling lasers block Beta — on opposite beats',
+        'Both twins reach each x at the same time: find the shared window'
+      ]
+    },
+    explanations: [
+      'Ten — Lasers pulse to the beat: Alpha and Beta never have the same safe moment.',
+      'Stop before a beam, count the beat, then dash through — the last pair sits only 60px apart!'
+    ],
+    player: { position: { x: 105, y: 568 } },
+    door: { x: 2100, y: 570 },
     entanglement: {
       mode: 'inverted_gravity',
       portalMode: 'dual',
       allowHeroCollision: true,
       betaSpawn: { x: 105, y: 192 },
-      betaDoor: { x: 1760, y: 190 }
+      betaDoor: { x: 2100, y: 190 }
     },
-    platforms: [{ x: 40, y: 560, width: 1800, height: 26 }, ...Z39_BETA],
+    platforms: [
+      { x: 40, y: 600, width: 820, height: 26 },
+      { x: 1010, y: 600, width: 700, height: 26 },
+      { x: 1860, y: 600, width: 300, height: 26 },
+      { x: 40, y: 134, width: 820, height: 26 },
+      { x: 1010, y: 134, width: 700, height: 26 },
+      { x: 1860, y: 134, width: 300, height: 26 }
+    ],
+    rhythmLasers: [
+      { id: 'pc_a1', x: 400, y: 470, width: 14, height: 130, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'pc_b1', x: 620, y: 160, width: 14, height: 130, periodBeats: 4, activeBeats: [2, 3] },
+      { id: 'pc_a2', x: 1250, y: 470, width: 14, height: 130, periodBeats: 4, activeBeats: [2, 3] },
+      { id: 'pc_b2', x: 1470, y: 160, width: 14, height: 130, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'pc_a3', x: 1980, y: 470, width: 14, height: 130, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'pc_b3', x: 2040, y: 160, width: 14, height: 130, periodBeats: 4, activeBeats: [2, 3] }
+    ],
     spikes: [
-      { x: 400, y: 542, width: 60, height: 18 },
-      { x: 900, y: 542, width: 60, height: 18 },
-      { x: 1400, y: 542, width: 60, height: 18 },
-      { x: 0, y: 704, width: 2000, height: 16 },
-      { x: 0, y: 0, width: 2000, height: 16 }
+      { x: 0, y: 744, width: 2300, height: 16 },
+      { x: 0, y: 0, width: 2300, height: 16 }
     ],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 5,
-      labelEn: 'Clear both worlds in 5 jumps or fewer',
-      labelFr: 'Franchis les deux mondes en 5 sauts ou moins'
+      target: 4,
+      labelEn: 'Slip through the pulse corridor in 4 jumps or fewer',
+      labelFr: 'Glisse dans le couloir pulsé en 4 sauts ou moins'
     },
-    parTimeMs: 7600,
-    parJumps: 3
+    parTimeMs: 11000,
+    parJumps: 2
   }),
 
   40: anchor(40, {
@@ -282,8 +289,8 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   // QUATUOR 10 — Alchimie de Phase (Z = 41..44)
   // ---------------------------------------------------------------------------
   41: buildPeriod5Level(41, {
-    width: 1800,
-    height: 720,
+    width: 2500,
+    height: 760,
     roomCameraMode: 'follow',
     archetype: 'phase_hop_stairs',
     discoveryBox: {
@@ -296,28 +303,31 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     },
     explanations: [
       'Ki — Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.',
-      'Alternating ledges are no accident: just keep hopping from one to the next!'
+      'Eight hops over narrow 110px ledges: no pausing mid-air, the stairs rise and fall!'
     ],
     player: { position: { x: 105, y: 568 } },
-    door: { x: 1620, y: 530 },
+    door: { x: 2350, y: 570 },
     platforms: [
-      { x: 40, y: 600, width: 240, height: 26 },
-      { x: 380, y: 560, width: 150, height: 22, phase: 'magenta' },
-      { x: 640, y: 520, width: 150, height: 22, phase: 'cyan' },
-      { x: 900, y: 480, width: 150, height: 22, phase: 'magenta' },
-      { x: 1160, y: 520, width: 150, height: 22, phase: 'cyan' },
-      { x: 1440, y: 560, width: 260, height: 26 }
+      { x: 40, y: 600, width: 200, height: 26 },
+      { x: 400, y: 560, width: 110, height: 22, phase: 'magenta' },
+      { x: 660, y: 510, width: 110, height: 22, phase: 'cyan' },
+      { x: 920, y: 560, width: 110, height: 22, phase: 'magenta' },
+      { x: 1180, y: 610, width: 110, height: 22, phase: 'cyan' },
+      { x: 1440, y: 560, width: 110, height: 22, phase: 'magenta' },
+      { x: 1700, y: 500, width: 110, height: 22, phase: 'cyan' },
+      { x: 1960, y: 550, width: 110, height: 22, phase: 'magenta' },
+      { x: 2230, y: 600, width: 230, height: 26 }
     ],
-    spikes: [{ x: 0, y: 704, width: 1800, height: 16 }],
+    spikes: [{ x: 0, y: 744, width: 2500, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 6,
-      labelEn: 'Hop the phase stairs in 6 jumps or fewer',
-      labelFr: 'Gravis l’escalier de phase en 6 sauts ou moins'
+      target: 9,
+      labelEn: 'Hop the phase stairs in 9 jumps or fewer',
+      labelFr: 'Gravis l’escalier de phase en 9 sauts ou moins'
     },
-    parTimeMs: 6800,
-    parJumps: 5
+    parTimeMs: 9400,
+    parJumps: 8
   }),
 
   42: anchor(42, {
@@ -336,7 +346,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   }),
 
   43: buildPeriod5Level(43, {
-    width: 1900,
+    width: 2300,
     height: 720,
     roomCameraMode: 'follow',
     archetype: 'hop_in_place',
@@ -345,38 +355,40 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       mechanic: 'Hop in Place',
       hintSteps: [
         'The bridge ahead is missing — it is the other color!',
-        'Hop on the solid grey platform to flip phase, then walk (never jump) across'
+        'Hop on the grey platform to flip phase, then walk (never jump) across'
       ]
     },
     explanations: [
-      'Ten — You never need to cross the gap: flip the world while standing on grey ground.',
-      'Never jump on a bridge: it would vanish beneath your feet!'
+      'Ten — Flip the world while standing on grey ground, then walk the bridge.',
+      'Grey islands crumble 1.7s after you land: hop at once and move on!'
     ],
     player: { position: { x: 105, y: 568 } },
-    door: { x: 1780, y: 570 },
+    door: { x: 2090, y: 570 },
     platforms: [
       { x: 40, y: 600, width: 260, height: 26 },
-      { x: 300, y: 600, width: 340, height: 22, phase: 'magenta' },
-      { x: 640, y: 600, width: 200, height: 26 },
-      { x: 840, y: 600, width: 320, height: 22, phase: 'cyan' },
-      { x: 1160, y: 600, width: 200, height: 26 },
-      { x: 1360, y: 600, width: 320, height: 22, phase: 'magenta' },
-      { x: 1680, y: 600, width: 180, height: 26 }
+      { x: 300, y: 600, width: 300, height: 22, phase: 'magenta' },
+      { x: 600, y: 600, width: 150, height: 26, decayMs: 1700 },
+      { x: 750, y: 600, width: 300, height: 22, phase: 'cyan' },
+      { x: 1050, y: 600, width: 150, height: 26, decayMs: 1700 },
+      { x: 1200, y: 600, width: 300, height: 22, phase: 'magenta' },
+      { x: 1500, y: 600, width: 150, height: 26, decayMs: 1700 },
+      { x: 1650, y: 600, width: 300, height: 22, phase: 'cyan' },
+      { x: 1950, y: 600, width: 260, height: 26 }
     ],
-    spikes: [{ x: 0, y: 704, width: 1900, height: 16 }],
+    spikes: [{ x: 0, y: 704, width: 2300, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 4,
-      labelEn: 'Flip phase on grey ground in 4 jumps or fewer',
-      labelFr: 'Bascule la phase sur le sol gris en 4 sauts ou moins'
+      target: 5,
+      labelEn: 'Flip phase on grey ground in 5 jumps or fewer',
+      labelFr: 'Bascule la phase sur le sol gris en 5 sauts ou moins'
     },
-    parTimeMs: 7000,
-    parJumps: 3
+    parTimeMs: 9000,
+    parJumps: 4
   }),
 
   44: buildPeriod5Level(44, {
-    width: 3000,
+    width: 4100,
     height: 860,
     roomCameraMode: 'follow',
     archetype: 'ruthenium_gauntlet',
@@ -393,8 +405,11 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Take the Speed orb at the checkpoint and fly across the great void.'
     ],
     player: { position: { x: 105, y: 608 } },
-    door: { x: 2720, y: 510 },
-    checkpoints: [{ x: 1440, y: 488 }],
+    door: { x: 3840, y: 530 },
+    checkpoints: [
+      { x: 1440, y: 488 },
+      { x: 2640, y: 508 }
+    ],
     platforms: [
       { x: 40, y: 640, width: 240, height: 26 },
       { x: 380, y: 600, width: 150, height: 22, phase: 'magenta' },
@@ -404,27 +419,33 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 1400, y: 520, width: 160, height: 26 },
       { x: 2030, y: 480, width: 160, height: 26 },
       { x: 2300, y: 520, width: 150, height: 22, phase: 'cyan', decayMs: 650 },
-      { x: 2560, y: 540, width: 260, height: 26 }
+      { x: 2560, y: 540, width: 160, height: 26 },
+      { x: 3200, y: 500, width: 160, height: 26 },
+      { x: 3470, y: 540, width: 150, height: 22, phase: 'cyan', decayMs: 650 },
+      { x: 3730, y: 560, width: 220, height: 26 }
     ],
-    spikes: [{ x: 0, y: 844, width: 3000, height: 16 }],
-    particles: [{ x: 1500, y: 488, type: 'speed' }],
+    spikes: [{ x: 0, y: 844, width: 4100, height: 16 }],
+    particles: [
+      { x: 1500, y: 488, type: 'speed' },
+      { x: 2660, y: 508, type: 'speed' }
+    ],
     quantumChallenge: {
       kind: 'hyper_finish',
       labelEn: 'Conquer the Ruthenium gauntlet in HYPER coherence',
       labelFr: 'Domine le défi du Ruthénium en cohérence HYPER'
     },
-    parTimeMs: 10200,
-    parJumps: 7
+    parTimeMs: 15000,
+    parJumps: 10
   }),
 
   // ---------------------------------------------------------------------------
   // QUATUOR 11 — La Poursuite d’Antimatière (Z = 45..48)
   // ---------------------------------------------------------------------------
   45: buildPeriod5Level(45, {
-    width: 2000,
+    width: 2700,
     height: 800,
     roomCameraMode: 'follow',
-    cosmicClone: { delayMs: 3200, startAfterMs: 1500 },
+    cosmicClone: { delayMs: 2200, startAfterMs: 1000 },
     archetype: 'antimatter_intro',
     discoveryBox: {
       enabled: true,
@@ -439,32 +460,34 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Keep a steady rhythm across the platforms and reach the portal before it catches up.'
     ],
     player: { position: { x: 105, y: 608 } },
-    door: { x: 1880, y: 510 },
+    door: { x: 2560, y: 500 },
     platforms: [
-      { x: 40, y: 640, width: 260, height: 26 },
-      { x: 430, y: 620, width: 200, height: 22 },
-      { x: 760, y: 590, width: 200, height: 22 },
-      { x: 1090, y: 560, width: 200, height: 22, decayMs: 900 },
-      { x: 1420, y: 590, width: 200, height: 22 },
-      { x: 1750, y: 540, width: 220, height: 26 }
+      { x: 40, y: 640, width: 240, height: 26 },
+      { x: 430, y: 620, width: 150, height: 22 },
+      { x: 760, y: 590, width: 140, height: 22, decayMs: 700 },
+      { x: 1080, y: 560, width: 150, height: 22, matterState: 'cryo' },
+      { x: 1400, y: 590, width: 140, height: 22, decayMs: 650 },
+      { x: 1720, y: 560, width: 150, height: 22 },
+      { x: 2040, y: 540, width: 140, height: 22, decayMs: 650 },
+      { x: 2380, y: 530, width: 260, height: 26 }
     ],
-    spikes: [{ x: 0, y: 784, width: 2000, height: 16 }],
+    spikes: [{ x: 0, y: 784, width: 2700, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 7,
-      labelEn: 'Outrun the antimatter clone in 7 jumps or fewer',
-      labelFr: 'Sème ton clone d’antimatière en 7 sauts ou moins'
+      target: 10,
+      labelEn: 'Outrun the antimatter clone in 10 jumps or fewer',
+      labelFr: 'Sème ton clone d’antimatière en 10 sauts ou moins'
     },
-    parTimeMs: 7600,
-    parJumps: 5
+    parTimeMs: 9800,
+    parJumps: 8
   }),
 
   46: buildPeriod5Level(46, {
-    width: 2300,
+    width: 2700,
     height: 860,
     roomCameraMode: 'follow',
-    cosmicClone: { delayMs: 2000, startAfterMs: 800 },
+    cosmicClone: { delayMs: 1400, startAfterMs: 600 },
     archetype: 'antimatter_climb',
     discoveryBox: {
       enabled: true,
@@ -479,26 +502,28 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Never stall mid-climb, the clone is only two seconds behind.'
     ],
     player: { position: { x: 105, y: 728 } },
-    door: { x: 2180, y: 330 },
+    door: { x: 2540, y: 270 },
     platforms: [
-      { x: 40, y: 760, width: 220, height: 26 },
-      { x: 400, y: 680, width: 170, height: 22 },
-      { x: 710, y: 600, width: 170, height: 22, matterState: 'cryo' },
-      { x: 1020, y: 520, width: 170, height: 22, decayMs: 700 },
-      { x: 1330, y: 440, width: 170, height: 22 },
-      { x: 1640, y: 360, width: 170, height: 22, decayMs: 700 },
-      { x: 1950, y: 360, width: 260, height: 26 }
+      { x: 40, y: 760, width: 200, height: 26 },
+      { x: 380, y: 690, width: 140, height: 22 },
+      { x: 680, y: 610, width: 140, height: 22, matterState: 'cryo' },
+      { x: 980, y: 530, width: 140, height: 22, decayMs: 600 },
+      { x: 1280, y: 450, width: 140, height: 22 },
+      { x: 1580, y: 380, width: 140, height: 22, decayMs: 600 },
+      { x: 1880, y: 320, width: 140, height: 22, matterState: 'cryo' },
+      { x: 2180, y: 310, width: 130, height: 22, decayMs: 600 },
+      { x: 2440, y: 300, width: 240, height: 26 }
     ],
-    spikes: [{ x: 0, y: 844, width: 2300, height: 16 }],
+    spikes: [{ x: 0, y: 844, width: 2700, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 8,
-      labelEn: 'Climb out of the clone’s reach in 8 jumps or fewer',
-      labelFr: 'Gravis hors de portée du clone en 8 sauts ou moins'
+      target: 10,
+      labelEn: 'Climb out of the clone’s reach in 10 jumps or fewer',
+      labelFr: 'Gravis hors de portée du clone en 10 sauts ou moins'
     },
-    parTimeMs: 8600,
-    parJumps: 6
+    parTimeMs: 10400,
+    parJumps: 8
   }),
 
   47: anchor(47, {
@@ -509,10 +534,10 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   }),
 
   48: buildPeriod5Level(48, {
-    width: 2600,
+    width: 3400,
     height: 860,
     roomCameraMode: 'follow',
-    cosmicClone: { delayMs: 2200, startAfterMs: 800 },
+    cosmicClone: { delayMs: 1500, startAfterMs: 700 },
     archetype: 'cadmium_coaster',
     discoveryBox: {
       enabled: true,
@@ -527,7 +552,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Hold right on the Plasma pad: the bounce carries you up to the high ledge.'
     ],
     player: { position: { x: 105, y: 608 } },
-    door: { x: 2450, y: 470 },
+    door: { x: 3260, y: 390 },
     platforms: [
       { x: 40, y: 640, width: 260, height: 26 },
       { x: 420, y: 600, width: 170, height: 22, matterState: 'cryo' },
@@ -536,24 +561,27 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 1330, y: 360, width: 170, height: 22 },
       { x: 1620, y: 420, width: 170, height: 22, matterState: 'cryo' },
       { x: 1920, y: 480, width: 150, height: 22, decayMs: 560 },
-      { x: 2230, y: 500, width: 300, height: 26 }
+      { x: 2230, y: 500, width: 150, height: 22, matterState: 'cryo' },
+      { x: 2520, y: 520, width: 150, height: 24, matterState: 'plasma' },
+      { x: 2840, y: 300, width: 170, height: 22 },
+      { x: 3140, y: 420, width: 260, height: 26 }
     ],
-    spikes: [{ x: 0, y: 844, width: 2600, height: 16 }],
+    spikes: [{ x: 0, y: 844, width: 3400, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'hyper_finish',
       labelEn: 'Outrun the clone on the Cadmium coaster in HYPER',
       labelFr: 'Sème le clone sur les montagnes russes en HYPER'
     },
-    parTimeMs: 9000,
-    parJumps: 6
+    parTimeMs: 12500,
+    parJumps: 9
   }),
 
   // ---------------------------------------------------------------------------
   // QUATUOR 12 — Ondes & Ricochets (Z = 49..52)
   // ---------------------------------------------------------------------------
   49: buildPeriod5Level(49, {
-    width: 2000,
+    width: 2500,
     height: 800,
     roomCameraMode: 'follow',
     archetype: 'first_wave_bridge',
@@ -570,24 +598,29 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Take the orb, run off the edge and trigger [⚡] to cross the 485px void.'
     ],
     player: { position: { x: 105, y: 628 } },
-    door: { x: 1880, y: 510 },
+    door: { x: 2380, y: 480 },
     platforms: [
       { x: 40, y: 660, width: 250, height: 26 },
-      { x: 775, y: 620, width: 200, height: 22, matterState: 'cryo' },
-      { x: 1100, y: 560, width: 180, height: 22 },
-      { x: 1400, y: 590, width: 180, height: 22, decayMs: 700 },
-      { x: 1700, y: 540, width: 260, height: 26 }
+      { x: 775, y: 620, width: 150, height: 22, matterState: 'cryo' },
+      { x: 1080, y: 570, width: 110, height: 22, decayMs: 700 },
+      { x: 1350, y: 600, width: 110, height: 22, decayMs: 650 },
+      { x: 1620, y: 560, width: 110, height: 22, matterState: 'cryo' },
+      { x: 1900, y: 540, width: 110, height: 22, decayMs: 650 },
+      { x: 2200, y: 510, width: 260, height: 26 }
     ],
-    spikes: [{ x: 0, y: 784, width: 2000, height: 16 }],
+    spikes: [
+      { x: 1390, y: 582, width: 30, height: 18 },
+      { x: 0, y: 784, width: 2500, height: 16 }
+    ],
     particles: [{ x: 215, y: 626, type: 'condense' }],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 7,
-      labelEn: 'Cross the wave void in 7 jumps or fewer',
-      labelFr: 'Franchis le gouffre d’onde en 7 sauts ou moins'
+      target: 10,
+      labelEn: 'Cross the wave void in 10 jumps or fewer',
+      labelFr: 'Franchis le gouffre d’onde en 10 sauts ou moins'
     },
-    parTimeMs: 7600,
-    parJumps: 5
+    parTimeMs: 9400,
+    parJumps: 8
   }),
 
   50: anchor(50, {
@@ -598,7 +631,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   }),
 
   51: buildPeriod5Level(51, {
-    width: 2300,
+    width: 3300,
     height: 860,
     roomCameraMode: 'follow',
     archetype: 'antimony_ricochet',
@@ -615,28 +648,32 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Trust the arrow: leave the edge, touch the bumper and steer in flight.'
     ],
     player: { position: { x: 105, y: 668 } },
-    door: { x: 1960, y: 430 },
+    door: { x: 3060, y: 270 },
     platforms: [
       { x: 40, y: 700, width: 230, height: 26 },
       { x: 660, y: 620, width: 170, height: 22 },
       { x: 1220, y: 540, width: 170, height: 22 },
-      { x: 1780, y: 460, width: 300, height: 26 }
+      { x: 1780, y: 460, width: 170, height: 22 },
+      { x: 2340, y: 380, width: 170, height: 22 },
+      { x: 2900, y: 300, width: 300, height: 26 }
     ],
     directionalBumpers: [
       { x: 365, y: 640, radius: 24, angleDeg: -38, speed: 600 },
       { x: 925, y: 560, radius: 24, angleDeg: -38, speed: 600 },
-      { x: 1485, y: 480, radius: 24, angleDeg: -38, speed: 600 }
+      { x: 1485, y: 480, radius: 24, angleDeg: -38, speed: 600 },
+      { x: 2045, y: 400, radius: 24, angleDeg: -38, speed: 600 },
+      { x: 2605, y: 320, radius: 24, angleDeg: -38, speed: 600 }
     ],
-    spikes: [{ x: 0, y: 844, width: 2300, height: 16 }],
+    spikes: [{ x: 0, y: 844, width: 3300, height: 16 }],
     particles: [],
     quantumChallenge: {
       kind: 'max_jumps',
-      target: 6,
-      labelEn: 'Ricochet across the voids in 6 jumps or fewer',
-      labelFr: 'Ricoche à travers les gouffres en 6 sauts ou moins'
+      target: 8,
+      labelEn: 'Ricochet across the voids in 8 jumps or fewer',
+      labelFr: 'Ricoche à travers les gouffres en 8 sauts ou moins'
     },
-    parTimeMs: 8200,
-    parJumps: 4
+    parTimeMs: 11000,
+    parJumps: 6
   }),
 
   52: buildPeriod5Level(52, {
@@ -668,6 +705,10 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 2520, y: 300, width: 260, height: 26 }
     ],
     spikes: [{ x: 0, y: 944, width: 2900, height: 16 }],
+    rhythmLasers: [
+      { id: 'ts_a', x: 1010, y: 440, width: 14, height: 160, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'ts_b', x: 1740, y: 200, width: 14, height: 160, periodBeats: 4, activeBeats: [2, 3] }
+    ],
     particles: [{ x: 215, y: 766, type: 'condense' }],
     quantumChallenge: {
       kind: 'max_jumps',
@@ -686,7 +727,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     width: 2700,
     height: 860,
     roomCameraMode: 'follow',
-    cosmicClone: { delayMs: 1900, startAfterMs: 700 },
+    cosmicClone: { delayMs: 1500, startAfterMs: 600 },
     archetype: 'iodine_last_chase',
     discoveryBox: {
       enabled: true,
@@ -712,7 +753,11 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 2050, y: 500, width: 160, height: 22 },
       { x: 2350, y: 480, width: 260, height: 26 }
     ],
-    spikes: [{ x: 0, y: 844, width: 2700, height: 16 }],
+    spikes: [
+      { x: 1580, y: 522, width: 36, height: 18 },
+      { x: 2150, y: 482, width: 36, height: 18 },
+      { x: 0, y: 844, width: 2700, height: 16 }
+    ],
     particles: [{ x: 215, y: 626, type: 'condense' }],
     quantumChallenge: {
       kind: 'hyper_finish',

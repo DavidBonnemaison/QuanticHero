@@ -359,22 +359,16 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 5 (Z=1..54)', () 
   });
 
   it('encodes each Kishōtenketsu signature mechanic of Period 5 (Z=37..54)', () => {
-    // Quatuor 9: twins (inverted-gravity entanglement)
+    // Quatuor 9: four different twin mechanics (inverted gravity, mirror lane, lasers, living floor)
     for (const z of [37, 38, 39, 40]) {
-      expect(HANDCRAFTED_LEVELS[z].entanglement?.mode, `Z=${z}`).toBe('inverted_gravity');
-      expect(HANDCRAFTED_LEVELS[z].entanglement?.portalMode, `Z=${z}`).toBe('dual');
+      expect(HANDCRAFTED_LEVELS[z].entanglement, `Z=${z}`).toBeDefined();
     }
-    // Z=39: every Alpha spike patch sits above a Beta gap
-    const l39 = HANDCRAFTED_LEVELS[39];
-    const alphaPatches = l39.spikes.filter((sp) => sp.y > 100 && sp.y < 600);
-    const betaDecks = l39.platforms.filter((p) => p.y < 300);
-    expect(alphaPatches.length).toBe(3);
-    for (const sp of alphaPatches) {
-      const covered = betaDecks.some(
-        (p) => sp.x >= p.x && sp.x + (sp.width ?? 32) <= p.x + p.width
-      );
-      expect(covered, `Z=39 beta deck under spike patch @${sp.x}`).toBe(false);
-    }
+    expect(HANDCRAFTED_LEVELS[37].entanglement?.mode).toBe('inverted_gravity');
+    expect(HANDCRAFTED_LEVELS[38].entanglement?.mode).toBe('mirror_x');
+    expect(HANDCRAFTED_LEVELS[39].entanglement?.mode).toBe('inverted_gravity');
+    expect(HANDCRAFTED_LEVELS[39].rhythmLasers?.length).toBe(6);
+    expect(HANDCRAFTED_LEVELS[40].entanglement?.mode).toBe('inverted_gravity');
+    expect(new Set([37, 38, 39, 40].map((z) => HANDCRAFTED_LEVELS[z].archetype)).size).toBe(4);
 
     // Quatuor 10: phase alchemy
     for (const z of [41, 42, 43, 44]) {
@@ -388,7 +382,7 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 5 (Z=1..54)', () 
       ).toBe(true);
     }
     expect(HANDCRAFTED_LEVELS[42].pressurePlates?.some((p) => p.requireLock)).toBe(true);
-    expect(HANDCRAFTED_LEVELS[44].particles.some((p) => p.type === 'speed')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[44].particles.filter((p) => p.type === 'speed')).toHaveLength(2);
 
     // Quatuor 11: antimatter clone
     for (const z of [45, 46, 47, 48]) {
@@ -399,7 +393,8 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 5 (Z=1..54)', () 
     // Quatuor 12: waves & ricochets
     expect(HANDCRAFTED_LEVELS[49].particles.some((p) => p.type === 'condense')).toBe(true);
     expect(HANDCRAFTED_LEVELS[50].particles.filter((p) => p.type === 'condense')).toHaveLength(2);
-    expect((HANDCRAFTED_LEVELS[51].directionalBumpers?.length ?? 0) >= 3).toBe(true);
+    expect((HANDCRAFTED_LEVELS[51].directionalBumpers?.length ?? 0) >= 5).toBe(true);
+    expect(HANDCRAFTED_LEVELS[52].rhythmLasers?.length).toBe(2);
     expect(HANDCRAFTED_LEVELS[52].particles.some((p) => p.type === 'condense')).toBe(true);
     expect(HANDCRAFTED_LEVELS[52].platforms.filter((p) => p.matterState === 'plasma')).toHaveLength(
       2

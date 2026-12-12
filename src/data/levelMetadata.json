@@ -825,18 +825,18 @@
     "antiHue": "#e11d48",
     "explanations": [
       "Ki — A mirrored twin walks the ceiling: every jump you make, Beta makes too.",
-      "Hop the four short gaps and dock Alpha (floor) and Beta (ceiling) into their portals."
+      "Six 230px voids over narrow decks: land short of the spikes and keep your speed!"
     ],
-    "authorTime": 6300,
+    "authorTime": 7667,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Twin Worlds (Alpha ↔ Beta)",
       "hintSteps": [
         "Beta lives upside-down on the ceiling and mirrors every move you make",
-        "Jump the gaps together — both twins must reach their portals!"
+        "Narrow decks, long gaps: watch BOTH landings, the Alpha spike patch included"
       ]
     },
-    "parJumps": 4,
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -847,19 +847,19 @@
     "hue": "#260505",
     "antiHue": "#ef4444",
     "explanations": [
-      "Shō — Rolling hills and icy ledges: what is a climb for Alpha is a drop for Beta.",
-      "Keep your momentum on the Cryo slides and sync both landings on the far peak."
+      "Shō — Alpha runs the lower lane rightward while Beta runs the upper lane leftward.",
+      "Each hop must land on BOTH decks: aim for the overlap, release early and brake in mid-air!"
     ],
-    "authorTime": 8667,
+    "authorTime": 8433,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Mirrored Cryo Slides",
+      "mechanic": "Mirrored Lanes (mirror_x)",
       "hintSteps": [
-        "The twins slide together on icy Cryo ledges — release early, jump on time",
-        "Terrain rises for Alpha exactly as it falls for Beta"
+        "Moving right pulls Beta LEFT along its own upper lane",
+        "Two roads, one rhythm: both decks line up only in a short landing window"
       ]
     },
-    "parJumps": 6,
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -870,19 +870,19 @@
     "hue": "#0d1a29",
     "antiHue": "#38bdf8",
     "explanations": [
-      "Ten — The twins do not share the same danger: spikes below, voids above.",
-      "Take off together right before each void so Alpha also hops its spike patch."
+      "Ten — Lasers pulse to the beat: Alpha and Beta never have the same safe moment.",
+      "Stop before a beam, count the beat, then dash through — the last pair sits only 60px apart!"
     ],
-    "authorTime": 4700,
+    "authorTime": 6033,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Asymmetric Twin Hazards",
+      "mechanic": "Twin Pulse Lasers",
       "hintSteps": [
-        "Alpha faces spikes on a solid floor — Beta faces gaps on a broken ceiling",
-        "One single jump must clear BOTH threats at once"
+        "Floor lasers block Alpha, ceiling lasers block Beta — on opposite beats",
+        "Both twins reach each x at the same time: find the shared window"
       ]
     },
-    "parJumps": 3,
+    "parJumps": 2,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -917,9 +917,9 @@
     "antiHue": "#2dd4bf",
     "explanations": [
       "Ki — Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.",
-      "Alternating ledges are no accident: just keep hopping from one to the next!"
+      "Eight hops over narrow 110px ledges: no pausing mid-air, the stairs rise and fall!"
     ],
-    "authorTime": 7283,
+    "authorTime": 11000,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Phase Flip on Jump",
@@ -928,7 +928,7 @@
         "Land on the ledge whose color matches the phase you jump into"
       ]
     },
-    "parJumps": 5,
+    "parJumps": 8,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -962,19 +962,19 @@
     "hue": "#20082b",
     "antiHue": "#c084fc",
     "explanations": [
-      "Ten — You never need to cross the gap: flip the world while standing on grey ground.",
-      "Never jump on a bridge: it would vanish beneath your feet!"
+      "Ten — Flip the world while standing on grey ground, then walk the bridge.",
+      "Grey islands crumble 1.7s after you land: hop at once and move on!"
     ],
-    "authorTime": 4800,
+    "authorTime": 6100,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Hop in Place",
       "hintSteps": [
         "The bridge ahead is missing — it is the other color!",
-        "Hop on the solid grey platform to flip phase, then walk (never jump) across"
+        "Hop on the grey platform to flip phase, then walk (never jump) across"
       ]
     },
-    "parJumps": 3,
+    "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -988,7 +988,7 @@
       "Ketsu — Every phase trick of Niobium, Molybdenum and Technetium in one sprint.",
       "Take the Speed orb at the checkpoint and fly across the great void."
     ],
-    "authorTime": 10700,
+    "authorTime": 13967,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Phase + Speed Chasm",
@@ -997,7 +997,7 @@
         "Sprint across the 470px void — the landing color matches your last jump!"
       ]
     },
-    "parJumps": 7,
+    "parJumps": 10,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1011,7 +1011,7 @@
       "Ki — Your antimatter twin starts chasing you shortly after you move.",
       "Keep a steady rhythm across the platforms and reach the portal before it catches up."
     ],
-    "authorTime": 7550,
+    "authorTime": 10017,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Antimatter Cosmic Clone",
@@ -1020,7 +1020,7 @@
         "It is lethal on contact — never stop for long!"
       ]
     },
-    "parJumps": 5,
+    "parJumps": 8,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1034,7 +1034,7 @@
       "Shō — The pursuit turns vertical: a staircase of icy and decaying ledges.",
       "Never stall mid-climb, the clone is only two seconds behind."
     ],
-    "authorTime": 8133,
+    "authorTime": 10233,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Climbing Chase",
@@ -1043,7 +1043,7 @@
         "Chain the rising steps without hesitation"
       ]
     },
-    "parJumps": 6,
+    "parJumps": 8,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1077,7 +1077,7 @@
       "Ketsu — Cryo, Plasma and decaying decks with the antimatter clone on your heels.",
       "Hold right on the Plasma pad: the bounce carries you up to the high ledge."
     ],
-    "authorTime": 10483,
+    "authorTime": 14750,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Coaster Chase",
@@ -1086,7 +1086,7 @@
         "Land the springboard on the high ledge, then keep sliding!"
       ]
     },
-    "parJumps": 6,
+    "parJumps": 9,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1100,7 +1100,7 @@
       "Ki — Condense orbs let you freeze your own trail into a mid-air wave bridge.",
       "Take the orb, run off the edge and trigger [⚡] to cross the 485px void."
     ],
-    "authorTime": 7017,
+    "authorTime": 8450,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "De Broglie Wave Bridge",
@@ -1109,7 +1109,7 @@
         "Tap [⚡] mid-air to crystallize a bridge"
       ]
     },
-    "parJumps": 5,
+    "parJumps": 8,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1143,7 +1143,7 @@
       "Ten — Bumpers float in the middle of the voids: the only bridge is the ricochet.",
       "Trust the arrow: leave the edge, touch the bumper and steer in flight."
     ],
-    "authorTime": 5317,
+    "authorTime": 8483,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Directional Bumpers",
@@ -1152,7 +1152,7 @@
         "Aim your leap so the cannon sends you to the next ledge"
       ]
     },
-    "parJumps": 4,
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1189,7 +1189,7 @@
       "Ki — The finale begins: the clone chases you across a wave-bridged void.",
       "Trigger [⚡] while running: stopping to think is what the clone wants."
     ],
-    "authorTime": 9700,
+    "authorTime": 8383,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Clone Chase + Wave Bridge",
