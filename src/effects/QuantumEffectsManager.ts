@@ -27,12 +27,31 @@ interface WaveDashShockwave {
   durationMs: number;
 }
 
+interface TrailDot {
+  x: number;
+  y: number;
+  ageMs: number;
+}
+
+interface HeroTrailState {
+  lastX: number;
+  lastY: number;
+  distAccum: number;
+  dots: TrailDot[];
+}
+
 export class QuantumEffectsManager {
+  private static readonly TRAIL_DOT_SPACING_PX = 14;
+  private static readonly MAX_TRAIL_DOTS = 18;
+  private static readonly TRAIL_DOT_MAX_AGE_MS = 520;
+  private static readonly TRAIL_TELEPORT_RESET_PX = 160;
+
   private scene: Phaser.Scene;
   private graphics: Phaser.GameObjects.Graphics;
   private vortexParticles: VortexParticle[] = [];
   private diveStreaks: DiveStreakEffect[] = [];
   private waveDashRings: WaveDashShockwave[] = [];
+  private heroTrails = new Map<Hero, HeroTrailState>();
   private maxParticles = 24;
   private reducedParticles = 6;
 
@@ -46,10 +65,10 @@ export class QuantumEffectsManager {
   constructor(scene: Phaser.Scene) {
     this.scene = scene;
 
-    // Create graphics pipeline with additive blending for quantum luminescence
+    // Maquette Épurée pipeline: strictly normal blending (zero additive glow)
     this.graphics = scene.add.graphics();
     this.graphics.setDepth(15);
-    this.graphics.setBlendMode(Phaser.BlendModes.ADD);
+    this.graphics.setBlendMode(Phaser.BlendModes.NORMAL);
 
     // Initial state from store
     this.isReducedEffects = useGameStore.getState().reducedEffects ?? false;
@@ -71,17 +90,17 @@ export class QuantumEffectsManager {
 
   private initVortexParticles(): void {
     this.vortexParticles = [];
-    const colors = [0x00e5ff, 0x80d8ff, 0xff00e5, 0xffeb3b, 0xffffff];
+    const colors = [0x52c4d6, 0x7e4e88, 0xd9a13b, 0x2f3a4d, 0x6b7685];
 
     for (let i = 0; i < this.maxParticles; i++) {
       this.vortexParticles.push({
         angle: Phaser.Math.FloatBetween(0, Math.PI * 2),
-        radius: Phaser.Math.FloatBetween(15, 85),
-        speed: Phaser.Math.FloatBetween(0.4, 1.2),
-        angularSpeed: Phaser.Math.FloatBetween(0.03, 0.07),
-        size: Phaser.Math.FloatBetween(1.5, 3.2),
+        radius: Phaser.Math.FloatBetween(15, 78),
+        speed: Phaser.Math.FloatBetween(0.35, 0.9),
+        angularSpeed: Phaser.Math.FloatBetween(0.025, 0.055),
+        size: Phaser.Math.FloatBetween(1.4, 2.2),
         color: colors[i % colors.length],
-        alpha: Phaser.Math.FloatBetween(0.4, 0.9)
+        alpha: Phaser.Math.FloatBetween(0.28, 0.55)
       });
     }
   }
@@ -135,13 +154,13 @@ export class QuantumEffectsManager {
 
     const isReduced = this.getIsReduced();
 
-    // 1. Render de Broglie Probability Waves, Spectral Coherence Trail & Time Dilation Trail
-    this.renderDeBroglieWaves(time, heroes, isReduced, isTimeDilationActive, coherence);
+    // 1. Render 14px dotted trajectory & subtle matte coherence/motion geometry
+    this.renderDeBroglieWaves(time, delta, heroes, isReduced, isTimeDilationActive, coherence);
 
-    // 2. Render Dive Energy Lines & Wave-Dash Landing Shockwaves
+    // 2. Render Dive geometric lines & Wave-Dash matte ripples
     this.renderDiveAndWaveDashVfx(delta, isReduced);
 
-    // 3. Render Spacetime Distortion and Vortex Particles at portal
+    // 3. Render subtle matte portal rings & inward orbital specks
     if (portal?.active) {
       this.renderSpacetimeDistortion(time, delta, portal, isReduced);
     }
@@ -158,14 +177,14 @@ export class QuantumEffectsManager {
         continue;
       }
       const progress = fx.elapsedMs / fx.durationMs;
-      const alpha = (1 - progress) * 0.85;
-      const len = 34 + progress * 36;
-      this.graphics.lineStyle(isReduced ? 2 : 3.5, 0x00e5ff, alpha);
-      this.graphics.lineBetween(fx.x, fx.y - 12, fx.x, fx.y + len);
+      const alpha = (1 - progress) * 0.6;
+      const len = 30 + progress * 30;
+      this.graphics.lineStyle(isReduced ? 1.5 : 2.5, 0x52c4d6, alpha);
+      this.graphics.lineBetween(fx.x, fx.y - 10, fx.x, fx.y + len);
       if (!isReduced) {
-        this.graphics.lineStyle(1.5, 0xffffff, alpha * 0.9);
-        this.graphics.lineBetween(fx.x - 10, fx.y, fx.x - 10, fx.y + len * 0.7);
-        this.graphics.lineBetween(fx.x + 10, fx.y, fx.x + 10, fx.y + len * 0.7);
+        this.graphics.lineStyle(1, 0x2f3a4d, alpha * 0.75);
+        this.graphics.lineBetween(fx.x - 8, fx.y, fx.x - 8, fx.y + len * 0.65);
+        this.graphics.lineBetween(fx.x + 8, fx.y, fx.x + 8, fx.y + len * 0.65);
       }
     }
 
@@ -177,131 +196,149 @@ export class QuantumEffectsManager {
         continue;
       }
       const progress = ring.elapsedMs / ring.durationMs;
-      const alpha = (1 - progress) * 0.9;
-      const radiusX = 18 + progress * 54;
-      const radiusY = 8 + progress * 20;
-      this.graphics.lineStyle(isReduced ? 2 : 3, 0x00ffcc, alpha);
+      const alpha = (1 - progress) * 0.65;
+      const radiusX = 16 + progress * 44;
+      const radiusY = 7 + progress * 16;
+      this.graphics.lineStyle(isReduced ? 1.5 : 2, 0x52c4d6, alpha);
       this.graphics.strokeEllipse(ring.x, ring.y + 16, radiusX * 2, radiusY * 2);
       if (!isReduced) {
-        this.graphics.lineStyle(1.5, 0xfbbf24, alpha * 0.85);
-        this.graphics.strokeCircle(ring.x, ring.y + 14, 14 + progress * 38);
+        this.graphics.lineStyle(1.5, 0xd9a13b, alpha * 0.75);
+        this.graphics.strokeCircle(ring.x, ring.y + 14, 12 + progress * 30);
       }
     }
   }
 
   /**
-   * Render concentric de Broglie matter waves and spectral coherence trail when heroes move.
+   * Render distance-driven 14px #6B7685 dotted trajectory & subtle matte coherence/motion marks.
    */
   private renderDeBroglieWaves(
     time: number,
+    delta: number,
     heroes: Hero[],
     isReduced: boolean,
     isTimeDilationActive = false,
     coherence = 0
   ): void {
     const clampedCoherence = Math.max(0, Math.min(1, coherence));
+    const dtMs = Math.max(0, delta);
+
+    // Prune destroyed or inactive hero trail buffers
+    for (const [trackedHero] of this.heroTrails) {
+      if (!heroes.includes(trackedHero) || !trackedHero.active) {
+        this.heroTrails.delete(trackedHero);
+      }
+    }
 
     if (isReduced) {
-      // Lightweight single-ring spectral indicator in FX:LO mode for x3 / HYPER
+      // Minimal single matte geometric mark only in FX:LO mode
       if (clampedCoherence >= 0.55) {
-        const ringColor = clampedCoherence >= 0.85 ? 0xfbbf24 : 0xc084fc;
-        const ringAlpha = clampedCoherence >= 0.85 ? 0.55 : 0.35;
+        const ringColor = clampedCoherence >= 0.85 ? 0xd9a13b : 0x7e4e88;
+        const ringAlpha = clampedCoherence >= 0.85 ? 0.48 : 0.35;
         for (const hero of heroes) {
           if (!hero || !hero.active) continue;
-          this.graphics.lineStyle(2, ringColor, ringAlpha);
-          this.graphics.strokeCircle(hero.x, hero.y, 22);
+          this.graphics.lineStyle(1.5, ringColor, ringAlpha);
+          this.graphics.strokeCircle(hero.x, hero.y, 20);
         }
       }
       return;
     }
 
     for (const hero of heroes) {
-      if (!hero || !hero.active || !hero.body) continue;
-      const vx = hero.body.velocity.x;
-      const vy = hero.body.velocity.y;
+      if (!hero || !hero.active) continue;
+
+      // 1. Update & render 14 px distance-driven #6B7685 breadcrumb dots
+      let trail = this.heroTrails.get(hero);
+      if (!trail) {
+        trail = { lastX: hero.x, lastY: hero.y, distAccum: 0, dots: [] };
+        this.heroTrails.set(hero, trail);
+      } else {
+        const dx = hero.x - trail.lastX;
+        const dy = hero.y - trail.lastY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > QuantumEffectsManager.TRAIL_TELEPORT_RESET_PX) {
+          // Teleport / respawn / screen-wrap jump: reset breadcrumb buffer cleanly
+          trail.dots = [];
+          trail.distAccum = 0;
+          trail.lastX = hero.x;
+          trail.lastY = hero.y;
+        } else if (dist > 0) {
+          let remaining = trail.distAccum + dist;
+          const stepX = dx / dist;
+          const stepY = dy / dist;
+          let emitCursor = QuantumEffectsManager.TRAIL_DOT_SPACING_PX - trail.distAccum;
+          while (remaining >= QuantumEffectsManager.TRAIL_DOT_SPACING_PX) {
+            const dotX = trail.lastX + stepX * emitCursor;
+            const dotY = trail.lastY + stepY * emitCursor;
+            trail.dots.push({ x: dotX, y: dotY, ageMs: 0 });
+            if (trail.dots.length > QuantumEffectsManager.MAX_TRAIL_DOTS) {
+              trail.dots.shift();
+            }
+            remaining -= QuantumEffectsManager.TRAIL_DOT_SPACING_PX;
+            emitCursor += QuantumEffectsManager.TRAIL_DOT_SPACING_PX;
+          }
+          trail.distAccum = remaining;
+          trail.lastX = hero.x;
+          trail.lastY = hero.y;
+        }
+      }
+
+      for (let i = trail.dots.length - 1; i >= 0; i--) {
+        const dot = trail.dots[i];
+        dot.ageMs += dtMs;
+        if (dot.ageMs >= QuantumEffectsManager.TRAIL_DOT_MAX_AGE_MS) {
+          trail.dots.splice(i, 1);
+        }
+      }
+
+      const dotCount = trail.dots.length;
+      for (let i = 0; i < dotCount; i++) {
+        const dot = trail.dots[i];
+        const recency = dotCount > 1 ? (i + 1) / dotCount : 1;
+        const life = Math.max(0, 1 - dot.ageMs / QuantumEffectsManager.TRAIL_DOT_MAX_AGE_MS);
+        const radius = 1.0 + 1.5 * recency;
+        const alpha = 0.65 * recency * life;
+        if (alpha > 0.02) {
+          this.graphics.fillStyle(0x6b7685, alpha);
+          this.graphics.fillCircle(dot.x, dot.y, radius);
+        }
+      }
+
+      const vx = hero.body?.velocity.x ?? 0;
+      const vy = hero.body?.velocity.y ?? 0;
       const speed = Math.sqrt(vx * vx + vy * vy);
 
-      // Render spectral luminous coherence trail behind moving hero (scales with coherence)
-      if (clampedCoherence > 0.05 && speed >= 15) {
+      // 2. Crisp matte coherence halo (zero neon bloom)
+      if (clampedCoherence >= 0.55) {
         const isHyper = clampedCoherence >= 0.85;
-        const isX3 = clampedCoherence >= 0.55;
-        const spectralPalette = isHyper
-          ? [0xfbbf24, 0x00e5ff, 0xe879f9, 0x34d399]
-          : isX3
-            ? [0xc084fc, 0xe879f9, 0x00e5ff]
-            : clampedCoherence >= 0.25
-              ? [0x00ffcc, 0x00e5ff]
-              : [0x38bdf8];
-        const segments = isHyper
-          ? 8
-          : isX3
-            ? 6
-            : Math.max(2, Math.min(5, Math.round(2 + clampedCoherence * 4)));
-        const baseAlpha = isHyper ? 0.5 : isX3 ? 0.36 : 0.16 + clampedCoherence * 0.22;
-
-        for (let t = 1; t <= segments; t++) {
-          const factor = 0.014 * t * (1 + clampedCoherence * 0.55);
-          const trailX = hero.x - vx * factor;
-          const trailY = hero.y - vy * factor;
-          const color = spectralPalette[(t - 1) % spectralPalette.length];
-          const segAlpha = (baseAlpha * (1 - (t - 1) / (segments + 1))) / (t === 1 ? 1 : 1.12);
-          const radius = Math.max(3, 13 + clampedCoherence * 6 - t * 1.4);
-
-          this.graphics.fillStyle(color, segAlpha);
-          this.graphics.fillCircle(trailX, trailY, radius);
-        }
-
-        // Enhanced spectral halo in x3 / HYPER tiers
-        if (isX3) {
-          const pulse = Math.sin(time * (isHyper ? 0.014 : 0.009));
-          const haloColor = isHyper ? 0xfbbf24 : 0xc084fc;
-          const haloRadius = (isHyper ? 26 : 23) + pulse * 3;
-          this.graphics.lineStyle(isHyper ? 2.5 : 1.8, haloColor, isHyper ? 0.65 : 0.42);
-          this.graphics.strokeCircle(hero.x, hero.y, haloRadius);
-          if (isHyper) {
-            this.graphics.lineStyle(1.5, 0x00e5ff, 0.45);
-            this.graphics.strokeCircle(hero.x, hero.y, haloRadius + 6 - pulse * 2);
-          }
+        const haloColor = isHyper ? 0xd9a13b : 0x7e4e88;
+        const pulse = Math.sin(time * (isHyper ? 0.01 : 0.007));
+        const haloRadius = (isHyper ? 25 : 22) + pulse * 2;
+        this.graphics.lineStyle(isHyper ? 2 : 1.5, haloColor, isHyper ? 0.52 : 0.36);
+        this.graphics.strokeCircle(hero.x, hero.y, haloRadius);
+        if (isHyper) {
+          this.graphics.lineStyle(1, 0x52c4d6, 0.42);
+          this.graphics.strokeCircle(hero.x, hero.y, haloRadius + 4.5 - pulse * 1.5);
         }
       }
 
-      // Render cyan afterglow trail under Time Dilation
+      // 3. Subtle cyan matte ring under Time Dilation
       if (isTimeDilationActive && speed >= 10) {
-        for (let t = 1; t <= 3; t++) {
-          const trailX = hero.x - vx * 0.016 * t * 1.6;
-          const trailY = hero.y - vy * 0.016 * t * 1.6;
-          this.graphics.fillStyle(0x00ffff, 0.22 / t);
-          this.graphics.fillCircle(trailX, trailY, 15 - t * 2.5);
-        }
+        this.graphics.lineStyle(1.5, 0x52c4d6, 0.32);
+        this.graphics.strokeCircle(hero.x, hero.y, 24);
       }
 
-      // Hero moving at normal gameplay speeds emits visible quantum de Broglie aura
-      if (speed >= 15) {
-        const baseColor = hero.isFocused ? 0x00e5ff : 0xbd00ff;
-        const pulse = Math.sin(time * 0.007);
-        const auraRadius = 18 + Math.min(speed / 15, 6) + pulse * 2;
-        const alpha = Math.min(0.38, 0.2 + (speed / 300) * 0.18);
-
-        // Core quantum aura
-        this.graphics.lineStyle(1.5, baseColor, alpha);
-        this.graphics.strokeCircle(hero.x, hero.y, auraRadius);
-
-        // Motion propagation ripple when moving fast enough
-        if (speed > 40) {
-          const ripplePhase = (time * 0.04 + speed * 0.015) % 18;
-          const rippleRadius = auraRadius + ripplePhase;
-          const rippleAlpha = Math.max(0, (1 - ripplePhase / 18) * 0.28);
-          if (rippleAlpha > 0.02) {
-            this.graphics.lineStyle(1.0, baseColor, rippleAlpha);
-            this.graphics.strokeCircle(hero.x, hero.y, rippleRadius);
-          }
-        }
+      // 4. Clean matte architectural motion contour
+      if (speed >= 20) {
+        const ringColor = hero.isFocused ? 0x52c4d6 : 0x7e4e88;
+        const alpha = Math.min(0.28, 0.14 + (speed / 350) * 0.14);
+        this.graphics.lineStyle(1.25, ringColor, alpha);
+        this.graphics.strokeCircle(hero.x, hero.y, 19);
       }
     }
   }
 
   /**
-   * Render Spacetime Distortion Vortex & Inward Quantum Particle Inflow around Portal
+   * Render clean matte geometric rings & inward orbital specks around Portal
    */
   private renderSpacetimeDistortion(
     time: number,
@@ -312,70 +349,53 @@ export class QuantumEffectsManager {
     const portalCenterX = portal.x;
     const portalCenterY = portal.y;
 
-    // 1. Spacetime curvature distortion rings (Kerr gravitational lensing)
-    const distortionRings = isReduced ? 2 : 4;
+    // 1. Concentric matte orbital ellipses
+    const distortionRings = isReduced ? 1 : 3;
     for (let r = 0; r < distortionRings; r++) {
-      const angleOffset = time * 0.0018 * (r % 2 === 0 ? 1 : -1) + r * 1.2;
-      const ringRadius = 24 + r * 16 + Math.sin(time * 0.003 + r) * 3;
-      const ringAlpha = (0.35 - r * 0.06) * (isReduced ? 0.6 : 1);
-      const ringColor = r % 2 === 0 ? 0x00e5ff : 0xe040fb;
+      const angleOffset = time * 0.0014 * (r % 2 === 0 ? 1 : -1) + r * 1.2;
+      const ringRadius = 24 + r * 14 + Math.sin(time * 0.0025 + r) * 2;
+      const ringAlpha = (0.28 - r * 0.06) * (isReduced ? 0.65 : 1);
+      const ringColor = r % 2 === 0 ? 0x52c4d6 : 0x7e4e88;
 
-      this.graphics.lineStyle(1.6, ringColor, ringAlpha);
+      this.graphics.lineStyle(1.25, ringColor, ringAlpha);
       this.graphics.strokeEllipse(
         portalCenterX,
         portalCenterY,
-        ringRadius * 1.4,
+        ringRadius * 1.35,
         ringRadius * 0.85
       );
 
-      // Rotating accretion spiral hint
       if (!isReduced) {
-        const spiralX = portalCenterX + Math.cos(angleOffset) * ringRadius;
-        const spiralY = portalCenterY + Math.sin(angleOffset) * (ringRadius * 0.65);
-        this.graphics.fillStyle(0xffffff, ringAlpha * 1.2);
-        this.graphics.fillCircle(spiralX, spiralY, 2.2);
+        const spiralX = portalCenterX + Math.cos(angleOffset) * (ringRadius * 0.675);
+        const spiralY = portalCenterY + Math.sin(angleOffset) * (ringRadius * 0.425);
+        this.graphics.fillStyle(0xd9a13b, ringAlpha * 1.15);
+        this.graphics.fillCircle(spiralX, spiralY, 1.8);
       }
     }
 
-    // 2. Inward Spiraling Quantum Particles (Gravity well suction)
-    const activeCount = isReduced ? this.reducedParticles : this.maxParticles;
+    // 2. Subtle matte inward specks
+    const activeCount = isReduced ? this.reducedParticles : Math.min(this.maxParticles, 14);
     const stepMultiplier = Math.min(delta / 16.6, 2.5);
 
     for (let i = 0; i < activeCount; i++) {
       const p = this.vortexParticles[i];
-
-      // Inward radial acceleration: particles accelerate as they near the singularity center
-      const radialAccel = 1 + 25 / (p.radius + 6);
+      const radialAccel = 1 + 20 / (p.radius + 6);
       p.radius -= p.speed * stepMultiplier * radialAccel;
-
-      // Angular acceleration (Coriolis vortex effect)
-      const angularAccel = 1 + 18 / (p.radius + 5);
+      const angularAccel = 1 + 14 / (p.radius + 5);
       p.angle += p.angularSpeed * stepMultiplier * angularAccel;
 
-      // Recycle particles when swallowed into portal horizon
-      if (p.radius < 6) {
-        p.radius = Phaser.Math.FloatBetween(65, 88);
+      if (p.radius < 8) {
+        p.radius = Phaser.Math.FloatBetween(58, 78);
         p.angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
       }
 
-      // Elliptical perspective projection around portal
       const px = portalCenterX + Math.cos(p.angle) * p.radius;
       const py = portalCenterY + Math.sin(p.angle) * (p.radius * 0.68);
-
-      // Particle brightness increases as it accelerates near the center
-      const proximityGlow = Math.min(1, 1 - p.radius / 90);
-      const currentAlpha = p.alpha * (0.3 + proximityGlow * 0.7);
+      const proximity = Math.min(1, 1 - p.radius / 80);
+      const currentAlpha = p.alpha * (0.25 + proximity * 0.45);
 
       this.graphics.fillStyle(p.color, currentAlpha);
-      this.graphics.fillCircle(px, py, p.size * (0.8 + proximityGlow * 0.5));
-
-      // Draw faint accretion streak connecting toward center
-      if (!isReduced && p.radius < 45) {
-        const streakX = portalCenterX + Math.cos(p.angle - 0.15) * (p.radius + 4);
-        const streakY = portalCenterY + Math.sin(p.angle - 0.15) * ((p.radius + 4) * 0.68);
-        this.graphics.lineStyle(1, p.color, currentAlpha * 0.4);
-        this.graphics.lineBetween(px, py, streakX, streakY);
-      }
+      this.graphics.fillCircle(px, py, Math.min(2.2, p.size));
     }
   }
 
@@ -397,6 +417,7 @@ export class QuantumEffectsManager {
     this.vortexParticles = [];
     this.diveStreaks = [];
     this.waveDashRings = [];
+    this.heroTrails.clear();
   }
 }
 

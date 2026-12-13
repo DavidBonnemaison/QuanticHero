@@ -142,7 +142,7 @@ describe('RespawnTransitionController', () => {
     useGameStore.getState().updateCurrentLevel(1);
   });
 
-  it('quickRespawn leaves a Death Echo at 0.16 alpha, resets timer/jumps, and flashes camera', () => {
+  it('quickRespawn leaves a Death Echo at 0.14 alpha (depth 2), resets timer/jumps, and flashes camera', () => {
     const ctx = makeRespawnContext();
     const controller = new RespawnTransitionController(ctx);
 
@@ -150,7 +150,10 @@ describe('RespawnTransitionController', () => {
 
     expect(ctx.deathEchoes).toHaveLength(1);
     expect(ctx.deathEchoes[0].x).toBe(310);
-    expect(ctx.deathEchoes[0].alpha).toBe(0.16);
+    expect(ctx.deathEchoes[0].alpha).toBe(0.14);
+    expect(
+      (ctx.deathEchoes[0] as unknown as { setDepth: ReturnType<typeof vi.fn> }).setDepth
+    ).toHaveBeenCalledWith(2);
     expect(ctx.timerStarted).toBe(false);
     expect(ctx.dilatedElapsedMs).toBe(0);
     expect(ctx.jumpCount).toBe(0);

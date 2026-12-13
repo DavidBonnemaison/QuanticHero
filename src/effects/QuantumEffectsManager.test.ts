@@ -4,6 +4,7 @@ import { useGameStore } from '../store';
 vi.mock('phaser', () => ({
   default: {
     BlendModes: {
+      NORMAL: 0,
       ADD: 1
     },
     Math: {
@@ -52,11 +53,11 @@ describe('QuantumEffectsManager', () => {
     } as unknown as Phaser.Scene;
   });
 
-  it('initializes with graphics pipeline and additive blend mode', () => {
+  it('initializes with graphics pipeline and normal blend mode (zero additive glow)', () => {
     const qe = new QuantumEffectsManager(mockScene);
     expect(mockScene.add.graphics).toHaveBeenCalled();
     expect(mockGraphics.setDepth).toHaveBeenCalledWith(15);
-    expect(mockGraphics.setBlendMode).toHaveBeenCalled();
+    expect(mockGraphics.setBlendMode).toHaveBeenCalledWith(0);
     expect(qe.getIsReduced()).toBe(false);
     qe.destroy();
   });
@@ -73,7 +74,7 @@ describe('QuantumEffectsManager', () => {
     qe.destroy();
   });
 
-  it('renders de Broglie probability waves when a hero is in motion', () => {
+  it('renders matte motion ring when a hero is in motion', () => {
     const qe = new QuantumEffectsManager(mockScene);
     const movingHero = {
       active: true,
@@ -92,7 +93,7 @@ describe('QuantumEffectsManager', () => {
     qe.destroy();
   });
 
-  it('does not emit matter waves if hero is stationary (velocity < 15)', () => {
+  it('does not emit motion rings or dots if hero is stationary (velocity < 20)', () => {
     const qe = new QuantumEffectsManager(mockScene);
     const idleHero = {
       active: true,
@@ -108,10 +109,11 @@ describe('QuantumEffectsManager', () => {
 
     expect(mockGraphics.clear).toHaveBeenCalled();
     expect(mockGraphics.strokeCircle).not.toHaveBeenCalled();
+    expect(mockGraphics.fillCircle).not.toHaveBeenCalled();
     qe.destroy();
   });
 
-  it('renders subtle probability wake for multiple moving clones without visual clutter', () => {
+  it('renders subtle motion rings for multiple moving clones without visual clutter', () => {
     const qe = new QuantumEffectsManager(mockScene);
     const hero1 = {
       active: true,
@@ -134,7 +136,7 @@ describe('QuantumEffectsManager', () => {
     qe.destroy();
   });
 
-  it('renders spacetime vortex distortion and particle suction at portal', () => {
+  it('renders matte portal ellipses and orbital specks at portal', () => {
     const qe = new QuantumEffectsManager(mockScene);
     const portal = {
       active: true,
@@ -170,7 +172,7 @@ describe('QuantumEffectsManager', () => {
     qe.destroy();
   });
 
-  it('renders spectral coherence trail behind moving hero and respects FX:LO reduced mode', () => {
+  it('renders 14px distance-driven #6B7685 dotted trail, resets on teleport, and respects FX:LO reduced mode', () => {
     const qe = new QuantumEffectsManager(mockScene);
     const movingHero = {
       active: true,
@@ -183,13 +185,26 @@ describe('QuantumEffectsManager', () => {
     qe.update(1000, 16.6, [movingHero], undefined, false, 0);
     expect(mockGraphics.fillCircle).not.toHaveBeenCalled();
 
+    // Travel 30px -> emits 2 breadcrumb dots spaced every 14px
+    movingHero.x = 230;
     qe.update(1016, 16.6, [movingHero], undefined, false, 0.9);
-    expect(mockGraphics.fillCircle).toHaveBeenCalled();
+    expect(mockGraphics.fillStyle).toHaveBeenCalledWith(0x6b7685, expect.any(Number));
+    expect(mockGraphics.fillCircle).toHaveBeenCalledTimes(2);
 
+    // Teleport (> 160px) resets trail buffer cleanly without adding stray dots
     mockGraphics.fillCircle.mockClear();
-    useGameStore.getState().setReducedEffects(true);
+    movingHero.x = 500;
     qe.update(1032, 16.6, [movingHero], undefined, false, 0.9);
     expect(mockGraphics.fillCircle).not.toHaveBeenCalled();
+
+    // FX:LO omits breadcrumb dots and keeps minimal motion ring only
+    mockGraphics.fillCircle.mockClear();
+    mockGraphics.strokeCircle.mockClear();
+    useGameStore.getState().setReducedEffects(true);
+    movingHero.x = 530;
+    qe.update(1048, 16.6, [movingHero], undefined, false, 0.9);
+    expect(mockGraphics.fillCircle).not.toHaveBeenCalled();
+    expect(mockGraphics.strokeCircle).toHaveBeenCalled();
 
     qe.destroy();
   });

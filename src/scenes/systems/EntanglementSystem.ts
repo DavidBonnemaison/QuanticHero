@@ -11,6 +11,7 @@ import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type { ParticleType } from '../../types';
 import type Hero from '../Hero';
+import { PLUM_BETA_HEX, SLATE_DARK_HEX, WALL_KICK_FACE, hexToNumber } from './MaquetteRenderer';
 import type { GameSceneContext } from './types';
 
 /**
@@ -186,12 +187,13 @@ export class EntanglementSystem {
     if (!ctx.tetherPylonGraphics || !ctx.levelData.tetherPylons) return;
     const g = ctx.tetherPylonGraphics;
     g.clear();
+    const slateDark = hexToNumber(SLATE_DARK_HEX);
     for (const pylon of ctx.levelData.tetherPylons) {
-      g.fillStyle(0x0f172a, 0.9);
+      g.fillStyle(slateDark, 0.94);
       g.fillCircle(pylon.x, pylon.y, pylon.radius);
-      g.lineStyle(2.5, 0x22d3ee, 0.95);
+      g.lineStyle(2, WALL_KICK_FACE, 0.92);
       g.strokeCircle(pylon.x, pylon.y, pylon.radius);
-      g.fillStyle(0xec4899, 0.9);
+      g.fillStyle(PLUM_BETA_HEX, 0.9);
       g.fillCircle(pylon.x, pylon.y, Math.max(4, pylon.radius * 0.35));
     }
   }
@@ -214,7 +216,7 @@ export class EntanglementSystem {
         time
       );
       this.drawBeamSegment(ctx.hookedTetherPylon.x, ctx.hookedTetherPylon.y, beta.x, beta.y, time);
-      ctx.entanglementGraphics.lineStyle(2.5, 0x00e5ff, 0.9);
+      ctx.entanglementGraphics.lineStyle(2, WALL_KICK_FACE, 0.9);
       ctx.entanglementGraphics.strokeCircle(
         ctx.hookedTetherPylon.x,
         ctx.hookedTetherPylon.y,
@@ -238,27 +240,27 @@ export class EntanglementSystem {
 
     const isReduced = useGameStore.getState().reducedEffects;
     if (isReduced) {
-      const pulse = 0.5 + 0.3 * Math.sin(time * 0.006);
-      g.lineStyle(3, 0x00ffff, pulse);
+      const pulse = 0.65 + 0.2 * Math.sin(time * 0.005);
+      g.lineStyle(2, WALL_KICK_FACE, pulse);
       g.beginPath();
-      g.moveTo(ax, ay);
-      g.lineTo(bx, by);
+      g.moveTo(ax + nx * 1.2, ay + ny * 1.2);
+      g.lineTo(bx + nx * 1.2, by + ny * 1.2);
       g.strokePath();
 
-      g.lineStyle(1.5, 0xec4899, pulse * 0.8);
+      g.lineStyle(2, PLUM_BETA_HEX, pulse * 0.9);
       g.beginPath();
-      g.moveTo(ax, ay);
-      g.lineTo(bx, by);
+      g.moveTo(ax - nx * 1.2, ay - ny * 1.2);
+      g.lineTo(bx - nx * 1.2, by - ny * 1.2);
       g.strokePath();
       return;
     }
 
     const steps = Math.max(24, Math.min(80, Math.floor(dist / 12)));
-    const waveSpeed = time * 0.009;
-    const waveFreq = 0.035;
-    const baseAmp = 8 + 4 * Math.sin(time * 0.004);
+    const waveSpeed = time * 0.008;
+    const waveFreq = 0.032;
+    const baseAmp = 6 + 3 * Math.sin(time * 0.004);
 
-    g.lineStyle(5, 0xec4899, 0.4);
+    g.lineStyle(2, PLUM_BETA_HEX, 0.78);
     g.beginPath();
     g.moveTo(ax, ay);
     for (let i = 1; i <= steps; i++) {
@@ -269,25 +271,14 @@ export class EntanglementSystem {
     }
     g.strokePath();
 
-    g.lineStyle(3, 0x00e5ff, 0.7);
+    g.lineStyle(2, WALL_KICK_FACE, 0.85);
     g.beginPath();
     g.moveTo(ax, ay);
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
       const env = Math.sin(t * Math.PI);
       const offset =
-        Math.sin(t * dist * waveFreq - waveSpeed + Math.PI / 4) * (baseAmp * 0.75) * env;
-      g.lineTo(ax + dx * t + nx * offset, ay + dy * t + ny * offset);
-    }
-    g.strokePath();
-
-    g.lineStyle(1.5, 0xffffff, 0.9);
-    g.beginPath();
-    g.moveTo(ax, ay);
-    for (let i = 1; i <= steps; i++) {
-      const t = i / steps;
-      const env = Math.sin(t * Math.PI);
-      const offset = Math.sin(t * dist * waveFreq - waveSpeed) * (baseAmp * 0.5) * env;
+        Math.sin(t * dist * waveFreq - waveSpeed + Math.PI / 3) * (baseAmp * 0.85) * env;
       g.lineTo(ax + dx * t + nx * offset, ay + dy * t + ny * offset);
     }
     g.strokePath();
@@ -302,12 +293,12 @@ export class EntanglementSystem {
     const ctx = this.ctx;
     if (!ctx.add?.circle || !ctx.tweens?.add) return;
     const targets = [
-      { x: alpha.x, y: alpha.y, color: 0x00e5ff },
-      { x: beta.x, y: beta.y, color: 0xec4899 }
+      { x: alpha.x, y: alpha.y, color: WALL_KICK_FACE },
+      { x: beta.x, y: beta.y, color: PLUM_BETA_HEX }
     ];
     for (const target of targets) {
       for (let i = 0; i < 4; i++) {
-        const spark = ctx.add.circle(px, py, 3, target.color, 0.95);
+        const spark = ctx.add.circle(px, py, 2.5, target.color, 0.75);
         spark.setDepth(23);
         ctx.tweens.add({
           targets: spark,

@@ -54,6 +54,7 @@ import type {
   GameSceneContext,
   GateEntry,
   LiquidPlatformEntry,
+  MaquettePlatformVisual,
   MoleculeParticle,
   MovingPlatform,
   PhasePlatformEntry,
@@ -97,13 +98,25 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
   public phasePlatforms: PhasePlatformEntry[] = [];
   public phaseSpikes: PhaseSpikeEntry[] = [];
+  public maquettePlatforms: MaquettePlatformVisual[] = [];
   public decayPlatforms: DecayPlatformEntry[] = [];
   public collapseTopSpikes: Phaser.GameObjects.Rectangle | null = null;
   public collapseBottomSpikes: Phaser.GameObjects.Rectangle | null = null;
   public collapseConfig?: CollapseConfig;
+  public collapseGfx: Phaser.GameObjects.Graphics | null = null;
   public pauliGraphics: Phaser.GameObjects.Graphics | null = null;
   public spikeGfx: Phaser.GameObjects.Graphics | null = null;
   public portalGraphics: Phaser.GameObjects.Graphics | null = null;
+  public worldPlatformsZ2Graphics: Phaser.GameObjects.Graphics | null = null;
+  public worldPlatformsZ3Graphics: Phaser.GameObjects.Graphics | null = null;
+  public matterGraphics: Phaser.GameObjects.Graphics | null = null;
+  public arenaBackdrop:
+    | Phaser.GameObjects.Image
+    | Phaser.GameObjects.Graphics
+    | Phaser.GameObjects.Rectangle
+    | null = null;
+  public viewportFrameGraphics: Phaser.GameObjects.Graphics | null = null;
+  public betaPipFrameGraphics: Phaser.GameObjects.Graphics | null = null;
   public heroRenderer: HeroRenderer | null = null;
   public unsubJump: (() => void) | null = null;
   public unsubHudStore: (() => void) | null = null;
@@ -586,6 +599,16 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   }
   public syncHudTransform(): void {
     this.hudController.syncHudTransform();
+    const cam = this.cameras?.main;
+    const frame = this.viewportFrameGraphics;
+    if (cam && frame && frame.active !== false) {
+      const z = cam.zoom;
+      if (z > 0) {
+        const inv = 1 / z;
+        frame.setScale?.(inv);
+        frame.setPosition?.((cam.width / 2) * (1 - inv), (cam.height / 2) * (1 - inv));
+      }
+    }
   }
   public showLevelTitle(): void {
     this.hudController.showLevelTitle();
@@ -790,6 +813,9 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     isStatic: boolean
   ): void {
     this.quantumSystems.setPieces.triggerSynthPlatformImpact(hero, plat, isStatic);
+  }
+  public syncMaquetteVisuals(timeMs = this.time?.now ?? 0): void {
+    this.quantumSystems.syncMaquetteVisuals(timeMs);
   }
   public triggerIronCoreCollapse(): void {
     this.quantumSystems.setPieces.triggerIronCoreCollapse();

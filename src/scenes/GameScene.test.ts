@@ -206,6 +206,9 @@ vi.mock('phaser', () => {
     moveTo = vi.fn().mockReturnThis();
     lineTo = vi.fn().mockReturnThis();
     strokePath = vi.fn().mockReturnThis();
+    fillPath = vi.fn().mockReturnThis();
+    closePath = vi.fn().mockReturnThis();
+    arc = vi.fn().mockReturnThis();
   }
 
   class MockGroup {
@@ -424,6 +427,7 @@ vi.mock('phaser', () => {
         }
       },
       BlendModes: {
+        NORMAL: 0,
         ADD: 1
       },
       Geom: {
@@ -497,7 +501,7 @@ describe('GameScene Spec-05: Zero-Cut Loop & quickRespawn', () => {
     expect(scene.cameras.main.flash).toHaveBeenCalledWith(120, 0, 229, 255, false);
   });
 
-  it('deposits persistent Death Echoes at death coordinates with alpha 0.16', () => {
+  it('deposits persistent Death Echoes at death coordinates with alpha 0.14 and depth 2', () => {
     scene.quickRespawn({ x: 310, y: 475 });
     scene.quickRespawn({ x: 420, y: 460 });
 
@@ -505,7 +509,8 @@ describe('GameScene Spec-05: Zero-Cut Loop & quickRespawn', () => {
     expect(echoes).toHaveLength(2);
     expect(echoes[0].x).toBe(310);
     expect(echoes[0].y).toBe(475);
-    expect(echoes[0].alpha).toBe(0.16);
+    expect(echoes[0].alpha).toBe(0.14);
+    expect(echoes[0].depth).toBe(2);
     expect(echoes[1].x).toBe(420);
   });
 
@@ -720,13 +725,10 @@ describe('GameScene Spec-06: Swarm Replay & Isotope Medals', () => {
     expect(tweenConfig?.duration).toBeGreaterThanOrEqual(500);
   });
 
-  it('Spec-07: creates BohrBackgroundRenderer and holographic mural (depth 2, alpha 0.35) and adds valence electron on collectParticle', () => {
+  it('Spec-07: creates BohrBackgroundRenderer with zero clutter murals or floating molecule circles and adds valence electron on collectParticle', () => {
     expect(scene.bohrBackground).not.toBeNull();
-    expect(scene.muralObjects).toHaveLength(3);
-    for (const mural of scene.muralObjects as any[]) {
-      expect(mural.depth).toBe(2);
-      expect(mural.alpha).toBe(0.35);
-    }
+    expect(scene.muralObjects).toHaveLength(0);
+    expect(scene.molecules).toHaveLength(0);
 
     const initialTotal = scene.bohrBackground!.getTotalElectronCount();
     const mockParticle = {
@@ -1033,7 +1035,7 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     expect(hero.tunnelCharges).toBe(0);
   });
 
-  it('Spec-12: renders non-blocking 2-step holographic Safe Discovery Box at depth 2 on milestone levels', () => {
+  it('Spec-12: DiscoveryBox banner is omitted in Maquette Épurée DA V1 (empty discoveryBoxObjects)', () => {
     scene.levelData = {
       ...makeTestLevel('4', 'Beryllium', 'Be'),
       discoveryBox: {
@@ -1044,10 +1046,7 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     };
     scene.create();
 
-    expect(scene.discoveryBoxObjects).toHaveLength(2);
-    for (const obj of scene.discoveryBoxObjects as any[]) {
-      expect(obj.depth).toBeGreaterThanOrEqual(100);
-    }
+    expect(scene.discoveryBoxObjects).toHaveLength(0);
   });
 
   it('Spec-02: handles scale resize events by updating camera, edge-anchored HUD, and Bohr background', () => {
@@ -1111,7 +1110,7 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     expect(scene.startTime).toBe(4000);
   });
 
-  it('Spec-02: discoveryBox banner fades out immediately on first hero movement', () => {
+  it('Spec-02: dismissDiscoveryBox marks discoveryBoxDismissed cleanly with zero floating banners', () => {
     scene.levelData = {
       ...makeTestLevel('4', 'Beryllium', 'Be'),
       discoveryBox: {
@@ -1121,13 +1120,10 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
       }
     };
     scene.create();
+    expect(scene.discoveryBoxObjects).toHaveLength(0);
     expect(scene.discoveryBoxDismissed).toBe(false);
 
-    const hero = scene.heroes[0];
-    if (hero.body) {
-      hero.body.velocity.x = 180;
-    }
-    scene.update(1000, 16);
+    scene.dismissDiscoveryBox();
     expect(scene.discoveryBoxDismissed).toBe(true);
   });
 });
@@ -1343,5 +1339,68 @@ describe('GameScene Epic-07 Spec-01: 3-Verb Controls, Contextual Quantum Action 
     expect(hero.body?.velocity.y).toBe(-520);
     expect(hero.hasSurfedThisJump).toBe(true);
     expect(surfEvents).toHaveLength(1);
+  });
+});
+
+describe('GameScene Wave 2B: Maquette Épurée v2.1 Z0-Z4, 110ms Extrusion & Materials', () => {
+  let scene: GameScene;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useGameStore.getState().resetGame();
+    useGameStore.getState().setReducedEffects(false);
+    useGameStore.getState().updateCurrentLevel(10);
+    scene = new GameScene();
+  });
+
+  it('builds Z0 block backdrop, Z4 viewport frame (depth 90), and animates Phase-A/B extrusion over 110ms while toggling physics instantly', () => {
+    scene.levelData = {
+      ...makeTestLevel('10', 'Neon', 'Ne'),
+      platforms: [
+        { x: 0, y: 500, width: 800, height: 20 },
+        { x: 200, y: 400, width: 120, height: 20, phase: 'cyan' },
+        { x: 380, y: 400, width: 120, height: 20, phase: 'magenta' }
+      ],
+      gates: [{ id: 'g1', x: 600, y: 400, width: 20, height: 100 }]
+    };
+    scene.create();
+
+    expect(scene.cameras.main.setBackgroundColor).toHaveBeenCalledWith('#ECEFF2');
+    expect(scene.arenaBackdrop).not.toBeNull();
+    expect(scene.viewportFrameGraphics).not.toBeNull();
+    expect(scene.viewportFrameGraphics?.depth).toBe(90);
+
+    const cyanPlat = scene.maquettePlatforms.find((p) => p.phase === 'cyan')!;
+    const magentaPlat = scene.maquettePlatforms.find((p) => p.phase === 'magenta')!;
+    const magentaBody = magentaPlat.rect.body as Phaser.Physics.Arcade.StaticBody;
+
+    expect(cyanPlat.extrude).toBe(1);
+    expect(magentaPlat.extrude).toBe(0);
+    expect(magentaBody.checkCollision.none).toBe(true);
+
+    // Trigger Phase Shift -> Physics toggles INSTANTLY, visual extrudes smoothly over 110 ms
+    scene.toggleLevelPhase();
+    expect(scene.currentPhase).toBe('magenta');
+    expect(magentaBody.checkCollision.none).toBe(false);
+    expect((cyanPlat.rect.body as Phaser.Physics.Arcade.StaticBody).checkCollision.none).toBe(true);
+
+    // At 55 ms (~50% duration): mid-extrusion (easeOutCubic > 0.5 and < 1)
+    scene.update(1055, 55);
+    expect(magentaPlat.extrude).toBeGreaterThan(0.5);
+    expect(magentaPlat.extrude).toBeLessThan(1);
+    expect(cyanPlat.extrude).toBeGreaterThan(0);
+    expect(cyanPlat.extrude).toBeLessThan(0.5);
+
+    // At 110 ms+: extrusion reaches target 1 / 0
+    scene.update(1120, 65);
+    expect(magentaPlat.extrude).toBe(1);
+    expect(cyanPlat.extrude).toBe(0);
+
+    // Verify gates rendered on Z3 using #2F3A4D + #D9A13B ochre stripes (zero #C94B32 on gates)
+    const z3 = scene.worldPlatformsZ3Graphics as unknown as {
+      lineStyle: ReturnType<typeof vi.fn>;
+    };
+    expect(z3.lineStyle).toHaveBeenCalledWith(expect.any(Number), 0xd9a13b, 0.95);
+    expect(z3.lineStyle).not.toHaveBeenCalledWith(expect.any(Number), 0xc94b32, expect.any(Number));
   });
 });

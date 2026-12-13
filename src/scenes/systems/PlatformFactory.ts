@@ -1,4 +1,5 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
+import { getElementSpectroscopy, getVisualPalette } from '../../data/spectroscopy';
 import { getStrings } from '../../i18n/strings';
 import {
   type DecayPlatformState,
@@ -19,11 +20,17 @@ import { isGodMode } from '../../tools/godMode';
 import type { MatterState, Platform } from '../../types';
 import type Hero from '../Hero';
 import { PARTICLE_TEXTURE_KEYS, PORTAL_TEXTURE_KEY } from '../ProceduralTextures';
+import {
+  PLUM_BETA_HEX,
+  SHADOW_TINT,
+  type SpikeOrientation,
+  drawTwoFacetSpikes
+} from './MaquetteRenderer';
 import { syncBodyAfterTeleport } from './QuantumSystems';
 import type { GameSceneContext } from './types';
 
-export const PRESSURE_PLATE_IDLE_COLOR = 0xfbbf24;
-export const PRESSURE_PLATE_ACTIVE_COLOR = 0x10b981;
+export const PRESSURE_PLATE_IDLE_COLOR = 0x2e8b6e;
+export const PRESSURE_PLATE_ACTIVE_COLOR = 0x1f6b53;
 
 /**
  * Builds level geometry (bounds, platforms, spikes, collapse jaws, particles,
@@ -73,7 +80,6 @@ export function buildPlatforms(ctx: GameSceneContext): void {
     immovable: true,
     frictionX: 1
   });
-  const antiHueColor = Phaser.Display.Color.HexStringToColor(ctx.levelData.antiHue).color;
 
   ctx.hasPhasePlatforms =
     ctx.levelData.platforms.some((p) => Boolean(p.phase)) ||
@@ -120,6 +126,27 @@ export function buildPlatforms(ctx: GameSceneContext): void {
     unsubDive?.();
   };
 
+  const atomicRaw =
+    ctx.levelData?.symbol || ctx.levelData?.id || useGameStore.getState().currentLevel || 1;
+  const palette = getVisualPalette(getElementSpectroscopy(atomicRaw).z);
+  ctx.maquettePlatforms = [];
+  if (typeof ctx.add.graphics === 'function') {
+    const z2Gfx = ctx.add.graphics();
+    z2Gfx.setDepth?.(6);
+    z2Gfx.setScrollFactor?.(1);
+    ctx.worldPlatformsZ2Graphics = z2Gfx;
+
+    const z3Gfx = ctx.add.graphics();
+    z3Gfx.setDepth?.(10);
+    z3Gfx.setScrollFactor?.(1);
+    ctx.worldPlatformsZ3Graphics = z3Gfx;
+
+    const matterGfx = ctx.add.graphics();
+    matterGfx.setDepth?.(12);
+    matterGfx.setScrollFactor?.(1);
+    ctx.matterGraphics = matterGfx;
+  }
+
   for (let platIdx = 0; platIdx < ctx.levelData.platforms.length; platIdx++) {
     const p = ctx.levelData.platforms[platIdx];
     const width = p.width ?? 200;
@@ -128,81 +155,74 @@ export function buildPlatforms(ctx: GameSceneContext): void {
 
     const isWall = p.kind === 'wall';
     const isEphemeral = Boolean(p.ephemeral || p.color?.toLowerCase() === '#f1c40f');
-    let fillColor = antiHueColor;
-    let fillAlpha = 1;
+    const isCracked = Boolean(p.cracked);
+    const hasDecay = Boolean(p.decayMs && p.decayMs > 0);
+    const isMoving = Boolean(p.movesTo);
+    const isMajorBoundary =
+      width >= 260 ||
+      height >= 120 ||
+      p.y >= ctx.levelData.height - 80 ||
+      p.x <= 24 ||
+      p.x + width >= ctx.levelData.width - 24;
+
+    let frontHex = isMajorBoundary || platIdx % 2 === 0 ? palette.primary : palette.secondary;
     if (isWall) {
-      fillColor = 0x00e5ff;
+      frontHex = palette.primary;
     } else if (isEphemeral) {
-      fillColor = 0xf1c40f;
-    } else if (p.phase === 'cyan') {
-      fillColor = 0x00e5ff;
-    } else if (p.phase === 'magenta') {
-      fillColor = 0xff00e5;
-    } else if (matterState === 'liquid') {
-      fillColor = 0x0ea5e9;
-      fillAlpha = 0.68;
-    } else if (matterState === 'gas') {
-      fillColor = 0xa855f7;
-      fillAlpha = 0.35;
+      frontHex = '#C9A449';
+    } else if (p.phase) {
+      frontHex = palette.primary;
+    } else if (hasDecay || isCracked) {
+      frontHex = palette.secondary;
     } else if (matterState === 'cryo') {
-      fillColor = 0xbae6fd;
+      frontHex = '#D7E7EE';
     } else if (matterState === 'plasma') {
-      fillColor = 0xf43f5e;
+      frontHex = '#D9A13B';
     }
 
-    const rect = ctx.add.rectangle(
-      p.x + width / 2,
-      p.y + height / 2,
-      width,
-      height,
-      fillColor,
-      fillAlpha
-    );
+    // Keep transparent Arcade Physics collider rect (visuals rendered in Z2/Z3 Maquette layers)
+    const rect = ctx.add.rectangle(p.x + width / 2, p.y + height / 2, width, height, 0x000000, 0);
     rect.setData('matterState', matterState);
     rect.setData('platformDef', p);
     if (isEphemeral) {
       rect.setData('ephemeral', true);
-      rect.setStrokeStyle(2, 0xfef08a, 0.95);
       ctx.ephemeralPlatforms.push(rect);
     }
 
     if (isWall) {
-      rect.setStrokeStyle(2, 0xffffff);
       rect.setData('kind', 'wall');
     } else if (matterState === 'liquid') {
-      rect.setStrokeStyle(2, 0x38bdf8, 0.9);
       let waveGfx: Phaser.GameObjects.Graphics | undefined;
       if (typeof ctx.add.graphics === 'function') {
         waveGfx = ctx.add.graphics();
-        waveGfx.setDepth?.(14);
+        waveGfx.setDepth?.(12);
+        waveGfx.fillStyle?.(0x2b7a9b, 0.36);
+        waveGfx.fillRect?.(p.x, p.y, width, height);
+        waveGfx.lineStyle?.(1.5, 0x2b7a9b, 0.92);
+        waveGfx.strokeRect?.(p.x, p.y, width, height);
+
         const topY = p.y + 3;
         const step = 12;
-        waveGfx.lineStyle(2, 0xe0f2fe, 0.92);
-        waveGfx.beginPath();
+        waveGfx.lineStyle?.(1.5, 0x76cdd9, 0.88);
+        waveGfx.beginPath?.();
         for (let wx = 0; wx <= width; wx += step) {
           const px = p.x + Math.min(wx, width);
-          const py = topY + Math.sin((wx / step) * Math.PI) * 2.5;
+          const py = topY + Math.sin((wx / step) * Math.PI) * 2.2;
           if (wx === 0) {
-            waveGfx.moveTo(px, py);
+            waveGfx.moveTo?.(px, py);
           } else {
-            waveGfx.lineTo(px, py);
+            waveGfx.lineTo?.(px, py);
           }
         }
-        waveGfx.strokePath();
-        // Subtle surface reflections for immediate liquid readability
-        waveGfx.lineStyle(1.5, 0xbae6fd, 0.55);
+        waveGfx.strokePath?.();
+        waveGfx.lineStyle?.(1, 0x2b7a9b, 0.45);
         for (let sx = 12; sx < width - 16; sx += 34) {
-          waveGfx.lineBetween(p.x + sx, p.y + 11, p.x + Math.min(sx + 16, width - 8), p.y + 11);
+          waveGfx.lineBetween?.(p.x + sx, p.y + 11, p.x + Math.min(sx + 16, width - 8), p.y + 11);
         }
       }
       ctx.liquidPlatforms.push({ rect, startY: p.y + height / 2, waveGfx });
     } else if (matterState === 'gas') {
-      rect.setStrokeStyle(1.5, 0xc084fc, 0.75);
       ctx.gasPlatforms.push(rect);
-    } else if (matterState === 'cryo') {
-      rect.setStrokeStyle(2, 0xe0f2fe, 0.95);
-    } else if (matterState === 'plasma') {
-      rect.setStrokeStyle(2, 0xfbbf24, 0.95);
     }
 
     if (p.phase) {
@@ -210,16 +230,15 @@ export function buildPlatforms(ctx: GameSceneContext): void {
       ctx.phasePlatforms.push({ rect, phase: p.phase });
     }
 
-    if (p.cracked) {
+    if (isCracked) {
       rect.setData('cracked', true);
       if (p.crackedMinVy !== undefined) {
         rect.setData('crackedMinVy', p.crackedMinVy);
       }
-      rect.setStrokeStyle(2, 0xfbbf24, 0.85);
       ctx.crackedPlatforms.push(rect);
     }
 
-    if (p.decayMs && p.decayMs > 0) {
+    if (hasDecay && p.decayMs) {
       const decayState: DecayPlatformState = {
         timerMs: 0,
         decayMs: p.decayMs,
@@ -296,15 +315,131 @@ export function buildPlatforms(ctx: GameSceneContext): void {
           base: { x: p.x, y: p.y, width, height },
           config: p.superposition,
           runtime: createSuperpositionState(p.superposition.lockDurationMs),
-          phaseOffsetMs: 0
+          phaseOffsetMs: 0,
+          collapseExtrude: 1
         });
       }
       ctx.platforms.add(rect);
+    }
+
+    if (!p.superposition) {
+      const initialExtrude = p.phase && p.phase !== ctx.currentPhase ? 0 : 1;
+      ctx.maquettePlatforms.push({
+        rect,
+        def: p,
+        platIdx,
+        x: p.x,
+        y: p.y,
+        width,
+        height,
+        baseCenterY: p.y + height / 2,
+        frontHex,
+        cavityHex: palette.cavity,
+        matterState,
+        isWallKick: isWall,
+        isEphemeral,
+        isCracked,
+        hasDecay,
+        isMoving,
+        phase: p.phase,
+        extrude: initialExtrude,
+        animFromExtrude: initialExtrude,
+        animToExtrude: initialExtrude,
+        animElapsedMs: 110,
+        wallFlashUntilMs: 0,
+        plasmaBounceUntilMs: 0
+      });
     }
   }
 
   if (ctx.hasPhasePlatforms) {
     ctx.applyPhase(ctx.currentPhase);
+  }
+}
+
+export function resolveSpikeOrientation(
+  spike: { x: number; y: number; width?: number; height?: number },
+  platforms: Platform[],
+  levelWidth: number,
+  levelHeight: number
+): SpikeOrientation {
+  const w = spike.width ?? 200;
+  const h = spike.height ?? 20;
+  if (h > w * 1.25) {
+    if (spike.x <= 24) return 'right';
+    if (spike.x + w >= levelWidth - 24) return 'left';
+    let touchLeft = false;
+    let touchRight = false;
+    for (const p of platforms) {
+      const pw = p.width ?? 200;
+      const ph = p.height ?? 20;
+      const vOverlap = spike.y < p.y + ph - 2 && spike.y + h > p.y + 2;
+      if (!vOverlap) continue;
+      if (Math.abs(spike.x - (p.x + pw)) <= 12) touchLeft = true;
+      if (Math.abs(spike.x + w - p.x) <= 12) touchRight = true;
+    }
+    if (touchRight && !touchLeft) return 'left';
+    return 'right';
+  }
+  if (spike.y <= 24) return 'down';
+  if (spike.y + h >= levelHeight - 24) return 'up';
+  let touchBelow = false;
+  let touchAbove = false;
+  for (const p of platforms) {
+    const pw = p.width ?? 200;
+    const ph = p.height ?? 20;
+    const hOverlap = spike.x < p.x + pw - 2 && spike.x + w > p.x + 2;
+    if (!hOverlap) continue;
+    if (Math.abs(spike.y + h - p.y) <= 12) touchBelow = true;
+    if (Math.abs(spike.y - (p.y + ph)) <= 12) touchAbove = true;
+  }
+  if (touchAbove && !touchBelow) return 'down';
+  return 'up';
+}
+
+function drawRecessedSpikeGrooves(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  orientation: SpikeOrientation
+): void {
+  if (typeof g.fillTriangle !== 'function') return;
+  const isVertical = orientation === 'left' || orientation === 'right';
+  const span = isVertical ? height : width;
+  const toothSize = span <= 40 ? Math.max(10, Math.round(span / 2)) : 16;
+  const count = Math.max(1, Math.floor(span / toothSize));
+  const step = span / count;
+
+  g.fillStyle(SHADOW_TINT, 0.14);
+  g.lineStyle(1, 0xffffff, 0.45);
+  for (let i = 0; i < count; i++) {
+    if (orientation === 'up') {
+      const x0 = x + i * step;
+      const x1 = x0 + step;
+      const xm = (x0 + x1) * 0.5;
+      g.fillTriangle(x0 + 1, y + height, xm, y + 3, x1 - 1, y + height);
+      g.lineBetween?.(x0 + 1, y + height, xm, y + 3);
+    } else if (orientation === 'down') {
+      const x0 = x + i * step;
+      const x1 = x0 + step;
+      const xm = (x0 + x1) * 0.5;
+      g.fillTriangle(x0 + 1, y, xm, y + height - 3, x1 - 1, y);
+      g.lineBetween?.(x0 + 1, y, xm, y + height - 3);
+    } else if (orientation === 'right') {
+      const y0 = y + i * step;
+      const y1 = y0 + step;
+      const ym = (y0 + y1) * 0.5;
+      g.fillTriangle(x, y0 + 1, x + width - 3, ym, x, y1 - 1);
+      g.lineBetween?.(x, y0 + 1, x + width - 3, ym);
+    } else {
+      const y0 = y + i * step;
+      const y1 = y0 + step;
+      const ym = (y0 + y1) * 0.5;
+      g.fillTriangle(x + width, y0 + 1, x + 3, ym, x + width, y1 - 1);
+      g.lineBetween?.(x + width, y0 + 1, x + 3, ym);
+    }
   }
 }
 
@@ -318,13 +453,20 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
     const s = ctx.levelData.spikes[spikeIdx];
     const width = s.width ?? 200;
     const height = s.height ?? 20;
+    const orientation = resolveSpikeOrientation(
+      s,
+      ctx.levelData.platforms,
+      ctx.levelData.width,
+      ctx.levelData.height
+    );
+    // Transparent collider hitbox; Maquette 2-facet pyramids rendered in Graphics layers
     const spikeRect = ctx.add.rectangle(
       s.x + width / 2,
       s.y + height / 2,
       width,
       height,
-      0xff2244,
-      0.15
+      0x000000,
+      0
     );
     ctx.physics.add.existing(spikeRect, true);
 
@@ -346,7 +488,9 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
         base: { x: s.x, y: s.y, width, height },
         config: s.superposition,
         runtime: createSuperpositionState(s.superposition.lockDurationMs),
-        phaseOffsetMs: 0
+        phaseOffsetMs: 0,
+        collapseExtrude: 1,
+        orientation
       });
       ctx.spikes.add(spikeRect);
       continue;
@@ -354,46 +498,38 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
 
     ctx.spikes.add(spikeRect);
 
-    const toothWidth = width <= 40 ? Math.max(10, Math.round(width / 2)) : 16;
-    const count = Math.max(1, Math.floor(width / toothWidth));
-    const actualToothW = width / count;
-
     if (s.phase) {
       spikeRect.setData('phase', s.phase);
       const pSpikeGfx = typeof ctx.add.graphics === 'function' ? ctx.add.graphics() : null;
       if (pSpikeGfx) {
         pSpikeGfx.setDepth(12);
-        const phaseFill = s.phase === 'cyan' ? 0x00e5ff : 0xff00e5;
-        const phaseStroke = s.phase === 'cyan' ? 0xe0f2fe : 0xfce7f3;
-        pSpikeGfx.fillStyle(phaseFill, 0.95);
-        pSpikeGfx.lineStyle(1.5, phaseStroke, 0.95);
-        for (let i = 0; i < count; i++) {
-          const x0 = s.x + i * actualToothW;
-          const xMid = x0 + actualToothW / 2;
-          const x1 = x0 + actualToothW;
-          const yBase = s.y + height;
-          const yTip = s.y;
-          pSpikeGfx.fillTriangle(x0, yBase, xMid, yTip, x1, yBase);
-          pSpikeGfx.strokeTriangle(x0, yBase, xMid, yTip, x1, yBase);
+        if (
+          typeof pSpikeGfx.fillTriangle === 'function' &&
+          typeof pSpikeGfx.fillRect === 'function'
+        ) {
+          drawTwoFacetSpikes(pSpikeGfx, s.x, s.y, width, height, orientation);
         }
+      }
+      const recessedGfx = typeof ctx.add.graphics === 'function' ? ctx.add.graphics() : null;
+      if (recessedGfx) {
+        recessedGfx.setDepth(6);
+        drawRecessedSpikeGrooves(recessedGfx, s.x, s.y, width, height, orientation);
       }
       if (!ctx.phaseSpikes) {
         ctx.phaseSpikes = [];
       }
-      ctx.phaseSpikes.push({ rect: spikeRect, gfx: pSpikeGfx, phase: s.phase });
+      ctx.phaseSpikes.push({
+        rect: spikeRect,
+        gfx: pSpikeGfx,
+        recessedGfx,
+        phase: s.phase,
+        orientation
+      });
       continue;
     }
 
-    spikeGfx.fillStyle(0xff2a55, 0.95);
-    spikeGfx.lineStyle(1.5, 0xffaa00, 0.95);
-    for (let i = 0; i < count; i++) {
-      const x0 = s.x + i * actualToothW;
-      const xMid = x0 + actualToothW / 2;
-      const x1 = x0 + actualToothW;
-      const yBase = s.y + height;
-      const yTip = s.y;
-      spikeGfx.fillTriangle(x0, yBase, xMid, yTip, x1, yBase);
-      spikeGfx.strokeTriangle(x0, yBase, xMid, yTip, x1, yBase);
+    if (typeof spikeGfx.fillTriangle === 'function' && typeof spikeGfx.fillRect === 'function') {
+      drawTwoFacetSpikes(spikeGfx, s.x, s.y, width, height, orientation);
     }
   }
 
@@ -404,10 +540,9 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
       PHYSICS.COLLAPSE_TOP_START_Y / 2,
       ctx.levelData.width + 40,
       PHYSICS.COLLAPSE_TOP_START_Y,
-      0xef4444,
-      0.55
+      0x000000,
+      0
     );
-    ctx.collapseTopSpikes.setStrokeStyle(3, 0xffaa00);
     ctx.collapseTopSpikes.setDepth(15);
     ctx.physics.add.existing(ctx.collapseTopSpikes, true);
     ctx.spikes.add(ctx.collapseTopSpikes);
@@ -417,13 +552,17 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
       ctx.levelData.height - PHYSICS.COLLAPSE_BOTTOM_MARGIN_Y + 80,
       ctx.levelData.width + 40,
       160,
-      0xef4444,
-      0.55
+      0x000000,
+      0
     );
-    ctx.collapseBottomSpikes.setStrokeStyle(3, 0xffaa00);
     ctx.collapseBottomSpikes.setDepth(15);
     ctx.physics.add.existing(ctx.collapseBottomSpikes, true);
     ctx.spikes.add(ctx.collapseBottomSpikes);
+
+    if (typeof ctx.add.graphics === 'function') {
+      ctx.collapseGfx = ctx.add.graphics();
+      ctx.collapseGfx.setDepth(15);
+    }
   }
 }
 
@@ -464,11 +603,9 @@ export function buildParticles(ctx: GameSceneContext): void {
 export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
   const portalX = ctx.levelData.door.x - 48;
   const portalY = ctx.levelData.door.y - 96;
-  const antiHueColor = Phaser.Display.Color.HexStringToColor(ctx.levelData.antiHue).color;
   ctx.portalSprite = ctx.physics.add.sprite(portalX, portalY, PORTAL_TEXTURE_KEY);
   // 128x128 procedural singularity scaled to ~72x72 matching legacy portal hitbox
   ctx.portalSprite.setScale(0.56, 0.56);
-  ctx.portalSprite.setTint?.(antiHueColor);
   ctx.portalSprite.setDepth?.(13);
   const portalBody = ctx.portalSprite.body as Phaser.Physics.Arcade.Body;
   portalBody.setImmovable(true);
@@ -484,14 +621,15 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
   ctx.gatesMap.clear();
   if (ctx.levelData.gates && ctx.levelData.gates.length > 0) {
     for (const g of ctx.levelData.gates) {
+      // Transparent collider; Maquette Z3 slate barrier + 2 ochre stripes drawn by QuantumSystems
       const gateRect = ctx.add.rectangle(
         g.x + g.width / 2,
         g.y + g.height / 2,
         g.width,
         g.height,
-        0xef4444
+        0x000000,
+        0
       );
-      gateRect.setStrokeStyle(2, 0xff7777);
       ctx.physics.add.existing(gateRect, true);
       ctx.gatesGroup.add(gateRect);
       ctx.gatesMap.set(g.id, { rect: gateRect, data: g });
@@ -506,8 +644,9 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
         pl.y + pl.height - 2,
         pl.width + 6,
         5,
-        0x0f172a
+        0x2f3a4d
       );
+      baseRect.setDepth?.(11);
       const padRect = ctx.add.rectangle(
         pl.x + pl.width / 2,
         pl.y + pl.height / 2,
@@ -515,7 +654,8 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
         pl.height,
         PRESSURE_PLATE_IDLE_COLOR
       );
-      padRect.setStrokeStyle(1.5, 0xfef08a);
+      padRect.setStrokeStyle?.(1, 0x4ea88a, 0.85);
+      padRect.setDepth?.(11);
       ctx.pressurePlatesList.push({
         baseRect,
         padRect,
@@ -542,7 +682,7 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
       if (isBetaInverted) {
         ctx.betaPortalSprite.setFlipY(true);
       }
-      ctx.betaPortalSprite.setTint(0xec4899);
+      ctx.betaPortalSprite.setTint(PLUM_BETA_HEX);
       ctx.betaPortalSprite.setDepth?.(13);
       const bpBody = ctx.betaPortalSprite.body as Phaser.Physics.Arcade.Body;
       bpBody.setImmovable(true);
@@ -589,6 +729,12 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
           } else {
             hero.bounceOffLeftWall(true);
           }
+          const flashUntil = (ctx.time?.now ?? 0) + 80;
+          plat.setData('wallFlashUntilMs', flashUntil);
+          const wallMaq = ctx.maquettePlatforms?.find((entry) => entry.rect === plat);
+          if (wallMaq) {
+            wallMaq.wallFlashUntilMs = flashUntil;
+          }
           const wakeDuration = ctx.acceleratorModifiers?.broglieWallWakeDurationMs ?? 0;
           if (wakeDuration > 0 && ctx.spawnBroglieWallWake) {
             ctx.spawnBroglieWallWake(
@@ -611,6 +757,12 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
       if (touchingTop && matterState === 'plasma') {
         hero.setVelocityY(getPlasmaBounceVelocity(hero.upsideDown));
         hero.isDiving = false;
+        const bounceUntil = (ctx.time?.now ?? 0) + 110;
+        plat.setData('plasmaBounceUntilMs', bounceUntil);
+        const plasmaMaq = ctx.maquettePlatforms?.find((entry) => entry.rect === plat);
+        if (plasmaMaq) {
+          plasmaMaq.plasmaBounceUntilMs = bounceUntil;
+        }
         gameEvents.emit('platform:plasma_bounce', { x: hero.x, y: hero.y });
       }
 

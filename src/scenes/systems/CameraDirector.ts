@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { getBlockBackground, getElementSpectroscopy } from '../../data/spectroscopy';
 import { getStrings } from '../../i18n/strings';
 import { computeLookAheadOffset } from '../../physics/stepHeroPhysics';
 import { useGameStore } from '../../store';
@@ -6,6 +7,13 @@ import { gameEvents } from '../../tools/gameEvents';
 import type { RoomCameraMode } from '../../types';
 import type Hero from '../Hero';
 import type { HudController } from './HudController';
+import {
+  IVORY_CARD_HEX,
+  PLUM_BETA_HEX,
+  SHADOW_TINT,
+  WALL_KICK_FACE,
+  drawViewportFrame
+} from './MaquetteRenderer';
 import type { GameSceneContext } from './types';
 
 /**
@@ -153,9 +161,53 @@ export class CameraDirector {
       ctx.betaPipFrame.destroy();
       ctx.betaPipFrame = null;
     }
+    if (ctx.betaPipFrameGraphics) {
+      ctx.betaPipFrameGraphics.destroy();
+      ctx.betaPipFrameGraphics = null;
+    }
     if (ctx.betaPipLabel) {
       ctx.betaPipLabel.destroy();
       ctx.betaPipLabel = null;
+    }
+  }
+
+  private drawBetaPipChamferFrame(
+    g: Phaser.GameObjects.Graphics,
+    pipX: number,
+    pipY: number,
+    pipW: number,
+    pipH: number
+  ): void {
+    const c = 4;
+    g.clear?.();
+    // Soft 315° offset drop shadow
+    g.fillStyle?.(SHADOW_TINT, 0.16);
+    g.fillRect?.(pipX + 3, pipY + 4, pipW, pipH);
+
+    // 3 px chamfered #F6F3EC outer rim + #7E4E88 border
+    g.lineStyle?.(3, IVORY_CARD_HEX, 0.98);
+    g.strokeRect?.(pipX - 1.5, pipY - 1.5, pipW + 3, pipH + 3);
+
+    g.lineStyle?.(3, PLUM_BETA_HEX, 0.96);
+    if (
+      typeof g.beginPath === 'function' &&
+      typeof g.moveTo === 'function' &&
+      typeof g.lineTo === 'function' &&
+      typeof g.strokePath === 'function'
+    ) {
+      g.beginPath();
+      g.moveTo(pipX + c, pipY);
+      g.lineTo(pipX + pipW - c, pipY);
+      g.lineTo(pipX + pipW, pipY + c);
+      g.lineTo(pipX + pipW, pipY + pipH - c);
+      g.lineTo(pipX + pipW - c, pipY + pipH);
+      g.lineTo(pipX + c, pipY + pipH);
+      g.lineTo(pipX, pipY + pipH - c);
+      g.lineTo(pipX, pipY + c);
+      g.closePath?.();
+      g.strokePath();
+    } else {
+      g.strokeRect?.(pipX, pipY, pipW, pipH);
     }
   }
 
@@ -169,9 +221,8 @@ export class CameraDirector {
     if (!ctx.betaPipCamera && typeof ctx.cameras?.add === 'function') {
       const pipCam = ctx.cameras.add(pipX, pipY, pipW, pipH);
       pipCam.setZoom?.(CameraDirector.BETA_PIP_ZOOM);
-      if (ctx.levelData?.hue) {
-        pipCam.setBackgroundColor?.(ctx.levelData.hue);
-      }
+      const z = getElementSpectroscopy(ctx.levelData?.symbol || ctx.levelData?.id || 1).z;
+      pipCam.setBackgroundColor?.(getBlockBackground(z));
       if (ctx.levelData) {
         pipCam.setBounds?.(0, 0, ctx.levelData.width, ctx.levelData.height);
       }
@@ -184,6 +235,9 @@ export class CameraDirector {
       if (ctx.hudContainer) {
         ctx.betaPipCamera.ignore?.(ctx.hudContainer);
       }
+      if (ctx.viewportFrameGraphics) {
+        ctx.betaPipCamera.ignore?.(ctx.viewportFrameGraphics);
+      }
       if (ctx.levelCompleteOverlay) {
         ctx.betaPipCamera.ignore?.(ctx.levelCompleteOverlay);
       }
@@ -191,8 +245,15 @@ export class CameraDirector {
     }
 
     if (!ctx.betaPipFrame && typeof ctx.add?.rectangle === 'function') {
-      const frame = ctx.add.rectangle(pipX + pipW / 2, pipY + pipH / 2, pipW, pipH, 0x000000, 0);
-      frame.setStrokeStyle?.(2, 0xec4899, 0.95);
+      const frame = ctx.add.rectangle(
+        pipX + pipW / 2,
+        pipY + pipH / 2,
+        pipW,
+        pipH,
+        IVORY_CARD_HEX,
+        0
+      );
+      frame.setStrokeStyle?.(3, PLUM_BETA_HEX, 0.96);
       frame.setScrollFactor?.(0);
       frame.setDepth?.(105);
       ctx.betaPipFrame = frame;
@@ -205,12 +266,28 @@ export class CameraDirector {
       ctx.betaPipFrame.setPosition?.(pipX + pipW / 2, pipY + pipH / 2);
     }
 
+    if (typeof ctx.add?.graphics === 'function') {
+      if (!ctx.betaPipFrameGraphics) {
+        const fg = ctx.add.graphics();
+        fg.setScrollFactor?.(0);
+        fg.setDepth?.(105);
+        ctx.betaPipFrameGraphics = fg;
+        if (ctx.hudContainer) {
+          ctx.hudContainer.add(fg);
+        } else {
+          ctx.betaPipCamera?.ignore?.(fg);
+        }
+      }
+      this.drawBetaPipChamferFrame(ctx.betaPipFrameGraphics, pipX, pipY, pipW, pipH);
+    }
+
     if (!ctx.betaPipLabel && typeof ctx.add?.text === 'function') {
       const label = ctx.add.text(pipX + 6, pipY + 4, 'β', {
         fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '20px',
-        color: '#ec4899',
-        backgroundColor: '#0b0f19'
+        fontSize: '18px',
+        color: '#7E4E88',
+        backgroundColor: '#F6F3EC',
+        padding: { x: 4, y: 1 }
       });
       label.setScrollFactor?.(0);
       label.setDepth?.(106);
@@ -541,17 +618,16 @@ export class CameraDirector {
 
     ctx.bohrBackground?.resize(camW / 2, camH / 2);
 
-    if (ctx.levelData && ctx.muralObjects.length >= 3) {
-      const muralX = Math.min(ctx.levelData.width * 0.5, camW * 0.5);
-      const muralY = Math.min(ctx.levelData.height * 0.45, camH * 0.44);
-      const offsets = [-24, 38, 62];
-      offsets.forEach((dy, idx) => {
-        const obj = ctx.muralObjects[idx] as Phaser.GameObjects.Text | undefined;
-        if (obj?.active && typeof obj.setPosition === 'function') {
-          obj.setPosition(muralX, muralY + dy);
-        }
-      });
+    if (
+      ctx.viewportFrameGraphics &&
+      ctx.viewportFrameGraphics.active !== false &&
+      typeof ctx.viewportFrameGraphics.clear === 'function' &&
+      typeof ctx.viewportFrameGraphics.fillRect === 'function'
+    ) {
+      ctx.viewportFrameGraphics.clear();
+      drawViewportFrame(ctx.viewportFrameGraphics, camW, camH, 12);
     }
+    ctx.syncHudTransform?.();
   }
 
   public switchFocusTo(targetHero: Hero): void {
@@ -610,12 +686,12 @@ export class CameraDirector {
     g.clear();
 
     const isReduced = useGameStore.getState().reducedEffects;
-    g.lineStyle(isReduced ? 2 : 3, 0x00e5ff, 0.9);
+    g.lineStyle(isReduced ? 1.8 : 2.5, WALL_KICK_FACE, 0.85);
     g.beginPath();
     g.moveTo(x1, y1);
     if (!isReduced) {
-      const midX = (x1 + x2) / 2 + (Math.random() * 28 - 14);
-      const midY = (y1 + y2) / 2 + (Math.random() * 28 - 14);
+      const midX = (x1 + x2) / 2 + (Math.random() * 20 - 10);
+      const midY = (y1 + y2) / 2 + (Math.random() * 20 - 10);
       g.lineTo(midX, midY);
     }
     g.lineTo(x2, y2);

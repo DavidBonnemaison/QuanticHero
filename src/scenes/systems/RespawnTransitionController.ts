@@ -26,7 +26,7 @@ export class RespawnTransitionController {
 
   public spawnDeathEcho(x: number, y: number): void {
     const ctx = this.ctx;
-    const antiHueColor = Phaser.Display.Color.HexStringToColor(ctx.levelData.antiHue).color;
+    const stoneColor = 0x8c877b;
     const clampedY = Phaser.Math.Clamp(y, 16, Math.max(16, ctx.levelData.height - 16));
     const activeSkin = useGameStore.getState().heroSkin ?? 'hazmat';
 
@@ -35,13 +35,13 @@ export class RespawnTransitionController {
       echoGfx.setPosition?.(x, clampedY);
       echoGfx.x = x;
       echoGfx.y = clampedY;
-      echoGfx.setAlpha?.(0.16);
-      echoGfx.alpha = 0.16;
-      echoGfx.setDepth?.(8);
+      echoGfx.setAlpha?.(0.14);
+      echoGfx.alpha = 0.14;
+      echoGfx.setDepth?.(2);
       const echoState: HeroVisualState = {
-        coreColor: 0xf8fafc,
-        envelopeColor: antiHueColor,
-        accentColor: antiHueColor,
+        coreColor: stoneColor,
+        envelopeColor: stoneColor,
+        accentColor: stoneColor,
         alpha: 1,
         scaleX: 1,
         scaleY: 1,
@@ -65,9 +65,9 @@ export class RespawnTransitionController {
 
     if (!ctx.add?.sprite) return;
     const echo = ctx.add.sprite(x, clampedY, 'hero', 0);
-    echo.setAlpha(0.16);
-    echo.setTint(antiHueColor);
-    echo.setDepth(8);
+    echo.setAlpha(0.14);
+    echo.setTint(stoneColor);
+    echo.setDepth(2);
     ctx.deathEchoes.push(echo);
   }
 
@@ -176,7 +176,7 @@ export class RespawnTransitionController {
       if (ctx.phaseIndicatorText?.active) {
         const t = getStrings(useGameStore.getState().locale ?? 'en');
         ctx.phaseIndicatorText.setText(t.hud.phase('cyan'));
-        ctx.phaseIndicatorText.setColor('#00ffff');
+        ctx.phaseIndicatorText.setColor('#52c4d6');
       }
     }
 
@@ -296,10 +296,11 @@ export class RespawnTransitionController {
     ctx.touchController.reset();
 
     // 10. Quantum implosion flash (120 ms)
+    ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
     const startX = ctx.activeCheckpoint?.x ?? ctx.levelData.player.position.x;
     const startY = ctx.activeCheckpoint?.y ?? ctx.levelData.player.position.y;
     if (ctx.add?.circle && ctx.tweens?.add) {
-      const implosionRing = ctx.add.circle(startX, startY, 34, 0x00e5ff, 0.65);
+      const implosionRing = ctx.add.circle(startX, startY, 34, 0x52c4d6, 0.5);
       implosionRing.setDepth(30);
       ctx.tweens.add({
         targets: implosionRing,

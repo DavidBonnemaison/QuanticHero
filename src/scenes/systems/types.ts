@@ -15,6 +15,8 @@ import type {
   CollapseConfig,
   IsotopeMedal,
   LevelData,
+  MatterState,
+  Platform,
   PlatformPhase,
   QuantumCheckpoint,
   SuperpositionConfig,
@@ -24,6 +26,7 @@ import type { GhostHero } from '../GhostHero';
 import type Hero from '../Hero';
 import type { HeroRenderer } from '../HeroRenderer';
 import type { JuiceController } from './JuiceController';
+import type { SpikeOrientation } from './MaquetteRenderer';
 import type { TimeLoopSystem } from './TimeLoopSystem';
 import type { ZeroButtonMechanicsController } from './ZeroButtonMechanicsController';
 
@@ -84,7 +87,35 @@ export interface PhasePlatformEntry {
 export interface PhaseSpikeEntry {
   rect: Phaser.GameObjects.Rectangle;
   gfx: Phaser.GameObjects.Graphics | null;
+  recessedGfx?: Phaser.GameObjects.Graphics | null;
   phase: PlatformPhase;
+  orientation?: SpikeOrientation;
+}
+
+export interface MaquettePlatformVisual {
+  rect: Phaser.GameObjects.Rectangle;
+  def: Platform;
+  platIdx: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  baseCenterY: number;
+  frontHex: string;
+  cavityHex: string;
+  matterState: MatterState;
+  isWallKick: boolean;
+  isEphemeral: boolean;
+  isCracked: boolean;
+  hasDecay: boolean;
+  isMoving: boolean;
+  phase?: PlatformPhase;
+  extrude: number;
+  animFromExtrude: number;
+  animToExtrude: number;
+  animElapsedMs: number;
+  wallFlashUntilMs: number;
+  plasmaBounceUntilMs: number;
 }
 
 export interface DecayPlatformEntry {
@@ -109,6 +140,8 @@ export interface LiquidPlatformEntry {
 export interface BroglieCrystal {
   rect: Phaser.GameObjects.Rectangle;
   expiresAtMs: number;
+  width?: number;
+  height?: number;
 }
 
 export interface SuperposedPlatformEntry {
@@ -118,6 +151,7 @@ export interface SuperposedPlatformEntry {
   config: SuperpositionConfig;
   runtime: SuperpositionRuntimeState;
   phaseOffsetMs: number;
+  collapseExtrude?: number;
 }
 
 export interface SuperposedSpikeEntry {
@@ -127,6 +161,8 @@ export interface SuperposedSpikeEntry {
   config: SuperpositionConfig;
   runtime: SuperpositionRuntimeState;
   phaseOffsetMs: number;
+  collapseExtrude?: number;
+  orientation?: SpikeOrientation;
 }
 
 export interface ActiveObserverFlash {
@@ -155,6 +191,7 @@ export interface GameSceneContext {
   readonly scale: Phaser.Scale.ScaleManager;
   readonly game: Phaser.Game;
   readonly scene: Phaser.Scenes.ScenePlugin;
+  readonly textures?: Phaser.Textures.TextureManager;
 
   // Core level state
   levelData: LevelData;
@@ -195,13 +232,25 @@ export interface GameSceneContext {
   hasPhasePlatforms: boolean;
   phasePlatforms: PhasePlatformEntry[];
   phaseSpikes?: PhaseSpikeEntry[];
+  maquettePlatforms?: MaquettePlatformVisual[];
   decayPlatforms: DecayPlatformEntry[];
   collapseTopSpikes: Phaser.GameObjects.Rectangle | null;
   collapseBottomSpikes: Phaser.GameObjects.Rectangle | null;
   collapseConfig?: CollapseConfig;
+  collapseGfx?: Phaser.GameObjects.Graphics | null;
   pauliGraphics: Phaser.GameObjects.Graphics | null;
   spikeGfx: Phaser.GameObjects.Graphics | null;
   portalGraphics?: Phaser.GameObjects.Graphics | null;
+  worldPlatformsZ2Graphics?: Phaser.GameObjects.Graphics | null;
+  worldPlatformsZ3Graphics?: Phaser.GameObjects.Graphics | null;
+  matterGraphics?: Phaser.GameObjects.Graphics | null;
+  arenaBackdrop?:
+    | Phaser.GameObjects.Image
+    | Phaser.GameObjects.Graphics
+    | Phaser.GameObjects.Rectangle
+    | null;
+  viewportFrameGraphics?: Phaser.GameObjects.Graphics | null;
+  betaPipFrameGraphics?: Phaser.GameObjects.Graphics | null;
   heroRenderer?: HeroRenderer | null;
   unsubJump: (() => void) | null;
   unsubHudStore: (() => void) | null;
@@ -383,6 +432,7 @@ export interface GameSceneContext {
     isStatic: boolean
   ): void;
   drawTetherPylons(): void;
+  syncMaquetteVisuals?(timeMs?: number): void;
   triggerIronCoreCollapse(): void;
   triggerSupernovaShockwave(): void;
   renderOganessonConstellation(): void;
