@@ -11,6 +11,7 @@ vi.mock('phaser', () => ({
         HexStringToColor: vi.fn(() => ({ color: 0x00e5ff }))
       }
     },
+    Physics: { Arcade: { Sprite: class {} } },
     Math: {
       Clamp: (v: number, min: number, max: number) => Math.max(min, Math.min(max, v))
     }
@@ -156,6 +157,74 @@ describe('RespawnTransitionController', () => {
     expect(ctx.spawnHeroes).toHaveBeenCalledTimes(1);
     expect(ctx.cameras.main.flash).toHaveBeenCalledWith(120, 0, 229, 255, false);
     expect(ctx.isRespawning).toBe(false);
+  });
+
+  it('quickRespawn preserves chrono, jumps, and ghostRecorder when respawning at an active checkpoint, and resets on fullRestart', () => {
+    const ctx = makeRespawnContext();
+    ctx.activeCheckpoint = { x: 420, y: 350 };
+    ctx.activeCheckpointIndex = 0;
+    ctx.ghostRecorder.recordFrame(1500, 220, 350, false, 'right', false);
+    const controller = new RespawnTransitionController(ctx);
+
+    controller.quickRespawn({ x: 520, y: 420 });
+
+    expect(ctx.activeCheckpoint).toEqual({ x: 420, y: 350 });
+    expect(ctx.timerStarted).toBe(true);
+    expect(ctx.startTime).toBe(100);
+    expect(ctx.dilatedElapsedMs).toBe(3200);
+    expect(ctx.jumpCount).toBe(2);
+    expect(ctx.ghostRecorder.getFrames().length).toBeGreaterThan(0);
+    expect(ctx.timerText?.setText).not.toHaveBeenCalledWith('00.00s');
+
+    // Full restart resets checkpoint and chrono back to 0
+    controller.quickRespawn(undefined, { fullRestart: true });
+
+    expect(ctx.activeCheckpoint).toBeNull();
+    expect(ctx.activeCheckpointIndex).toBe(-1);
+    expect(ctx.timerStarted).toBe(false);
+    expect(ctx.startTime).toBe(0);
+    expect(ctx.dilatedElapsedMs).toBe(0);
+    expect(ctx.jumpCount).toBe(0);
+    expect(ctx.ghostRecorder.getFrames()).toHaveLength(0);
+    expect(ctx.timerText?.setText).toHaveBeenCalledWith('00.00s');
+  });
+
+  it('killHero transfers focus without calling startFollow when roomCameraMode is fit', () => {
+    const ctx = makeRespawnContext();
+    ctx.levelData.roomCameraMode = 'fit';
+    const remainingClone = {
+      x: 200,
+      y: 450,
+      isFocused: false,
+      active: true,
+      setFocus: vi.fn((focused: boolean) => {
+        remainingClone.isFocused = focused;
+      }),
+      destroy: vi.fn()
+    };
+    const dyingHero = {
+      x: 360,
+      y: 280,
+      isFocused: true,
+      active: true,
+      setFocus: vi.fn(),
+      destroy: vi.fn()
+    };
+    ctx.heroes = [remainingClone, dyingHero] as unknown as GameSceneContext['heroes'];
+    const controller = new RespawnTransitionController(ctx);
+
+    controller.killHero(dyingHero as unknown as GameSceneContext['heroes'][number]);
+
+    expect(remainingClone.setFocus).toHaveBeenCalledWith(true);
+    expect(ctx.cameras.main.startFollow).not.toHaveBeenCalled();
+
+    // Verify 'follow' mode still follows the remaining clone
+    ctx.levelData.roomCameraMode = 'follow';
+    remainingClone.isFocused = false;
+    const secondDying = { ...dyingHero, destroy: vi.fn() };
+    ctx.heroes = [remainingClone, secondDying] as unknown as GameSceneContext['heroes'];
+    controller.killHero(secondDying as unknown as GameSceneContext['heroes'][number]);
+    expect(ctx.cameras.main.startFollow).toHaveBeenCalledWith(remainingClone, true, 0.1, 0.1);
   });
 
   it('completeLevel records gold medal & score, then advanceToNextLevel transitions cleanly', () => {

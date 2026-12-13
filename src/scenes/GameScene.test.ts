@@ -1293,23 +1293,30 @@ describe('GameScene Epic-07 Spec-01: 3-Verb Controls, Contextual Quantum Action 
     expect(hero.x).toBe(100);
     expect(hero.y).toBe(1850);
 
-    // Move hero into checkpoint 0
+    // Move hero into checkpoint 0 after some elapsed time
     hero.setPosition(252, 1202);
     scene.update(1000, 16);
+    scene.update(2500, 1500);
+    const elapsedBeforeDeath = scene.dilatedElapsedMs;
+    expect(elapsedBeforeDeath).toBeGreaterThan(0);
     expect(scene.activeCheckpointIndex).toBe(0);
     expect(scene.activeCheckpoint).toEqual({ x: 250, y: 1200 });
 
-    // Death respawn keeps checkpoint
+    // Death respawn keeps checkpoint and preserves chrono
     scene.quickRespawn({ x: 260, y: 1180 });
     expect(scene.heroes[0].x).toBe(250);
     expect(scene.heroes[0].y).toBe(1200);
+    expect(scene.timerStarted).toBe(true);
+    expect(scene.dilatedElapsedMs).toBe(elapsedBeforeDeath);
 
-    // Explicit fullRestart (R / [↻]) resets checkpoint and respawns at level start
+    // Explicit fullRestart (R / [↻]) resets checkpoint and chrono
     scene.quickRespawn(undefined, { fullRestart: true });
     expect(scene.activeCheckpoint).toBeNull();
     expect(scene.activeCheckpointIndex).toBe(-1);
     expect(scene.heroes[0].x).toBe(100);
     expect(scene.heroes[0].y).toBe(1850);
+    expect(scene.timerStarted).toBe(false);
+    expect(scene.dilatedElapsedMs).toBe(0);
   });
 
   it('surfableGhost: bounces descending hero off authorGhost head with -520 px/s when enabled', () => {

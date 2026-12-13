@@ -32,7 +32,7 @@ export const LevelSelection: React.FC = () => {
   const updateCurrentLevel = useGameStore((state) => state.updateCurrentLevel);
   const setSharedLevel = useGameStore((state) => state.setSharedLevel);
   const ghostMode = useGameStore(
-    (state) => state.ghostMode ?? (state.ghostEnabled ? 'optimal' : 'off')
+    (state) => state.ghostMode ?? (state.ghostEnabled ? 'swarm' : 'off')
   );
   const toggleGhost = useGameStore((state) => state.toggleGhost);
   const locale = useGameStore((state) => state.locale ?? 'en');

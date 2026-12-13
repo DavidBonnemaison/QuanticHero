@@ -12,6 +12,7 @@ import {
 } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
+import { syncBodyAfterTeleport } from './QuantumSystems';
 import type { GameSceneContext } from './types';
 
 /**
@@ -180,12 +181,14 @@ export class MatterAndFieldController {
           if (emerging) {
             hero.inLiquid = false;
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
+            hero.dolphinLeap = true;
             gameEvents.emit('platform:liquid_emerge', { x: hero.x, y: hero.y });
           }
         } else if (!overlappingLiquid && hero.inLiquid) {
           hero.inLiquid = false;
           if (hero.body.velocity.y * hero.upsideDown < 0) {
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
+            hero.dolphinLeap = true;
             gameEvents.emit('platform:liquid_emerge', { x: hero.x, y: hero.y });
           }
         }
@@ -240,11 +243,7 @@ export class MatterAndFieldController {
         if (isHeroInWormholeInlet(hero.x, hero.y, wh)) {
           const exit = computeWormholeExit(hero.body.velocity.x, hero.body.velocity.y, wh);
           hero.setPosition(exit.x, exit.y);
-          if ('x' in hero.body) {
-            const b = hero.body as Phaser.Physics.Arcade.Body;
-            b.x = exit.x - (b.width || 0) / 2;
-            b.y = exit.y - (b.height || 0) / 2;
-          }
+          syncBodyAfterTeleport(hero, 'both');
           hero.setVelocity(exit.vx, exit.vy);
           hero.isDiving = false;
           hero.wormholeCooldownUntil = time + PHYSICS.WORMHOLE_COOLDOWN_MS;

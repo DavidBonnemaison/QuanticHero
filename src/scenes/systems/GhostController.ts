@@ -99,7 +99,7 @@ export class GhostController {
     const ctx = this.ctx;
     const store = useGameStore.getState();
     const activeDuel = store.activeDuel;
-    const mode = store.ghostMode ?? (store.ghostEnabled ? 'optimal' : 'off');
+    const mode = store.ghostMode ?? (store.ghostEnabled ? 'swarm' : 'off');
     const isSurfableGhost = Boolean(ctx.levelData.surfableGhost && ctx.authorTrajectory);
 
     if (ctx.ghostHero) {
@@ -191,7 +191,7 @@ export class GhostController {
     const store = useGameStore.getState();
     const hasActiveDuelGhost = Boolean(store.activeDuel?.ghostTrajectory);
     const isSurfableGhost = Boolean(ctx.levelData.surfableGhost && ctx.ghostHero);
-    const currentGhostMode = store.ghostMode ?? (store.ghostEnabled ? 'optimal' : 'off');
+    const currentGhostMode = store.ghostMode ?? (store.ghostEnabled ? 'swarm' : 'off');
     const isGhostActive = hasActiveDuelGhost || isSurfableGhost || currentGhostMode !== 'off';
 
     if (ctx.ghostHero && isGhostActive) {

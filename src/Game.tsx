@@ -151,6 +151,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
           arcade: {
             gravity: { x: 0, y: 700 },
             tileBias: 32,
+            overlapBias: 12,
             fps: 120,
             fixedStep: true,
             debug: false

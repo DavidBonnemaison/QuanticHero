@@ -19,8 +19,7 @@ describe('Quantum Entanglement Mode & Physics', () => {
 
       expect(levels.level36.symbol).toBe('Kr');
       expect(levels.level36.atom).toBe('Krypton');
-      expect(levels.level36.width).toBeGreaterThanOrEqual(1400);
-      expect(levels.level36.roomCameraMode).toBe('follow');
+      expect(levels.level36.entanglement).toBeDefined();
 
       expect(levels.level40.symbol).toBe('Zr');
       expect(levels.level40.atom).toBe('Zirconium');
@@ -31,12 +30,14 @@ describe('Quantum Entanglement Mode & Physics', () => {
     it('configures inverted_gravity dual-portal entanglement for Z=36 Kr and Z=40 Zr', () => {
       for (const id of [36, 40]) {
         const lvl = levels[`level${id}`];
-        expect(lvl.entanglement?.mode).toBe('inverted_gravity');
+        expect(lvl.entanglement?.mode).toBe(id === 36 ? 'mirror_x' : 'inverted_gravity');
         expect(lvl.entanglement?.portalMode).toBe('dual');
         expect(lvl.entanglement?.betaSpawn).toBeDefined();
         expect(lvl.entanglement?.betaDoor).toBeDefined();
-        expect(lvl.entanglement?.betaSpawn?.y).not.toBe(lvl.player.position.y);
-        expect(lvl.entanglement?.betaDoor?.y).not.toBe(lvl.door.y);
+        if (id === 40) {
+          expect(lvl.entanglement?.betaSpawn?.y).not.toBe(lvl.player.position.y);
+          expect(lvl.entanglement?.betaDoor?.y).not.toBe(lvl.door.y);
+        }
       }
     });
 

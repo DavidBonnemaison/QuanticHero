@@ -43,7 +43,9 @@ function rectsOverlap(
 }
 
 function getWalkableSprintPlatforms(level: LevelData): Platform[] {
-  return level.platforms.filter((p) => p.kind !== 'wall' && !(p.width <= 80 && p.height >= 100));
+  return level.platforms.filter(
+    (p) => p.kind !== 'wall' && p.matterState !== 'gas' && !(p.width <= 80 && p.height >= 100)
+  );
 }
 
 describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
@@ -56,8 +58,11 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
     expect(c).not.toEqual(a);
   });
 
-  it('validates 50 seeds x 10 rooms (= 500 rooms) against all horizontal sprint & safety invariants', () => {
+  it('validates 50 seeds x 10 rooms (= 500 rooms) against all horizontal sprint, diversity & safety invariants', () => {
     const seenTemplates = new Set<string>();
+    const platformCounts = new Set<number>();
+    let ascendingCount = 0;
+    let descendingCount = 0;
     let roomsChecked = 0;
 
     for (let s = 1; s <= 50; s++) {
@@ -104,6 +109,9 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
         expect(door.y).toBeGreaterThanOrEqual(0);
         expect(door.y).toBeLessThanOrEqual(room.height);
 
+        if (door.y < spawn.y - 60) ascendingCount++;
+        if (door.y > spawn.y + 60) descendingCount++;
+
         const spawnToDoorDist = Math.hypot(door.x - spawn.x, door.y - spawn.y);
         expect(
           spawnToDoorDist,
@@ -120,6 +128,7 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
 
         const sprint = getWalkableSprintPlatforms(room);
         expect(sprint.length).toBeGreaterThanOrEqual(5);
+        platformCounts.add(sprint.length);
 
         for (const p of sprint) {
           expect(
@@ -194,14 +203,17 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
     }
 
     expect(roomsChecked).toBe(500);
-    // All 5 distinct templates must appear across the 500 rooms
+    expect(ascendingCount).toBeGreaterThan(20);
+    expect(descendingCount).toBeGreaterThan(20);
+    expect(platformCounts.size).toBeGreaterThanOrEqual(2);
+    // All 8 distinct templates must appear across the 500 rooms
     for (const template of ALL_PORTRAIT_TEMPLATES) {
       expect(seenTemplates.has(template), `Template ${template} must appear`).toBe(true);
     }
   });
 
-  it('proves 100% real 60 Hz physics solvability via simulateLevelData across all 5 templates and representative seeds', () => {
-    const seeds = [101, 1337, 2026, 7919, 42424];
+  it('proves 100% real 60 Hz physics solvability via simulateLevelData across all 8 templates and representative seeds', () => {
+    const seeds = [101, 1337, 2026, 7919, 42424, 9001, 31337];
     const solvedByTemplate = new Map<PortraitRoomTemplateId, number>();
 
     for (const seed of seeds) {
@@ -223,7 +235,7 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
       }
     }
 
-    // Every single one of the 5 templates must be proven solvable multiple times
+    // Every single one of the 8 templates must be proven solvable multiple times
     for (const template of ALL_PORTRAIT_TEMPLATES) {
       expect(
         solvedByTemplate.get(template) ?? 0,
@@ -232,22 +244,19 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
     }
   });
 
-  it('enforces template unlock thresholds and mechanic signatures', () => {
-    // Rooms 0..2 must not pick wormhole_slingshot or matter_bounce
+  it('enforces template unlock thresholds and mechanic signatures across all 8 archetypes', () => {
+    // Room 0 must not pick wormhole_slingshot or matter_bounce; Room 1 must not pick matter_bounce yet
     for (let s = 1; s <= 40; s++) {
-      for (let r = 0; r <= 2; r++) {
-        const tpl = selectPortraitTemplate(s * 97, r);
-        expect(tpl).not.toBe('wormhole_slingshot');
-        expect(tpl).not.toBe('matter_bounce');
-      }
-      // Room 3 must not pick matter_bounce yet
-      expect(selectPortraitTemplate(s * 97, 3)).not.toBe('matter_bounce');
+      const tpl0 = selectPortraitTemplate(s * 97, 0);
+      expect(tpl0).not.toBe('wormhole_slingshot');
+      expect(tpl0).not.toBe('matter_bounce');
+      expect(selectPortraitTemplate(s * 97, 1)).not.toBe('matter_bounce');
     }
 
-    // Verify specific mechanic signatures for each template
+    // Verify specific mechanic signatures for each of the 8 templates
     const found: Partial<Record<PortraitRoomTemplateId, LevelData>> = {};
-    for (let s = 1; s <= 100 && Object.keys(found).length < 5; s++) {
-      for (let r = 4; r <= 9; r++) {
+    for (let s = 1; s <= 120 && Object.keys(found).length < ALL_PORTRAIT_TEMPLATES.length; s++) {
+      for (let r = 2; r <= 9; r++) {
         const room = generatePortraitAcceleratorRoom(s * 31 + 7, r, r + 1);
         const tpl = room.archetype as PortraitRoomTemplateId;
         if (!found[tpl]) found[tpl] = room;
@@ -270,6 +279,13 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
     expect(
       found.matter_bounce?.platforms.some((p) => p.matterState === 'cryo' || Boolean(p.decayMs))
     ).toBe(true);
+    expect(found.cryo_ski_drop?.platforms.some((p) => p.matterState === 'cryo')).toBe(true);
+    expect(
+      (found.cryo_ski_drop?.door.y ?? 0) > (found.cryo_ski_drop?.player.position.y ?? 0) + 100
+    ).toBe(true);
+    expect((found.orbital_slingshot?.gravityWells?.length ?? 0) >= 2).toBe(true);
+    expect((found.laser_gauntlet?.rhythmLasers?.length ?? 0) >= 1).toBe(true);
+    expect(found.laser_gauntlet?.platforms.some((p) => Boolean(p.movesTo))).toBe(true);
   });
 
   it('scales intensity for roomIndex 7+ with fast decayMs (450-650ms)', () => {

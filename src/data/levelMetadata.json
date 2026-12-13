@@ -6,10 +6,10 @@
     "hue": "#0a1128",
     "antiHue": "#e63946",
     "explanations": [
-      "Act 1: Sprint forward and leap across the kinetic runway at full speed.",
-      "Act 2: Skim the Cryo terrace, clear the neon chasm, and surge into the portal."
+      "Sprint and leap into the glowing neon flow across Cryo terraces.",
+      "Vault the final steps and dive straight into the Hydrogen singularity!"
     ],
-    "authorTime": 8200,
+    "authorTime": 7333,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Kinetic Momentum",
@@ -26,10 +26,10 @@
     "hue": "#1c1900",
     "antiHue": "#ffd166",
     "explanations": [
-      "Helium Noble Playground: zero spikes, pure rollercoaster skyway momentum.",
-      "Chain gas updrafts, Plasma trampolines, and 45° bumpers across huge gaps!"
+      "Helium Noble Playground: zero spikes, pure rollercoaster skyway momentum!",
+      "Ride gas updrafts, bumpers, and the full Plasma safety net across the clouds."
     ],
-    "authorTime": 14650,
+    "authorTime": 11683,
     "noblePlayground": true,
     "parJumps": 6,
     "isSignature": true,
@@ -42,18 +42,18 @@
     "hue": "#20080e",
     "antiHue": "#ff4d6d",
     "explanations": [
-      "Chain high-speed leaps across tight neon ledges and decaying bridges without stopping.",
-      "Lock the mid-course checkpoint, plunge down, and surge up the final gauntlet!"
+      "Ki — Step into the glowing vertical chimney and let neon wall-kicks launch you skyward.",
+      "Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!"
     ],
-    "authorTime": 10900,
+    "authorTime": 8500,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Wall-Kick & Flow",
-      "hintSteps": ["Chain leaps across tight ledges", "Kick neon walls to keep momentum"]
+      "mechanic": "Neon Wall Chimney",
+      "hintSteps": ["Jump into a neon wall to auto-kick", "Zig-zag up both chimneys to the summit"]
     },
-    "parJumps": 8,
+    "parJumps": 4,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "tower"
   },
   "level4": {
     "id": "4",
@@ -62,11 +62,19 @@
     "hue": "#0f1416",
     "antiHue": "#70e000",
     "explanations": [
-      "Plunge down the Cryo diagonal cascade, grab the Speed orb, and clear the 475px mega-chasm!",
-      "Carry your blistering speed across the undulating Cryo valley into the portal."
+      "Shō — Build blinding momentum down the Cryo ski slope and grab the Speed orb.",
+      "Soar across the 505px mega-chasm to the checkpoint and ride the icy finish!"
     ],
-    "authorTime": 6650,
-    "parJumps": 4,
+    "authorTime": 6800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Cryo Momentum + Speed",
+      "hintSteps": [
+        "Ski down the Cryo ice without braking",
+        "Grab >> Speed to clear the 505px chasm"
+      ]
+    },
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -74,14 +82,24 @@
     "id": "5",
     "symbol": "B",
     "atom": "Boron",
-    "uncertainty": 5,
     "hue": "#061a14",
     "antiHue": "#38b000",
-    "explanations": ["Boron hums with a golden current.", "Catch the pulse; the void widens."],
-    "authorTime": 9567,
-    "parJumps": 8,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — One body cannot stand on the lock plate and cross the gate at the same time.",
+      "Spawn your quantum clone, hold the balcony plate, and walk your clone into the vault!"
+    ],
+    "authorTime": 6500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Clone Alibi Puzzle",
+      "hintSteps": [
+        "Grab ◎ Clone and hop onto the gold plate",
+        "Your second body auto-focuses into the open vault!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level6": {
     "id": "6",
@@ -90,16 +108,19 @@
     "hue": "#111116",
     "antiHue": "#00f5d4",
     "explanations": [
-      "Grab the Duplicate orb, vault the decaying climb, and lock a clone on the pressure plate!",
-      "Fuse clones into Super-Quanta or blaze through the unlocked gate to the portal."
+      "Ketsu — Flip the clone rule: merge into golden Super-Quanta instead of splitting!",
+      "Clear 205px barriers, crush cracked glass onto Plasma springs, and rocket home!"
     ],
-    "authorTime": 10400,
+    "authorTime": 9500,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Clone & Super-Quanta",
-      "hintSteps": ["Grab Clone orb to lock the gate", "Press [⚡] to switch or fuse clones"]
+      "mechanic": "Super-Quanta Fusion",
+      "hintSteps": [
+        "Merge with your clone to awaken Super-Quanta",
+        "Leap 205px walls & smash cracked floors into Plasma!"
+      ]
     },
-    "parJumps": 7,
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -107,14 +128,24 @@
     "id": "7",
     "symbol": "N",
     "atom": "Nitrogen",
-    "uncertainty": 7,
     "hue": "#0b132b",
     "antiHue": "#48cae4",
-    "explanations": [],
-    "authorTime": 9050,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — The world breathes between Cyan and Magenta on every single jump.",
+      "Climb the 1-screen S-spiral cleanly to awaken Nitrogen."
+    ],
+    "authorTime": 6483,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Phase Shift (Cyan ↔ Magenta)",
+      "hintSteps": [
+        "Every jump flips the world Cyan ↔ Magenta",
+        "Spiral up the S-curve, one crisp jump per ledge"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level8": {
     "id": "8",
@@ -123,16 +154,19 @@
     "hue": "#032b1a",
     "antiHue": "#52b788",
     "explanations": [
-      "Every jump flips global phase between Cyan and Magenta.",
-      "Ride the 3-act phase rollercoaster — climb, plunge, and sprint at full speed!"
+      "Shō — Spikes also shift phase: out-of-phase hazards cannot scratch your suit!",
+      "Run straight through phantom spikes and time your leaps across the moving finale."
     ],
-    "authorTime": 12267,
+    "authorTime": 9133,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Quantum Phase Shift",
-      "hintSteps": ["Every jump flips Cyan ↔ Magenta", "Leap in rhythm to solidify ledges"]
+      "mechanic": "Phantom Phase Spikes",
+      "hintSteps": [
+        "Out-of-phase spikes are harmless ghosts",
+        "Keep a single crisp jump per platform!"
+      ]
     },
-    "parJumps": 9,
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -143,11 +177,19 @@
     "hue": "#261a00",
     "antiHue": "#fee440",
     "explanations": [
-      "Every Cryo floor is Cyan — jumping flips phase and erases the entire course!",
-      "Slide off 10 steep Cryo ledges at blistering speed with ZERO jumps."
+      "Ten — Every platform is Cyan Cryo ice: pressing JUMP erases the entire course!",
+      "Ski off the steps and hit the mid-air bumper with ZERO jumps to rocket into the exit."
     ],
-    "authorTime": 7717,
-    "parJumps": 9,
+    "authorTime": 7450,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Zero-Jump Cryo & Bumper",
+      "hintSteps": [
+        "Jumping flips phase and erases every Cyan floor!",
+        "Slide smoothly off ledges — the bumper flies you over the chasm!"
+      ]
+    },
+    "parJumps": 0,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -158,17 +200,20 @@
     "hue": "#2b0b00",
     "antiHue": "#ff5400",
     "explanations": [
-      "Neon Noble Playground: zero spikes, wall-bounces toggle Cyan ↔ Magenta.",
-      "Blast off 5 pinball bumpers and Plasma pads across the synthwave rollercoaster!"
+      "Ketsu — Neon Noble Playground: jumping no longer shifts phase — walls flip the synthwave grid!",
+      "Richochet off bumpers and Plasma pads in total freedom across Period 2."
     ],
-    "authorTime": 9000,
+    "authorTime": 12633,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Wall-Phase Pinball",
-      "hintSteps": ["Wall-kicks flip Cyan ↔ Magenta", "Ride 45° bumpers on the skyway"]
+      "hintSteps": [
+        "Jumping keeps phase — neon walls flip Cyan ↔ Magenta!",
+        "Ride Plasma nets & bumpers freely with zero spikes"
+      ]
     },
     "noblePlayground": true,
-    "parJumps": 4,
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -179,18 +224,21 @@
     "hue": "#231700",
     "antiHue": "#ffbe0b",
     "explanations": [
-      "Phase-shifted spikes are intangible when out of phase!",
-      "Climb and plunge through 8 alternating phantom spike gauntlets without breaking stride!"
+      "Ki — Opaque barriers cannot stop a quantized wavepacket carrying a Tunnel orb.",
+      "Phase straight through two sealed laboratory chambers and past the phantom spike!"
     ],
-    "authorTime": 10833,
+    "authorTime": 983,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Phantom Spikes",
-      "hintSteps": ["Out-of-phase spikes cannot hurt", "Sprint through ghosts, jump late"]
+      "mechanic": "Quantum Tunneling (~|~)",
+      "hintSteps": [
+        "Grab a ~|~ Tunnel orb and sprint into thin walls",
+        "Phase straight through both opaque barriers!"
+      ]
     },
-    "parJumps": 7,
+    "parJumps": 0,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level12": {
     "id": "12",
@@ -199,11 +247,19 @@
     "hue": "#0e141a",
     "antiHue": "#90e0ef",
     "explanations": [
-      "Build top speed on the Cryo ramp with Speed + Tunnel to smash through dual barriers!",
-      "Carry your boosted momentum across the 440px Cryo chasm and moving glide to the portal."
+      "Shō — Quantum tunneling preserves 100% of your kinetic velocity vector on exit!",
+      "Blast through Wall 1 at boosted speed, then ride the bumper to breach Wall 2 in flight!"
     ],
-    "authorTime": 7867,
-    "parJumps": 5,
+    "authorTime": 6217,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Tunnel + Supersonic Flow",
+      "hintSteps": [
+        "Tunnel through walls without losing speed",
+        "Hit the checkpoint bumper to breach mid-air!"
+      ]
+    },
+    "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -211,14 +267,24 @@
     "id": "13",
     "symbol": "Al",
     "atom": "Aluminium",
-    "uncertainty": 13,
     "hue": "#101728",
     "antiHue": "#93c5fd",
-    "explanations": ["The Stellar Forge awakens.", "Denser lattices, higher climbs."],
-    "authorTime": 7067,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Horizontal passages are armored, but floors <= 40px yield to a vertical Dive!",
+      "Jump above each icy hatch, press DOWN (↓) with a Tunnel charge, and drop into the core!"
+    ],
+    "authorTime": 6800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Vertical Dive-Tunnel (↓)",
+      "hintSteps": [
+        "Grab ~|~ Tunnel, jump & press DOWN (↓) over thin ice",
+        "Dive straight downward through both sealed floors!"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level14": {
     "id": "14",
@@ -227,16 +293,19 @@
     "hue": "#0c1b2a",
     "antiHue": "#38bdf8",
     "explanations": [
-      "Chain FOUR Quantum Tunnel breaches through full-height barriers at top speed!",
-      "Clear decaying bridges, climb past the checkpoint, and never break stride."
+      "Ketsu — Combine horizontal breaches and vertical Dive-Tunnels in one silicon microchip!",
+      "When the thick 100px wall blocks your path, dive downward onto the decay bus below!"
     ],
-    "authorTime": 25517,
+    "authorTime": 9200,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Quantum Tunneling",
-      "hintSteps": ["Grab Tunnel orbs before walls", "Sprint straight through barriers"]
+      "mechanic": "Horizontal + Vertical Tunnel",
+      "hintSteps": [
+        "Thick > 80px walls deflect horizontal tunneling",
+        "Dive-Tunnel (↓) through the Cryo hatch at the dead-end!"
+      ]
     },
-    "parJumps": 5,
+    "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -247,16 +316,19 @@
     "hue": "#240816",
     "antiHue": "#f43f5e",
     "explanations": [
-      "6 staggered Rhythm Lasers pulse in exact sync with the soundtrack BPM.",
-      "Climb, plunge past the checkpoint, and thread every laser gate on the off-beat!"
+      "Ki — Vertical energy beams synchronize cleanly with the soundtrack pulse.",
+      "Read the 2-beat cadence, hit the bumper at mid-course, and surf past the finale beam!"
     ],
-    "authorTime": 10333,
+    "authorTime": 6833,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "BPM Rhythm Lasers",
-      "hintSteps": ["Lasers pulse in sync with BPM", "Dash through gates on off-beats"]
+      "hintSteps": [
+        "Lasers pulse on the synth beat (2 off, 2 on)",
+        "Watch the bright telegraph flash and dash cleanly!"
+      ]
     },
-    "parJumps": 7,
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -264,14 +336,24 @@
     "id": "16",
     "symbol": "S",
     "atom": "Sulfur",
-    "uncertainty": 16,
     "hue": "#1e1c05",
     "antiHue": "#facc15",
-    "explanations": [],
-    "authorTime": 12717,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — Space loops around itself: leap off the right frame to appear high on the left!",
+      "Spiral up three toroidal tiers past the timed BPM beam."
+    ],
+    "authorTime": 7133,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Horizontal Torus Wrap",
+      "hintSteps": [
+        "Exiting the right edge wraps seamlessly to the left edge",
+        "Climb higher on each loop and watch the BPM laser!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level17": {
     "id": "17",
@@ -280,18 +362,21 @@
     "hue": "#072418",
     "antiHue": "#4ade80",
     "explanations": [
-      "Horizontal Torus is active: screen edges loop seamlessly!",
-      "Race across 10 undulating torus ledges, decaying bridges, and moving pads to the portal!"
+      "Ten — Ahead lies a spiked BPM gauntlet ending in a solid, impenetrable steel vault.",
+      "Turn LEFT off the edge of the screen to stroll through the back door in zero jumps!"
     ],
-    "authorTime": 8467,
+    "authorTime": 2600,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Horizontal Torus",
-      "hintSteps": ["Screen edges loop left ↔ right", "Chain crisp leaps across the torus"]
+      "mechanic": "Think Around the Torus",
+      "hintSteps": [
+        "The right corridor hides a sealed vault behind lasers & spikes...",
+        "Look behind you — which side of the room wraps wide open?"
+      ]
     },
-    "parJumps": 6,
+    "parJumps": 0,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level18": {
     "id": "18",
@@ -300,19 +385,22 @@
     "hue": "#140a28",
     "antiHue": "#c084fc",
     "explanations": [
-      "Argon Vertical Torus Noble Playground: zero spikes, infinite vertical velocity!",
-      "Slide down the 9-step Cryo cascade or loop vertically to shatter the cracked icebreakers!"
+      "Ketsu — Argon Vertical Torus Noble Playground: zero spikes, infinite terminal drop!",
+      "Loop through the open sky abyss, then smash all 3 cracked icebreaker vaults in sequence!"
     ],
-    "authorTime": 6750,
+    "authorTime": 5500,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Vertical Torus & Icebreaker",
-      "hintSteps": ["Bottom fall loops to the top", "Dive fast to shatter cracked ice"]
+      "hintSteps": [
+        "Drop down the open central abyss to loop from bottom to top",
+        "Build terminal fall speed or Dive (↓) to shatter all 3 Cryo slabs!"
+      ]
     },
     "noblePlayground": true,
-    "parJumps": 4,
+    "parJumps": 0,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level19": {
     "id": "19",
@@ -321,44 +409,67 @@
     "hue": "#1b0d2e",
     "antiHue": "#e879f9",
     "explanations": [
-      "Local Gravity Zones alter gravity inside their glowing fields!",
-      "Soar across twin low-G canyons, skim the inverted ceiling field, and dive to the portal!"
+      "Ki — Entering a glowing violet gravity field reverses your weight toward the ceiling.",
+      "Stroll right into the anti-gravity column and float smoothly over the spikes in zero jumps!"
     ],
-    "authorTime": 10383,
+    "authorTime": 3200,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Local Gravity Zones",
-      "hintSteps": ["Glowing fields alter gravity", "Soar across low-G & inverted zones"]
+      "mechanic": "Local Inverted Gravity",
+      "hintSteps": [
+        "Walk into the purple anti-gravity column to flip onto the ceiling",
+        "Cross above the spikes and drop back down into the portal!"
+      ]
     },
-    "parJumps": 6,
+    "parJumps": 0,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level20": {
     "id": "20",
     "symbol": "Ca",
     "atom": "Calcium",
-    "uncertainty": 20,
     "hue": "#1e1005",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 8450,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Ride the inverted gravity shafts along icy Cryo ceiling tracks.",
+      "Time each exit drop toward the checkpoint and Plasma launch deck!"
+    ],
+    "authorTime": 8017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Gravity Flip Slalom",
+      "hintSteps": [
+        "Chain Cryo ceiling runs through alternating gravity zones",
+        "Drop out cleanly onto the Plasma spring at the end!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level21": {
     "id": "21",
     "symbol": "Sc",
     "atom": "Scandium",
-    "uncertainty": 21,
     "hue": "#0d1824",
     "antiHue": "#67e8f9",
-    "explanations": [],
-    "authorTime": 8967,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Climb the entire 1320px tower purely by steering between alternating gravity elevators.",
+      "Exiting an anti-gravity column restores normal weight so you land softly on the next deck!"
+    ],
+    "authorTime": 7800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Anti-Gravity Shaft Tower",
+      "hintSteps": [
+        "Ride each violet elevator column up to the solid ceiling",
+        "Steer off the top edge — zero jumps needed to summit!"
+      ]
+    },
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level22": {
     "id": "22",
@@ -367,16 +478,19 @@
     "hue": "#121929",
     "antiHue": "#a5f3fc",
     "explanations": [
-      "Jumping does NOT change phase here — only Dive (↓) flips Cyan ↔ Magenta!",
-      "Climb and plunge across 8 alternating phased ledges with surgical mid-air dives."
+      "Ketsu — Titanium locks Jump phase and binds Cyan ↔ Magenta shifts to your Dive (↓) dash!",
+      "Leap freely, then snap Down (↓) before touchdown to materialize the matching color bridge."
     ],
-    "authorTime": 8817,
+    "authorTime": 7150,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Dive-Phase Trigger",
-      "hintSteps": ["Jumps do NOT flip phase here", "Tap Dive (↓) mid-air to flip phase"]
+      "mechanic": "Dive Phase Trigger (↓)",
+      "hintSteps": [
+        "Jumping keeps phase — press DOWN (↓) mid-air to flip Cyan ↔ Magenta!",
+        "Dive to phase onto each color ledge before landing!"
+      ]
     },
-    "parJumps": 8,
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -384,40 +498,70 @@
     "id": "23",
     "symbol": "V",
     "atom": "Vanadium",
-    "uncertainty": 23,
     "hue": "#081c1c",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 12950,
-    "parJumps": 5,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — When two particles are quantum-entangled in mirror_x, moving right pulls both inward.",
+      "Scale the crystal stairs in unison and dock Alpha + Beta into the single Vanadium portal!"
+    ],
+    "authorTime": 3533,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Quantum Entanglement (Alpha ↔ Beta)",
+      "hintSteps": [
+        "Alpha & mirror Beta share one mind — moving Right draws both inward!",
+        "Ascend the symmetric steps so both enter the central portal together"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level24": {
     "id": "24",
     "symbol": "Cr",
     "atom": "Chromium",
-    "uncertainty": 24,
     "hue": "#1c0915",
     "antiHue": "#fb7185",
-    "explanations": [],
-    "authorTime": 9283,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — Beta walks upside-down on the ceiling while an energy lasso links you both.",
+      "Sweep the center Speed orb with your tether beam so both twins soar into their portals!"
+    ],
+    "authorTime": 2800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Entanglement Laser Lasso",
+      "hintSteps": [
+        "Your connecting laser beam sweeps mid-air orbs you cannot touch alone!",
+        "Sweep the >> Speed orb across the middle to clear the 420px dual chasm"
+      ]
+    },
+    "parJumps": 1,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level25": {
     "id": "25",
     "symbol": "Mn",
     "atom": "Manganese",
-    "uncertainty": 25,
     "hue": "#1c0f2a",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 17617,
-    "parJumps": 14,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — When your beam brushes a magnetic pylon, Beta swings in a tight pendulum arc.",
+      "Hold Right across the upper skybridge to guide Beta into the bottom-left Manganese portal!"
+    ],
+    "authorTime": 3600,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Magnetic Tether Pulley",
+      "hintSteps": [
+        "Your entanglement tether hooks onto central magnetic pylons",
+        "Run across the top bridge to swing mirror Beta over the lower gap!"
+      ]
+    },
+    "parJumps": 1,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level26": {
     "id": "26",
@@ -426,16 +570,19 @@
     "hue": "#1a1110",
     "antiHue": "#e63946",
     "explanations": [
-      "Duplicate a clone, grab the Pauli orb, race across decaying bridges, and lock the plate!",
-      "Blast straight through the unlocked full-height Iron gate over the final spike hurdles."
+      "Ketsu — The Iron Core Climax: combine Pauli recoil launch and Clone Alibi lock.",
+      "Unlock the sealed Iron Core gate, time the BPM forge laser, and trigger core collapse!"
     ],
-    "authorTime": 10483,
+    "authorTime": 9200,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Pauli & Pressure Lock",
-      "hintSteps": ["Grab Clone + Pauli to lock plate", "Hold plate down to open Iron gate"]
+      "mechanic": "Iron Core Fission Vault",
+      "hintSteps": [
+        "Grab Clone + Pauli to blast over the 420px stellar forge chasm",
+        "Hold the upper gold plate with a clone and slip past the Iron gate!"
+      ]
     },
-    "parJumps": 7,
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -443,29 +590,46 @@
     "id": "27",
     "symbol": "Co",
     "atom": "Cobalt",
-    "uncertainty": 27,
     "hue": "#06132a",
     "antiHue": "#3b82f6",
     "explanations": [
-      "Beyond iron, the star shatters.",
-      "Echoes and thin walls drift in the blast."
+      "Ki — The Cobalt Supernova splits the world across an unjumpable 365px chasm.",
+      "Activate Condense mid-flight to solidify your glowing wave trail into a bridge under your boots!"
     ],
-    "authorTime": 9067,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "authorTime": 3800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "de Broglie Condense ([⚡])",
+      "hintSteps": [
+        "Grab 〰 Condense and leap out over the wide 365px supernova abyss",
+        "Tap [⚡] (E / Double-Tap) mid-air to freeze your wave trail into solid ice!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level28": {
     "id": "28",
     "symbol": "Ni",
     "atom": "Nickel",
-    "uncertainty": 28,
     "hue": "#081c15",
     "antiHue": "#34d399",
-    "explanations": [],
-    "authorTime": 6967,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Ride magnetic Gravity Wells to bend your flight path cleanly over Nickel voids.",
+      "Hold forward through every orbital ring and touch down gently on the checkpoint!"
+    ],
+    "authorTime": 6200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Orbital Gravity Wells",
+      "hintSteps": [
+        "Cyan Attract wells lift your jump arc high across wide voids",
+        "Pink Repel wells slingshot you up and forward!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level29": {
@@ -475,83 +639,136 @@
     "hue": "#041f19",
     "antiHue": "#22c55e",
     "explanations": [
-      "7 alternating Gravity Wells curve your jumps and slingshot you across massive chasms!",
-      "Ride the orbital peaks & plunges at full sprint straight into the Copper portal."
+      "Ten — Sometimes forward flight must curve backward: launch off the right corner catapult!",
+      "Hold LEFT mid-air as the upper Attract well captures your arc onto the Copper balcony!"
     ],
-    "authorTime": 9900,
+    "authorTime": 4800,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Orbital Gravity Wells",
-      "hintSteps": ["Attract wells curve arcs upward", "Repel wells slingshot over voids"]
+      "mechanic": "Binary Slingshot Puzzle",
+      "hintSteps": [
+        "The Copper exit is right above you — unreachable from the ground!",
+        "Hit the right Plasma + Repel well, then steer LEFT through the top Attract well!"
+      ]
     },
-    "parJumps": 7,
+    "parJumps": 0,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level30": {
     "id": "30",
     "symbol": "Zn",
     "atom": "Zinc",
-    "uncertainty": 30,
     "hue": "#0c1626",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 16817,
-    "parJumps": 13,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Chain Gravity Wells, de Broglie crystallization, and a directional bumper finale.",
+      "Crystallize your foothold halfway across the 450px chasm, then ride the bumper home!"
+    ],
+    "authorTime": 7333,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Orbital + de Broglie Relay",
+      "hintSteps": [
+        "Slingshot to the checkpoint and grab 〰 Condense",
+        "Solidify a mid-air crystal bridge across the 450px central void!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level31": {
     "id": "31",
     "symbol": "Ga",
     "atom": "Gallium",
-    "uncertainty": 31,
     "hue": "#140d2b",
     "antiHue": "#a78bfa",
-    "explanations": [],
-    "authorTime": 9883,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — Fall or press Down (↓) into a Liquid pool to sink below its surface.",
+      "Archimedes upward thrust then fires you far higher than any ordinary jump — steer toward the cliff!"
+    ],
+    "authorTime": 3600,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Liquid Buoyancy (↓)",
+      "hintSteps": [
+        "Drop off the ledge into the shimmering Liquid pool — it swallows you instantly",
+        "Archimedes buoyancy fires you in a giant dolphin leap up the 245px cliff!"
+      ]
+    },
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level32": {
     "id": "32",
     "symbol": "Ge",
     "atom": "Germanium",
-    "uncertainty": 32,
     "hue": "#0a1d28",
     "antiHue": "#22d3ee",
-    "explanations": [],
-    "authorTime": 17000,
-    "parJumps": 11,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Alternates deep Liquid buoyancy pools, Cryo slides, and Plasma springs.",
+      "Every dive out of the fluid converts into effortless forward airtime!"
+    ],
+    "authorTime": 7900,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Liquid ↔ Plasma Rush",
+      "hintSteps": [
+        "Drop into Liquid basins: the dolphin leap is the only way up to the high Plasma pads",
+        "Keep holding right through Cryo decks for pure hydro speed!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level33": {
     "id": "33",
     "symbol": "As",
     "atom": "Arsenic",
-    "uncertainty": 33,
     "hue": "#1c1f0d",
     "antiHue": "#a3e635",
-    "explanations": [],
-    "authorTime": 7733,
-    "parJumps": 5,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Liquid is both a trampoline AND a submerged tunnel!",
+      "Drop into the pool close to the bulkhead so your dive carries you beneath it."
+    ],
+    "authorTime": 3600,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Swim Beneath the Bulkhead",
+      "hintSteps": [
+        "Walking on the surface hits the solid hanging wall!",
+        "Dive in just before the bulkhead and keep holding → to swim cleanly underneath!"
+      ]
+    },
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level34": {
     "id": "34",
     "symbol": "Se",
     "atom": "Selenium",
-    "uncertainty": 34,
     "hue": "#24081c",
     "antiHue": "#f472b6",
-    "explanations": [],
-    "authorTime": 9633,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ketsu — Combine three vertical Liquid geysers, Gas updrafts, and a summit BPM laser.",
+      "Reach the mid-tower checkpoint safely, then surf the violet gas plume skyward!"
+    ],
+    "authorTime": 8800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Hydro Geyser Ascent",
+      "hintSteps": [
+        "Dive into each Liquid basin to dolphin-leap up to the next tier",
+        "Watch the summit BPM laser rhythm before entering!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level35": {
     "id": "35",
@@ -560,16 +777,19 @@
     "hue": "#240909",
     "antiHue": "#f87171",
     "explanations": [
-      "Dive into Liquid Bromine basins and catapult off Plasma trampolines over spike valleys!",
-      "Keep holding forward to chain every buoyant launch straight into the portal."
+      "Brace the crimson Bromine rapids: dive into basins, rebound on Plasma, and dodge BPM pulses.",
+      "Keep your Cryo speed flowing past the mid-river checkpoint!"
     ],
-    "authorTime": 12117,
+    "authorTime": 8400,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Liquid & Plasma Matter",
-      "hintSteps": ["Plunge in Liquid for buoyant lift", "Bounce off Plasma across big voids"]
+      "mechanic": "Bromine Rapids & BPM Lasers",
+      "hintSteps": [
+        "Chain Liquid dives and Plasma springs over spike valleys",
+        "Time your dolphin emerges cleanly past the BPM lasers!"
+      ]
     },
-    "parJumps": 6,
+    "parJumps": 5,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -580,52 +800,90 @@
     "hue": "#150f2b",
     "antiHue": "#818cf8",
     "explanations": [
-      "Krypton Noble Playground: zero spikes, inverted-gravity entangled rollercoaster!",
-      "Synchronize Alpha and Beta across 9 mirrored Liquid & Cryo waves to both portals!"
+      "Ketsu — Krypton Noble Playground: zero hazards, pure entangled mirror choreography!",
+      "Float through twin Gas plumes or plunge the central basin to reunite at the top!"
     ],
-    "authorTime": 11567,
+    "authorTime": 3483,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Noble Playground: Entangled Ballet",
+      "hintSteps": [
+        "Zero spikes — ride symmetric Gas plumes, Liquid pool & Plasma pad!",
+        "Lift both entangled halves up into their mirrored Krypton portals!"
+      ]
+    },
     "noblePlayground": true,
-    "parJumps": 8,
+    "parJumps": 3,
     "isSignature": true,
-    "roomCameraMode": "follow"
+    "roomCameraMode": "fit"
   },
   "level37": {
     "id": "37",
     "symbol": "Rb",
     "atom": "Rubidium",
-    "uncertainty": 37,
     "hue": "#260618",
     "antiHue": "#e11d48",
-    "explanations": [],
-    "authorTime": 14033,
-    "parJumps": 10,
-    "isSignature": false,
+    "explanations": [
+      "Ki — A mirrored twin walks the ceiling: every jump you make, Beta makes too.",
+      "Six 230px voids over narrow decks: land short of the spikes and keep your speed!"
+    ],
+    "authorTime": 7667,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Twin Worlds (Alpha ↔ Beta)",
+      "hintSteps": [
+        "Beta lives upside-down on the ceiling and mirrors every move you make",
+        "Narrow decks, long gaps: watch BOTH landings, the Alpha spike patch included"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level38": {
     "id": "38",
     "symbol": "Sr",
     "atom": "Strontium",
-    "uncertainty": 38,
     "hue": "#260505",
     "antiHue": "#ef4444",
-    "explanations": [],
-    "authorTime": 9550,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Alpha runs the lower lane rightward while Beta runs the upper lane leftward.",
+      "Each hop must land on BOTH decks: aim for the overlap, release early and brake in mid-air!"
+    ],
+    "authorTime": 8433,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Mirrored Lanes (mirror_x)",
+      "hintSteps": [
+        "Moving right pulls Beta LEFT along its own upper lane",
+        "Two roads, one rhythm: both decks line up only in a short landing window"
+      ]
+    },
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level39": {
     "id": "39",
     "symbol": "Y",
     "atom": "Yttrium",
-    "uncertainty": 39,
     "hue": "#0d1a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 12017,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Lasers pulse to the beat: Alpha and Beta never have the same safe moment.",
+      "Stop before a beam, count the beat, then dash through — the last pair sits only 60px apart!"
+    ],
+    "authorTime": 6033,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Twin Pulse Lasers",
+      "hintSteps": [
+        "Floor lasers block Alpha, ceiling lasers block Beta — on opposite beats",
+        "Both twins reach each x at the same time: find the shared window"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level40": {
@@ -635,14 +893,17 @@
     "hue": "#12182b",
     "antiHue": "#60a5fa",
     "explanations": [
-      "Living Floor: Alpha (+g) and Beta (-g) sprint across 9 mirrored peaks & valleys!",
-      "Keep both twins synchronized across Cryo slides and tight gaps into the dual portals."
+      "Ketsu — Everything you learned in Rubidium, Strontium and Yttrium, at full sprint.",
+      "Nine mirrored peaks: land both twins on Cryo slides and glide into the dual portals."
     ],
     "authorTime": 11483,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Entangled Living Floor",
-      "hintSteps": ["Alpha (+g) & Beta (-g) move synced", "Guide both twins to dual portals"]
+      "hintSteps": [
+        "Nine mirrored peaks and valleys: Alpha (+g) and Beta (-g) move as one",
+        "Keep both twins synchronized across Cryo slides into the dual portals"
+      ]
     },
     "parJumps": 8,
     "isSignature": true,
@@ -652,13 +913,23 @@
     "id": "41",
     "symbol": "Nb",
     "atom": "Niobium",
-    "uncertainty": 41,
     "hue": "#0a1d20",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 8250,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.",
+      "Eight hops over narrow 110px ledges: no pausing mid-air, the stairs rise and fall!"
+    ],
+    "authorTime": 11000,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Phase Flip on Jump",
+      "hintSteps": [
+        "Every jump flips the world between Cyan and Magenta",
+        "Land on the ledge whose color matches the phase you jump into"
+      ]
+    },
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level42": {
@@ -668,11 +939,19 @@
     "hue": "#0e1c18",
     "antiHue": "#34d399",
     "explanations": [
-      "Phase Remote: grab Duplicate, climb the alternating Cyan ↔ Magenta peak, and lock the plate!",
-      "Blaze across the final phased spans straight through the unlocked Molybdenum gate."
+      "Shō — Duplicate your particle, ride the phased ledges and lock the plate on the terrace.",
+      "Blaze across the final phased spans straight through the unlocked gate."
     ],
     "authorTime": 9283,
-    "parJumps": 6,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Duplicate Clone & Phase Remote",
+      "hintSteps": [
+        "Grab the Duplicate orb, climb the alternating Cyan ↔ Magenta peak",
+        "Lock the pressure plate to unlock the Molybdenum gate"
+      ]
+    },
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -680,52 +959,92 @@
     "id": "43",
     "symbol": "Tc",
     "atom": "Technetium",
-    "uncertainty": 43,
     "hue": "#20082b",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 13050,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Flip the world while standing on grey ground, then walk the bridge.",
+      "Grey islands crumble 1.7s after you land: hop at once and move on!"
+    ],
+    "authorTime": 6100,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Hop in Place",
+      "hintSteps": [
+        "The bridge ahead is missing — it is the other color!",
+        "Hop on the grey platform to flip phase, then walk (never jump) across"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level44": {
     "id": "44",
     "symbol": "Ru",
     "atom": "Ruthenium",
-    "uncertainty": 44,
     "hue": "#1d102e",
     "antiHue": "#e879f9",
-    "explanations": [],
-    "authorTime": 9433,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Every phase trick of Niobium, Molybdenum and Technetium in one sprint.",
+      "Take the Speed orb at the checkpoint and fly across the great void."
+    ],
+    "authorTime": 13967,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Phase + Speed Chasm",
+      "hintSteps": [
+        "Hop the phase stairs, flip on grey ground, then grab the Speed orb",
+        "Sprint across the 470px void — the landing color matches your last jump!"
+      ]
+    },
+    "parJumps": 10,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level45": {
     "id": "45",
     "symbol": "Rh",
     "atom": "Rhodium",
-    "uncertainty": 45,
     "hue": "#0e1a2c",
     "antiHue": "#93c5fd",
-    "explanations": [],
-    "authorTime": 10300,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Your antimatter twin starts chasing you shortly after you move.",
+      "Keep a steady rhythm across the platforms and reach the portal before it catches up."
+    ],
+    "authorTime": 10017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Antimatter Cosmic Clone",
+      "hintSteps": [
+        "An antimatter clone replays your exact path, 3 seconds behind",
+        "It is lethal on contact — never stop for long!"
+      ]
+    },
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level46": {
     "id": "46",
     "symbol": "Pd",
     "atom": "Palladium",
-    "uncertainty": 46,
     "hue": "#111827",
     "antiHue": "#cbd5e1",
-    "explanations": ["The supernova reaches its crest.", "Speed, passage, and shifting ground."],
-    "authorTime": 8050,
-    "parJumps": 4,
-    "isSignature": false,
+    "explanations": [
+      "Shō — The pursuit turns vertical: a staircase of icy and decaying ledges.",
+      "Never stall mid-climb, the clone is only two seconds behind."
+    ],
+    "authorTime": 10233,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Climbing Chase",
+      "hintSteps": [
+        "The clone replays every step, including the climb!",
+        "Chain the rising steps without hesitation"
+      ]
+    },
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level47": {
@@ -735,8 +1054,8 @@
     "hue": "#0f172a",
     "antiHue": "#f1f5f9",
     "explanations": [
-      "Your Antimatter Cosmic Clone traces your exact path 1.5s behind — stopping is fatal!",
-      "Grab Speed orbs, clear the 475px speed chasm, and vault decaying bridges at top speed!"
+      "Ten — The clone returns at full chase: stopping is fatal, speed is your only friend.",
+      "Grab both Speed orbs, clear the 475px chasm and vault the decaying bridges!"
     ],
     "authorTime": 6317,
     "discoveryBox": {
@@ -744,7 +1063,7 @@
       "mechanic": "Antimatter Cosmic Clone",
       "hintSteps": ["Antimatter clone trails 1.5s back", "Grab Speed & clear voids — run!"]
     },
-    "parJumps": 5,
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -752,29 +1071,46 @@
     "id": "48",
     "symbol": "Cd",
     "atom": "Cadmium",
-    "uncertainty": 48,
     "hue": "#0d1c29",
     "antiHue": "#38bdf8",
     "explanations": [
-      "Light fades beneath a lingering step.",
-      "Stand still, and the ground forgets you."
+      "Ketsu — Cryo, Plasma and decaying decks with the antimatter clone on your heels.",
+      "Hold right on the Plasma pad: the bounce carries you up to the high ledge."
     ],
-    "authorTime": 13600,
-    "parJumps": 7,
-    "isSignature": false,
+    "authorTime": 14750,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Coaster Chase",
+      "hintSteps": [
+        "Ride Cryo slides and Plasma springs without ever braking",
+        "Land the springboard on the high ledge, then keep sliding!"
+      ]
+    },
+    "parJumps": 9,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level49": {
     "id": "49",
     "symbol": "In",
     "atom": "Indium",
-    "uncertainty": 49,
     "hue": "#0b0f30",
     "antiHue": "#6366f1",
-    "explanations": [],
-    "authorTime": 13467,
-    "parJumps": 10,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Condense orbs let you freeze your own trail into a mid-air wave bridge.",
+      "Take the orb, run off the edge and trigger [⚡] to cross the 485px void."
+    ],
+    "authorTime": 8450,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "De Broglie Wave Bridge",
+      "hintSteps": [
+        "Grab the Condense orb before the giant void",
+        "Tap [⚡] mid-air to crystallize a bridge"
+      ]
+    },
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level50": {
@@ -784,8 +1120,8 @@
     "hue": "#121826",
     "antiHue": "#94a3b8",
     "explanations": [
-      "Collect Condense orbs and trigger [⚡] (◈) to crystallize mid-air wave bridges!",
-      "Clear TWO massive 485px Tin chasms and undulating Cryo stepping ledges at full speed."
+      "Shō — Two massive 485px chasms: collect a Condense orb before each one.",
+      "Chain the bridges, the Cryo ledges and the final decay hop at full speed."
     ],
     "authorTime": 12133,
     "discoveryBox": {
@@ -793,7 +1129,7 @@
       "mechanic": "De Broglie Wave Bridge",
       "hintSteps": ["Grab Condense before giant voids", "Tap [⚡] mid-air to build bridges"]
     },
-    "parJumps": 7,
+    "parJumps": 9,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -801,42 +1137,69 @@
     "id": "51",
     "symbol": "Sb",
     "atom": "Antimony",
-    "uncertainty": 51,
     "hue": "#111b29",
     "antiHue": "#67e8f9",
-    "explanations": [],
-    "authorTime": 11683,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Bumpers float in the middle of the voids: the only bridge is the ricochet.",
+      "Trust the arrow: leave the edge, touch the bumper and steer in flight."
+    ],
+    "authorTime": 8483,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Directional Bumpers",
+      "hintSteps": [
+        "Jump into the glowing bumper to be fired along its arrow",
+        "Aim your leap so the cannon sends you to the next ledge"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level52": {
     "id": "52",
     "symbol": "Te",
     "atom": "Tellurium",
-    "uncertainty": 52,
     "hue": "#0b1d1f",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Two identical fermions refuse the same place.",
-      "Bring them close and measure the recoil."
+      "Ketsu — Wave bridge, Plasma springs and a long skyline sprint to the portal.",
+      "The Condense orb is only at the start: spend it on the very first void."
     ],
-    "authorTime": 12700,
-    "parJumps": 9,
-    "isSignature": false,
+    "authorTime": 9900,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wave Bridge + Plasma Skyway",
+      "hintSteps": [
+        "Condense a bridge to the first Plasma pad",
+        "Each pad springs you onto a higher deck — hold right!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level53": {
     "id": "53",
     "symbol": "I",
     "atom": "Iodine",
-    "uncertainty": 53,
     "hue": "#200730",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 8067,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ki — The finale begins: the clone chases you across a wave-bridged void.",
+      "Trigger [⚡] while running: stopping to think is what the clone wants."
+    ],
+    "authorTime": 8383,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Clone Chase + Wave Bridge",
+      "hintSteps": [
+        "The antimatter clone is back — keep moving",
+        "Condense a bridge mid-air without stopping!"
+      ]
+    },
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level54": {
@@ -846,12 +1209,20 @@
     "hue": "#091c30",
     "antiHue": "#60a5fa",
     "explanations": [
-      "Xenon Noble Playground: zero spikes, Plasma trampolines, 45° Bumpers & Gravity Wells!",
+      "Ketsu — Xenon Noble Playground: zero hazards, every mechanic of Period 5 is a toy.",
       "Ride the neon skyway rollercoaster in one breathless high-speed symphony."
     ],
     "authorTime": 11500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Noble Playground: Xenon Symphony",
+      "hintSteps": [
+        "Zero spikes — ride Plasma trampolines, bumpers and Gravity Wells",
+        "Let the neon skyway carry you to the portal in one breath"
+      ]
+    },
     "noblePlayground": true,
-    "parJumps": 4,
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -862,8 +1233,8 @@
     "hue": "#03071e",
     "antiHue": "#3a86ff",
     "explanations": [
-      "Perpetual Metronome: chain 650 ms decaying bridges at full sprint and lock the gate!",
-      "Zero hesitation — every half-life platform crumbles right behind your heels."
+      "Ki — The metronome starts: 650 ms decaying bridges crumble right behind your heels.",
+      "Grab the clone orb, hold the plate with it and sprint through the opened gate!"
     ],
     "authorTime": 10300,
     "parJumps": 7,
@@ -874,156 +1245,260 @@
     "id": "56",
     "symbol": "Ba",
     "atom": "Barium",
-    "uncertainty": 56,
     "hue": "#062413",
     "antiHue": "#4ade80",
-    "explanations": [],
-    "authorTime": 8550,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Narrow crumbling bridges, Cryo ice and syncopated elevators keep shifting the beat.",
+      "Slip through both BPM lasers in rhythm and never stall on a half-life deck."
+    ],
+    "authorTime": 12583,
+    "parJumps": 9,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level57": {
     "id": "57",
     "symbol": "La",
     "atom": "Lanthanum",
-    "uncertainty": 57,
     "hue": "#10172d",
     "antiHue": "#818cf8",
-    "explanations": [],
-    "authorTime": 7000,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — The metronome turns vertical: scale the crumbling spire between pulsing lasers.",
+      "Reach the mid-tower checkpoint safely, then dash across the top Cryo sprint!"
+    ],
+    "authorTime": 11950,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Rhythm Spire",
+      "hintSteps": [
+        "Zig-zag up narrow crumbling ledges inside the pulsing shaft",
+        "Time every leap between the four BPM lasers — stalling is fatal!"
+      ]
+    },
+    "parJumps": 10,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level58": {
     "id": "58",
     "symbol": "Ce",
     "atom": "Cerium",
-    "uncertainty": 58,
     "hue": "#1f1606",
     "antiHue": "#f59e0b",
-    "explanations": [],
-    "authorTime": 10967,
+    "explanations": [
+      "Ketsu — Every long bridge crumbles in 260 ms: without Time Dilation, it collapses under you.",
+      "Chain all three orbs across the Cerium gauntlet to reach the portal in slow motion."
+    ],
+    "authorTime": 13883,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Time Dilation Orbs",
+      "hintSteps": [
+        "Long 260 ms bridges collapse long before a normal run can cross them",
+        "Grab each Time Dilation orb (0.25x decay) and sprint non-stop!"
+      ]
+    },
     "parJumps": 9,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level59": {
     "id": "59",
     "symbol": "Pr",
     "atom": "Praseodymium",
-    "uncertainty": 59,
     "hue": "#082115",
     "antiHue": "#10b981",
-    "explanations": [],
-    "authorTime": 16867,
-    "parJumps": 10,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Dive off each ledge into the sunken wormhole: fall speed powers your exit cannon!",
+      "Steer smoothly onto the Cryo and crumbling decks after every diagonal warp."
+    ],
+    "authorTime": 9017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wormhole Cannons",
+      "hintSteps": [
+        "Drop off the cliff to build speed before entering each Wormhole",
+        "Exit velocity and angle launch you over 480 px voids!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level60": {
     "id": "60",
     "symbol": "Nd",
     "atom": "Neodymium",
-    "uncertainty": 60,
     "hue": "#240821",
     "antiHue": "#ec4899",
-    "explanations": [],
-    "authorTime": 15383,
-    "parJumps": 10,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — A compact single-room puzzle: drop beneath the barrier, then leap into both cannons.",
+      "Hold your jumps at the edges so each portal shoots you higher up the shaft."
+    ],
+    "authorTime": 5017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Portal Chimney",
+      "hintSteps": [
+        "Drop down past the central barrier onto the bottom catch pad",
+        "Jump into both elevated wormholes to climb the right shaft to the summit!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level61": {
     "id": "61",
     "symbol": "Pm",
     "atom": "Promethium",
-    "uncertainty": 61,
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
-    "explanations": [],
-    "authorTime": 10183,
-    "parJumps": 8,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Three mid-air portals: redirect jumps AND Plasma bounces into flat speed cannons.",
+      "Time your entry around both BPM lasers guarding the final aerial warp!"
+    ],
+    "authorTime": 7817,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Mid-Air & Plasma Portals",
+      "hintSteps": [
+        "Jump into the floating mid-air wormhole from the crumbling bridge",
+        "Bounce off Plasma straight into the high portal — it turns vertical lift into forward speed!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level62": {
     "id": "62",
     "symbol": "Sm",
     "atom": "Samarium",
-    "uncertainty": 62,
     "hue": "#241008",
     "antiHue": "#f97316",
-    "explanations": [],
-    "authorTime": 11117,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Four angled wormholes chained with Speed, Cryo ice and Plasma springs.",
+      "Hit the Speed orb at the midpoint checkpoint — the final gap requires boosted momentum."
+    ],
+    "authorTime": 12017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Hyper-Velocity Wormhole Chain",
+      "hintSteps": [
+        "Grab the Speed orb to cross the post-warp chasm after the checkpoint",
+        "Chain 4 angled wormholes, Cryo ice, Plasma bounce and 550 ms decay bridges!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level63": {
     "id": "63",
     "symbol": "Eu",
     "atom": "Europium",
-    "uncertainty": 63,
     "hue": "#26060c",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 6450,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — The gate only stays open while weight presses the locking plate behind you.",
+      "Stand on the balcony plate, rewind time, and rush through while your Echo stays on duty."
+    ],
+    "authorTime": 7200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Chrono-Loop Alibi",
+      "hintSteps": [
+        "Loop 1: climb onto the locking plate and tap [⚡] (⟲) to record your Echo",
+        "Loop 2: let your Echo hold the plate while you dash through the gate & laser!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level64": {
     "id": "64",
     "symbol": "Gd",
     "atom": "Gadolinium",
-    "uncertainty": 64,
     "hue": "#13182b",
     "antiHue": "#93c5fd",
-    "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 10,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — Land on top of your own Echoes mid-fall to trigger a 233 px Ghost Surf boost!",
+      "Stack two temporal echoes to climb the impossible Gadolinium steps."
+    ],
+    "authorTime": 11000,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Echo Ghost Surfing",
+      "hintSteps": [
+        "Each ledge sits ~185 px higher — far beyond a normal 144 px jump!",
+        "Place Echo 1 below, Echo 2 on the mid ledge, then bounce off their heads!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level65": {
     "id": "65",
     "symbol": "Tb",
     "atom": "Terbium",
-    "uncertainty": 65,
     "hue": "#072412",
     "antiHue": "#22c55e",
-    "explanations": [],
-    "authorTime": 8150,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Colliding from the left of a Pauli-charged Echo fires you UP & LEFT (-620, -580)!",
+      "The portal sits 215 px above the floor on the far left — let Pauli blast you skyward."
+    ],
+    "authorTime": 8200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Temporal Pauli Catapult",
+      "hintSteps": [
+        "Loop 1: grab the red Pauli orb at the right edge and rewind [⚡]",
+        "Loop 2: sprint straight into your charged Echo to blast LEFT up to the high balcony!"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level66": {
     "id": "66",
     "symbol": "Dy",
     "atom": "Dysprosium",
-    "uncertainty": 66,
     "hue": "#1d1c07",
     "antiHue": "#facc15",
-    "explanations": [],
-    "authorTime": 11933,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Two Echoes, two jobs: Echo 1 locks the balcony gate, Echo 2 boosts you over the wall!",
+      "Surf off Echo 2 inside the open vault and slip past the Dysprosium rhythm laser."
+    ],
+    "authorTime": 13500,
+    "parJumps": 9,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level67": {
     "id": "67",
     "symbol": "Ho",
     "atom": "Holmium",
-    "uncertainty": 67,
     "hue": "#241306",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 7967,
+    "explanations": [
+      "Ki — Your trailing twin follows across Cryo slides and decaying planks, then takes the relay.",
+      "Watch both lasers: the switch triggers cleanly the moment the plate locks!"
+    ],
+    "authorTime": 9067,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Clone Switch Assist",
+      "hintSteps": [
+        "Grab the clone orb; stepping onto the plate auto-switches focus to your trailing clone",
+        "Race across the Cryo bridges and BPM lasers before decay takes hold!"
+      ]
+    },
     "parJumps": 6,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level68": {
@@ -1033,8 +1508,8 @@
     "hue": "#24081c",
     "antiHue": "#f472b6",
     "explanations": [
-      "Assist Pass: race across decaying & moving bridges and lock the auto-switch plate!",
-      "Surge straight through the unlocked full-height gate over the Erbium spike hurdles."
+      "Shō — Crumbling and moving bridges, then a plate that switches your body on contact.",
+      "Lock the auto-switch plate and surge through the gate over the Erbium spike hurdles."
     ],
     "authorTime": 10517,
     "parJumps": 7,
@@ -1045,66 +1520,92 @@
     "id": "69",
     "symbol": "Tm",
     "atom": "Thulium",
-    "uncertainty": 69,
     "hue": "#0b162e",
     "antiHue": "#60a5fa",
-    "explanations": ["The relativistic crucible begins.", "Shorter orbits, sharper turns."],
-    "authorTime": 7833,
+    "explanations": [
+      "Ten — Climb the crumbling steps up to the Thulium balcony to lock the remote gate.",
+      "Drop down through the Cryo corridor and thread both rhythm lasers to exit!"
+    ],
+    "authorTime": 10083,
     "parJumps": 7,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level70": {
     "id": "70",
     "symbol": "Yb",
     "atom": "Ytterbium",
-    "uncertainty": 70,
     "hue": "#121b2b",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 6983,
+    "explanations": [
+      "Ketsu — Lock the Ytterbium plate, then warp through an angled wormhole across the abyss.",
+      "Hold speed through the opened gate, clear the laser and chain two 600 ms decay bridges."
+    ],
+    "authorTime": 10083,
     "parJumps": 7,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level71": {
     "id": "71",
     "symbol": "Lu",
     "atom": "Lutetium",
-    "uncertainty": 71,
     "hue": "#19112e",
     "antiHue": "#a78bfa",
-    "explanations": [],
-    "authorTime": 9983,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Directional bumpers sling you into mid-air wormholes at 600 px/s.",
+      "Hold speed out of each exit across the Cryo slide and crumbling bridge!"
+    ],
+    "authorTime": 6400,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Bumper × Wormhole Momentum",
+      "hintSteps": [
+        "Let each directional bumper fire you straight into an aerial wormhole",
+        "The wormhole preserves the bumper’s 600 px/s boost over the Cryo and decay spans!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level72": {
     "id": "72",
     "symbol": "Hf",
     "atom": "Hafnium",
-    "uncertainty": 72,
     "hue": "#0e1c2b",
     "antiHue": "#22d3ee",
-    "explanations": [],
-    "authorTime": 17483,
-    "parJumps": 11,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Gravity wells curve your jumps into wormholes, and wormholes feed Plasma springs!",
+      "Time your final orbital arc cleanly past the Hafnium laser onto the goal deck."
+    ],
+    "authorTime": 8017,
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level73": {
     "id": "73",
     "symbol": "Ta",
     "atom": "Tantalum",
-    "uncertainty": 73,
     "hue": "#091f24",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 11183,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Dive to shatter the sealed floor, drop into the wormhole, and wrap across space!",
+      "Exit at full dive velocity through the open corridor to bypass the central wall."
+    ],
+    "authorTime": 6500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Dive Crack × Torus Wormhole",
+      "hintSteps": [
+        "Dive (↓) through the cracked ice slab into the bottom wormhole",
+        "It fires you LEFT across the screen-wrap corridor onto the sealed right terrace!"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level74": {
     "id": "74",
@@ -1113,8 +1614,8 @@
     "hue": "#241a05",
     "antiHue": "#fde047",
     "explanations": [
-      "Gravitational Cannon: warp through THREE paired Wormholes to conserve full velocity!",
-      "Chain Cryo speedways, vertical drops, and 500px+ warp leaps into the Tungsten portal."
+      "Ketsu — Gravitational Cannon: warp through THREE paired Wormholes to conserve full velocity!",
+      "Chain Cryo speedways, vertical drops, and 500 px+ warp leaps into the Tungsten portal."
     ],
     "authorTime": 7250,
     "discoveryBox": {
@@ -1122,7 +1623,7 @@
       "mechanic": "Wormhole Cannons",
       "hintSteps": ["Enter Wormholes to warp voids", "Your momentum carries on exit"]
     },
-    "parJumps": 7,
+    "parJumps": 4,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1130,52 +1631,68 @@
     "id": "75",
     "symbol": "Re",
     "atom": "Rhenium",
-    "uncertainty": 75,
     "hue": "#1c1329",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 9750,
-    "parJumps": 8,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Even space warps won’t shake the antimatter clone for long: keep flying!",
+      "Thread three consecutive wormholes over icy slabs and crumbling ledges."
+    ],
+    "authorTime": 9933,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Antimatter Warp Chase",
+      "hintSteps": [
+        "Your antimatter twin follows every step — including through wormholes!",
+        "Hit the Cryo slides and crumbling decks cleanly without braking"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level76": {
     "id": "76",
     "symbol": "Os",
     "atom": "Osmium",
-    "uncertainty": 76,
     "hue": "#081a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 11217,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Anti-gravity shafts pull you onto Cryo ceilings while the clone hunts your heels!",
+      "Drop smoothly out of both inverted zones before the crumbling bridges give way."
+    ],
+    "authorTime": 7683,
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level77": {
     "id": "77",
     "symbol": "Ir",
     "atom": "Iridium",
-    "uncertainty": 77,
     "hue": "#201809",
     "antiHue": "#facc15",
-    "explanations": [],
-    "authorTime": 10200,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Alternate Cyan and Magenta stairs at full sprint, then grab Speed for the 465 px chasm!",
+      "Two rhythm lasers guard the fast descent: hesitation brings the clone straight to you."
+    ],
+    "authorTime": 11283,
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level78": {
     "id": "78",
     "symbol": "Pt",
     "atom": "Platinum",
-    "uncertainty": 78,
     "hue": "#111827",
     "antiHue": "#e2e8f0",
-    "explanations": [],
-    "authorTime": 11267,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Outrun the clone across 260 ms crumbling bridges using slow-motion Time Dilation!",
+      "Launch off the Plasma pad and chain two neon bumpers to shake your twin at the finish."
+    ],
+    "authorTime": 11883,
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level79": {
@@ -1185,14 +1702,17 @@
     "hue": "#1c1500",
     "antiHue": "#ffb703",
     "explanations": [
-      "Chrono-Loop: climb the golden ledges, hit the plate, and surge through the gate!",
-      "Press [⚡] (⟲) anytime to loop an Echo that holds the route open for you."
+      "Ki — Gold’s golden vault requires a locking Echo perched high above the sealed corridor.",
+      "Reach the balcony, rewind time [⚡], then charge through the gate and laser below!"
     ],
-    "authorTime": 10483,
+    "authorTime": 11500,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Chrono-Loop Echo",
-      "hintSteps": ["Hit plate to open golden gate", "Press [⚡] to loop a helper Echo"]
+      "mechanic": "Golden Chrono-Loop",
+      "hintSteps": [
+        "Loop 1: ride the elevator & decay plank to hold the golden balcony plate",
+        "Loop 2: sprint through the lower vault gate while your Echo keeps it open!"
+      ]
     },
     "parJumps": 7,
     "isSignature": true,
@@ -1205,11 +1725,19 @@
     "hue": "#062024",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Skim 4 Liquid Mercury basins and warp through 4 linked Wormhole pairs!",
-      "Grab Time Dilation orbs to thread every portal trajectory at blistering speed."
+      "Shō — Plunge into three Mercury basins to dolphin-leap into high wormholes.",
+      "Time Dilation slows the 260 ms bridge between geysers, and BPM lasers guard the exits!"
     ],
-    "authorTime": 6183,
-    "parJumps": 7,
+    "authorTime": 12500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Mercury Dolphin Warps",
+      "hintSteps": [
+        "Each wormhole hangs ~220 px above its deep Mercury pool — unreachable by normal jump!",
+        "Plunge deep into each pool to dolphin-leap into the wormhole across a 500 px void!"
+      ]
+    },
+    "parJumps": 6,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1217,68 +1745,91 @@
     "id": "81",
     "symbol": "Tl",
     "atom": "Thallium",
-    "uncertainty": 81,
     "hue": "#072412",
     "antiHue": "#22c55e",
-    "explanations": [],
-    "authorTime": 9250,
-    "parJumps": 8,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Dive beneath the solid bulkhead into an underwater wormhole hidden inside the pool.",
+      "Your dive speed launches you vertically up to the upper chamber past the laser!"
+    ],
+    "authorTime": 4800,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Submerged Wormhole",
+      "hintSteps": [
+        "A hanging bulkhead blocks surface swimmers above the Thallium pool",
+        "Dive underneath into the submerged wormhole — it fires you straight onto the upper deck!"
+      ]
+    },
+    "parJumps": 0,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level82": {
     "id": "82",
     "symbol": "Pb",
     "atom": "Lead",
-    "uncertainty": 82,
     "hue": "#111827",
     "antiHue": "#94a3b8",
-    "explanations": [],
-    "authorTime": 8117,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Breach both thick Lead shields with Tunnel orbs while your clone holds the vault open.",
+      "Switch focus at the locking balcony, grab the second Tunnel charge behind the gate, and burst out!"
+    ],
+    "authorTime": 9517,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level83": {
     "id": "83",
     "symbol": "Bi",
     "atom": "Bismuth",
-    "uncertainty": 83,
     "hue": "#170d2b",
     "antiHue": "#d946ef",
-    "explanations": [],
-    "authorTime": 10050,
+    "explanations": [
+      "Ki — Phase stairs lead to two 485 px wave chasms linked by an angled wormhole.",
+      "Grab each Condense orb cleanly on the neutral landings and crystallize mid-air!"
+    ],
+    "authorTime": 11483,
     "parJumps": 8,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level84": {
     "id": "84",
     "symbol": "Po",
     "atom": "Polonium",
-    "uncertainty": 84,
     "hue": "#26081d",
     "antiHue": "#f43f5e",
     "explanations": [
-      "Three trials, one unstable core.",
-      "Swift, light, and unbroken through the wall."
+      "Shō — Both entangled twins race across mirrored 230 ms bridges under dilated time!",
+      "Thread four alternating floor and ceiling rhythm lasers to bring Alpha and Beta home."
     ],
-    "authorTime": 7883,
-    "parJumps": 6,
-    "isSignature": false,
+    "authorTime": 10750,
+    "parJumps": 9,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level85": {
     "id": "85",
     "symbol": "At",
     "atom": "Astatine",
-    "uncertainty": 85,
     "hue": "#260710",
     "antiHue": "#fb7185",
-    "explanations": [],
-    "authorTime": 9350,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Ten — The three-act Period 6 boss: dilated decays, bumper lasers, and a 485 px wave chasm.",
+      "Reach both mid-course checkpoints and sprint across Cryo into the Radon prelude!"
+    ],
+    "authorTime": 14217,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Astatine Three-Act Climax",
+      "hintSteps": [
+        "Act 1: Time Dilation 260 ms decks -> Cannon Warp -> Checkpoint 1",
+        "Act 2: Triple Bumper Laser Chain -> Plasma | Act 3: 485 px Condense Chasm -> Warp"
+      ]
+    },
+    "parJumps": 9,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level86": {
@@ -1288,10 +1839,18 @@
     "hue": "#170829",
     "antiHue": "#a855f7",
     "explanations": [
-      "Radon Noble Playground: zero spikes, Chrono-Loop + Time Dilation rollercoaster!",
+      "Ketsu — Radon Noble Playground: zero hazards, Chrono-Loop + Time Dilation rollercoaster!",
       "Trigger Time Dilation and bumpers to blitz across 8 undulating 350 ms decay bridges!"
     ],
     "authorTime": 12417,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Noble Playground: Radon Temporal Relay",
+      "hintSteps": [
+        "Zero spikes — ride bumpers and Time Dilation across 8 undulating 350 ms bridges",
+        "Blitz straight to the Radon portal or rewind with Chrono-Loop just for fun!"
+      ]
+    },
     "noblePlayground": true,
     "parJumps": 9,
     "isSignature": true,
@@ -1301,19 +1860,23 @@
     "id": "87",
     "symbol": "Fr",
     "atom": "Francium",
-    "uncertainty": 87,
     "hue": "#2b0615",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 11800,
+    "explanations": [
+      "Ki — Extreme instability: 240 ms half-life decks crumble before a normal runner crosses.",
+      "Use dilated time to survive the ice and thread both rhythm lasers ahead of the clone!"
+    ],
+    "authorTime": 10767,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "ghost_surfing",
-      "hintSteps": ["FOLLOW GHOST", "SURF TEMPORAL WAVE"],
-      "safeZoneRatio": 0.35
+      "mechanic": "Half-Life Pursuit",
+      "hintSteps": [
+        "Francium decays faster than anything — long 240 ms bridges shatter under normal speed",
+        "Grab both Time Dilation orbs to slow collapse while outrunning your antimatter clone!"
+      ]
     },
-    "parJumps": 9,
-    "isSignature": false,
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level88": {
@@ -1323,7 +1886,7 @@
     "hue": "#062615",
     "antiHue": "#22c55e",
     "explanations": [
-      "Conservation Cage: DO NOT touch the 5 tempting overhead bait orbs!",
+      "Shō — Conservation Cage: DO NOT touch the 5 tempting overhead bait orbs!",
       "Thread the low-arc undulating gauntlet to keep the golden portal cage open."
     ],
     "authorTime": 10017,
@@ -1340,40 +1903,62 @@
     "id": "89",
     "symbol": "Ac",
     "atom": "Actinium",
-    "uncertainty": 89,
     "hue": "#0b1c30",
     "antiHue": "#38bdf8",
-    "explanations": ["The Island of Stability.", "Every law you learned returns at once."],
-    "authorTime": 16650,
-    "parJumps": 13,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Ceiling and floor spike jaws crush inward across the horizontal shaft.",
+      "Time Dilation slows both jaws and 250 ms bridges — dive through the wormhole before they meet!"
+    ],
+    "authorTime": 9817,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Gravitational Collapse",
+      "hintSteps": [
+        "Neon spike jaws close in from ceiling and floor once Actinium destabilizes!",
+        "Grab Time Dilation orbs to slow the crush and decay decks, then warp through the cannon!"
+      ]
+    },
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level90": {
     "id": "90",
     "symbol": "Th",
     "atom": "Thorium",
-    "uncertainty": 90,
     "hue": "#121b2b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 11183,
+    "explanations": [
+      "Ketsu — Closing jaws, 250 ms bridges, flat neon bumpers and two BPM lasers inside the vise.",
+      "Hold horizontal flow off the low-arc bumpers so you never graze the descending ceiling!"
+    ],
+    "authorTime": 9983,
     "parJumps": 7,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level91": {
     "id": "91",
     "symbol": "Pa",
     "atom": "Protactinium",
-    "uncertainty": 91,
     "hue": "#200e30",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 9883,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — Nothing is solid until observed: trigger [⚡] when the lower B-state dominates (>50%).",
+      "Lock both ascending bridges at y=500 & y=420, and lift the superposed spike off the portal deck!"
+    ],
+    "authorTime": 7000,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wavefunction Observation ([⚡] ◉)",
+      "hintSteps": [
+        "Superposed bridges & spikes start intangible until observed!",
+        "Watch the ghostly B-state (>50% bright), then tap [⚡] to lock bridges LOW & lift spikes UP!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level92": {
     "id": "92",
@@ -1382,7 +1967,7 @@
     "hue": "#062412",
     "antiHue": "#39ff14",
     "explanations": [
-      "Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!",
+      "Shō — Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!",
       "Press [⚡] (◉) to observe and lock the superposed exit bridges before the portal."
     ],
     "authorTime": 8783,
@@ -1391,7 +1976,7 @@
       "mechanic": "Observer & Superposition",
       "hintSteps": ["Beam spikes kill when swept", "Press [⚡] to lock exit bridges"]
     },
-    "parJumps": 6,
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1399,91 +1984,129 @@
     "id": "93",
     "symbol": "Np",
     "atom": "Neptunium",
-    "uncertainty": 93,
     "hue": "#091d29",
     "antiHue": "#06b6d4",
-    "explanations": [],
-    "authorTime": 11783,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.",
+      "Reach the mid-tower checkpoint, then surf the upper Cryo quantum ledges to the peak!"
+    ],
+    "authorTime": 11867,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Rotating Observer Tower",
+      "hintSteps": [
+        "Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically",
+        "Time each climb step as the rotating beams (or your [⚡] gaze) lock the superposed stairs!"
+      ]
+    },
+    "parJumps": 11,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level94": {
     "id": "94",
     "symbol": "Pu",
     "atom": "Plutonium",
-    "uncertainty": 94,
     "hue": "#260a0a",
     "antiHue": "#f97316",
-    "explanations": [],
-    "authorTime": 10167,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Observe quantum bridges ahead of your antimatter clone and fire through a wormhole!",
+      "Three sweeping beams keep shifting the spikes — use [⚡] early so bridges lock before you jump."
+    ],
+    "authorTime": 10950,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level95": {
     "id": "95",
     "symbol": "Am",
     "atom": "Americium",
-    "uncertainty": 95,
     "hue": "#240822",
     "antiHue": "#ec4899",
-    "explanations": [],
-    "authorTime": 10850,
+    "explanations": [
+      "Ki — Two gated chambers, two clones: lock each auto-switch plate across moving & decaying decks!",
+      "Time both rhythm lasers inside the corridors so neither twin arrives on a dead beat."
+    ],
+    "authorTime": 11833,
     "parJumps": 8,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level96": {
     "id": "96",
     "symbol": "Cm",
     "atom": "Curium",
-    "uncertainty": 96,
     "hue": "#1f0a2e",
     "antiHue": "#a855f7",
-    "explanations": [],
-    "authorTime": 12783,
-    "parJumps": 9,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — Neither a normal jump (144 px) nor Super-Quanta alone (251 px) reaches 310 px!",
+      "Merge into Super-Quanta, leap toward the ledge, and press [⚡] mid-air to fission upward!"
+    ],
+    "authorTime": 5200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Super-Quanta Flight Fission",
+      "hintSteps": [
+        "Merge with your clone into golden Super-Quanta, then jump toward the high balcony",
+        "Tap [⚡] AT THE APEX of your Super-Quanta jump to fission UP onto the 310 px ledge!"
+      ]
+    },
+    "parJumps": 1,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level97": {
     "id": "97",
     "symbol": "Bk",
     "atom": "Berkelium",
-    "uncertainty": 97,
     "hue": "#141a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 8567,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Twin Pauli blasts catapult you over two 420 px radioactive abysses.",
+      "Hit the checkpoint orb trio and steer through the final laser before landing!"
+    ],
+    "authorTime": 10650,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Pauli × Wormhole Ballistics",
+      "hintSteps": [
+        "Grab Duplicate + Pauli and jump off each deck to detonate across a 420 px chasm!",
+        "Carry the supersonic blast cleanly into the mid-course wormhole and lasers!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level98": {
     "id": "98",
     "symbol": "Cf",
     "atom": "Californium",
-    "uncertainty": 98,
     "hue": "#241208",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 13833,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Pauli launch, wormholes, locking gate AND the antimatter clone all at once!",
+      "Don’t stall at the checkpoint: blast across the first chasm, lock the gate, and warp home!"
+    ],
+    "authorTime": 13017,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level99": {
     "id": "99",
     "symbol": "Es",
     "atom": "Einsteinium",
-    "uncertainty": 99,
     "hue": "#0b2426",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 16083,
-    "parJumps": 13,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Dilate spacetime against aggressive collapse jaws, 240 ms decays, and twin wormholes!",
+      "Keep low after the Plasma springboard so the descending top jaw never clips you."
+    ],
+    "authorTime": 10383,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level100": {
@@ -1493,7 +2116,7 @@
     "hue": "#1b0a2e",
     "antiHue": "#c084fc",
     "explanations": [
-      "Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲) to surf your own Echo!",
+      "Shō — Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲) to surf your own Echo!",
       "Or chain full-speed bumper launches, decaying ledges, and plunges across Fermium!"
     ],
     "authorTime": 10933,
@@ -1505,224 +2128,311 @@
     "id": "101",
     "symbol": "Md",
     "atom": "Mendelevium",
-    "uncertainty": 101,
     "hue": "#260718",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 8100,
-    "parJumps": 5,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Build a living three-story staircase out of Cyan, Violet, and Gold temporal Echoes!",
+      "Park each loop slightly higher up the shaft, then bounce off all three Echoes to clear the lasers!"
+    ],
+    "authorTime": 16500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Triple Echo Ladder (3 Max Echoes)",
+      "hintSteps": [
+        "Each tier rises 190 px — impossible with a normal 144 px jump!",
+        "Stack Cyan (1), Violet (2), and Gold (3) Echoes onto consecutive steps to surf to the peak!"
+      ]
+    },
+    "parJumps": 9,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level102": {
     "id": "102",
     "symbol": "No",
     "atom": "Nobelium",
-    "uncertainty": 102,
     "hue": "#0e182b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 8067,
-    "parJumps": 4,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Echo 1 holds the balcony plate; Echo 2 grabs Pauli inside the vault to catapult you UP & LEFT!",
+      "Collide from the left of Echo 2 to rocket onto the sealed 215 px portal balcony!"
+    ],
+    "authorTime": 15000,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level103": {
     "id": "103",
     "symbol": "Lr",
     "atom": "Lawrencium",
-    "uncertainty": 103,
     "hue": "#1e112b",
     "antiHue": "#a78bfa",
-    "explanations": [],
-    "authorTime": 12233,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Phase switches only trigger on your downward dive [↓], chased by your dark clone!",
+      "Time each mid-air dive cleanly past the twin BPM lasers toward the Lawrencium gate."
+    ],
+    "authorTime": 8950,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Dive-Phase Shift",
+      "hintSteps": [
+        "Cyan & Magenta bridges only toggle when you tap DOWN to dive mid-air!",
+        "Chain every dive-toggle rhythmically so your antimatter clone never catches up!"
+      ]
+    },
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level104": {
     "id": "104",
     "symbol": "Rf",
     "atom": "Rutherfordium",
-    "uncertainty": 104,
     "hue": "#091e2b",
     "antiHue": "#22d3ee",
-    "explanations": [],
-    "authorTime": 15483,
-    "parJumps": 10,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Chain 5 neon bumpers, 4 orbital gravity wells, and a wormhole slingshot!",
+      "Stay in smooth ballistic flow across the Cryo landings straight into the Rutherfordium arc."
+    ],
+    "authorTime": 10300,
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level105": {
     "id": "105",
     "symbol": "Db",
     "atom": "Dubnium",
-    "uncertainty": 105,
     "hue": "#0a2124",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 10383,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Both wormhole inlets sit >205 px above the pools — unreachable by normal jumping.",
+      "Dive beneath each bulkhead, rocket upward like a dolphin, and ride the thermal Gas climb!"
+    ],
+    "authorTime": 11500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Buoyancy Slingshot Tower",
+      "hintSteps": [
+        "Dive under each bulkhead in the heavy-water tanks to build maximum upward buoyancy!",
+        "Dolphin-leap 215 px high out of each tank straight into the suspended wormhole cannons!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level106": {
     "id": "106",
     "symbol": "Sg",
     "atom": "Seaborgium",
-    "uncertainty": 106,
     "hue": "#0d241d",
     "antiHue": "#34d399",
-    "explanations": [],
-    "authorTime": 13050,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — 230 ms fragile decks, vertical quantum elevators, and dual warp cannons!",
+      "Lock in both Time Dilation orbs or the 230 ms bridges will vaporize beneath your boots."
+    ],
+    "authorTime": 11433,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level107": {
     "id": "107",
     "symbol": "Bh",
     "atom": "Bohrium",
-    "uncertainty": 107,
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
-    "explanations": [],
-    "authorTime": 10933,
+    "explanations": [
+      "Ki — Three ceiling gravity inversions test your reflex switching while your clone hunts you!",
+      "Drop smoothly back down at each zone exit before the Cryo floors and final deck."
+    ],
+    "authorTime": 9883,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Inverted Gravity Gauntlet",
+      "hintSteps": [
+        "Three anti-gravity corridors flip you onto the ceiling mid-sprint!",
+        "Outpace your antimatter clone across all three polarity inversions!"
+      ]
+    },
     "parJumps": 8,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level108": {
     "id": "108",
     "symbol": "Hs",
     "atom": "Hassium",
-    "uncertainty": 108,
     "hue": "#081c2e",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 13383,
-    "parJumps": 8,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Crush jaws close around twin 485 px quantum-condensed abysses and 240 ms decks!",
+      "Stay low inside the 650–720 px safety band and ignite Condense right off each ledge."
+    ],
+    "authorTime": 11600,
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level109": {
     "id": "109",
     "symbol": "Mt",
     "atom": "Meitnerium",
-    "uncertainty": 109,
     "hue": "#20160a",
     "antiHue": "#fbbf24",
     "explanations": [
-      "The final crucible before entanglement.",
-      "Run, phase through, slow the fall, outlast the tide."
+      "Ten — Smash through three full-height monolith barriers with phased Tunnel orbs,",
+      "launching off two angled bumpers and a wormhole straight to the Meitnerium core!"
     ],
-    "authorTime": 6900,
-    "parJumps": 4,
-    "isSignature": false,
+    "authorTime": 12550,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Triple Quantum Tunneling",
+      "hintSteps": [
+        "Three solid monolith barriers seal every lane — impossible to jump over!",
+        "Grab each Tunnel orb on the approach deck and dash straight through the stone!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level110": {
     "id": "110",
     "symbol": "Ds",
     "atom": "Darmstadtium",
-    "uncertainty": 110,
     "hue": "#111827",
     "antiHue": "#94a3b8",
-    "explanations": ["One mind, two wavefunctions.", "Move one, and its twin answers."],
-    "authorTime": 12600,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Mirrored X entanglement with dramatic mid-course zoom reveal and quantum tether!",
+      "Guide Alpha rightward toward the center while Beta converges from the opposite wing."
+    ],
+    "authorTime": 4183,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Entangled Reveal & Tether",
+      "hintSteps": [
+        "Start zoomed on Alpha — crossing the reveal threshold pulls the camera out to show your Beta twin!",
+        "Both heroes mirror left/right movement across the central axis to enter both portals simultaneously!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level111": {
     "id": "111",
     "symbol": "Rg",
     "atom": "Roentgenium",
-    "uncertainty": 111,
     "hue": "#241a06",
     "antiHue": "#f59e0b",
-    "explanations": ["Twin skies, opposite weights.", "One rises while the other falls."],
-    "authorTime": 10983,
-    "parJumps": 8,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Symmetrical BPM laser ballet: every beat cuts identically through Alpha’s and Beta’s lanes!",
+      "Lock into the musical pulse so both twins clear three mirrored laser gates together."
+    ],
+    "authorTime": 4217,
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level112": {
     "id": "112",
     "symbol": "Cn",
     "atom": "Copernicium",
-    "uncertainty": 112,
     "hue": "#072024",
     "antiHue": "#2dd4bf",
-    "explanations": ["Two states bound across the void.", "Keep both in phase."],
-    "authorTime": 15100,
-    "parJumps": 8,
-    "isSignature": false,
+    "explanations": [
+      "Shō — True PT-symmetry: Alpha climbs right along the floor while inverted Beta crosses left above!",
+      "Every platform, jump arc, and portal is a 180° central point reflection across Copernicium."
+    ],
+    "authorTime": 10450,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Central Parity (mirror_and_gravity)",
+      "hintSteps": [
+        "Beta is inverted BOTH horizontally and vertically across the center of the arena!",
+        "Jumping UP on the floor sends Beta diving DOWN from the ceiling in mirrored symmetry!"
+      ]
+    },
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level113": {
     "id": "113",
     "symbol": "Nh",
     "atom": "Nihonium",
-    "uncertainty": 113,
     "hue": "#160d2b",
     "antiHue": "#818cf8",
-    "explanations": ["Parity inverted across two chambers.", "Mirror paths, single will."],
-    "authorTime": 13533,
-    "parJumps": 8,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Central parity meets alternating Cyan/Magenta phase shifts and twin laser pulses!",
+      "One phase tap switches Alpha’s and Beta’s bridges at the exact same beat."
+    ],
+    "authorTime": 9967,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level114": {
     "id": "114",
     "symbol": "Fl",
     "atom": "Flerovium",
-    "uncertainty": 114,
     "hue": "#0a1d2e",
     "antiHue": "#60a5fa",
-    "explanations": ["The heart of the Island of Stability.", "Crossed doors, one synthesis."],
-    "authorTime": 14467,
-    "parJumps": 9,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Central parity, zoom reveal, 230 ms crumbling decks, and mirrored Time Dilation orbs!",
+      "Both Alpha and Beta must collect their own mirrored Time Dilation orb to survive the sprint."
+    ],
+    "authorTime": 9900,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level115": {
     "id": "115",
     "symbol": "Mc",
     "atom": "Moscovium",
-    "uncertainty": 115,
     "hue": "#1e0c2b",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 9200,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Three overlapping Observer searchlights sweep superposed bridges and spikes at once!",
+      "Press [⚡] before diving into each dual wormhole cannon so the bridges lock solid beneath you."
+    ],
+    "authorTime": 9633,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level116": {
     "id": "116",
     "symbol": "Lv",
     "atom": "Livermorium",
-    "uncertainty": 116,
     "hue": "#24081c",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 8167,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Blast off a Pauli chasm while crushing ceiling jaws close and your clone pursues!",
+      "Catch the wormhole into the dilated 240 ms final sprint before the Livermorium vise seals."
+    ],
+    "authorTime": 11567,
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level117": {
     "id": "117",
     "symbol": "Ts",
     "atom": "Tennessine",
-    "uncertainty": 117,
     "hue": "#240711",
     "antiHue": "#fb7185",
-    "explanations": [],
-    "authorTime": 8250,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Three-act penultimate boss: Act 1 Dive-Phase + BPM lasers; Act 2 Gravity bumpers + warp;",
+      "Act 3 Dilated 240 ms bridge + 485 px Condense chasm straight into the Oganesson threshold!"
+    ],
+    "authorTime": 11217,
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level118": {
@@ -1732,11 +2442,19 @@
     "hue": "#16082e",
     "antiHue": "#a855f7",
     "explanations": [
-      "Act 1: Phase ledges & BPM Rhythm Lasers. Act 2: Gravity Wells, Bumper & Wormhole warp.",
-      "Act 3: Cryo Speed + Tunnel breach, Decay sprint & Chrono-Echo into Oganesson!"
+      "Ketsu — Grand Finale: all quantum mechanics unite across Oganesson (Act 1–3)!",
+      "Thread Phase, Gravity Wells, Wormhole, Tunnel & Decay to ignite the 118-element Constellation!"
     ],
     "authorTime": 10083,
-    "parJumps": 8,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Quantum Apotheosis",
+      "hintSteps": [
+        "Act 1: Phase ledges & BPM Rhythm Lasers — Act 2: Gravity Wells, Bumper & Wormhole warp",
+        "Act 3: Cryo Speed + Tunnel breach, Decay sprint & Chrono-Echo into Oganesson!"
+      ]
+    },
+    "parJumps": 9,
     "isSignature": true,
     "roomCameraMode": "follow"
   }

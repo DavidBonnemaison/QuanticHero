@@ -268,8 +268,7 @@ export class HudController {
 
     const initialActiveDuel = useGameStore.getState().activeDuel;
     const currentMode =
-      useGameStore.getState().ghostMode ??
-      (useGameStore.getState().ghostEnabled ? 'optimal' : 'off');
+      useGameStore.getState().ghostMode ?? (useGameStore.getState().ghostEnabled ? 'swarm' : 'off');
     ctx.splitDeltaText = ctx.add.text(camW - 10, 24, '--', {
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: isCompact ? '12px' : '13px',
@@ -456,7 +455,7 @@ export class HudController {
     if (!hudBar || !hudBar.active) return;
     hudBar.clear();
     if (this.ctx.acceleratorMode) return;
-    hudBar.fillStyle(0x0b0f19, 0.86);
+    hudBar.fillStyle(0x0b0f19, 1);
     hudBar.fillRect(0, 0, camW, HUD_TOP_BAR_HEIGHT);
     hudBar.lineStyle(1, 0x334155, 0.9);
     hudBar.lineBetween(0, HUD_TOP_BAR_HEIGHT, camW, HUD_TOP_BAR_HEIGHT);

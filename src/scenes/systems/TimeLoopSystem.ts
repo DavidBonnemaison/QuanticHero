@@ -6,6 +6,7 @@ import { getGhostSurfVelocity } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type Hero from '../Hero';
+import { PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import type { GameSceneContext } from './types';
 
 export interface TimeLoopFrame {
@@ -607,7 +608,7 @@ export class TimeLoopSystem {
     for (const item of ctx.pressurePlatesList) {
       item.isPressed = false;
       item.padRect.setY(item.startY);
-      item.padRect.setFillStyle(0x10b981);
+      item.padRect.setFillStyle(PRESSURE_PLATE_IDLE_COLOR);
     }
     for (const [, gateEntry] of ctx.gatesMap) {
       gateEntry.rect.setAlpha(1);

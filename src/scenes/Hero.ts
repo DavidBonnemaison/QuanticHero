@@ -47,6 +47,8 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   public onPressurePlate = false;
   public onLiquidSurface = false;
   public inLiquid = false;
+  /** True from liquid emergence until the dolphin leap apex/landing: no air-dive or jump-cut may truncate it. */
+  public dolphinLeap = false;
   public coherenceSpeedMultiplier = 1;
   public wormholeCooldownUntil = 0;
   public hasSurfedThisJump = false;
@@ -54,6 +56,9 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   private lastTrailSampleMs = Number.NEGATIVE_INFINITY;
   private elapsedTimeMs = 0;
   public lastAirborneVy = 0;
+  public visualScaleX = 1;
+  public visualScaleY = 1;
+  private squashTween: Phaser.Tweens.Tween | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number, isFocused = true) {
     super(scene, x, y, isFocused ? 'hero' : 'disabled');
@@ -140,31 +145,31 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     duration: number,
     ease: string
   ): void {
-    const baseScale = this.fusionStack >= 2 ? PHYSICS.SUPER_QUANTA_SCALE : 1;
-    const applyBodyAnchor = (sy: number) => {
-      const arcadeBody = this.body as Phaser.Physics.Arcade.Body | undefined;
-      if (arcadeBody && typeof arcadeBody.setOffset === 'function' && sy > 0) {
-        // Keep body bottom anchored when sprite scales vertically around center origin (0.5, 0.5)
-        const halfH = PHYSICS.HERO_HEIGHT / 2;
-        const baseOffsetY = (this.height - arcadeBody.height) / 2;
-        arcadeBody.setOffset(arcadeBody.offset.x, baseOffsetY + halfH * (1 - 1 / sy));
+    this.visualScaleX = startScaleX;
+    this.visualScaleY = startScaleY;
+    if (this.squashTween) {
+      try {
+        this.squashTween.stop?.();
+        this.squashTween.remove?.();
+      } catch {
+        // Ignore already-cleaned tween
       }
-    };
-    if (typeof this.setScale === 'function') {
-      this.setScale(startScaleX * baseScale, startScaleY * baseScale);
-      applyBodyAnchor(startScaleY * baseScale);
+      this.squashTween = null;
     }
     if (this.scene?.tweens?.add) {
-      this.scene.tweens.killTweensOf?.(this);
-      this.scene.tweens.add({
-        targets: this,
-        scaleX: baseScale,
-        scaleY: baseScale,
-        duration,
-        ease,
-        onUpdate: () => applyBodyAnchor(this.scaleY),
-        onComplete: () => applyBodyAnchor(baseScale)
-      });
+      this.squashTween =
+        this.scene.tweens.add({
+          targets: this,
+          visualScaleX: 1,
+          visualScaleY: 1,
+          duration,
+          ease,
+          onComplete: () => {
+            this.visualScaleX = 1;
+            this.visualScaleY = 1;
+            this.squashTween = null;
+          }
+        }) ?? null;
     }
   }
 
@@ -405,6 +410,15 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       gameEvents.emit('platform:liquid_plunge', { x: this.x, y: this.y });
     }
 
+    if (
+      this.dolphinLeap &&
+      (touchingGround || this.inLiquid || this.body.velocity.y * this.upsideDown >= 0)
+    ) {
+      this.dolphinLeap = false;
+    }
+    // Holding Down to plunge must never turn into an air-dive that cancels buoyancy or the leap.
+    const diveInput = dive && !this.inLiquid && !this.dolphinLeap;
+
     const mods = this.mutationModifiers ?? DEFAULT_MUTATION_MODIFIERS;
     const effectiveVelocityMult =
       this.velocityMultiplier * this.coherenceSpeedMultiplier * mods.speedMultiplier;
@@ -428,7 +442,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         lastJumpPressedTimeMs: this.lastJumpPressedTimeMs,
         hasJumpedSinceGrounded: this.hasJumpedSinceGrounded,
         prevJumpPressed: this.prevJumpPressed,
-        jumpCutApplied: this.jumpCutApplied,
+        jumpCutApplied: this.jumpCutApplied || this.dolphinLeap,
         isDiving: this.isDiving,
         lastDiveEndTimeMs: this.lastDiveEndTimeMs,
         waveDashUntilMs: this.waveDashUntilMs,
@@ -439,7 +453,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         airControlMultiplier: mods.airControlMultiplier,
         waveDashSpeedMultiplier: mods.waveDashSpeedMultiplier
       },
-      { left: goLeft, right: goRight, jump, dive },
+      { left: goLeft, right: goRight, jump, dive: diveInput },
       delta
     );
 

@@ -35,6 +35,9 @@ export function checkVerticalDiveTunnel(
   upsideDown: number,
   platform: Platform
 ): VerticalTunnelResult | null {
+  if (platform.kind === 'wall') {
+    return null;
+  }
   if (vy * upsideDown < PHYSICS.DIVE_VY * 0.85) {
     return null;
   }

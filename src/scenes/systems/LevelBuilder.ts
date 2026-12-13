@@ -8,6 +8,7 @@ import { PHYSICS } from '../../physics/constants';
 import { useGameStore } from '../../store';
 import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
+import { clearActiveOverlays } from './HudOverlayRenderer';
 import {
   buildParticles,
   buildPlatforms,
@@ -175,8 +176,9 @@ export class LevelBuilder {
     // 5. Ghost Hero Replay
     ctx.initGhostForLevel();
 
-    // 6. HUD, Timer & Level Title
+    // 6. HUD, Timer, DiscoveryBox & Level Title
     ctx.createHUD();
+    this.renderSafeDiscoveryBox();
     ctx.showLevelTitle();
 
     // 7. Audio clone modulation & adaptive BGM start
@@ -295,6 +297,7 @@ export class LevelBuilder {
 
   public clearLevelObjects(): void {
     const ctx = this.ctx;
+    clearActiveOverlays(ctx);
     ctx.tweens?.killAll?.();
     ctx.physics?.world?.colliders?.destroy?.();
 
@@ -521,7 +524,9 @@ export class LevelBuilder {
     const verseText = ctx.add.text(muralX, muralY + 62, verse, {
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: '18px',
-      color: '#ffffff'
+      color: '#ffffff',
+      align: 'center',
+      wordWrap: { width: Math.max(260, ctx.levelData.width - 48) }
     });
     verseText.setOrigin(0.5);
     verseText.setAlpha(0.35);
@@ -543,8 +548,6 @@ export class LevelBuilder {
         vy: Phaser.Math.FloatBetween(-0.5, 0.5)
       });
     }
-
-    this.renderSafeDiscoveryBox();
   }
 
   public renderSafeDiscoveryBox(): void {

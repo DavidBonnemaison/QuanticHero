@@ -368,4 +368,48 @@ describe('QuantumSystems', () => {
     expect((hero.body as unknown as { prev: { x: number } }).prev.x).toBe(743 - 32);
     expect(hero.tunnelCharges).toBe(0);
   });
+
+  it('syncs body.prev and body.prevFrame on horizontal and vertical screen-wrap so Phaser postUpdate causes zero ping-pong', () => {
+    const ctx = makeQuantumContext();
+    ctx.levelData.width = 660;
+    ctx.levelData.height = 740;
+    ctx.levelData.screenWrap = 'both';
+    const qs = new QuantumSystems(ctx);
+    const hero = ctx.heroes[0];
+    const body = hero.body as unknown as {
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      prev: { x: number; y: number };
+      prevFrame: { x: number; y: number };
+      updateCenter: ReturnType<typeof vi.fn>;
+    };
+    body.width = 64;
+    body.height = 64;
+    body.prev = { x: -28, y: 710 };
+    body.prevFrame = { x: -28, y: 710 };
+    body.updateCenter = vi.fn();
+
+    // Hero walks left past x=0 (Z=17 Cl) AND falls past y=740 (Z=18 Ar)
+    hero.x = -2;
+    hero.y = 742;
+    body.x = -34;
+    body.y = 710;
+
+    qs.updateScreenWrap(1000);
+
+    expect(hero.x).toBe(658);
+    expect(hero.y).toBe(2);
+    expect(body.x).toBe(658 - 32);
+    expect(body.y).toBe(2 - 32);
+    expect(body.prev).toEqual({ x: 658 - 32, y: 2 - 32 });
+    expect(body.prevFrame).toEqual({ x: 658 - 32, y: 2 - 32 });
+
+    // Simulate Phaser World.postUpdate(): gameObject.x += body.x - body.prevFrame.x
+    hero.x += body.x - body.prevFrame.x;
+    hero.y += body.y - body.prevFrame.y;
+    expect(hero.x).toBe(658);
+    expect(hero.y).toBe(2);
+  });
 });

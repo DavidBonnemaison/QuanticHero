@@ -41,8 +41,35 @@ import Hero from '../Hero';
 import { drawPortalSingularity } from '../ProceduralTextures';
 import { EntanglementSystem } from './EntanglementSystem';
 import { MatterAndFieldController } from './MatterAndFieldController';
+import { PRESSURE_PLATE_ACTIVE_COLOR, PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import { SetPieceController } from './SetPieceController';
 import type { GameSceneContext, SuperposedPlatformEntry, SuperposedSpikeEntry } from './types';
+
+/**
+ * Synchronizes an Arcade Physics body's position, prev, and prevFrame immediately
+ * after an instantaneous hero coordinate teleport (screen-wrap, tunnel, wormhole)
+ * so Phaser's postUpdate() delta (position - prevFrame) does not double-apply the jump.
+ */
+export function syncBodyAfterTeleport(hero: Hero, axis: 'x' | 'y' | 'both' = 'both'): void {
+  const b = hero.body as
+    | (Phaser.Physics.Arcade.Body & { prevFrame?: { x: number; y: number } })
+    | null
+    | undefined;
+  if (!b) return;
+  if ((axis === 'x' || axis === 'both') && 'x' in b) {
+    const nextBodyX = hero.x - (b.width || 0) / 2;
+    b.x = nextBodyX;
+    if ('prev' in b && b.prev) b.prev.x = nextBodyX;
+    if (b.prevFrame) b.prevFrame.x = nextBodyX;
+  }
+  if ((axis === 'y' || axis === 'both') && 'y' in b) {
+    const nextBodyY = hero.y - (b.height || 0) / 2;
+    b.y = nextBodyY;
+    if ('prev' in b && b.prev) b.prev.y = nextBodyY;
+    if (b.prevFrame) b.prevFrame.y = nextBodyY;
+  }
+  b.updateCenter?.();
+}
 
 /**
  * Main gameplay mechanics facade: particle power-ups, entanglement & tether,
@@ -283,18 +310,12 @@ export class QuantumSystems {
       );
       if (wrapped.wrappedX) {
         hero.x = wrapped.x;
-        if (hero.body && 'x' in hero.body) {
-          const b = hero.body as Phaser.Physics.Arcade.Body;
-          b.x = wrapped.x - (b.width || 0) / 2;
-        }
+        syncBodyAfterTeleport(hero, 'x');
         gameEvents.emit('hero:screen_wrap', { axis: 'x', x: hero.x, y: hero.y });
       }
       if (wrapped.wrappedY) {
         hero.y = wrapped.y;
-        if (hero.body && 'y' in hero.body) {
-          const b = hero.body as Phaser.Physics.Arcade.Body;
-          b.y = wrapped.y - (b.height || 0) / 2;
-        }
+        syncBodyAfterTeleport(hero, 'y');
         gameEvents.emit('hero:screen_wrap', { axis: 'y', x: hero.x, y: hero.y });
       }
     }
@@ -652,7 +673,7 @@ export class QuantumSystems {
         if (!item.isPressed) {
           item.isPressed = true;
           pad.setY(item.startY + 3);
-          pad.setFillStyle(0x059669);
+          pad.setFillStyle(PRESSURE_PLATE_ACTIVE_COLOR);
           gameEvents.emit('plate:trigger', { plateId: pl.id, gateId: pl.targetGateId });
 
           if ((triggeringHero?.isFocused || pl.autoSwitchOnTrigger) && ctx.heroes.length > 1) {
@@ -669,7 +690,9 @@ export class QuantumSystems {
                 }
               }
               otherHero.setFocus(true);
-              ctx.cameras.main.startFollow(otherHero, true, 0.1, 0.1);
+              if ((ctx.levelData?.roomCameraMode ?? 'follow') === 'follow') {
+                ctx.cameras.main.startFollow(otherHero, true, 0.1, 0.1);
+              }
               ctx.updateEdgePips();
             }
           }
@@ -683,7 +706,7 @@ export class QuantumSystems {
         if (item.isPressed) {
           item.isPressed = false;
           pad.setY(item.startY);
-          pad.setFillStyle(0x10b981);
+          pad.setFillStyle(PRESSURE_PLATE_IDLE_COLOR);
         }
         if (gateEntry) {
           gateEntry.rect.setAlpha(1);
@@ -715,10 +738,7 @@ export class QuantumSystems {
         );
         if (vertRes?.canTunnel) {
           hero.y = vertRes.exitY;
-          hero.body.y = hero.y - hero.body.height / 2;
-          if ('prev' in hero.body && hero.body.prev) {
-            hero.body.prev.y = hero.body.y;
-          }
+          syncBodyAfterTeleport(hero, 'y');
           hero.tunnelCharges--;
           gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
           ctx.showRetroToast(
@@ -747,10 +767,7 @@ export class QuantumSystems {
         const result = checkTunnelObstacle(hero.x, hero.y, heroW, heroH, dir, p);
         if (result?.canTunnel) {
           hero.x = result.exitX;
-          hero.body.x = hero.x - hero.body.width / 2;
-          if ('prev' in hero.body && hero.body.prev) {
-            hero.body.prev.x = hero.body.x;
-          }
+          syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
           gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
           ctx.showRetroToast(
@@ -774,10 +791,7 @@ export class QuantumSystems {
         );
         if (edgeResult?.canTunnel) {
           hero.x = edgeResult.exitX;
-          hero.body.x = hero.x - hero.body.width / 2;
-          if ('prev' in hero.body && hero.body.prev) {
-            hero.body.prev.x = hero.body.x;
-          }
+          syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
           gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, screenEdge: true });
           ctx.showRetroToast(
@@ -813,16 +827,22 @@ export class QuantumSystems {
       const g = ctx.checkpointGraphics;
       g.clear();
       const pulse = 0.65 + 0.25 * Math.sin(time * 0.006);
+      const idlePulse = 0.45 + 0.25 * Math.sin(time * 0.005);
       for (let i = 0; i < checkpoints.length; i++) {
         const cp = checkpoints[i];
         const isReached = i <= (ctx.activeCheckpointIndex ?? -1);
-        const color = isReached ? 0x00e5ff : 0x64748b;
-        const alpha = isReached ? pulse : 0.4;
-        g.lineStyle(isReached ? 3 : 2, color, alpha);
+        const color = isReached ? 0x00e5ff : 0x94a3b8;
+        const alpha = isReached ? pulse : 0.82;
+        g.lineStyle(isReached ? 3 : 2.5, color, alpha);
         g.strokeCircle(cp.x, cp.y, 24);
         if (isReached) {
           g.lineStyle(1.5, 0xffffff, alpha * 0.85);
           g.strokeCircle(cp.x, cp.y, 16);
+        } else {
+          g.lineStyle(1.5, 0x38bdf8, idlePulse);
+          g.strokeCircle(cp.x, cp.y, 12);
+          g.fillStyle(0x38bdf8, 0.5);
+          g.fillCircle(cp.x, cp.y, 4);
         }
       }
     }

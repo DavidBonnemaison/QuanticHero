@@ -23,39 +23,88 @@ import type { GameSceneContext } from './types';
  * Renders HUD overlays: level entry title banner, diegetic retro toasts,
  * and the in-canvas Element Synthesized end-of-level summary overlay.
  */
+const activeToastMap = new WeakMap<GameSceneContext, { destroy: () => void }>();
+const activeLevelTitleMap = new WeakMap<GameSceneContext, { destroy: () => void }>();
+
+export function clearActiveOverlays(ctx: GameSceneContext): void {
+  const prevToast = activeToastMap.get(ctx);
+  if (prevToast) {
+    try {
+      prevToast.destroy();
+    } catch {
+      // Ignore already-destroyed game objects
+    }
+    activeToastMap.delete(ctx);
+  }
+
+  const prevTitle = activeLevelTitleMap.get(ctx);
+  if (prevTitle) {
+    try {
+      prevTitle.destroy();
+    } catch {
+      // Ignore already-destroyed game objects
+    }
+    activeLevelTitleMap.delete(ctx);
+  }
+}
+
 export function showLevelTitle(ctx: GameSceneContext): void {
   if (ctx.lastShownLevelId === ctx.levelData.id) {
     return;
   }
   ctx.lastShownLevelId = ctx.levelData.id;
 
+  const prevTitle = activeLevelTitleMap.get(ctx);
+  if (prevTitle) {
+    try {
+      prevTitle.destroy();
+    } catch {
+      // Ignore already-destroyed game objects
+    }
+    activeLevelTitleMap.delete(ctx);
+  }
+
   const camW = ctx.cameras.main.width;
+  const camH = ctx.cameras.main.height;
   const rawId = String(ctx.levelData.id ?? '');
   const titleText = rawId.startsWith('daily:')
     ? `DAILY — ${ctx.levelData.symbol} ${ctx.levelData.atom}`
     : `${ctx.levelData.id} - ${ctx.levelData.atom}`;
+  const titleY = ctx.levelData?.discoveryBox?.enabled
+    ? Math.max(152, Math.round(camH * 0.24))
+    : Math.round(camH * 0.28);
 
-  const title = ctx.add.text(camW / 2, ctx.cameras.main.height / 2, titleText, {
+  const title = ctx.add.text(camW / 2, titleY, titleText, {
     fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
     fontSize: camW < 480 ? '30px' : '46px',
     color: ctx.levelData.antiHue,
+    stroke: '#050814',
+    strokeThickness: camW < 480 ? 5 : 7,
     align: 'center',
     wordWrap: { width: Math.max(240, camW - 32) }
   });
   title.setOrigin(0.5);
   title.setScrollFactor(0);
   title.setDepth(90);
+  ctx.hudContainer?.add?.(title);
+
+  const cleanup = () => {
+    if (title?.active !== false) title.destroy?.();
+    if (activeLevelTitleMap.get(ctx) === handle) {
+      activeLevelTitleMap.delete(ctx);
+    }
+  };
+  const handle = { destroy: cleanup };
+  activeLevelTitleMap.set(ctx, handle);
 
   ctx.tweens.add({
     targets: title,
     alpha: 0,
-    delay: 1500,
-    duration: 700,
-    onComplete: () => title.destroy()
+    delay: 1100,
+    duration: 500,
+    onComplete: cleanup
   });
 }
-
-const activeToastMap = new WeakMap<GameSceneContext, { destroy: () => void }>();
 
 export function showRetroToast(ctx: GameSceneContext, message: string): void {
   if (!message) return;
@@ -127,7 +176,9 @@ export function showRetroToast(ctx: GameSceneContext, message: string): void {
     pill.setScrollFactor?.(0);
     pill.setStrokeStyle?.(2, accentColor, 0.95);
     pill.setDepth?.(120);
+    ctx.hudContainer?.add?.(pill);
   }
+  ctx.hudContainer?.add?.(toast);
 
   const cleanup = () => {
     if (toast?.active !== false) toast.destroy?.();
@@ -1048,7 +1099,7 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   const getGhostLabel = () => {
     const s = getHudStrings();
     const state = useGameStore.getState();
-    const mode = state.ghostMode ?? (state.ghostEnabled ? 'optimal' : 'off');
+    const mode = state.ghostMode ?? (state.ghostEnabled ? 'swarm' : 'off');
     return s.ghost[mode];
   };
   const getSkinLabel = () => {
