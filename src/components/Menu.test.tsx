@@ -323,26 +323,19 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     }
   });
 
-  it('cycles hero skin through all 13 skins starting from SKIN: HAZMAT', () => {
-    useGameStore.setState({ heroSkin: 'hazmat', locale: 'en' });
+  it('toggles hero skin cleanly between nucleus (SKIN: H4) and classic (SKIN: CLASSIC)', () => {
+    useGameStore.setState({ heroSkin: 'nucleus', locale: 'en' });
     renderWithRouter();
 
     const skinBtn = screen.getByTestId('skin-toggle');
-    expect(skinBtn).toHaveTextContent('SKIN: HAZMAT');
+    expect(skinBtn).toHaveTextContent('SKIN: H4');
 
     fireEvent.click(skinBtn);
-    expect(useGameStore.getState().heroSkin).toBe('pico');
-    expect(skinBtn).toHaveTextContent('SKIN: PICO');
+    expect(useGameStore.getState().heroSkin).toBe('classic');
+    expect(skinBtn).toHaveTextContent('SKIN: CLASSIC');
 
     fireEvent.click(skinBtn);
-    expect(useGameStore.getState().heroSkin).toBe('gameboy');
-    expect(skinBtn).toHaveTextContent('SKIN: GAMEBOY');
-
-    // Cycle remaining 11 clicks back to HAZMAT
-    for (let i = 0; i < 11; i++) {
-      fireEvent.click(skinBtn);
-    }
-    expect(useGameStore.getState().heroSkin).toBe('hazmat');
-    expect(skinBtn).toHaveTextContent('SKIN: HAZMAT');
+    expect(useGameStore.getState().heroSkin).toBe('nucleus');
+    expect(skinBtn).toHaveTextContent('SKIN: H4');
   });
 });

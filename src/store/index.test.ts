@@ -434,7 +434,7 @@ describe('useGameStore', () => {
 
       useGameStore.getState().updateCurrentLevel(5);
       const persisted = JSON.parse(localStorage.getItem('qtmhro') || '{}');
-      expect(persisted.version).toBe(4);
+      expect(persisted.version).toBe(5);
       expect(persisted.state.customLevels).toBeUndefined();
     });
   });
@@ -620,35 +620,46 @@ describe('useGameStore', () => {
       expect(useGameStore.getState().pendingDuelShare).toBeNull();
     });
 
-    it('defaults heroSkin to hazmat, rotates through all 13 skins, and persists to localStorage', () => {
-      const expectedOrder = [
-        'hazmat',
-        'pico',
-        'gameboy',
-        'megabit',
-        'astronaut',
-        'cybercat',
-        'samurai',
-        'bot',
-        'wizard',
-        'ninja',
-        'neo',
-        'quantum',
-        'classic'
-      ] as const;
-      useGameStore.setState({ heroSkin: 'hazmat' });
-      expect(useGameStore.getState().heroSkin).toBe('hazmat');
+    it('defaults heroSkin to nucleus, toggles cleanly between nucleus and classic, and persists setHeroSkin', async () => {
+      // Initial default after reset
+      useGameStore.setState({ heroSkin: 'nucleus' });
+      expect(useGameStore.getState().heroSkin).toBe('nucleus');
 
-      for (let i = 1; i <= expectedOrder.length; i++) {
-        useGameStore.getState().toggleHeroSkin();
-        expect(useGameStore.getState().heroSkin).toBe(expectedOrder[i % expectedOrder.length]);
-      }
+      // Pause toggle switches cleanly between H4 ('nucleus') and Classic ('classic')
+      useGameStore.getState().toggleHeroSkin();
+      expect(useGameStore.getState().heroSkin).toBe('classic');
 
+      useGameStore.getState().toggleHeroSkin();
+      expect(useGameStore.getState().heroSkin).toBe('nucleus');
+
+      // Explicit setHeroSkin continues accepting any valid HeroSkin
       useGameStore.getState().setHeroSkin('cybercat');
       expect(useGameStore.getState().heroSkin).toBe('cybercat');
 
       const persistedExplicit = JSON.parse(localStorage.getItem('qtmhro') || '{}');
       expect(persistedExplicit.state.heroSkin).toBe('cybercat');
+
+      // Legacy v4 default ('hazmat') migrates to 'nucleus' during rehydrate
+      localStorage.setItem(
+        'qtmhro',
+        JSON.stringify({
+          state: { currentLevel: 2, heroSkin: 'hazmat' },
+          version: 4
+        })
+      );
+      await useGameStore.persist.rehydrate();
+      expect(useGameStore.getState().heroSkin).toBe('nucleus');
+
+      // Explicit 'classic' selection in v4 persists as 'classic'
+      localStorage.setItem(
+        'qtmhro',
+        JSON.stringify({
+          state: { currentLevel: 2, heroSkin: 'classic' },
+          version: 4
+        })
+      );
+      await useGameStore.persist.rehydrate();
+      expect(useGameStore.getState().heroSkin).toBe('classic');
     });
   });
 

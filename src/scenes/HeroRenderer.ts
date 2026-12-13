@@ -1,7 +1,14 @@
 import type Phaser from 'phaser';
-import type { HeroSkin, PlatformPhase } from '../types';
+import type { CoherenceTier, HeroSkin, PlatformPhase } from '../types';
 import type Hero from './Hero';
 import { drawPixelArtHero, isPixelHeroSkin } from './PixelHeroSkins';
+import { easeOutCubic, hexToHsl, hslToNumber } from './systems/MaquetteRenderer';
+
+export const NUCLEUS_RADIUS = 17;
+export const NUCLEUS_PHASE_FLIP_MS = 80;
+export const NUCLEUS_DECOHERENCE_DURATION_MS = 220;
+
+export type NucleusGhostVariant = 'best' | 'optimal' | 'rival' | 'swarm' | 'echo' | 'death_echo';
 
 export interface HeroRenderOptions {
   skin: HeroSkin;
@@ -12,6 +19,8 @@ export interface HeroRenderOptions {
   isPauliActive?: boolean;
   isTimeDilationActive?: boolean;
   timeDilationRemainingRatio?: number;
+  coherence?: number;
+  coherenceTier?: CoherenceTier;
 }
 
 export interface HeroVisualState {
@@ -38,6 +47,32 @@ export interface HeroVisualState {
   timeDilationRatio?: number;
   glowLayers: number;
   waveSegments: number;
+  isGrounded?: boolean;
+  isPhaseB?: boolean;
+  isHyperCoherent?: boolean;
+  coherence?: number;
+  coherenceTier?: CoherenceTier;
+  phaseFlipProgress?: number;
+  phasePulseScale?: number;
+  squashNormal?: number;
+  squashTangent?: number;
+  contactNormalX?: number;
+  contactNormalY?: number;
+  stretchDirX?: number;
+  stretchDirY?: number;
+  isLaunchStretch?: boolean;
+  isSquinting?: boolean;
+  wallSlideDir?: -1 | 0 | 1;
+  vx?: number;
+  vy?: number;
+  superScale?: number;
+  nucleusBodyColor?: number;
+  nucleusBodyLitColor?: number;
+  nucleusBodyShadeColor?: number;
+  nucleusGrooveColor?: number;
+  nucleusElectronColor?: number;
+  nucleusEyeColor?: number;
+  ghostVariant?: NucleusGhostVariant;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -45,7 +80,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /**
- * Pure state-to-visuals mapper for procedural hero skins (`gameboy`, `neo`, `quantum`).
+ * Pure state-to-visuals mapper for procedural hero skins (`nucleus`, `gameboy`, `neo`, `quantum`, etc.).
  * Expresses all gameplay states visually without text.
  */
 export function computeHeroVisualState(
@@ -64,9 +99,25 @@ export function computeHeroVisualState(
     | 'scaleY'
     | 'body'
   > &
-    Partial<Pick<Hero, 'visualScaleX' | 'visualScaleY'>>,
+    Partial<
+      Pick<
+        Hero,
+        | 'visualScaleX'
+        | 'visualScaleY'
+        | 'squashNormal'
+        | 'squashTangent'
+        | 'contactNormalX'
+        | 'contactNormalY'
+        | 'stretchDirX'
+        | 'stretchDirY'
+        | 'isLaunchStretch'
+        | 'impactSquintUntilMs'
+        | 'impactSquintRemainingMs'
+        | 'wallSlideDir'
+      >
+    >,
   timeMs: number,
-  options: Omit<HeroRenderOptions, 'skin'>
+  options: Omit<HeroRenderOptions, 'skin'> & { skin?: HeroSkin }
 ): HeroVisualState {
   const vx = hero.body?.velocity?.x ?? 0;
   const vy = hero.body?.velocity?.y ?? 0;
@@ -75,6 +126,7 @@ export function computeHeroVisualState(
   const isSuperQuanta = (hero.fusionStack ?? 1) >= 2;
   const hasTunnelCharge = (hero.tunnelCharges ?? 0) > 0;
   const hasPauliAura = Boolean(options.isPauliActive) || (hero.pauliGraceUntil ?? 0) > timeMs;
+  const isPhaseB = Boolean(options.hasPhasePlatforms && options.activePhase === 'magenta');
   const hasPhaseRing = Boolean(options.hasPhasePlatforms && options.activePhase && hero.isFocused);
   const phaseRingColor = options.activePhase === 'magenta' ? 0xff00e5 : 0x00e5ff;
   const phaseElapsed =
@@ -83,6 +135,13 @@ export function computeHeroVisualState(
       : Number.POSITIVE_INFINITY;
   const phasePulseProgress =
     !options.reducedEffects && phaseElapsed < 280 ? 1 - phaseElapsed / 280 : 0;
+  const phaseFlipProgress =
+    phaseElapsed < NUCLEUS_PHASE_FLIP_MS ? clamp(phaseElapsed / NUCLEUS_PHASE_FLIP_MS, 0, 1) : 1;
+  const phasePulseScale =
+    !options.reducedEffects && phaseElapsed < NUCLEUS_PHASE_FLIP_MS
+      ? 1 + 0.12 * (1 - easeOutCubic(phaseFlipProgress))
+      : 1;
+
   const isTimeDilationActive = Boolean(options.isTimeDilationActive);
   const timeDilationRatio = clamp(options.timeDilationRemainingRatio ?? 1, 0, 1);
   const speedRatio = clamp(Math.abs(vx) / 280, 0, 1.35);
@@ -92,57 +151,117 @@ export function computeHeroVisualState(
   const isGrounded = upsideDown === 1 ? touchingDown : touchingUp;
   const isAirborne = !isGrounded && Math.abs(vy) > 18;
 
-  // Base spectral palette expressing entanglement, active phase, and focus
+  const coherence = clamp(options.coherence ?? 0, 0, 1);
+  const coherenceTier: CoherenceTier =
+    options.coherenceTier ?? (coherence >= 0.85 ? 'HYPER' : 'x1');
+  const isHyperCoherent = coherenceTier === 'HYPER' || coherence >= 0.85;
+
+  // Canonical H4 Nucleus colors (Section 7.3 + H4.2 precedence)
+  let nucleusBodyColor = 0x2f3a4d;
+  let nucleusBodyLitColor: number | undefined;
+  let nucleusBodyShadeColor: number | undefined;
+  let nucleusGrooveColor = 0x52c4d6;
+  let nucleusElectronColor = 0xd9a13b;
+  const nucleusEyeColor = 0xf6f3ec;
+
+  if (hero.isEntangled && hero.isBeta) {
+    nucleusBodyColor = 0x7e4e88;
+    nucleusGrooveColor = 0xd896b8;
+    nucleusElectronColor = 0xd9a13b;
+  } else if (!hero.isFocused && !hero.isEntangled) {
+    nucleusBodyColor = 0x7e8a99;
+    nucleusGrooveColor = 0x9ba7b4;
+    nucleusElectronColor = 0x9ba7b4;
+  } else if (isPhaseB) {
+    // H4.2 canonical Phase-B saturated matte cyan (NEVER pale white)
+    nucleusBodyColor = 0x43b3c6;
+    nucleusBodyLitColor = 0x6ccee0;
+    nucleusBodyShadeColor = 0x2e8b9e;
+    nucleusGrooveColor = 0x2f3a4d;
+    nucleusElectronColor = 0x2f3a4d;
+  }
+
+  // Legacy spectral palette (preserved for legacy skins & computeHeroVisualState tests)
   let coreColor = 0xe0f2fe;
   let envelopeColor = 0x00e5ff;
   let accentColor = 0x38bdf8;
-  let alpha = 0.98;
+  let alpha = options.skin === 'nucleus' ? 1 : 0.98;
 
-  if (hero.isEntangled) {
-    if (hero.isBeta) {
-      envelopeColor = 0xec4899;
-      accentColor = 0xf472b6;
-      coreColor = 0xfce7f3;
-    } else {
-      envelopeColor = 0x00e5ff;
-      accentColor = 0x7dd3fc;
-      coreColor = 0xe0f2fe;
+  if (options.skin === 'nucleus') {
+    coreColor = nucleusBodyColor;
+    envelopeColor = nucleusGrooveColor;
+    accentColor = isSuperQuanta ? 0xd9a13b : nucleusElectronColor;
+    if (!hero.isFocused && !hero.isEntangled) {
+      alpha = 0.8;
     }
-  } else if (options.hasPhasePlatforms && options.activePhase) {
-    if (options.activePhase === 'magenta') {
-      envelopeColor = 0xff00e5;
-      accentColor = 0xf472b6;
-      coreColor = 0xfdf4ff;
-    } else {
-      envelopeColor = 0x00e5ff;
-      accentColor = 0x67e8f9;
-      coreColor = 0xe0f2fe;
+  } else {
+    if (hero.isEntangled) {
+      if (hero.isBeta) {
+        envelopeColor = 0xec4899;
+        accentColor = 0xf472b6;
+        coreColor = 0xfce7f3;
+      } else {
+        envelopeColor = 0x00e5ff;
+        accentColor = 0x7dd3fc;
+        coreColor = 0xe0f2fe;
+      }
+    } else if (options.hasPhasePlatforms && options.activePhase) {
+      if (options.activePhase === 'magenta') {
+        envelopeColor = 0xff00e5;
+        accentColor = 0xf472b6;
+        coreColor = 0xfdf4ff;
+      } else {
+        envelopeColor = 0x00e5ff;
+        accentColor = 0x67e8f9;
+        coreColor = 0xe0f2fe;
+      }
     }
-  }
 
-  if (!hero.isFocused && !hero.isEntangled) {
-    envelopeColor = 0x38bdf8;
-    accentColor = 0x94a3b8;
-    coreColor = 0xcbd5e1;
-    alpha = 0.56;
-  }
+    if (!hero.isFocused && !hero.isEntangled) {
+      envelopeColor = 0x38bdf8;
+      accentColor = 0x94a3b8;
+      coreColor = 0xcbd5e1;
+      alpha = 0.56;
+    }
 
-  if (isSuperQuanta) {
-    accentColor = 0xfbbf24;
-    coreColor = 0xfef3c7;
+    if (isSuperQuanta) {
+      accentColor = 0xfbbf24;
+      coreColor = 0xfef3c7;
+    }
   }
 
   if (hasTunnelCharge) {
-    alpha *= 0.68 + 0.22 * Math.sin(timeMs * 0.01);
+    alpha *=
+      options.skin === 'nucleus'
+        ? 0.72 + 0.18 * Math.sin(timeMs * 0.01)
+        : 0.68 + 0.22 * Math.sin(timeMs * 0.01);
   }
 
-  const rawScaleX = Math.abs(hero.scaleX || 1) * Math.abs(hero.visualScaleX ?? 1);
-  const rawScaleY = Math.abs(hero.scaleY || 1) * Math.abs(hero.visualScaleY ?? 1);
-  const diveStretchX = hero.isDiving ? 0.8 : 1;
-  const diveStretchY = hero.isDiving ? 1.24 : 1;
+  const heroBaseScaleX = Math.abs(hero.scaleX || 1);
+  const heroBaseScaleY = Math.abs(hero.scaleY || 1);
+  const superScale =
+    isSuperQuanta && heroBaseScaleX < 1.1 ? 1.25 : isSuperQuanta ? heroBaseScaleX : 1;
+
+  const squashNormal = clamp(hero.squashNormal ?? 1, 1 / 1.45, 1.45);
+  const squashTangent = hero.squashTangent ?? 1 / squashNormal;
+
+  const hasExplicitVisualScale =
+    hero.visualScaleX !== undefined &&
+    hero.visualScaleY !== undefined &&
+    (hero.visualScaleX !== 1 || hero.visualScaleY !== 1);
+  const rawScaleX = heroBaseScaleX * Math.abs(hero.visualScaleX ?? 1);
+  const rawScaleY = heroBaseScaleY * Math.abs(hero.visualScaleY ?? 1);
+  // Constant-volume dive elongation (1.24 / (1 / 1.24) === 1.0)
+  const diveStretchY = hero.isDiving && !hasExplicitVisualScale ? 1.24 : 1;
+  const diveStretchX = hero.isDiving && !hasExplicitVisualScale ? 1 / 1.24 : 1;
+
+  const isSquinting =
+    (hero.impactSquintRemainingMs ?? 0) > 0 || (hero.impactSquintUntilMs ?? 0) > timeMs;
 
   // Directional lean proportional to horizontal velocity (inverted when gravity is flipped)
-  const leanRad = clamp(vx / 900, -0.3, 0.3) * upsideDown;
+  const wallSlideDir = hero.wallSlideDir ?? 0;
+  const wallSlideTilt = wallSlideDir !== 0 ? -wallSlideDir * 0.1 * upsideDown : 0;
+  const leanRad = clamp(vx / 900, -0.3, 0.3) * upsideDown + wallSlideTilt;
 
   return {
     coreColor,
@@ -167,7 +286,32 @@ export function computeHeroVisualState(
     isTimeDilationActive,
     timeDilationRatio,
     glowLayers: options.reducedEffects ? 1 : 2,
-    waveSegments: options.reducedEffects ? 10 : 16
+    waveSegments: options.reducedEffects ? 10 : 16,
+    isGrounded,
+    isPhaseB,
+    isHyperCoherent,
+    coherence,
+    coherenceTier,
+    phaseFlipProgress,
+    phasePulseScale,
+    squashNormal: hero.isDiving && squashNormal === 1 ? 1.24 : squashNormal,
+    squashTangent: hero.isDiving && squashNormal === 1 ? 1 / 1.24 : squashTangent,
+    contactNormalX: hero.contactNormalX ?? 0,
+    contactNormalY: hero.contactNormalY ?? (isGrounded ? -upsideDown : 0),
+    stretchDirX: hero.isDiving && !hero.isLaunchStretch ? 0 : (hero.stretchDirX ?? 0),
+    stretchDirY: hero.isDiving && !hero.isLaunchStretch ? upsideDown : (hero.stretchDirY ?? 0),
+    isLaunchStretch: Boolean(hero.isLaunchStretch || hero.isDiving),
+    isSquinting,
+    wallSlideDir,
+    vx,
+    vy,
+    superScale,
+    nucleusBodyColor,
+    nucleusBodyLitColor,
+    nucleusBodyShadeColor,
+    nucleusGrooveColor,
+    nucleusElectronColor,
+    nucleusEyeColor
   };
 }
 
@@ -741,8 +885,909 @@ export function drawQuantumHeroShape(
   }
 }
 
+const LIGHT_315_X = -0.65;
+const LIGHT_315_Y = -0.76;
+
+interface NucleusOrbitTracker {
+  angle: number;
+  tilt: number;
+  lastTimeMs: number;
+}
+
+const nucleusOrbitCache = new WeakMap<object, NucleusOrbitTracker>();
+
+interface NucleusFacetDef {
+  pts: ReadonlyArray<readonly [number, number]>;
+  nx: number;
+  ny: number;
+}
+
+function mixHexColors(c1: number, c2: number, t: number): number {
+  const k = clamp(t, 0, 1);
+  const r1 = (c1 >> 16) & 0xff;
+  const g1 = (c1 >> 8) & 0xff;
+  const b1 = c1 & 0xff;
+  const r2 = (c2 >> 16) & 0xff;
+  const g2 = (c2 >> 8) & 0xff;
+  const b2 = c2 & 0xff;
+  const r = Math.round(r1 + (r2 - r1) * k);
+  const g = Math.round(g1 + (g2 - g1) * k);
+  const b = Math.round(b1 + (b2 - b1) * k);
+  return (r << 16) | (g << 8) | b;
+}
+
+function shadeNucleusFacetColor(
+  baseHex: number,
+  dot: number,
+  litHex?: number,
+  shadeHex?: number
+): number {
+  if (dot >= 0 && litHex !== undefined) {
+    return mixHexColors(baseHex, litHex, clamp(dot, 0, 1) * 0.9);
+  }
+  if (dot < 0 && shadeHex !== undefined) {
+    return mixHexColors(baseHex, shadeHex, clamp(-dot, 0, 1) * 0.92);
+  }
+  const hsl = hexToHsl(baseHex);
+  const deltaL = dot >= 0 ? dot * 0.085 : dot * 0.1;
+  return hslToNumber(
+    hsl.h,
+    clamp(hsl.s + (dot < 0 ? 0.04 : -0.03), 0, 1),
+    clamp(hsl.l + deltaL, 0.08, 0.92)
+  );
+}
+
+function drawClosedPolygon(
+  g: Phaser.GameObjects.Graphics,
+  pts: ReadonlyArray<{ x: number; y: number }>,
+  fillColor: number,
+  fillAlpha: number,
+  strokeColor?: number,
+  strokeAlpha = 0,
+  strokeWidth = 1
+): void {
+  if (pts.length < 3) return;
+  g.fillStyle(fillColor, fillAlpha);
+  if (strokeColor !== undefined && strokeAlpha > 0) {
+    g.lineStyle(strokeWidth, strokeColor, strokeAlpha);
+  } else {
+    g.lineStyle(0, 0x000000, 0);
+  }
+  g.beginPath();
+  g.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    g.lineTo(pts[i].x, pts[i].y);
+  }
+  g.closePath();
+  g.fillPath();
+  if (strokeColor !== undefined && strokeAlpha > 0) {
+    g.strokePath();
+  }
+}
+
+function drawPolygonEllipse(
+  g: Phaser.GameObjects.Graphics,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  tiltRad: number,
+  fillColor: number,
+  fillAlpha: number,
+  segments = 12
+): void {
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+  const pts: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i < segments; i++) {
+    const a = (i / segments) * Math.PI * 2;
+    const lx = Math.cos(a) * rx;
+    const ly = Math.sin(a) * ry;
+    pts.push({
+      x: cx + lx * cosT - ly * sinT,
+      y: cy + lx * sinT + ly * cosT
+    });
+  }
+  drawClosedPolygon(g, pts, fillColor, fillAlpha);
+}
+
+function drawEllipticalOrbitArc(
+  g: Phaser.GameObjects.Graphics,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  tiltRad: number,
+  startAngle: number,
+  endAngle: number,
+  lineWidth: number,
+  color: number,
+  alpha: number,
+  steps = 12
+): void {
+  const cosT = Math.cos(tiltRad);
+  const sinT = Math.sin(tiltRad);
+  g.lineStyle(lineWidth, color, alpha);
+  g.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const a = startAngle + ((endAngle - startAngle) * i) / steps;
+    const lx = Math.cos(a) * rx;
+    const ly = Math.sin(a) * ry;
+    const wx = cx + lx * cosT - ly * sinT;
+    const wy = cy + lx * sinT + ly * cosT;
+    if (i === 0) {
+      g.moveTo(wx, wy);
+    } else {
+      g.lineTo(wx, wy);
+    }
+  }
+  g.strokePath();
+}
+
+function buildNucleusFacets(yawOffset: number, grooveTilt: number): NucleusFacetDef[] {
+  const grooveTopL = -0.11 - grooveTilt;
+  const grooveTopM = -0.11;
+  const grooveTopR = -0.11 + grooveTilt;
+  const grooveBotL = 0.11 - grooveTilt;
+  const grooveBotM = 0.11;
+  const grooveBotR = 0.11 + grooveTilt;
+  const yShift = clamp(yawOffset, -0.18, 0.18);
+
+  return [
+    // 4 Upper dome facets
+    {
+      pts: [
+        [-0.99, grooveTopL],
+        [-0.84, -0.58],
+        [-0.4 + yShift * 0.8, -0.84],
+        [-0.48 + yShift, grooveTopL + grooveTilt * 0.35]
+      ],
+      nx: -0.85,
+      ny: -0.52
+    },
+    {
+      pts: [
+        [-0.48 + yShift, grooveTopL + grooveTilt * 0.35],
+        [-0.4 + yShift * 0.8, -0.84],
+        [yShift * 0.5, -1.0],
+        [yShift * 0.45, grooveTopM]
+      ],
+      nx: -0.32,
+      ny: -0.95
+    },
+    {
+      pts: [
+        [yShift * 0.45, grooveTopM],
+        [yShift * 0.5, -1.0],
+        [0.4 + yShift * 0.8, -0.84],
+        [0.48 + yShift, grooveTopR - grooveTilt * 0.35]
+      ],
+      nx: 0.35,
+      ny: -0.94
+    },
+    {
+      pts: [
+        [0.48 + yShift, grooveTopR - grooveTilt * 0.35],
+        [0.4 + yShift * 0.8, -0.84],
+        [0.84, -0.58],
+        [0.99, grooveTopR]
+      ],
+      nx: 0.86,
+      ny: -0.51
+    },
+    // 4 Lower hemisphere facets
+    {
+      pts: [
+        [-0.99, grooveBotL],
+        [-0.48 + yShift, grooveBotL + grooveTilt * 0.35],
+        [-0.38 + yShift * 0.8, 0.84],
+        [-0.83, 0.58]
+      ],
+      nx: -0.86,
+      ny: 0.51
+    },
+    {
+      pts: [
+        [-0.48 + yShift, grooveBotL + grooveTilt * 0.35],
+        [yShift * 0.45, grooveBotM],
+        [yShift * 0.5, 1.0],
+        [-0.38 + yShift * 0.8, 0.84]
+      ],
+      nx: -0.35,
+      ny: 0.94
+    },
+    {
+      pts: [
+        [yShift * 0.45, grooveBotM],
+        [0.48 + yShift, grooveBotR - grooveTilt * 0.35],
+        [0.38 + yShift * 0.8, 0.84],
+        [yShift * 0.5, 1.0]
+      ],
+      nx: 0.32,
+      ny: 0.95
+    },
+    {
+      pts: [
+        [0.48 + yShift, grooveBotR - grooveTilt * 0.35],
+        [0.99, grooveBotR],
+        [0.83, 0.58],
+        [0.38 + yShift * 0.8, 0.84]
+      ],
+      nx: 0.85,
+      ny: 0.52
+    }
+  ];
+}
+
+function drawNucleusDiegeticAuras(
+  g: Phaser.GameObjects.Graphics,
+  cx: number,
+  cy: number,
+  radius: number,
+  timeSec: number,
+  state: HeroVisualState,
+  reducedEffects: boolean
+): void {
+  if (state.hasPhaseRing && (state.phasePulseProgress ?? 0) > 0) {
+    const pulse = state.phasePulseProgress ?? 0;
+    const phaseColor = state.isPhaseB ? 0x43b3c6 : 0x52c4d6;
+    const ringR = radius * 1.46 + (1 - pulse) * 8;
+    g.lineStyle(reducedEffects ? 1.5 : 1.8 + pulse * 1.2, phaseColor, pulse * 0.65 * state.alpha);
+    g.strokeCircle(cx, cy, ringR);
+  }
+
+  if (state.isTimeDilationActive) {
+    const dilR = radius * 1.75;
+    const startAngle = -Math.PI / 2;
+    const sweep = Math.max(0.2, state.timeDilationRatio ?? 1) * Math.PI * 2;
+    g.lineStyle(reducedEffects ? 1.8 : 2.4, 0x52c4d6, 0.88 * state.alpha);
+    if (typeof g.arc === 'function') {
+      g.beginPath();
+      g.arc(cx, cy, dilR, startAngle, startAngle + sweep, false);
+      g.strokePath();
+    } else {
+      g.strokeCircle(cx, cy, dilR);
+    }
+  }
+
+  if (state.hasTunnelCharge) {
+    const haloR = radius * 1.62;
+    const rot = timeSec * 2.8;
+    g.lineStyle(2, 0xc28b22, 0.85 * state.alpha);
+    if (typeof g.arc === 'function') {
+      g.beginPath();
+      g.arc(cx, cy, haloR, rot, rot + Math.PI * 0.6, false);
+      g.strokePath();
+      g.beginPath();
+      g.arc(cx, cy, haloR, rot + Math.PI, rot + Math.PI * 1.6, false);
+      g.strokePath();
+    } else {
+      g.strokeCircle(cx, cy, haloR);
+    }
+  }
+
+  if (state.hasPauliAura) {
+    const pauliR = radius * 1.68;
+    g.lineStyle(2, 0xb86b28, 0.82 * state.alpha);
+    g.strokeCircle(cx, cy, pauliR);
+  }
+}
+
 /**
- * Dispatches procedural rendering for any non-classic skin (`gameboy`, `neo`, `quantum`).
+ * Draws the matte frosted H4 silhouette used by `GhostHero` and `EchoHero` (`V1.7` Time Loop).
+ */
+export function drawNucleusGhostShell(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  timeMs: number,
+  variant: NucleusGhostVariant,
+  alpha: number,
+  options: {
+    upsideDown?: 1 | -1;
+    facingDir?: 1 | -1;
+    leanRad?: number;
+    superScale?: number;
+    reducedEffects?: boolean;
+  } = {}
+): void {
+  const ghostState: HeroVisualState = {
+    coreColor: 0x2f3a4d,
+    envelopeColor: variant === 'optimal' || variant === 'rival' ? 0xd9a13b : 0x52c4d6,
+    accentColor: 0x8fa4b2,
+    alpha,
+    scaleX: 1,
+    scaleY: 1,
+    leanRad: options.leanRad ?? 0,
+    facingDir: options.facingDir ?? 1,
+    upsideDown: options.upsideDown ?? 1,
+    isDiving: false,
+    isRunning: false,
+    isAirborne: false,
+    speedRatio: 0,
+    isSuperQuanta: (options.superScale ?? 1) > 1.1,
+    hasTunnelCharge: false,
+    hasPauliAura: false,
+    glowLayers: 0,
+    waveSegments: 10,
+    superScale: options.superScale ?? 1,
+    ghostVariant: variant
+  };
+  drawNucleusHeroShape(g, x, y, timeMs, ghostState, Boolean(options.reducedEffects), true);
+}
+
+/**
+ * Procedural H4 « Noyau Incarné » renderer (Maquette Épurée v2.1, Section 7 & H4.2).
+ * Uses only canonical `fillStyle`, `lineStyle`, `moveTo`, `lineTo`, `fillPath`, `strokePath`, `fillCircle`, `strokeCircle`.
+ */
+export function drawNucleusHeroShape(
+  g: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  timeMs: number,
+  state: HeroVisualState,
+  reducedEffects: boolean,
+  isGhost = false,
+  heroRef?: object
+): void {
+  const superScale = state.superScale ?? (state.isSuperQuanta ? 1.25 : 1);
+  const phasePulseScale = state.phasePulseScale ?? 1;
+  const R = NUCLEUS_RADIUS * superScale * phasePulseScale;
+  const hitboxHalfW = 16 * superScale;
+  const hitboxHalfH = 20 * superScale;
+  const upsideDown: 1 | -1 = state.upsideDown === -1 ? -1 : 1;
+
+  // Constant-volume deformation state (strictly scaleAxis * scalePerp === 1.0)
+  const rawSquashN = clamp(state.squashNormal ?? 1, 1 / 1.45, 1.45);
+  const rawSquashT = 1 / rawSquashN;
+  const nx = state.contactNormalX ?? 0;
+  const ny = state.contactNormalY ?? 0;
+  const sxDir = state.stretchDirX ?? 0;
+  const syDir = state.stretchDirY ?? 0;
+
+  let axisX = 0;
+  let axisY = 1;
+  let axisScale = 1;
+  let perpScale = 1;
+
+  if (nx !== 0 || ny !== 0) {
+    const len = Math.hypot(nx, ny) || 1;
+    axisX = nx / len;
+    axisY = ny / len;
+    axisScale = rawSquashN;
+    perpScale = rawSquashT;
+  } else if (state.isLaunchStretch && (sxDir !== 0 || syDir !== 0)) {
+    const len = Math.hypot(sxDir, syDir) || 1;
+    axisX = sxDir / len;
+    axisY = syDir / len;
+    axisScale = rawSquashN;
+    perpScale = rawSquashT;
+  }
+
+  // Contact anchoring flush to floor/ceiling (y +/- 20) or wall (x +/- 16)
+  let cx = x;
+  let cy = y;
+  if (!isGhost && (nx !== 0 || ny !== 0)) {
+    const radialExtentX = R * Math.hypot(axisScale * axisX, perpScale * -axisY);
+    const radialExtentY = R * Math.hypot(axisScale * axisY, perpScale * axisX);
+    if (nx !== 0) {
+      cx = x + Math.sign(nx) * (radialExtentX - hitboxHalfW);
+    }
+    if (ny !== 0) {
+      cy = y + Math.sign(ny) * (radialExtentY - hitboxHalfH);
+    }
+  }
+
+  // Soft contact shadow directly against floor/ceiling/wall boundary (Maquette §7.1)
+  const wallDir = state.wallSlideDir ?? 0;
+  if (!isGhost && (state.isGrounded || wallDir !== 0)) {
+    const shadowAlpha = 0.2 * state.alpha;
+    if (state.isGrounded) {
+      const contactY = y + upsideDown * hitboxHalfH;
+      drawPolygonEllipse(
+        g,
+        cx,
+        contactY,
+        R * perpScale * 0.85,
+        3.2 * superScale,
+        0,
+        0x262a36,
+        shadowAlpha,
+        12
+      );
+    }
+    if (wallDir !== 0) {
+      const contactX = x + wallDir * hitboxHalfW;
+      drawPolygonEllipse(
+        g,
+        contactX,
+        cy,
+        2.6 * superScale,
+        R * perpScale * 0.82,
+        0,
+        0x262a36,
+        shadowAlpha,
+        12
+      );
+    }
+  }
+
+  // Snappy 80 ms perspective flip on Phase-A <-> Phase-B switch
+  const flipProgress = clamp(state.phaseFlipProgress ?? 1, 0, 1);
+  const flipWidthFactor =
+    flipProgress < 1 ? Math.max(0.18, Math.abs(Math.cos(flipProgress * Math.PI))) : 1;
+
+  const leanCos = Math.cos(state.leanRad);
+  const leanSin = Math.sin(state.leanRad);
+  const perpX = -axisY;
+  const perpY = axisX;
+
+  const toWorld = (
+    lx: number,
+    ly: number,
+    originX = cx,
+    originY = cy
+  ): { x: number; y: number } => {
+    const scaledX = lx * R * flipWidthFactor;
+    const scaledY = ly * R * upsideDown;
+    // Apply body lean
+    const rx = scaledX * leanCos - scaledY * leanSin;
+    const ry = scaledX * leanSin + scaledY * leanCos;
+    // Project onto deformation axis & perpendicular for constant-volume squash/stretch
+    const alongAxis = rx * axisX + ry * axisY;
+    const alongPerp = rx * perpX + ry * perpY;
+    const dx = axisX * (alongAxis * axisScale) + perpX * (alongPerp * perpScale);
+    const dy = axisY * (alongAxis * axisScale) + perpY * (alongPerp * perpScale);
+    return { x: originX + dx, y: originY + dy };
+  };
+
+  // Ghost / Frosted Shell Rendering (V1.7 Time Loop & GhostHero)
+  if (isGhost) {
+    const variant = state.ghostVariant ?? 'best';
+    let shellFill = 0x52c4d6;
+    let shellEdge = 0x8fa4b2;
+    let shellFillAlpha = 0.42 * state.alpha;
+    if (variant === 'optimal' || variant === 'rival') {
+      shellFill = 0xd9a13b;
+    } else if (variant === 'echo') {
+      shellFill = 0xffffff;
+      shellFillAlpha = 0.55 * state.alpha;
+    } else if (variant === 'death_echo') {
+      shellFill = 0x8c877b;
+      shellEdge = 0x5d626e;
+      shellFillAlpha = state.alpha;
+    } else if (variant === 'swarm') {
+      shellFill = state.envelopeColor;
+    }
+
+    const facets = buildNucleusFacets(state.facingDir * 0.08, 0);
+    for (const facet of facets) {
+      const worldPts = facet.pts.map(([px, py]) => toWorld(px, py));
+      drawClosedPolygon(g, worldPts, shellFill, shellFillAlpha, shellEdge, 0.78 * state.alpha, 1.3);
+    }
+    // Frosted equatorial groove band
+    const groovePts = [
+      toWorld(-0.98, -0.1),
+      toWorld(0.98, -0.1),
+      toWorld(0.98, 0.1),
+      toWorld(-0.98, 0.1)
+    ];
+    drawClosedPolygon(g, groovePts, shellEdge, 0.45 * state.alpha);
+    // Frosted valence ring outline
+    drawEllipticalOrbitArc(
+      g,
+      cx,
+      cy,
+      R * 1.4,
+      R * 0.42,
+      -0.32 * upsideDown,
+      0,
+      Math.PI * 2,
+      1.3,
+      shellEdge,
+      0.62 * state.alpha,
+      16
+    );
+    return;
+  }
+
+  // Hyper-Coherence behind-motion matte echo (single subtle translucent echo, zero bloom)
+  const vx = state.vx ?? 0;
+  const vy = state.vy ?? 0;
+  const facets = buildNucleusFacets(
+    clamp(vx / 1400, -0.16, 0.16) || state.facingDir * 0.04,
+    clamp(-vy / 2800, -0.07, 0.07)
+  );
+  const baseBodyColor = state.nucleusBodyColor ?? 0x2f3a4d;
+  const litBodyColor = state.nucleusBodyLitColor;
+  const shadeBodyColor = state.nucleusBodyShadeColor;
+  const grooveColor = state.nucleusGrooveColor ?? 0x52c4d6;
+  const electronColor = state.nucleusElectronColor ?? 0xd9a13b;
+  const eyeColor = state.nucleusEyeColor ?? 0xf6f3ec;
+
+  if (state.isHyperCoherent && !reducedEffects) {
+    const echoDx = Math.abs(vx) > 20 || Math.abs(vy) > 20 ? clamp(-vx * 0.025, -8, 8) : -5;
+    const echoDy = Math.abs(vx) > 20 || Math.abs(vy) > 20 ? clamp(-vy * 0.025, -8, 8) : 2;
+    const echoColor = state.isPhaseB ? 0x43b3c6 : 0x52c4d6;
+    for (const facet of facets) {
+      const echoPts = facet.pts.map(([px, py]) => toWorld(px, py, cx + echoDx, cy + echoDy));
+      drawClosedPolygon(g, echoPts, echoColor, 0.2 * state.alpha);
+    }
+  }
+
+  // Spring-damped valence electron orbit state
+  let orbAngle = timeMs * 0.004;
+  let orbTilt = -0.32 * upsideDown;
+  if (heroRef && !reducedEffects) {
+    const cached = nucleusOrbitCache.get(heroRef);
+    const targetTilt =
+      (-0.32 + clamp(vy / 1500, -0.22, 0.22)) * upsideDown + (state.isPhaseB ? 0.14 : 0);
+    if (cached && timeMs >= cached.lastTimeMs) {
+      const dt = Math.min(0.05, (timeMs - cached.lastTimeMs) * 0.001);
+      const speedBoost = 1 + clamp(Math.hypot(vx, vy) / 500, 0, 1.1);
+      cached.angle = (cached.angle + dt * 4.0 * speedBoost) % (Math.PI * 2);
+      cached.tilt += (targetTilt - cached.tilt) * Math.min(1, dt * 11);
+      cached.lastTimeMs = timeMs;
+      orbAngle = cached.angle;
+      orbTilt = cached.tilt;
+    } else {
+      nucleusOrbitCache.set(heroRef, {
+        angle: orbAngle % (Math.PI * 2),
+        tilt: targetTilt,
+        lastTimeMs: timeMs
+      });
+      orbTilt = targetTilt;
+    }
+  } else {
+    orbTilt = (-0.32 + clamp(vy / 1600, -0.18, 0.18)) * upsideDown;
+  }
+
+  const orbitRx = R * 1.42;
+  const orbitRy = R * 0.44;
+  const cosOT = Math.cos(orbTilt);
+  const sinOT = Math.sin(orbTilt);
+  const getOrbitPoint = (angle: number, rx = orbitRx, ry = orbitRy, cT = cosOT, sT = sinOT) => {
+    const lx = Math.cos(angle) * rx;
+    const ly = Math.sin(angle) * ry;
+    return { x: cx + lx * cT - ly * sT, y: cy + lx * sT + ly * cT };
+  };
+
+  // Back half of primary orbital ring (behind upper dome: angles PI .. 2*PI)
+  const orbitStrokeColor = state.isPhaseB ? 0xddd7ca : 0xf6f3ec;
+  drawEllipticalOrbitArc(
+    g,
+    cx,
+    cy,
+    orbitRx,
+    orbitRy,
+    orbTilt,
+    Math.PI,
+    Math.PI * 2,
+    1.5,
+    orbitStrokeColor,
+    0.72 * state.alpha,
+    12
+  );
+
+  const primaryOrbPt = getOrbitPoint(orbAngle);
+  const primaryInBack = Math.sin(orbAngle) < 0;
+
+  // Second counter-rotating orbital ring in Hyper-Coherence
+  const secOrbitTilt = (0.36 - orbTilt * 0.35) * upsideDown;
+  const secAngle = -orbAngle * 1.25 + 1.8;
+  const secCos = Math.cos(secOrbitTilt);
+  const secSin = Math.sin(secOrbitTilt);
+  const secOrbPt = getOrbitPoint(secAngle, orbitRx * 1.08, orbitRy * 1.05, secCos, secSin);
+  const secInBack = Math.sin(secAngle) < 0;
+
+  if (state.isHyperCoherent && !reducedEffects) {
+    drawEllipticalOrbitArc(
+      g,
+      cx,
+      cy,
+      orbitRx * 1.08,
+      orbitRy * 1.05,
+      secOrbitTilt,
+      Math.PI,
+      Math.PI * 2,
+      1.3,
+      0x52c4d6,
+      0.65 * state.alpha,
+      12
+    );
+    if (secInBack) {
+      g.fillStyle(state.isPhaseB ? 0xd9a13b : 0x52c4d6, state.alpha);
+      g.fillCircle(secOrbPt.x, secOrbPt.y, 0.14 * R);
+    }
+  }
+
+  if (primaryInBack) {
+    g.fillStyle(electronColor, state.alpha);
+    g.fillCircle(primaryOrbPt.x, primaryOrbPt.y, 0.16 * R);
+    g.fillStyle(0xf6f3ec, 0.72 * state.alpha);
+    g.fillCircle(primaryOrbPt.x - 0.6, primaryOrbPt.y - 0.6, 0.06 * R);
+  }
+
+  // Hyper-Coherence inner matte cyan/ochre core revealed between separated facets (1-2 px gap)
+  const facetSep = state.isHyperCoherent ? 1.6 / Math.max(1, R) : 0;
+  if (state.isHyperCoherent) {
+    g.fillStyle(0x52c4d6, 0.92 * state.alpha);
+    g.fillCircle(cx, cy, R * 0.84);
+    g.lineStyle(1.8, 0xd9a13b, 0.88 * state.alpha);
+    g.strokeCircle(cx, cy, R * 0.62);
+  }
+
+  // 8-Facet 2.5D Polyhedron with 315° per-facet shading and crisp architectural seams
+  const seamColor = shadeNucleusFacetColor(baseBodyColor, -0.9, litBodyColor, shadeBodyColor);
+  for (const facet of facets) {
+    const worldNormalY = facet.ny * upsideDown;
+    const dot = clamp(facet.nx * LIGHT_315_X + worldNormalY * LIGHT_315_Y, -1, 1);
+    const facetColor = shadeNucleusFacetColor(baseBodyColor, dot, litBodyColor, shadeBodyColor);
+    const worldPts = facet.pts.map(([px, py]) =>
+      toWorld(px + facet.nx * facetSep, py + facet.ny * facetSep)
+    );
+    drawClosedPolygon(g, worldPts, facetColor, state.alpha, seamColor, 0.36 * state.alpha, 1);
+  }
+
+  // Flush recessed equatorial groove (~0.22 * R tall)
+  const gTilt = clamp(-vy / 2800, -0.07, 0.07);
+  const groovePts = [
+    toWorld(-0.985, -0.11 - gTilt),
+    toWorld(0, -0.11),
+    toWorld(0.985, -0.11 + gTilt),
+    toWorld(0.985, 0.11 + gTilt),
+    toWorld(0, 0.11),
+    toWorld(-0.985, 0.11 - gTilt)
+  ];
+  drawClosedPolygon(g, groovePts, grooveColor, state.alpha);
+  // Subtle recessed inner shadow along upper lip of groove
+  const grooveShadowLeft = toWorld(-0.94, -0.09 - gTilt);
+  const grooveShadowRight = toWorld(0.94, -0.09 + gTilt);
+  g.lineStyle(1, 0x262a36, 0.28 * state.alpha);
+  g.beginPath();
+  g.moveTo(grooveShadowLeft.x, grooveShadowLeft.y);
+  g.lineTo(grooveShadowRight.x, grooveShadowRight.y);
+  g.strokePath();
+
+  // Super-Quanta Ochre Equatorial Crown (#D9A13B)
+  if (state.isSuperQuanta) {
+    const crownBandL = toWorld(-1.02, -0.15 - gTilt);
+    const crownBandR = toWorld(1.02, -0.15 + gTilt);
+    const crownTipL = toWorld(-0.88, -0.34);
+    const crownTipM = toWorld(0, -1.08);
+    const crownTipR = toWorld(0.88, -0.34);
+    const crownBaseM = toWorld(0, -0.94);
+    g.lineStyle(2.1, 0xd9a13b, state.alpha);
+    g.beginPath();
+    g.moveTo(crownBandL.x, crownBandL.y);
+    g.lineTo(crownBandR.x, crownBandR.y);
+    g.strokePath();
+    drawClosedPolygon(
+      g,
+      [crownBaseM, toWorld(-0.16, -0.92), crownTipM, toWorld(0.16, -0.92)],
+      0xd9a13b,
+      state.alpha
+    );
+    drawClosedPolygon(
+      g,
+      [toWorld(-0.95, -0.14), crownTipL, toWorld(-0.72, -0.3)],
+      0xd9a13b,
+      state.alpha
+    );
+    drawClosedPolygon(
+      g,
+      [toWorld(0.95, -0.14), crownTipR, toWorld(0.72, -0.3)],
+      0xd9a13b,
+      state.alpha
+    );
+  }
+
+  // 2 Expressive Ivory Oval Eyes (#F6F3EC) anticipating velocity up to +/- 0.25 * R
+  const eyeShiftX = clamp((vx / 380) * 0.25, -0.25, 0.25);
+  const eyeShiftY = clamp((vy / 520) * 0.25 * upsideDown, -0.25, 0.25);
+  const eyeCenterL = toWorld(-0.27 + eyeShiftX, -0.34 + eyeShiftY);
+  const eyeCenterR = toWorld(0.27 + eyeShiftX, -0.34 + eyeShiftY);
+  const isBlinking = !reducedEffects && timeMs > 200 && timeMs % 4400 < 110;
+
+  if (state.isSquinting) {
+    // Crisp > < impact squint chevrons for 90-120 ms post-impact
+    const chev = 3.4 * superScale;
+    g.lineStyle(2.1, eyeColor, state.alpha);
+    // Left >
+    g.beginPath();
+    g.moveTo(eyeCenterL.x - chev, eyeCenterL.y - chev * 0.8);
+    g.lineTo(eyeCenterL.x + chev * 0.4, eyeCenterL.y);
+    g.lineTo(eyeCenterL.x - chev, eyeCenterL.y + chev * 0.8);
+    g.strokePath();
+    // Right <
+    g.beginPath();
+    g.moveTo(eyeCenterR.x + chev, eyeCenterR.y - chev * 0.8);
+    g.lineTo(eyeCenterR.x - chev * 0.4, eyeCenterR.y);
+    g.lineTo(eyeCenterR.x + chev, eyeCenterR.y + chev * 0.8);
+    g.strokePath();
+  } else if (isBlinking) {
+    const slitW = 3.2 * superScale;
+    g.lineStyle(1.8, eyeColor, state.alpha);
+    g.beginPath();
+    g.moveTo(eyeCenterL.x - slitW, eyeCenterL.y);
+    g.lineTo(eyeCenterL.x + slitW, eyeCenterL.y);
+    g.moveTo(eyeCenterR.x - slitW, eyeCenterR.y);
+    g.lineTo(eyeCenterR.x + slitW, eyeCenterR.y);
+    g.strokePath();
+  } else {
+    const eyeRx = 2.45 * superScale * flipWidthFactor;
+    const eyeRy = 3.9 * superScale;
+    drawPolygonEllipse(
+      g,
+      eyeCenterL.x,
+      eyeCenterL.y,
+      eyeRx,
+      eyeRy,
+      state.leanRad,
+      eyeColor,
+      state.alpha,
+      10
+    );
+    drawPolygonEllipse(
+      g,
+      eyeCenterR.x,
+      eyeCenterR.y,
+      eyeRx,
+      eyeRy,
+      state.leanRad,
+      eyeColor,
+      state.alpha,
+      10
+    );
+  }
+
+  // Front half of primary orbital ring (angles 0 .. PI)
+  drawEllipticalOrbitArc(
+    g,
+    cx,
+    cy,
+    orbitRx,
+    orbitRy,
+    orbTilt,
+    0,
+    Math.PI,
+    1.5,
+    orbitStrokeColor,
+    0.88 * state.alpha,
+    12
+  );
+
+  if (!primaryInBack) {
+    g.fillStyle(electronColor, state.alpha);
+    g.fillCircle(primaryOrbPt.x, primaryOrbPt.y, 0.16 * R);
+    g.fillStyle(0xf6f3ec, 0.82 * state.alpha);
+    g.fillCircle(primaryOrbPt.x - 0.6, primaryOrbPt.y - 0.6, 0.06 * R);
+  }
+
+  if (state.isHyperCoherent && !reducedEffects) {
+    drawEllipticalOrbitArc(
+      g,
+      cx,
+      cy,
+      orbitRx * 1.08,
+      orbitRy * 1.05,
+      secOrbitTilt,
+      0,
+      Math.PI,
+      1.3,
+      0x52c4d6,
+      0.85 * state.alpha,
+      12
+    );
+    if (!secInBack) {
+      g.fillStyle(state.isPhaseB ? 0xd9a13b : 0x52c4d6, state.alpha);
+      g.fillCircle(secOrbPt.x, secOrbPt.y, 0.14 * R);
+    }
+  }
+
+  // Matte diegetic powerup indicators
+  drawNucleusDiegeticAuras(g, cx, cy, R, timeMs * 0.001, state, reducedEffects);
+}
+
+/**
+ * Polyhedral matte shard generated on H4 Decoherence (death) over 220 ms (zero light burst).
+ */
+export interface NucleusDecoherenceShard {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  omega: number;
+  size: number;
+  outerColor: number;
+  innerColor: number;
+  lifeMs: number;
+  maxLifeMs: number;
+}
+
+export function createNucleusDecoherenceShards(
+  x: number,
+  y: number,
+  options: {
+    activePhase?: PlatformPhase;
+    hasPhasePlatforms?: boolean;
+    isBeta?: boolean;
+    count?: number;
+  } = {}
+): NucleusDecoherenceShard[] {
+  const count = clamp(Math.round(options.count ?? 7), 6, 8);
+  const isPhaseB = Boolean(options.hasPhasePlatforms && options.activePhase === 'magenta');
+  const outerColor = options.isBeta ? 0x7e4e88 : isPhaseB ? 0x43b3c6 : 0x2f3a4d;
+  const innerColor = isPhaseB ? 0x2f3a4d : 0x52c4d6;
+  const shards: NucleusDecoherenceShard[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const theta = (i / count) * Math.PI * 2 + 0.35;
+    const speed = 95 + (i % 3) * 32;
+    shards.push({
+      x: x + Math.cos(theta) * 6,
+      y: y + Math.sin(theta) * 6,
+      vx: Math.cos(theta) * speed,
+      vy: Math.sin(theta) * speed - 65,
+      angle: theta,
+      omega: (i % 2 === 0 ? 1 : -1) * (6.5 + (i % 3) * 2.2),
+      size: 4.5 + (i % 3) * 1.4,
+      outerColor,
+      innerColor,
+      lifeMs: 0,
+      maxLifeMs: NUCLEUS_DECOHERENCE_DURATION_MS
+    });
+  }
+  return shards;
+}
+
+export function stepDecoherenceShards(
+  shards: NucleusDecoherenceShard[],
+  deltaMs: number
+): NucleusDecoherenceShard[] {
+  const dt = Math.max(0, deltaMs) * 0.001;
+  const reducedGravity = 260;
+  const remaining: NucleusDecoherenceShard[] = [];
+  for (const shard of shards) {
+    shard.lifeMs += deltaMs;
+    if (shard.lifeMs >= shard.maxLifeMs) continue;
+    shard.vy += reducedGravity * dt;
+    shard.x += shard.vx * dt;
+    shard.y += shard.vy * dt;
+    shard.angle += shard.omega * dt;
+    remaining.push(shard);
+  }
+  return remaining;
+}
+
+export function drawDecoherenceShards(
+  g: Phaser.GameObjects.Graphics,
+  shards: ReadonlyArray<NucleusDecoherenceShard>
+): void {
+  for (const shard of shards) {
+    const alpha = clamp(1 - shard.lifeMs / shard.maxLifeMs, 0, 1);
+    if (alpha <= 0) continue;
+    const cosA = Math.cos(shard.angle);
+    const sinA = Math.sin(shard.angle);
+    const s = shard.size;
+    const p0 = { x: shard.x + cosA * s * 1.2, y: shard.y + sinA * s * 1.2 };
+    const p1 = {
+      x: shard.x - sinA * s * 0.9 - cosA * s * 0.4,
+      y: shard.y + cosA * s * 0.9 - sinA * s * 0.4
+    };
+    const p2 = {
+      x: shard.x + sinA * s * 0.7 - cosA * s * 0.6,
+      y: shard.y - cosA * s * 0.7 - sinA * s * 0.6
+    };
+    drawClosedPolygon(g, [p0, p1, p2], shard.outerColor, alpha);
+    const mid = { x: (p0.x + p1.x + p2.x) / 3, y: (p0.y + p1.y + p2.y) / 3 };
+    drawClosedPolygon(g, [p0, p1, mid], shard.innerColor, alpha * 0.92);
+  }
+}
+
+/**
+ * Dispatches procedural rendering for any non-classic skin (`nucleus`, `gameboy`, `neo`, `quantum`, etc.).
  */
 export function drawProceduralHeroForSkin(
   g: Phaser.GameObjects.Graphics,
@@ -752,9 +1797,12 @@ export function drawProceduralHeroForSkin(
   timeMs: number,
   state: HeroVisualState,
   reducedEffects: boolean,
-  isGhost = false
+  isGhost = false,
+  heroRef?: object
 ): void {
-  if (isPixelHeroSkin(skin)) {
+  if (skin === 'nucleus') {
+    drawNucleusHeroShape(g, x, y, timeMs, state, reducedEffects, isGhost, heroRef);
+  } else if (isPixelHeroSkin(skin)) {
     drawPixelArtHero(g, skin, x, y, timeMs, state, isGhost);
     if (!isGhost) {
       drawPowerupAuras(g, x, y, timeMs * 0.001, state, reducedEffects);
@@ -767,22 +1815,53 @@ export function drawProceduralHeroForSkin(
 }
 
 /**
- * Multi-skin procedural Hero renderer (`gameboy` / `neo` / `quantum`) with instant live switching
+ * Multi-skin procedural Hero renderer (`nucleus` / `gameboy` / `neo` / `quantum`) with instant live switching
  * to/from the Classic retro spritesheet (`hero.png` / `disabled.png`).
  * Never modifies Hero Arcade Physics bodies, hitboxes, or `stepHeroPhysics.ts`.
  */
 export class HeroRenderer {
   private graphics: Phaser.GameObjects.Graphics | null;
   private lastSkin: HeroSkin | null = null;
+  private lastRenderTimeMs: number | null = null;
+  private decoherenceShards: NucleusDecoherenceShard[] = [];
 
   constructor(scene: Phaser.Scene) {
     this.graphics = typeof scene.add?.graphics === 'function' ? scene.add.graphics() : null;
     this.graphics?.setDepth?.(18);
   }
 
+  public triggerDecoherence(
+    x: number,
+    y: number,
+    options: {
+      activePhase?: PlatformPhase;
+      hasPhasePlatforms?: boolean;
+      isBeta?: boolean;
+      reducedEffects?: boolean;
+      count?: number;
+    } = {}
+  ): void {
+    const count = options.reducedEffects ? 6 : (options.count ?? 7);
+    const shards = createNucleusDecoherenceShards(x, y, {
+      activePhase: options.activePhase,
+      hasPhasePlatforms: options.hasPhasePlatforms,
+      isBeta: options.isBeta,
+      count
+    });
+    this.decoherenceShards.push(...shards);
+  }
+
+  public getActiveDecoherenceShardCount(): number {
+    return this.decoherenceShards.length;
+  }
+
   public render(timeMs: number, heroes: Hero[], options: HeroRenderOptions): void {
     const g = this.graphics;
     if (!g) return;
+
+    const deltaMs =
+      this.lastRenderTimeMs !== null ? Math.max(0, timeMs - this.lastRenderTimeMs) : 16;
+    this.lastRenderTimeMs = timeMs;
 
     g.clear();
 
@@ -827,6 +1906,7 @@ export class HeroRenderer {
           }
         }
       }
+      this.decoherenceShards = [];
       this.lastSkin = 'classic';
       return;
     }
@@ -850,12 +1930,19 @@ export class HeroRenderer {
         timeMs,
         state,
         options.reducedEffects,
-        false
+        false,
+        hero
       );
+    }
+
+    if (this.decoherenceShards.length > 0) {
+      this.decoherenceShards = stepDecoherenceShards(this.decoherenceShards, deltaMs);
+      drawDecoherenceShards(g, this.decoherenceShards);
     }
   }
 
   public destroy(): void {
+    this.decoherenceShards = [];
     if (this.graphics) {
       try {
         this.graphics.destroy();

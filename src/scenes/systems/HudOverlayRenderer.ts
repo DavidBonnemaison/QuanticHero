@@ -1104,8 +1104,9 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   };
   const getSkinLabel = () => {
     const s = getHudStrings().hud;
-    const skin = useGameStore.getState().heroSkin ?? 'hazmat';
+    const skin = useGameStore.getState().heroSkin ?? 'nucleus';
     const labels: Record<string, string> = {
+      nucleus: 'SKN:H4',
       pico: 'SKN:PIC',
       gameboy: s.skinGameboy,
       megabit: 'SKN:MEG',
@@ -1120,7 +1121,7 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
       quantum: s.skinQuantum,
       classic: s.skinClassic
     };
-    return labels[skin] ?? 'SKN:HAZ';
+    return labels[skin] ?? 'SKN:H4';
   };
 
   const locale = useGameStore.getState().locale ?? 'en';

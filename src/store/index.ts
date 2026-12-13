@@ -169,9 +169,24 @@ const customStorage = {
           isMuted: parsed.isMuted ?? false,
           hapticsEnabled: parsed.hapticsEnabled ?? true,
           reducedEffects: parsed.reducedEffects ?? false,
-          heroSkin: (['gameboy', 'neo', 'quantum', 'classic'].includes(parsed.heroSkin)
-            ? parsed.heroSkin
-            : 'gameboy') as HeroSkin,
+          heroSkin: (parsed.heroSkin === 'classic'
+            ? 'classic'
+            : [
+                  'nucleus',
+                  'pico',
+                  'gameboy',
+                  'megabit',
+                  'astronaut',
+                  'cybercat',
+                  'samurai',
+                  'bot',
+                  'wizard',
+                  'ninja',
+                  'neo',
+                  'quantum'
+                ].includes(parsed.heroSkin)
+              ? parsed.heroSkin
+              : 'nucleus') as HeroSkin,
           ghostMode: (parsed.state?.ghostMode ??
             (parsed.state?.ghostEnabled === false ? 'off' : 'swarm')) as GhostMode,
           ghostEnabled:
@@ -212,7 +227,7 @@ export const useGameStore = create<GameStore>()(
       isMuted: false,
       hapticsEnabled: true,
       reducedEffects: false,
-      heroSkin: 'hazmat',
+      heroSkin: 'nucleus',
       ghostMode: 'swarm',
       ghostEnabled: true,
       locale: 'en',
@@ -238,25 +253,9 @@ export const useGameStore = create<GameStore>()(
 
       setHeroSkin: (skin: HeroSkin) => set({ heroSkin: skin }),
       toggleHeroSkin: () =>
-        set((state) => {
-          const order: HeroSkin[] = [
-            'hazmat',
-            'pico',
-            'gameboy',
-            'megabit',
-            'astronaut',
-            'cybercat',
-            'samurai',
-            'bot',
-            'wizard',
-            'ninja',
-            'neo',
-            'quantum',
-            'classic'
-          ];
-          const idx = order.indexOf(state.heroSkin ?? 'hazmat');
-          return { heroSkin: order[(idx + 1) % order.length] };
-        }),
+        set((state) => ({
+          heroSkin: state.heroSkin === 'nucleus' ? 'classic' : 'nucleus'
+        })),
 
       setLocale: (locale: Locale) => set({ locale }),
       toggleLocale: () => set((state) => ({ locale: state.locale === 'en' ? 'fr' : 'en' })),
@@ -723,17 +722,22 @@ export const useGameStore = create<GameStore>()(
     }),
     {
       name: 'qtmhro',
-      version: 4,
+      version: 5,
       storage: createJSONStorage(() => customStorage),
       migrate: (persistedState: unknown, version: number) => {
-        const state = (persistedState ?? {}) as Record<string, unknown>;
+        let state = { ...((persistedState ?? {}) as Record<string, unknown>) };
         if (version < 3 && (state.ghostMode === undefined || state.ghostMode === 'optimal')) {
           state.ghostMode = 'swarm';
           state.ghostEnabled = true;
         }
         if (version < 4) {
           const { customLevels: _droppedCustomLevels, ...rest } = state;
-          return rest;
+          state = rest;
+        }
+        if (version < 5) {
+          if (state.heroSkin === undefined || state.heroSkin === 'hazmat') {
+            state.heroSkin = 'nucleus';
+          }
         }
         return state;
       },

@@ -188,4 +188,126 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     expect(gfx.strokeCircle).toHaveBeenCalled();
     expect(gfx.arc).toHaveBeenCalled();
   });
+
+  it('Wave 3 H4 Nucleus: applies H4.2 Phase-B #43B3C6, Hyper-Coherence, Beta #7E4E88, unfocused #7E8A99, and Super-Quanta x1.25', () => {
+    const phaseA = computeHeroVisualState(makeMockHero(), 1000, {
+      skin: 'nucleus',
+      reducedEffects: false,
+      hasPhasePlatforms: true,
+      activePhase: 'cyan'
+    });
+    expect(phaseA.nucleusBodyColor).toBe(0x2f3a4d);
+    expect(phaseA.nucleusGrooveColor).toBe(0x52c4d6);
+    expect(phaseA.nucleusElectronColor).toBe(0xd9a13b);
+    expect(phaseA.nucleusEyeColor).toBe(0xf6f3ec);
+    expect(phaseA.alpha).toBe(1);
+
+    // H4.2 canonical Phase-B: #43B3C6 body (#2E8B9E shade, #6CCEE0 lit) + #2F3A4D groove & electron, 80ms flip
+    const phaseB = computeHeroVisualState(makeMockHero(), 1040, {
+      skin: 'nucleus',
+      reducedEffects: false,
+      hasPhasePlatforms: true,
+      activePhase: 'magenta',
+      phaseShiftAtMs: 1000
+    });
+    expect(phaseB.isPhaseB).toBe(true);
+    expect(phaseB.nucleusBodyColor).toBe(0x43b3c6);
+    expect(phaseB.nucleusBodyShadeColor).toBe(0x2e8b9e);
+    expect(phaseB.nucleusBodyLitColor).toBe(0x6ccee0);
+    expect(phaseB.nucleusGrooveColor).toBe(0x2f3a4d);
+    expect(phaseB.nucleusElectronColor).toBe(0x2f3a4d);
+    expect(phaseB.phaseFlipProgress).toBeCloseTo(0.5, 2);
+    expect(phaseB.phasePulseScale).toBeGreaterThan(1);
+
+    // Hyper-Coherence when coherence >= 0.85 or coherenceTier === 'HYPER'
+    const hyper = computeHeroVisualState(makeMockHero(), 1000, {
+      skin: 'nucleus',
+      reducedEffects: false,
+      coherence: 0.9,
+      coherenceTier: 'HYPER'
+    });
+    expect(hyper.isHyperCoherent).toBe(true);
+
+    // Beta entangled plum #7E4E88 + #D896B8 groove
+    const beta = computeHeroVisualState(makeMockHero({ isEntangled: true, isBeta: true }), 1000, {
+      skin: 'nucleus',
+      reducedEffects: false
+    });
+    expect(beta.nucleusBodyColor).toBe(0x7e4e88);
+    expect(beta.nucleusGrooveColor).toBe(0xd896b8);
+
+    // Passive unfocused clones desaturated #7E8A99 @ alpha 0.80
+    const unfocused = computeHeroVisualState(makeMockHero({ isFocused: false }), 1000, {
+      skin: 'nucleus',
+      reducedEffects: false
+    });
+    expect(unfocused.nucleusBodyColor).toBe(0x7e8a99);
+    expect(unfocused.alpha).toBeCloseTo(0.8, 2);
+
+    // Super-Quanta x1.25 scale + ochre crown #D9A13B
+    const superQuanta = computeHeroVisualState(makeMockHero({ fusionStack: 2 }), 1000, {
+      skin: 'nucleus',
+      reducedEffects: false
+    });
+    expect(superQuanta.superScale).toBeCloseTo(1.25, 2);
+    expect(superQuanta.accentColor).toBe(0xd9a13b);
+  });
+
+  it('Wave 3 H4 Nucleus: anchors floor/wall contact flush, renders Hyper-Coherence double ring, and disperses 220ms decoherence shards', () => {
+    const gfx = makeMockGraphics();
+    const mockScene = {
+      add: { graphics: vi.fn(() => gfx) }
+    } as unknown as Phaser.Scene;
+
+    const renderer = new HeroRenderer(mockScene);
+
+    // Floor impact squash anchored flush to floor (y + 20)
+    const floorHero = makeMockHero({
+      x: 200,
+      y: 300,
+      squashNormal: 0.7,
+      squashTangent: 1 / 0.7,
+      contactNormalX: 0,
+      contactNormalY: -1,
+      impactSquintRemainingMs: 100,
+      body: {
+        width: 32,
+        height: 40,
+        velocity: { x: 0, y: 0 },
+        touching: { down: true },
+        blocked: {}
+      }
+    });
+    renderer.render(1000, [floorHero], { skin: 'nucleus', reducedEffects: false });
+    expect(floorHero.alpha).toBe(0);
+    expect(gfx.fillPath).toHaveBeenCalled();
+    expect(gfx.strokePath).toHaveBeenCalled();
+    // 8 facets + groove + eyes + shadow polygons -> find soft contact shadow color 0x262a36 with alpha 0.2
+    expect(gfx.fillStyle).toHaveBeenCalledWith(0x262a36, 0.2);
+
+    // Verify floor contact edge stays flush at y + 20 = 320 (bottom-most moved vertex <= 321, close to 320)
+    const floorYValues = gfx.moveTo.mock.calls.map((c) => c[1] as number);
+    expect(Math.max(...floorYValues)).toBeCloseTo(320, 0);
+
+    // Hyper-Coherence double counter-rotating ring & separated inner core
+    gfx.fillCircle.mockClear();
+    gfx.strokeCircle.mockClear();
+    const hyperHero = makeMockHero({ x: 200, y: 300 });
+    renderer.render(1200, [hyperHero], {
+      skin: 'nucleus',
+      reducedEffects: false,
+      coherence: 0.92,
+      coherenceTier: 'HYPER'
+    });
+    expect(gfx.fillCircle).toHaveBeenCalledWith(200, 300, 17 * 0.84);
+    expect(gfx.strokeCircle).toHaveBeenCalledWith(200, 300, 17 * 0.62);
+
+    // Decoherence: spawns 6-8 shards that expire after 220 ms (zero light burst)
+    renderer.triggerDecoherence(200, 300, { count: 7 });
+    expect(renderer.getActiveDecoherenceShardCount()).toBe(7);
+    renderer.render(1300, [], { skin: 'nucleus', reducedEffects: false });
+    expect(renderer.getActiveDecoherenceShardCount()).toBe(7);
+    renderer.render(1550, [], { skin: 'nucleus', reducedEffects: false });
+    expect(renderer.getActiveDecoherenceShardCount()).toBe(0);
+  });
 });

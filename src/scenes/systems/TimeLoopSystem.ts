@@ -6,6 +6,7 @@ import { getGhostSurfVelocity } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type Hero from '../Hero';
+import { drawNucleusGhostShell } from '../HeroRenderer';
 import { BUMPER_FACE, DANGER_FACE, WALL_KICK_FACE } from './MaquetteRenderer';
 import { PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import type { GameSceneContext } from './types';
@@ -111,6 +112,7 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
   public pauliGraceUntil = 0;
   public upsideDown = 1;
   public auraGraphics: Phaser.GameObjects.Graphics | null = null;
+  public shellGraphics: Phaser.GameObjects.Graphics | null = null;
   private readonly baseAlpha: number;
   private readonly finishedAlpha: number;
 
@@ -150,7 +152,7 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    this.setAlpha(this.baseAlpha);
+    const activeSkin = useGameStore.getState().heroSkin ?? 'nucleus';
     this.setTint(this.tintColor);
     this.setDepth(14);
 
@@ -161,6 +163,14 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
     if (typeof scene.add?.graphics === 'function') {
       this.auraGraphics = scene.add.graphics();
       this.auraGraphics.setDepth?.(13);
+      this.shellGraphics = scene.add.graphics();
+      this.shellGraphics.setDepth?.(14);
+    }
+
+    if (activeSkin === 'nucleus' && this.shellGraphics) {
+      this.setAlpha(0);
+    } else {
+      this.setAlpha(this.baseAlpha);
     }
   }
 
@@ -196,7 +206,39 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
     }
 
     const isFinished = this.recording.durationMs > 0 && cycleElapsedMs >= this.recording.durationMs;
-    this.setAlpha(isFinished ? this.finishedAlpha : this.baseAlpha);
+    const effectiveAlpha = isFinished ? this.finishedAlpha : this.baseAlpha;
+    const storeState = useGameStore.getState();
+    const activeSkin = storeState.heroSkin ?? 'nucleus';
+
+    if (activeSkin === 'nucleus' && this.shellGraphics) {
+      this.setAlpha(0);
+      this.shellGraphics.clear();
+      if (
+        typeof this.shellGraphics.fillStyle === 'function' &&
+        typeof this.shellGraphics.moveTo === 'function' &&
+        typeof this.shellGraphics.fillPath === 'function'
+      ) {
+        const isRunning = frame.animState === 'left' || frame.animState === 'right';
+        const facingDir: 1 | -1 = frame.flipX ? -1 : 1;
+        drawNucleusGhostShell(
+          this.shellGraphics,
+          frame.x,
+          frame.y,
+          cycleElapsedMs,
+          'echo',
+          effectiveAlpha,
+          {
+            upsideDown: this.upsideDown === -1 ? -1 : 1,
+            facingDir,
+            leanRad: isRunning ? facingDir * 0.12 * this.upsideDown : 0,
+            reducedEffects: Boolean(storeState.reducedEffects)
+          }
+        );
+      }
+    } else {
+      this.shellGraphics?.clear();
+      this.setAlpha(effectiveAlpha);
+    }
 
     this.drawClockAura(frame.x, frame.y, cycleElapsedMs, cycleMs, isFinished);
   }
@@ -252,6 +294,14 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
         // safe
       }
       this.auraGraphics = null;
+    }
+    if (this.shellGraphics) {
+      try {
+        this.shellGraphics.destroy();
+      } catch {
+        // safe
+      }
+      this.shellGraphics = null;
     }
     super.destroy(fromScene);
   }

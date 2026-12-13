@@ -839,14 +839,16 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       ? Math.min(1, dilationRemainingMs / Math.max(1, PHYSICS.TIME_DILATION_DURATION_MS))
       : 0;
     this.heroRenderer?.render(time, this.heroes, {
-      skin: storeState.heroSkin ?? 'hazmat',
+      skin: storeState.heroSkin ?? 'nucleus',
       reducedEffects: storeState.reducedEffects ?? false,
       activePhase: this.currentPhase,
       hasPhasePlatforms: this.hasPhasePlatforms,
       phaseShiftAtMs: this.lastPhaseShiftMs,
       isPauliActive: this.isPauliActive,
       isTimeDilationActive: this.isTimeDilationActive,
-      timeDilationRemainingRatio: dilationRatio
+      timeDilationRemainingRatio: dilationRatio,
+      coherence: this.coherenceSystem.getValue(),
+      coherenceTier: this.coherenceSystem.getTier()
     });
   }
 
@@ -993,7 +995,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.heroes,
       {
         onKillHero: (hero) => this.killHero(hero),
-        onBumperHit: (_hero, bumper, vx, vy) => {
+        onBumperHit: (hero, bumper, vx, vy) => {
+          hero.triggerLaunchStretch?.(vx, vy);
           this.coherenceSystem.addCoherence(15);
           gameEvents.emit('bumper:hit', { x: bumper.x, y: bumper.y, vx, vy });
         }

@@ -343,7 +343,6 @@ export class LevelBuilder {
         const cloneX = Phaser.Math.Clamp(startX - 42 * (i + 1), 32, ctx.levelData.width - 32);
         const clone = new Hero(ctx as unknown as Phaser.Scene, cloneX, startY, false);
         clone.mutationModifiers = ctx.acceleratorModifiers;
-        clone.setTint(0x38bdf8);
         ctx.heroes.push(clone);
         ctx.heroGroup.add(clone);
       }

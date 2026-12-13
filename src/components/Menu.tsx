@@ -40,7 +40,7 @@ export default function Menu(): React.ReactElement {
   const setSharedLevel = useGameStore((state) => state.setSharedLevel);
   const isMuted = useGameStore((state) => state.isMuted);
   const toggleMute = useGameStore((state) => state.toggleMute);
-  const heroSkin = useGameStore((state) => state.heroSkin ?? 'hazmat');
+  const heroSkin = useGameStore((state) => state.heroSkin ?? 'nucleus');
   const toggleHeroSkin = useGameStore((state) => state.toggleHeroSkin);
   const locale = useGameStore((state) => state.locale ?? 'en');
   const toggleLocale = useGameStore((state) => state.toggleLocale);
@@ -184,6 +184,7 @@ export default function Menu(): React.ReactElement {
         >
           {(
             {
+              nucleus: 'SKIN: H4',
               pico: 'SKIN: PICO',
               gameboy: t.menu.skinGameboy,
               megabit: 'SKIN: MEGABIT',
@@ -198,7 +199,7 @@ export default function Menu(): React.ReactElement {
               quantum: t.menu.skinQuantum,
               classic: t.menu.skinClassic
             } as Record<string, string>
-          )[heroSkin] ?? 'SKIN: PICO'}
+          )[heroSkin] ?? 'SKIN: H4'}
         </button>
         <button
           type="button"

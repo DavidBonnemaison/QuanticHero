@@ -1,13 +1,18 @@
 import Phaser from 'phaser';
 import { useGameStore } from '../store';
 import { type GhostFrame, sampleTrajectory } from '../tools/GhostRecorder';
-import { type HeroVisualState, drawProceduralHeroForSkin } from './HeroRenderer';
+import {
+  type HeroVisualState,
+  type NucleusGhostVariant,
+  drawProceduralHeroForSkin
+} from './HeroRenderer';
 
 export interface GhostHeroOptions {
   alpha?: number;
   finishedAlpha?: number;
   tint?: number;
   label?: string;
+  variant?: NucleusGhostVariant;
 }
 
 export class GhostHero extends Phaser.GameObjects.Sprite {
@@ -18,6 +23,7 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
   private baseAlpha: number;
   private finishedAlpha: number;
   private ghostTint: number;
+  private ghostVariant: NucleusGhostVariant;
   private quantumGraphics: Phaser.GameObjects.Graphics | null = null;
 
   constructor(scene: Phaser.Scene, frames: GhostFrame[], options?: GhostHeroOptions) {
@@ -32,6 +38,9 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
     this.baseAlpha = options?.alpha ?? 0.4;
     this.finishedAlpha = options?.finishedAlpha ?? Math.min(0.2, this.baseAlpha * 0.5);
     this.ghostTint = options?.tint ?? 0x38bdf8;
+    this.ghostVariant =
+      options?.variant ??
+      (this.ghostTint === 0xfbbf24 || this.ghostTint === 0xd9a13b ? 'optimal' : 'best');
 
     scene.add.existing(this);
 
@@ -66,7 +75,7 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
 
   /**
    * Replays the recorded trajectory synchronized with the level's elapsed time using LERP.
-   * Automatically matches the player's selected `heroSkin` (`quantum` vs `classic`).
+   * Automatically matches the player's selected `heroSkin` (`nucleus` / `quantum` vs `classic`).
    */
   public updateReplay(elapsedMs: number): void {
     if (!this.active || this.frames.length === 0) return;
@@ -84,7 +93,7 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
     const isFinished = this.totalDurationMs > 0 && elapsedMs >= this.totalDurationMs;
     const effectiveAlpha = isFinished ? this.finishedAlpha : this.baseAlpha;
     const storeState = useGameStore.getState();
-    const activeSkin = storeState.heroSkin ?? 'hazmat';
+    const activeSkin = storeState.heroSkin ?? 'nucleus';
     const reducedEffects = Boolean(storeState.reducedEffects);
 
     if (activeSkin !== 'classic' && this.quantumGraphics) {
@@ -96,10 +105,13 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
         const isAirborne = interpolated.animState === 'jump';
         const facingDir: 1 | -1 = interpolated.flipX ? -1 : 1;
         const upsideDown: 1 | -1 = interpolated.flipY ? -1 : 1;
+        const isNucleus = activeSkin === 'nucleus';
+        const isWarmGhost = this.ghostVariant === 'optimal' || this.ghostVariant === 'rival';
+        const frostedColor = isNucleus ? (isWarmGhost ? 0xd9a13b : 0x52c4d6) : this.ghostTint;
         const ghostVisualState: HeroVisualState = {
-          coreColor: 0xf8fafc,
-          envelopeColor: this.ghostTint,
-          accentColor: this.ghostTint,
+          coreColor: isNucleus ? 0x2f3a4d : 0xf8fafc,
+          envelopeColor: this.ghostVariant === 'swarm' ? this.ghostTint : frostedColor,
+          accentColor: isNucleus ? 0x8fa4b2 : this.ghostTint,
           alpha: effectiveAlpha,
           scaleX: 1,
           scaleY: 1,
@@ -114,7 +126,8 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
           hasTunnelCharge: false,
           hasPauliAura: false,
           glowLayers: 0,
-          waveSegments: 10
+          waveSegments: 10,
+          ghostVariant: this.ghostVariant
         };
         drawProceduralHeroForSkin(
           this.quantumGraphics,

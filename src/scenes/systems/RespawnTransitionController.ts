@@ -22,13 +22,15 @@ import type { GameSceneContext } from './types';
  * scoring, and seamless slide/fade transitions between levels.
  */
 export class RespawnTransitionController {
+  private skipNextQuickRespawnDecoherence = false;
+
   constructor(private readonly ctx: GameSceneContext) {}
 
   public spawnDeathEcho(x: number, y: number): void {
     const ctx = this.ctx;
     const stoneColor = 0x8c877b;
     const clampedY = Phaser.Math.Clamp(y, 16, Math.max(16, ctx.levelData.height - 16));
-    const activeSkin = useGameStore.getState().heroSkin ?? 'hazmat';
+    const activeSkin = useGameStore.getState().heroSkin ?? 'nucleus';
 
     if (activeSkin !== 'classic' && typeof ctx.add?.graphics === 'function') {
       const echoGfx = ctx.add.graphics();
@@ -56,7 +58,8 @@ export class RespawnTransitionController {
         hasTunnelCharge: false,
         hasPauliAura: false,
         glowLayers: 0,
-        waveSegments: 10
+        waveSegments: 10,
+        ghostVariant: activeSkin === 'nucleus' ? 'death_echo' : undefined
       };
       drawProceduralHeroForSkin(echoGfx, activeSkin, 0, 0, 0, echoState, true, true);
       ctx.deathEchoes.push(echoGfx);
@@ -76,6 +79,8 @@ export class RespawnTransitionController {
     options?: { fullRestart?: boolean }
   ): void {
     const ctx = this.ctx;
+    const skipDecoherence = this.skipNextQuickRespawnDecoherence;
+    this.skipNextQuickRespawnDecoherence = false;
     if (ctx.isRespawning || ctx.isLevelCompleted || ctx.isTransitioningLevel) {
       return;
     }
@@ -89,6 +94,14 @@ export class RespawnTransitionController {
 
     if (deathPosition) {
       this.spawnDeathEcho(deathPosition.x, deathPosition.y);
+      const store = useGameStore.getState();
+      if ((store.heroSkin ?? 'nucleus') === 'nucleus' && !skipDecoherence) {
+        ctx.heroRenderer?.triggerDecoherence?.(deathPosition.x, deathPosition.y, {
+          activePhase: ctx.currentPhase,
+          hasPhasePlatforms: ctx.hasPhasePlatforms,
+          reducedEffects: Boolean(store.reducedEffects)
+        });
+      }
     }
 
     // 0. Full reset clears all Chrono-Loop echoes, juice hit-stop, challenge tracker & zero-button mechanics
@@ -327,11 +340,21 @@ export class RespawnTransitionController {
     if (!hero || !hero.active || ctx.isRespawning || ctx.isLevelCompleted) return;
 
     const deathPos = { x: hero.x, y: hero.y };
+    const store = useGameStore.getState();
 
     if (ctx.shakeCamera) {
       ctx.shakeCamera(140, 0.008);
-    } else if (!useGameStore.getState().reducedEffects) {
+    } else if (!store.reducedEffects) {
       ctx.cameras?.main?.shake?.(140, 0.008);
+    }
+
+    if ((store.heroSkin ?? 'nucleus') === 'nucleus') {
+      ctx.heroRenderer?.triggerDecoherence?.(deathPos.x, deathPos.y, {
+        activePhase: ctx.currentPhase,
+        hasPhasePlatforms: ctx.hasPhasePlatforms,
+        isBeta: hero.isBeta,
+        reducedEffects: Boolean(store.reducedEffects)
+      });
     }
 
     if (ctx.isEntangled) {
@@ -340,6 +363,7 @@ export class RespawnTransitionController {
         gameEvents.emit('accelerator:life_lost', { deathPos });
         return;
       }
+      this.skipNextQuickRespawnDecoherence = true;
       this.quickRespawn(deathPos);
       return;
     }
@@ -353,6 +377,7 @@ export class RespawnTransitionController {
         gameEvents.emit('accelerator:life_lost', { deathPos });
         return;
       }
+      this.skipNextQuickRespawnDecoherence = true;
       this.quickRespawn(deathPos);
     } else {
       const anyFocused = ctx.heroes.some((h) => h.isFocused);

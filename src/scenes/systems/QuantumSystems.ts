@@ -143,7 +143,6 @@ export class QuantumSystems {
           clonedHero.velocityMultiplier = hero.velocityMultiplier;
           clonedHero.setGravityInverted(ctx.physics.world.gravity.y < 0);
           clonedHero.pauliGraceUntil = ctx.time.now + 500;
-          clonedHero.setTint(0x38bdf8);
           ctx.heroes.push(clonedHero);
           ctx.heroGroup.add(clonedHero);
           ctx.updateEdgePips();
@@ -327,7 +326,6 @@ export class QuantumSystems {
     lowerClone.velocityMultiplier = focused.velocityMultiplier;
     lowerClone.setGravityInverted(focused.upsideDown === -1);
     lowerClone.pauliGraceUntil = nowMs + 500;
-    lowerClone.setTint(0x38bdf8);
     lowerClone.setVelocity(focused.body.velocity.x * 0.5, lowerVy);
     ctx.heroes.push(lowerClone);
     ctx.heroGroup.add(lowerClone);

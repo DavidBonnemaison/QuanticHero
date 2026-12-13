@@ -58,7 +58,20 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   public lastAirborneVy = 0;
   public visualScaleX = 1;
   public visualScaleY = 1;
-  private squashTween: Phaser.Tweens.Tween | null = null;
+  public squashNormal = 1;
+  public squashTangent = 1;
+  public contactNormalX = 0;
+  public contactNormalY = 0;
+  public stretchDirX = 0;
+  public stretchDirY = 0;
+  public isLaunchStretch = false;
+  public impactSquintUntilMs = 0;
+  public impactSquintRemainingMs = 0;
+  public lastImpactStrength = 0;
+  public wallSlideDir: -1 | 0 | 1 = 0;
+  private squashVel = 0;
+  private squashTargetNormal = 1;
+  private wasTouchingCeiling = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, isFocused = true) {
     super(scene, x, y, isFocused ? 'hero' : 'disabled');
@@ -113,11 +126,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     if (this.fusionStack >= 2) {
       this.setTint(0xfbbf24);
     } else if (!this.isEntangled) {
-      if (this.isFocused) {
-        this.clearTint();
-      } else {
-        this.setTint(0x38bdf8);
-      }
+      this.clearTint();
     }
   }
 
@@ -127,6 +136,8 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     this.play(this.getAnimKey('idle'), true);
     if (this.fusionStack >= 2) {
       this.setTint(0xfbbf24);
+    } else if (!this.isEntangled) {
+      this.clearTint();
     }
   }
 
@@ -139,85 +150,170 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     return this.isFocused ? base : `disabled-${base}`;
   }
 
-  private tweenSquashStretch(
-    startScaleX: number,
-    startScaleY: number,
-    duration: number,
-    ease: string
-  ): void {
-    this.visualScaleX = startScaleX;
-    this.visualScaleY = startScaleY;
-    if (this.squashTween) {
-      try {
-        this.squashTween.stop?.();
-        this.squashTween.remove?.();
-      } catch {
-        // Ignore already-cleaned tween
+  private syncVisualScale(): void {
+    this.squashNormal = Math.max(1 / 1.45, Math.min(1.45, this.squashNormal));
+    this.squashTangent = 1 / this.squashNormal;
+    if (this.isLaunchStretch) {
+      if (Math.abs(this.stretchDirY) >= Math.abs(this.stretchDirX)) {
+        this.visualScaleX = this.squashTangent;
+        this.visualScaleY = this.squashNormal;
+      } else {
+        this.visualScaleX = this.squashNormal;
+        this.visualScaleY = this.squashTangent;
       }
-      this.squashTween = null;
-    }
-    if (this.scene?.tweens?.add) {
-      this.squashTween =
-        this.scene.tweens.add({
-          targets: this,
-          visualScaleX: 1,
-          visualScaleY: 1,
-          duration,
-          ease,
-          onComplete: () => {
-            this.visualScaleX = 1;
-            this.visualScaleY = 1;
-            this.squashTween = null;
-          }
-        }) ?? null;
+    } else if (this.contactNormalX !== 0) {
+      this.visualScaleX = this.squashNormal;
+      this.visualScaleY = this.squashTangent;
+    } else {
+      this.visualScaleX = this.squashTangent;
+      this.visualScaleY = this.squashNormal;
     }
   }
 
+  public triggerImpactSquash(nx: number, ny: number, impactSpeed: number): void {
+    const clampedSpeed = Math.max(80, Math.min(720, Math.abs(impactSpeed)));
+    const t = (clampedSpeed - 80) / (720 - 80);
+    const minNormal = 1 / 1.45;
+    const scaleNormal = 0.75 - t * (0.75 - minNormal);
+    this.isLaunchStretch = false;
+    this.stretchDirX = 0;
+    this.stretchDirY = 0;
+    this.contactNormalX = nx;
+    this.contactNormalY = ny;
+    this.squashNormal = scaleNormal;
+    this.squashTangent = 1 / scaleNormal;
+    this.squashVel = 0;
+    this.squashTargetNormal = 1;
+    this.lastImpactStrength = Math.min(1, Math.max(0.35, clampedSpeed / 450));
+    if (clampedSpeed >= 120) {
+      const nowSceneMs = this.scene?.time?.now ?? this.elapsedTimeMs;
+      this.impactSquintUntilMs = nowSceneMs + 110;
+      this.impactSquintRemainingMs = 110;
+    }
+    this.syncVisualScale();
+  }
+
+  public triggerLaunchStretch(vx: number, vy: number, stretch = 1.24): void {
+    const mag = Math.hypot(vx, vy);
+    const dirX = mag > 1 ? vx / mag : 0;
+    const dirY = mag > 1 ? vy / mag : -this.upsideDown;
+    const clampedStretch = Math.max(1, Math.min(1.3, stretch));
+    this.isLaunchStretch = true;
+    this.stretchDirX = dirX;
+    this.stretchDirY = dirY;
+    this.contactNormalX = 0;
+    this.contactNormalY = 0;
+    this.wallSlideDir = 0;
+    this.squashNormal = clampedStretch;
+    this.squashTangent = 1 / clampedStretch;
+    this.squashVel = 0;
+    this.squashTargetNormal = 1;
+    this.syncVisualScale();
+  }
+
+  public stepElasticState(deltaMs: number): void {
+    if (deltaMs <= 0) return;
+    if (this.impactSquintRemainingMs > 0) {
+      this.impactSquintRemainingMs = Math.max(0, this.impactSquintRemainingMs - deltaMs);
+    }
+    const dtSec = Math.min(0.05, deltaMs / 1000);
+    const omega = 44; // zeta = 0.45 -> settles cleanly within 120-160 ms
+    const zeta = 0.45;
+    const steps = 4;
+    const subDt = dtSec / steps;
+
+    for (let i = 0; i < steps; i++) {
+      const disp = this.squashNormal - this.squashTargetNormal;
+      const accel = -omega * omega * disp - 2 * zeta * omega * this.squashVel;
+      this.squashVel += accel * subDt;
+      this.squashNormal += this.squashVel * subDt;
+    }
+
+    if (
+      Math.abs(this.squashNormal - this.squashTargetNormal) < 0.012 &&
+      Math.abs(this.squashVel) < 0.18
+    ) {
+      this.squashNormal = this.squashTargetNormal;
+      this.squashVel = 0;
+      if (this.squashTargetNormal === 1 && this.isLaunchStretch) {
+        this.isLaunchStretch = false;
+      }
+    }
+    this.syncVisualScale();
+  }
+
   private spawnLandingDust(): void {
-    if (!this.scene?.add?.circle || !this.scene?.tweens?.add) return;
-    const footY = this.y + (PHYSICS.HERO_HEIGHT / 2) * this.upsideDown;
-    for (let i = 0; i < 6; i++) {
-      const dir = i < 3 ? -1 : 1;
-      const spreadX = dir * (12 + (i % 3) * 10);
-      const liftY = -this.upsideDown * (4 + (i % 2) * 5);
-      const puff = this.scene.add.circle(this.x + dir * 4, footY, 3, 0x00e5ff, 0.85);
-      puff.setDepth(19);
+    if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
+    const footY = this.y + PHYSICS.HERO_HITBOX_HALF_H * this.upsideDown;
+    const chipColors = [0x52c4d6, 0x2f3a4d, 0xddd7ca, 0x52c4d6];
+    for (let i = 0; i < 4; i++) {
+      const dir = i % 2 === 0 ? -1 : 1;
+      const spreadX = dir * (10 + Math.floor(i / 2) * 10);
+      const liftY = -this.upsideDown * (3 + (i % 2) * 4);
+      const chip = this.scene.add.rectangle(
+        this.x + dir * (4 + (i % 2) * 4),
+        footY - this.upsideDown * 1.5,
+        4,
+        3,
+        chipColors[i],
+        0.92
+      );
+      chip.setDepth(19);
+      if (typeof (chip as { setAngle?: (a: number) => unknown }).setAngle === 'function') {
+        (chip as { setAngle: (a: number) => unknown }).setAngle(dir * (25 + i * 18));
+      }
       this.scene.tweens.add({
-        targets: puff,
-        x: puff.x + spreadX,
-        y: puff.y + liftY,
+        targets: chip,
+        x: chip.x + spreadX,
+        y: chip.y + liftY,
+        angle: dir * 95,
         alpha: 0,
-        scale: 0.2,
-        duration: 220,
-        ease: 'Sine.easeOut',
-        onComplete: () => puff.destroy()
+        scaleX: 0.4,
+        scaleY: 0.4,
+        duration: 120,
+        ease: 'Quad.easeOut',
+        onComplete: () => chip.destroy()
       });
     }
   }
 
   private spawnWallSparks(normalDir: 1 | -1): void {
-    if (!this.scene?.add?.circle || !this.scene?.tweens?.add) return;
-    const contactX = this.x - normalDir * (PHYSICS.HERO_WIDTH / 2);
-    for (let i = 0; i < 6; i++) {
-      const speedX = normalDir * (18 + (i % 3) * 12);
-      const speedY = ((i % 3) - 1) * 14;
-      const spark = this.scene.add.circle(contactX, this.y, 2.5, 0x00e5ff, 0.95);
-      spark.setDepth(21);
+    if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
+    const contactX = this.x - normalDir * PHYSICS.HERO_HITBOX_HALF_W;
+    const chipColors = [0x52c4d6, 0xddd7ca, 0x2f3a4d, 0x52c4d6];
+    const yOffsets = [-10, -4, 4, 10];
+    for (let i = 0; i < 4; i++) {
+      const speedX = normalDir * (8 + (i % 2) * 7);
+      const speedY = (i < 2 ? -1 : 1) * (10 + (i % 2) * 9);
+      const chip = this.scene.add.rectangle(
+        contactX + normalDir * 1.5,
+        this.y + yOffsets[i],
+        3,
+        4,
+        chipColors[i],
+        0.92
+      );
+      chip.setDepth(21);
+      if (typeof (chip as { setAngle?: (a: number) => unknown }).setAngle === 'function') {
+        (chip as { setAngle: (a: number) => unknown }).setAngle((i % 2 === 0 ? 1 : -1) * 35);
+      }
       this.scene.tweens.add({
-        targets: spark,
-        x: spark.x + speedX,
-        y: spark.y + speedY,
+        targets: chip,
+        x: chip.x + speedX,
+        y: chip.y + speedY,
+        angle: normalDir * (65 + i * 20),
         alpha: 0,
-        scale: 0.2,
-        duration: 180,
+        scaleX: 0.4,
+        scaleY: 0.4,
+        duration: 120,
         ease: 'Quad.easeOut',
-        onComplete: () => spark.destroy()
+        onComplete: () => chip.destroy()
       });
     }
   }
 
   private triggerNeonWallHitStop(normalDir: 1 | -1): void {
-    this.tweenSquashStretch(0.65, 1.32, 140, 'Back.easeOut');
+    this.triggerImpactSquash(normalDir, 0, 520);
     this.spawnWallSparks(normalDir);
     if (!useGameStore.getState().reducedEffects) {
       this.scene?.cameras?.main?.shake?.(75, 0.004);
@@ -228,6 +324,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       this.scene.time.delayedCall(22, () => {
         if (this.active && this.body) {
           (this.body as Phaser.Physics.Arcade.Body).moves = true;
+          this.triggerLaunchStretch(this.recoilVx, this.body.velocity.y, 1.24);
         }
       });
     }
@@ -271,6 +368,8 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       if (this.body && this.body.velocity.y * this.upsideDown > -50) {
         this.setVelocityY(PHYSICS.WALL_RECOIL_VY * boost * this.upsideDown);
       }
+      this.triggerImpactSquash(1, 0, 220);
+      this.spawnWallSparks(1);
     }
   }
 
@@ -301,14 +400,23 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       if (this.body && this.body.velocity.y * this.upsideDown > -50) {
         this.setVelocityY(PHYSICS.WALL_RECOIL_VY * boost * this.upsideDown);
       }
+      this.triggerImpactSquash(-1, 0, 220);
+      this.spawnWallSparks(-1);
     }
   }
 
   public bounceOffCeiling(): void {
+    const impactSpeed = Math.abs(this.body?.velocity.y ?? this.lastAirborneVy);
     if (this.upsideDown === 1 && (!this.body || this.body.velocity.y < 50)) {
       this.setVelocityY(PHYSICS.CEILING_BOUNCE_VY);
+      if (impactSpeed >= 80) {
+        this.triggerImpactSquash(0, 1, impactSpeed);
+      }
     } else if (this.upsideDown === -1 && (!this.body || this.body.velocity.y > -50)) {
       this.setVelocityY(-PHYSICS.CEILING_BOUNCE_VY);
+      if (impactSpeed >= 80) {
+        this.triggerImpactSquash(0, -1, impactSpeed);
+      }
     }
   }
 
@@ -336,6 +444,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
 
     this.elapsedTimeMs += delta;
     const nowMs = this.elapsedTimeMs;
+    this.stepElasticState(delta);
 
     const rawLeft = (cursors?.left?.isDown ?? false) || (wasd?.A?.isDown ?? false) || touch.left;
     const rawRight = (cursors?.right?.isDown ?? false) || (wasd?.D?.isDown ?? false) || touch.right;
@@ -363,13 +472,33 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       this.upsideDown === 1
         ? this.body.touching.down || this.body.blocked.down
         : this.body.touching.up || this.body.blocked.up;
+    const touchingCeiling =
+      this.upsideDown === 1
+        ? Boolean(this.body.touching.up || this.body.blocked.up)
+        : Boolean(this.body.touching.down || this.body.blocked.down);
+    const touchingLeft = Boolean(this.body.touching.left || this.body.blocked.left);
+    const touchingRight = Boolean(this.body.touching.right || this.body.blocked.right);
 
     if (touchingGround && !this.wasTouchingGround) {
+      this.wallSlideDir = 0;
       const impactSpeed = Math.abs(this.lastAirborneVy);
       if (impactSpeed >= 80) {
-        const intensity = Math.min(1, Math.max(0.35, impactSpeed / 450));
-        this.tweenSquashStretch(1 + 0.28 * intensity, 1 - 0.26 * intensity, 120, 'Sine.easeOut');
+        this.triggerImpactSquash(0, this.upsideDown === 1 ? -1 : 1, impactSpeed);
         this.spawnLandingDust();
+      } else {
+        this.contactNormalX = 0;
+        this.contactNormalY = this.upsideDown === 1 ? -1 : 1;
+        this.squashTargetNormal = 1;
+      }
+    } else if (touchingGround) {
+      this.wallSlideDir = 0;
+      this.contactNormalX = 0;
+      this.contactNormalY = this.upsideDown === 1 ? -1 : 1;
+      this.squashTargetNormal = 1;
+    } else if (touchingCeiling && !this.wasTouchingCeiling) {
+      const ceilingImpactSpeed = Math.abs(this.lastAirborneVy);
+      if (ceilingImpactSpeed >= 80) {
+        this.triggerImpactSquash(0, this.upsideDown === 1 ? 1 : -1, ceilingImpactSpeed);
       }
     }
 
@@ -393,6 +522,35 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         this.trailPoints.push({ x: this.x, y: this.y });
         if (this.trailPoints.length > PHYSICS.BROGLIE_TRAIL_POINTS) {
           this.trailPoints.shift();
+        }
+      }
+
+      const slidingDown = this.body.velocity.y * this.upsideDown > 15;
+      if ((touchingLeft || touchingRight) && slidingDown && this.recoilTimer <= 0) {
+        const wallSide: -1 | 1 = touchingLeft ? -1 : 1;
+        this.wallSlideDir = wallSide;
+        this.contactNormalX = -wallSide;
+        this.contactNormalY = 0;
+        this.isLaunchStretch = false;
+        this.squashTargetNormal = 0.88;
+        if (this.squashNormal >= 0.88) {
+          this.squashNormal = 0.88;
+          this.squashVel = 0;
+          this.syncVisualScale();
+        }
+      } else if (this.wallSlideDir !== 0) {
+        this.wallSlideDir = 0;
+        this.squashTargetNormal = 1;
+        this.contactNormalX = 0;
+        this.contactNormalY = 0;
+      } else {
+        const floorNormalY = this.upsideDown === 1 ? -1 : 1;
+        if (!touchingCeiling && this.contactNormalY === floorNormalY) {
+          this.contactNormalY = 0;
+        }
+        if (!touchingCeiling && Math.abs(this.squashNormal - 1) < 0.04) {
+          this.contactNormalX = 0;
+          this.contactNormalY = 0;
         }
       }
     }
@@ -467,7 +625,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       this.lastJumpPressedTimeMs = Number.NEGATIVE_INFINITY;
       this.lastGroundedTimeMs = Number.NEGATIVE_INFINITY;
       this.setVelocityY(res.vy);
-      this.tweenSquashStretch(0.78, 1.25, 140, 'Back.easeOut');
+      this.triggerLaunchStretch(res.vx, res.vy, 1.24);
       if (res.waveDashed) {
         this.waveDashUntilMs = nowMs + PHYSICS.WAVE_DASH_DURATION_MS;
         this.lastDiveEndTimeMs = Number.NEGATIVE_INFINITY;
@@ -481,10 +639,29 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       if (res.dived) {
         this.isDiving = true;
         this.setVelocityY(res.vy);
+        this.triggerLaunchStretch(res.vx, res.vy, 1.24);
         gameEvents.emit('hero:dive', { x: this.x, y: this.y });
       } else if (res.jumpCut) {
         this.jumpCutApplied = true;
         this.setVelocityY(res.vy);
+      } else if (this.isLaunchStretch && !this.isDiving) {
+        const curVx = res.vx;
+        const curVy = this.body.velocity.y;
+        const mag = Math.hypot(curVx, curVy);
+        if (curVy * this.upsideDown < -45 && mag > 1) {
+          this.stretchDirX = curVx / mag;
+          this.stretchDirY = curVy / mag;
+        } else if (Math.abs(curVy) < 45 || curVy * this.upsideDown >= 0) {
+          // Relax cleanly to 1.0 at apex
+          this.squashTargetNormal = 1;
+          this.squashNormal += (1 - this.squashNormal) * 0.45;
+          if (Math.abs(this.squashNormal - 1) < 0.025) {
+            this.squashNormal = 1;
+            this.squashVel = 0;
+            this.isLaunchStretch = false;
+          }
+          this.syncVisualScale();
+        }
       }
       const jumpJustPressed = jump && !this.prevJumpPressed;
       if (!touchingGround && jumpJustPressed) {
@@ -494,6 +671,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
 
     this.prevJumpPressed = jump;
     this.wasTouchingGround = touchingGround;
+    this.wasTouchingCeiling = touchingCeiling;
 
     // Asymmetric gravity (Apex Hang-Time & Fall Gravity) + Terminal Velocity
     // Disable extra fall gravity while submerged in liquid so buoyancy dominates cleanly
