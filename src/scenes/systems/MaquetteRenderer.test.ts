@@ -13,7 +13,11 @@ import {
   WALL_KICK_EDGE,
   WALL_KICK_FACE,
   WALL_KICK_SHADOW,
+  computeWallKickInlayRects,
   createArenaBackdropTexture,
+  createExtrudedBlockTexture,
+  createRecessedCavityTexture,
+  createViewportAoTexture,
   deriveBevelColors,
   drawCrackedTileBlock,
   drawExtrudedBlock,
@@ -70,7 +74,7 @@ describe('MaquetteRenderer', () => {
     expect(easeOutCubic(2)).toBe(1);
   });
 
-  it('converts hex colors and derives deterministic 315° bevel planes bounded to [8%, 96%]', () => {
+  it('converts hex colors and enforces strict lightness floor L >= 16% across derived bevel planes', () => {
     expect(hexToNumber('#2F3A4D')).toBe(0x2f3a4d);
     expect(hexToNumber('#fff')).toBe(0xffffff);
     expect(numberToHex(0x2f3a4d)).toBe('#2f3a4d');
@@ -83,14 +87,114 @@ describe('MaquetteRenderer', () => {
     expect(hexToHsl(bevel.rightExtrude).l).toBeCloseTo(baseL - 14, 0);
     expect(hexToHsl(bevel.bottomExtrude).l).toBeCloseTo(baseL - 22, 0);
 
-    // Clamping boundaries [8%, 96%]
+    // Clamping boundaries [16%, 96%] — never pure black extrusions even on #2F3A4D / #3D3A4B / #050505
     const veryDark = deriveBevelColors('#050505');
-    expect(hexToHsl(veryDark.bottomExtrude).l).toBeGreaterThanOrEqual(7.5);
-    expect(hexToHsl(veryDark.face).l).toBeGreaterThanOrEqual(7.5);
+    expect(hexToHsl(veryDark.bottomExtrude).l).toBeGreaterThanOrEqual(15.5);
+    expect(hexToHsl(veryDark.rightExtrude).l).toBeGreaterThanOrEqual(15.5);
+    expect(hexToHsl(veryDark.face).l).toBeGreaterThanOrEqual(15.5);
+
+    const lithiumBevel = deriveBevelColors('#3D3A4B');
+    expect(hexToHsl(lithiumBevel.bottomExtrude).l).toBeGreaterThanOrEqual(15.5);
+    expect(hexToHsl(lithiumBevel.rightExtrude).l).toBeGreaterThan(
+      hexToHsl(lithiumBevel.bottomExtrude).l
+    );
 
     const veryLight = deriveBevelColors('#fcfcfc');
     expect(hexToHsl(veryLight.topLeftChamfer).l).toBeLessThanOrEqual(96.5);
     expect(hexToHsl(veryLight.face).l).toBeLessThanOrEqual(96.5);
+  });
+
+  it('computes architectural wall-kick inlays keeping dark top/bottom caps and >=40% center core on narrow pillars', () => {
+    const narrowBoth = computeWallKickInlayRects(22, 380, 'both');
+    expect(narrowBoth).toHaveLength(2);
+    expect(narrowBoth[0].y).toBe(8);
+    const coreWidth = 22 - (narrowBoth[0].width + narrowBoth[1].width);
+    expect(coreWidth / 22).toBeGreaterThanOrEqual(0.4);
+    expect(narrowBoth[0].width).toBeGreaterThanOrEqual(4);
+    expect(narrowBoth[0].width).toBeLessThanOrEqual(6);
+
+    const leftWallOnlyRight = computeWallKickInlayRects(24, 300, 'right');
+    expect(leftWallOnlyRight).toHaveLength(1);
+    expect(leftWallOnlyRight[0].side).toBe('right');
+    expect(leftWallOnlyRight[0].width).toBeGreaterThanOrEqual(6);
+    expect(leftWallOnlyRight[0].width).toBeLessThanOrEqual(8);
+  });
+
+  it('creates cached CanvasTextures for extruded blocks, plasma, wall-kick, cavities, and viewport AO safely', () => {
+    const headlessScene = { textures: {} } as unknown as Phaser.Scene;
+    expect(createArenaBackdropTexture(headlessScene, 'bg-s', 800, 600, '#F3EFE6')).toBeNull();
+    expect(
+      createExtrudedBlockTexture(headlessScene, { width: 100, height: 24, frontHex: '#3D3A4B' })
+    ).toBeNull();
+
+    const makeMockCanvasScene = () => {
+      const createdKeys = new Set<string>();
+      const contexts: Array<Record<string, unknown>> = [];
+      const mockScene = {
+        textures: {
+          exists: vi.fn((k: string) => createdKeys.has(k)),
+          remove: vi.fn((k: string) => createdKeys.delete(k)),
+          createCanvas: vi.fn((key: string) => {
+            createdKeys.add(key);
+            const stops: Array<[number, string]> = [];
+            const mockCtx = {
+              fillStyle: '',
+              strokeStyle: '',
+              shadowColor: '',
+              shadowBlur: 0,
+              shadowOffsetX: 0,
+              shadowOffsetY: 0,
+              globalAlpha: 1,
+              lineWidth: 1,
+              setTransform: vi.fn(),
+              clearRect: vi.fn(),
+              scale: vi.fn(),
+              save: vi.fn(),
+              restore: vi.fn(),
+              beginPath: vi.fn(),
+              moveTo: vi.fn(),
+              lineTo: vi.fn(),
+              closePath: vi.fn(),
+              rect: vi.fn(),
+              clip: vi.fn(),
+              fill: vi.fn(),
+              stroke: vi.fn(),
+              fillRect: vi.fn(),
+              strokeRect: vi.fn(),
+              createLinearGradient: vi.fn(() => ({
+                addColorStop: vi.fn((o: number, c: string) => stops.push([o, c]))
+              })),
+              _stops: stops
+            };
+            contexts.push(mockCtx);
+            return {
+              getContext: vi.fn(() => mockCtx),
+              refresh: vi.fn()
+            };
+          })
+        }
+      } as unknown as Phaser.Scene;
+      return { mockScene, contexts };
+    };
+
+    const { mockScene, contexts } = makeMockCanvasScene();
+    const key = createArenaBackdropTexture(mockScene, 'bg-s', 390, 844, '#F3EFE6');
+    expect(key).toBe('bg-s');
+
+    const plasmaTex = createExtrudedBlockTexture(mockScene, {
+      width: 160,
+      height: 24,
+      frontHex: '#D9A13B',
+      matterState: 'plasma'
+    });
+    expect(plasmaTex).not.toBeNull();
+    expect(contexts[contexts.length - 1].createLinearGradient).toHaveBeenCalled();
+
+    const cavTex = createRecessedCavityTexture(mockScene, 120, 22, '#D9E5E8');
+    expect(cavTex).not.toBeNull();
+
+    const aoKey = createViewportAoTexture(mockScene, 'ao_test', 390, 844, 12, 44);
+    expect(aoKey).toBe('ao_test');
   });
 
   it('handles createArenaBackdropTexture safely in headless mocks and renders asymmetric AO when canvas exists', () => {
@@ -172,11 +276,13 @@ describe('MaquetteRenderer', () => {
     drawExtrudedBlock(gWall as unknown as Phaser.GameObjects.Graphics, {
       x: 20,
       y: 100,
-      width: 20,
+      width: 22,
       height: 140,
-      frontHex: '#2F3A4D',
-      isWallKick: true
+      frontHex: '#3D3A4B',
+      isWallKick: true,
+      wallKickSides: 'both'
     });
+    expect(gWall.fillStyle).toHaveBeenCalledWith(0x3d3a4b, 1);
     expect(gWall.fillStyle).toHaveBeenCalledWith(WALL_KICK_FACE, 0.18);
     expect(gWall.fillStyle).toHaveBeenCalledWith(WALL_KICK_EDGE, 0.95);
   });

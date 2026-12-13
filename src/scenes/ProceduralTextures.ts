@@ -150,51 +150,115 @@ function createOffscreenGraphics(scene: Phaser.Scene): Phaser.GameObjects.Graphi
   return scene.add.graphics();
 }
 
+function createPortalCanvasTexture(scene: Phaser.Scene): boolean {
+  if (!scene?.textures || typeof scene.textures.createCanvas !== 'function') {
+    return false;
+  }
+  try {
+    if (scene.textures.exists(PORTAL_TEXTURE_KEY)) {
+      return true;
+    }
+    const size = PORTAL_TEXTURE_SIZE;
+    const tex = scene.textures.createCanvas(PORTAL_TEXTURE_KEY, size, size) as unknown as {
+      getContext?: () => CanvasRenderingContext2D | null;
+      canvas?: HTMLCanvasElement;
+      refresh?: () => void;
+    } | null;
+    if (!tex) return false;
+    const ctx =
+      typeof tex.getContext === 'function'
+        ? tex.getContext()
+        : (tex.canvas?.getContext?.('2d') ?? null);
+    if (!ctx) return false;
+
+    const cx = size / 2;
+    const cy = size / 2;
+    ctx.clearRect?.(0, 0, size, size);
+
+    // Recessed circular Z2 cavity + top-left inner shadow + bright bottom-right rim (aligned with 0.56 portalSprite scale -> 33.6 px world)
+    ctx.save?.();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(220, 224, 232, 0.85)';
+    ctx.fill();
+    ctx.clip?.();
+    ctx.shadowColor = 'rgba(38, 42, 54, 0.22)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 4;
+    ctx.strokeStyle = 'rgba(38, 42, 54, 0.24)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore?.();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx + 1, cy + 1, 59, -0.2, Math.PI * 0.65);
+    ctx.stroke();
+
+    // Outer slate ring (#2F3A4D, 53.5 * 0.56 = 30.0 px world)
+    ctx.strokeStyle = '#2F3A4D';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 53.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner cyan ring (#52C4D6, 32 * 0.56 = 17.9 px world)
+    ctx.strokeStyle = '#52C4D6';
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Matte #1F2733 central focal core (10.7 * 0.56 = 6.0 px world)
+    ctx.fillStyle = '#1F2733';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    tex.refresh?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function drawPortalTexture(g: Phaser.GameObjects.Graphics): void {
   const cx = PORTAL_TEXTURE_SIZE / 2;
   const cy = PORTAL_TEXTURE_SIZE / 2;
 
-  // Engraved recessed cavity bevel (315° light)
-  g.fillStyle(SHADOW_TINT, 0.12);
-  g.fillCircle(cx + 1.5, cy + 1.5, 56);
-  g.lineStyle(1.5, 0xffffff, 0.65);
-  g.strokeCircle(cx + 1, cy + 1, 54);
+  // Engraved recessed cavity bevel (315° light, aligned with 0.56 portalSprite scale)
+  g.fillStyle(SHADOW_TINT, 0.14);
+  g.fillCircle(cx + 1.5, cy + 1.5, 60);
+  g.lineStyle(1.5, 0xffffff, 0.72);
+  g.strokeCircle(cx + 1, cy + 1, 59);
 
   // Outer engraved slate architectural ring (#2F3A4D)
   g.lineStyle(5, SLATE_DARK_HEX, 0.94);
-  if (typeof g.arc === 'function') {
-    g.beginPath();
-    g.arc(cx, cy, 46, 0.15, Math.PI * 0.85, false);
-    g.strokePath();
-
-    g.beginPath();
-    g.arc(cx, cy, 46, Math.PI + 0.15, Math.PI * 1.85, false);
-    g.strokePath();
-  } else {
-    g.strokeCircle(cx, cy, 46);
-  }
+  g.strokeCircle(cx, cy, 53.5);
 
   // Secondary inner cyan ring (#52C4D6)
   g.lineStyle(2.8, WALL_KICK_FACE, 0.94);
-  g.strokeCircle(cx, cy, 35);
+  g.strokeCircle(cx, cy, 32);
 
   // Matte dial markers on outer ring
   g.fillStyle(IVORY_CARD_HEX, 0.98);
-  g.fillCircle(cx + 46, cy, 4.5);
-  g.fillCircle(cx - 46, cy, 4.5);
+  g.fillCircle(cx + 53.5, cy, 4);
+  g.fillCircle(cx - 53.5, cy, 4);
   g.fillStyle(SLATE_DARK_HEX, 0.95);
-  g.fillCircle(cx + 46, cy, 2);
-  g.fillCircle(cx - 46, cy, 2);
+  g.fillCircle(cx + 53.5, cy, 1.8);
+  g.fillCircle(cx - 53.5, cy, 1.8);
 
   // Matte core (#1F2733) — zero #050814 / #000000
   g.fillStyle(INK_PRIMARY_HEX, 0.96);
-  g.fillCircle(cx, cy, 25);
+  g.fillCircle(cx, cy, 10.7);
 
-  // Crisp inner bevel rim & matte ivory center dot
-  g.lineStyle(2, WALL_KICK_FACE, 0.9);
-  g.strokeCircle(cx, cy, 25);
-  g.fillStyle(IVORY_CARD_HEX, 0.92);
-  g.fillCircle(cx, cy, 4.5);
+  // Crisp inner bevel rim
+  g.lineStyle(2, WALL_KICK_FACE, 0.95);
+  g.strokeCircle(cx, cy, 10.7);
 }
 
 function drawSpikeTexture(g: Phaser.GameObjects.Graphics): void {
@@ -394,7 +458,11 @@ export function generateProceduralTextures(scene: Phaser.Scene): string[] {
     registered.push(key);
   };
 
-  ensureTexture(PORTAL_TEXTURE_KEY, PORTAL_TEXTURE_SIZE, PORTAL_TEXTURE_SIZE, drawPortalTexture);
+  if (!createPortalCanvasTexture(scene)) {
+    ensureTexture(PORTAL_TEXTURE_KEY, PORTAL_TEXTURE_SIZE, PORTAL_TEXTURE_SIZE, drawPortalTexture);
+  } else {
+    registered.push(PORTAL_TEXTURE_KEY);
+  }
   ensureTexture(SPIKE_TEXTURE_KEY, SPIKE_TEXTURE_WIDTH, SPIKE_TEXTURE_HEIGHT, drawSpikeTexture);
 
   for (const type of ALL_PARTICLE_TYPES) {
@@ -416,10 +484,10 @@ export interface PortalSingularityRenderOptions {
 }
 
 /**
- * Draws the architectural concentric exit portal in Maquette Épurée grammar:
- * - Open: slate #2F3A4D outer engraved ring + cyan #52C4D6 (or beta plum #7E4E88) inner ring + matte #1F2733 core
- * - Locked: slow ochre #D9A13B rings + sealed containment X-bars
- * - Zero #050814 / #000000 black discs or additive glow
+ * Draws the high-contrast architectural concentric exit portal (Section 3.5.5):
+ * - Recessed Z2 circular cavity + outer slate #2F3A4D ring (2.5 px)
+ * - Inner cyan #52C4D6 (or beta plum #7E4E88) ring (2 px)
+ * - Solid matte focal heart #1F2733 (r = 5-6 px)
  */
 export function drawPortalSingularity(
   g: Phaser.GameObjects.Graphics,
@@ -441,60 +509,57 @@ export function drawPortalSingularity(
     : isLocked
       ? 0.96 + Math.sin(t * 2.2) * 0.03
       : 1 + Math.sin(t * 3.2) * 0.04;
-  const outerRadius = (isLocked ? 30 : 35) * pulse;
-  const innerRadius = (isLocked ? 18 : 22) * pulse;
+  const outerRadius = (isLocked ? 28 : 30) * pulse;
+  const innerRadius = (isLocked ? 16 : 18) * pulse;
+  const coreRadius = 6 * pulse;
 
-  // Recessed cavity bevel shadow & highlight (skipped in FX:LO)
+  // Recessed Z2 circular cavity bevel
+  g.fillStyle(SHADOW_TINT, isLocked ? 0.1 : 0.14);
+  g.fillCircle(x + 1.5, y + 1.5, outerRadius + 5);
+  g.lineStyle(1.5, 0xffffff, 0.72);
+  g.strokeCircle(x + 1, y + 1, outerRadius + 4);
+
+  // Full outer slate ring (#2F3A4D, 2.5 px) + animated slate architectural brackets
+  g.lineStyle(2.5, outerRingColor, 0.98);
+  g.strokeCircle(x, y, outerRadius);
+
   if (!reducedEffects) {
-    g.fillStyle(SHADOW_TINT, isLocked ? 0.08 : 0.11);
-    g.fillCircle(x + 1.5, y + 1.5, outerRadius + 6);
-    g.lineStyle(1, 0xffffff, 0.58);
-    g.strokeCircle(x + 1, y + 1, outerRadius + 4);
-  }
-
-  // Outer rotating architectural arcs
-  const rotSpeed = isLocked ? 0.45 : 1.15;
-  const rot = t * rotSpeed;
-  g.lineStyle(isLocked ? 2.5 : 3.5, outerRingColor, isLocked ? 0.84 : 0.94);
-  if (typeof g.arc === 'function') {
-    g.beginPath();
-    g.arc(x, y, outerRadius, rot, rot + Math.PI * 0.72, false);
-    g.strokePath();
-
-    g.beginPath();
-    g.arc(x, y, outerRadius, rot + Math.PI, rot + Math.PI * 1.72, false);
-    g.strokePath();
-  } else {
-    g.strokeCircle?.(x, y, outerRadius);
-  }
-
-  // Counter-rotating inner accent ring (skipped in FX:LO)
-  if (!reducedEffects) {
-    const innerRot = -t * (isLocked ? 0.35 : 1.6);
-    g.lineStyle(2.2, accentRingColor, isLocked ? 0.55 : 0.92);
+    const rotSpeed = isLocked ? 0.45 : 1.15;
+    const rot = t * rotSpeed;
+    g.lineStyle(3.2, outerRingColor, 0.94);
     if (typeof g.arc === 'function') {
       g.beginPath();
-      g.arc(x, y, innerRadius + 6, innerRot, innerRot + Math.PI * 1.15, false);
+      g.arc(x, y, outerRadius + 3.5, rot, rot + Math.PI * 0.55, false);
       g.strokePath();
-    } else {
-      g.strokeCircle?.(x, y, innerRadius + 6);
+
+      g.beginPath();
+      g.arc(x, y, outerRadius + 3.5, rot + Math.PI, rot + Math.PI * 1.55, false);
+      g.strokePath();
     }
   }
 
-  // Matte #1F2733 portal core
+  // Full inner cyan ring (#52C4D6, 2 px) + animated counter-rotating highlight arc
+  g.lineStyle(2, isLocked ? BUMPER_FACE : accentRingColor, 0.92);
+  g.strokeCircle(x, y, innerRadius);
+
+  if (!reducedEffects) {
+    const innerRot = -t * (isLocked ? 0.35 : 1.6);
+    g.lineStyle(2, isLocked ? BUMPER_FACE : isBeta ? 0xd896b8 : WALL_KICK_EDGE, 0.85);
+    if (typeof g.arc === 'function') {
+      g.beginPath();
+      g.arc(x, y, innerRadius - 3.5, innerRot, innerRot + Math.PI * 1.1, false);
+      g.strokePath();
+    }
+  }
+
+  // Solid matte focal heart #1F2733 (r = 5-6 px)
   g.fillStyle(INK_PRIMARY_HEX, 0.96);
-  g.fillCircle(x, y, innerRadius * 0.78);
+  g.fillCircle(x, y, coreRadius);
 
   if (isLocked) {
-    // Ochre #D9A13B containment ring & X-bars when gates remain closed
     g.lineStyle(2, BUMPER_FACE, 0.92);
-    g.strokeCircle(x, y, innerRadius * 0.82);
+    g.strokeCircle(x, y, coreRadius + 4);
     g.lineBetween(x - 10, y - 10, x + 10, y + 10);
     g.lineBetween(x + 10, y - 10, x - 10, y + 10);
-  } else {
-    g.lineStyle(2, accentRingColor, 0.92);
-    g.strokeCircle(x, y, innerRadius * 0.82);
-    g.fillStyle(isBeta ? 0xd896b8 : WALL_KICK_EDGE, 0.9);
-    g.fillCircle(x, y, 4.2 * pulse);
   }
 }

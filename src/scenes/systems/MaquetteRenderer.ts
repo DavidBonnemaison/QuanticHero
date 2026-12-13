@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { MatterState } from '../../types';
 
 export const SHADOW_TINT = 0x262a36;
 export const SHADOW_COLOR_STR = 'rgba(38, 42, 54, 0.18)';
@@ -31,6 +32,17 @@ export const SAGE_PLATE_HEX = 0x2e8b6e;
 export const INDIGO_LAB_HEX = 0x5d5499;
 
 export const PHASE_TRANSITION_DURATION_MS = 110;
+export const LIGHTNESS_FLOOR_PCT = 16;
+
+export const BLOCK_SHADOW_PAD = {
+  left: 16,
+  top: 16,
+  right: 32,
+  bottom: 34
+} as const;
+
+const MAX_CACHED_TEXTURES_PER_MANAGER = 256;
+const cachedKeysByManager = new WeakMap<Phaser.Textures.TextureManager, string[]>();
 
 export function easeOutCubic(t: number): number {
   const clamped = Math.max(0, Math.min(1, t));
@@ -156,7 +168,7 @@ export interface BevelColors {
 }
 
 function clampLightness(l: number): number {
-  return Math.max(8, Math.min(96, l));
+  return Math.max(LIGHTNESS_FLOOR_PCT, Math.min(96, l));
 }
 
 /**
@@ -164,22 +176,25 @@ function clampLightness(l: number): number {
  * - topLeftChamfer: L + 12%
  * - faceTop: L + 4%
  * - faceBottom: L - 3%
- * - rightExtrude: L - 14%
+ * - rightExtrude: L - 14% (preserves crisp 315° separation above bottomExtrude)
  * - bottomExtrude: L - 22%
- * All lightness values bounded inside [8%, 96%].
+ * Strict luminance floor L >= 16% on all derived planes (Section 3.5.1, zero pure black).
  */
 export function deriveBevelColors(frontHex: string | number): BevelColors {
   const baseNum = hexToNumber(frontHex);
   const { h, s, l } = hexToHsl(baseNum);
   const faceL = clampLightness(l);
+  const bottomL = clampLightness(l - 22);
+  const rawRightL = clampLightness(l - 14);
+  const rightL = clampLightness(Math.max(rawRightL, Math.min(faceL - 2, bottomL + 3)));
 
   return {
     topLeftChamfer: hslToNumber(h, s, clampLightness(l + 12)),
     faceTop: hslToNumber(h, s, clampLightness(l + 4)),
-    face: l >= 8 && l <= 96 ? baseNum : hslToNumber(h, s, faceL),
+    face: l >= LIGHTNESS_FLOOR_PCT && l <= 96 ? baseNum : hslToNumber(h, s, faceL),
     faceBottom: hslToNumber(h, s, clampLightness(l - 3)),
-    rightExtrude: hslToNumber(h, s, clampLightness(l - 14)),
-    bottomExtrude: hslToNumber(h, s, clampLightness(l - 22))
+    rightExtrude: hslToNumber(h, s, rightL),
+    bottomExtrude: hslToNumber(h, s, bottomL)
   };
 }
 
@@ -189,9 +204,159 @@ interface CanvasLikeTexture {
   refresh?: () => void;
 }
 
+function recordCachedTextureKey(textures: Phaser.Textures.TextureManager, key: string): void {
+  let keys = cachedKeysByManager.get(textures);
+  if (!keys) {
+    keys = [];
+    cachedKeysByManager.set(textures, keys);
+  }
+  const existingIdx = keys.indexOf(key);
+  if (existingIdx >= 0) {
+    keys.splice(existingIdx, 1);
+  }
+  keys.push(key);
+  while (keys.length > MAX_CACHED_TEXTURES_PER_MANAGER) {
+    const oldest = keys.shift();
+    if (oldest && typeof textures.remove === 'function') {
+      try {
+        textures.remove(oldest);
+      } catch {
+        // safe
+      }
+    }
+  }
+}
+
+export function resolveSafeCanvasDpr(logicalWidth: number, logicalHeight: number): number {
+  const rawDpr =
+    typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
+  if (logicalWidth * rawDpr > 2048 || logicalHeight * rawDpr > 2048) {
+    return 1;
+  }
+  return rawDpr;
+}
+
+function getOrCreateCanvasContext(
+  scene: Phaser.Scene,
+  key: string,
+  logicalWidth: number,
+  logicalHeight: number,
+  allowOverwrite = false
+): {
+  canvasTex: CanvasLikeTexture;
+  ctx: CanvasRenderingContext2D;
+  alreadyCached: boolean;
+  dpr: number;
+} | null {
+  if (!scene?.textures || typeof scene.textures.createCanvas !== 'function') {
+    return null;
+  }
+
+  try {
+    if (scene.textures.exists?.(key)) {
+      if (!allowOverwrite) {
+        recordCachedTextureKey(scene.textures, key);
+        const existingTex = scene.textures.get?.(key) as unknown as CanvasLikeTexture | undefined;
+        const existingCtx =
+          existingTex?.getContext?.() ?? existingTex?.canvas?.getContext?.('2d') ?? null;
+        if (existingTex && existingCtx) {
+          return {
+            canvasTex: existingTex,
+            ctx: existingCtx,
+            alreadyCached: true,
+            dpr: resolveSafeCanvasDpr(logicalWidth, logicalHeight)
+          };
+        }
+      } else if (typeof scene.textures.remove === 'function') {
+        scene.textures.remove(key);
+      }
+    }
+
+    const dpr = resolveSafeCanvasDpr(logicalWidth, logicalHeight);
+    const physW = Math.max(1, Math.ceil(logicalWidth * dpr));
+    const physH = Math.max(1, Math.ceil(logicalHeight * dpr));
+    const canvasTex = scene.textures.createCanvas(
+      key,
+      physW,
+      physH
+    ) as unknown as CanvasLikeTexture | null;
+    if (!canvasTex) return null;
+
+    const ctx =
+      typeof canvasTex.getContext === 'function'
+        ? canvasTex.getContext()
+        : (canvasTex.canvas?.getContext?.('2d') ?? null);
+    if (!ctx) return null;
+
+    ctx.setTransform?.(1, 0, 0, 1, 0, 0);
+    ctx.clearRect?.(0, 0, physW, physH);
+    if (dpr !== 1) {
+      ctx.scale?.(dpr, dpr);
+    }
+    recordCachedTextureKey(scene.textures, key);
+    return { canvasTex, ctx, alreadyCached: false, dpr };
+  } catch {
+    return null;
+  }
+}
+
+export function drawViewportAoToContext(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  frameThickness = 12,
+  topOffset = 0,
+  drawBorderOnly = false
+): void {
+  const safeTop = Math.max(0, Math.min(height - 16, topOffset));
+  const arenaH = Math.max(16, height - safeTop);
+  const t = Math.max(4, Math.min(frameThickness, Math.min(width, arenaH) * 0.25));
+  const ix = drawBorderOnly ? t : 0;
+  const iy = drawBorderOnly ? safeTop + t : 0;
+  const iw = drawBorderOnly ? Math.max(1, width - t * 2) : width;
+  const ih = drawBorderOnly ? Math.max(1, arenaH - t * 2) : height;
+
+  // Top internal AO vignette (32 px, 0.14 -> 0)
+  const topDepth = Math.min(32, ih);
+  const topGrad = ctx.createLinearGradient(ix, iy, ix, iy + topDepth);
+  topGrad.addColorStop(0, shadowColorRgba(0.14));
+  topGrad.addColorStop(1, shadowColorRgba(0));
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(ix, iy, iw, topDepth);
+
+  // Left internal AO vignette (32 px, 0.14 -> 0)
+  const leftDepth = Math.min(32, iw);
+  const leftGrad = ctx.createLinearGradient(ix, iy, ix + leftDepth, iy);
+  leftGrad.addColorStop(0, shadowColorRgba(0.14));
+  leftGrad.addColorStop(1, shadowColorRgba(0));
+  ctx.fillStyle = leftGrad;
+  ctx.fillRect(ix, iy, leftDepth, ih);
+
+  // Bottom AO vignette (12 px, 0.05 -> 0)
+  const bottomDepth = Math.min(12, ih);
+  const bottomGrad = ctx.createLinearGradient(ix, iy + ih, ix, iy + ih - bottomDepth);
+  bottomGrad.addColorStop(0, shadowColorRgba(0.05));
+  bottomGrad.addColorStop(1, shadowColorRgba(0));
+  ctx.fillStyle = bottomGrad;
+  ctx.fillRect(ix, iy + ih - bottomDepth, iw, bottomDepth);
+
+  // Right AO vignette (12 px, 0.05 -> 0)
+  const rightDepth = Math.min(12, iw);
+  const rightGrad = ctx.createLinearGradient(ix + iw, iy, ix + iw - rightDepth, iy);
+  rightGrad.addColorStop(0, shadowColorRgba(0.05));
+  rightGrad.addColorStop(1, shadowColorRgba(0));
+  ctx.fillStyle = rightGrad;
+  ctx.fillRect(ix + iw - rightDepth, iy, rightDepth, ih);
+
+  // 1 px bottom/right inner highlight catching 315° light
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
+  ctx.fillRect(ix, iy + ih - 1, iw, 1);
+  ctx.fillRect(ix + iw - 1, iy, 1, ih);
+}
+
 /**
  * Pre-renders the Z0 recessed architectural plate with asymmetric internal AO
- * (28 px top/left 0.14->0, 12 px bottom/right 0.05->0, 1 px bottom/right highlight).
+ * (top/left 0.14->0, bottom/right 0.05->0, 1 px bottom/right highlight).
  * Safely returns null in headless unit-test mocks without canvas textures.
  */
 export function createArenaBackdropTexture(
@@ -225,43 +390,47 @@ export function createArenaBackdropTexture(
     ctx.fillStyle = z0Hex;
     ctx.fillRect(0, 0, w, h);
 
-    // Top AO vignette (28 px, 0.14 -> 0)
-    const topDepth = Math.min(28, h);
-    const topGrad = ctx.createLinearGradient(0, 0, 0, topDepth);
-    topGrad.addColorStop(0, shadowColorRgba(0.14));
-    topGrad.addColorStop(1, shadowColorRgba(0));
-    ctx.fillStyle = topGrad;
-    ctx.fillRect(0, 0, w, topDepth);
+    drawViewportAoToContext(ctx, w, h, 0, 0, false);
 
-    // Left AO vignette (28 px, 0.14 -> 0)
-    const leftDepth = Math.min(28, w);
-    const leftGrad = ctx.createLinearGradient(0, 0, leftDepth, 0);
-    leftGrad.addColorStop(0, shadowColorRgba(0.14));
-    leftGrad.addColorStop(1, shadowColorRgba(0));
-    ctx.fillStyle = leftGrad;
-    ctx.fillRect(0, 0, leftDepth, h);
+    canvasTex.refresh?.();
+    return key;
+  } catch {
+    return null;
+  }
+}
 
-    // Bottom AO vignette (12 px, 0.05 -> 0)
-    const bottomDepth = Math.min(12, h);
-    const bottomGrad = ctx.createLinearGradient(0, h, 0, h - bottomDepth);
-    bottomGrad.addColorStop(0, shadowColorRgba(0.05));
-    bottomGrad.addColorStop(1, shadowColorRgba(0));
-    ctx.fillStyle = bottomGrad;
-    ctx.fillRect(0, h - bottomDepth, w, bottomDepth);
+/**
+ * Pre-renders permanent viewport-locked internal AO (scrollFactor 0) under Top HUD
+ * with transparent interior so cameras scroll freely with zero seams on short levels (Section 3.4).
+ */
+export function createViewportAoTexture(
+  scene: Phaser.Scene,
+  key: string,
+  width: number,
+  height: number,
+  frameThickness = 12,
+  topOffset = 0
+): string | null {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  if (!scene?.textures || typeof scene.textures.createCanvas !== 'function') {
+    return null;
+  }
 
-    // Right AO vignette (12 px, 0.05 -> 0)
-    const rightDepth = Math.min(12, w);
-    const rightGrad = ctx.createLinearGradient(w, 0, w - rightDepth, 0);
-    rightGrad.addColorStop(0, shadowColorRgba(0.05));
-    rightGrad.addColorStop(1, shadowColorRgba(0));
-    ctx.fillStyle = rightGrad;
-    ctx.fillRect(w - rightDepth, 0, rightDepth, h);
+  try {
+    if (scene.textures.exists?.(key)) {
+      return key;
+    }
+    const canvasTex = scene.textures.createCanvas(key, w, h) as unknown as CanvasLikeTexture | null;
+    if (!canvasTex) return null;
+    const ctx =
+      typeof canvasTex.getContext === 'function'
+        ? canvasTex.getContext()
+        : (canvasTex.canvas?.getContext?.('2d') ?? null);
+    if (!ctx) return null;
 
-    // 1 px bottom/right inner highlight catching 315° light
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
-    ctx.fillRect(0, h - 1, w, 1);
-    ctx.fillRect(w - 1, 0, 1, h);
-
+    ctx.clearRect?.(0, 0, w, h);
+    drawViewportAoToContext(ctx, w, h, frameThickness, topOffset, true);
     canvasTex.refresh?.();
     return key;
   } catch {
@@ -276,38 +445,96 @@ export function drawViewportFrame(
   graphics: Phaser.GameObjects.Graphics,
   width: number,
   height: number,
-  frameThickness = 12
+  frameThickness = 12,
+  topOffset = 0
 ): void {
-  const t = Math.max(4, Math.min(frameThickness, Math.min(width, height) * 0.25));
+  const safeTop = Math.max(0, Math.min(height - 16, topOffset));
+  const arenaH = Math.max(16, height - safeTop);
+  const t = Math.max(4, Math.min(frameThickness, Math.min(width, arenaH) * 0.25));
   const innerW = Math.max(0, width - t * 2);
-  const innerH = Math.max(0, height - t * 2);
+  const innerH = Math.max(0, arenaH - t * 2);
 
   graphics.setDepth?.(90);
   graphics.setScrollFactor?.(0);
 
   // Outer maquette frame bars
   graphics.fillStyle(MAQUETTE_FRAME_HEX, 1);
-  graphics.fillRect(0, 0, width, t);
-  graphics.fillRect(0, height - t, width, t);
-  graphics.fillRect(0, t, t, innerH);
-  graphics.fillRect(width - t, t, t, innerH);
+  graphics.fillRect(0, safeTop, width, t);
+  graphics.fillRect(0, safeTop + arenaH - t, width, t);
+  graphics.fillRect(0, safeTop + t, t, innerH);
+  graphics.fillRect(width - t, safeTop + t, t, innerH);
 
   // Subtle 315° inset bevel along the recessed opening
   graphics.fillStyle(SHADOW_TINT, 0.16);
-  graphics.fillRect(t, t, innerW, Math.min(2, innerH));
-  graphics.fillRect(t, t, Math.min(2, innerW), innerH);
+  graphics.fillRect(t, safeTop + t, innerW, Math.min(2, innerH));
+  graphics.fillRect(t, safeTop + t, Math.min(2, innerW), innerH);
 
   graphics.fillStyle(0xffffff, 0.72);
-  graphics.fillRect(t, height - t - 1.5, innerW, 1.5);
-  graphics.fillRect(width - t - 1.5, t, 1.5, innerH);
+  graphics.fillRect(t, safeTop + arenaH - t - 1.5, innerW, 1.5);
+  graphics.fillRect(width - t - 1.5, safeTop + t, 1.5, innerH);
 
   // Crisp miter corner seams & rim hairline
   graphics.lineStyle(1, 0xd4cec2, 0.85);
-  graphics.lineBetween(0, 0, t, t);
-  graphics.lineBetween(width, 0, width - t, t);
-  graphics.lineBetween(0, height, t, height - t);
-  graphics.lineBetween(width, height, width - t, height - t);
-  graphics.strokeRect?.(t, t, innerW, innerH);
+  graphics.lineBetween(0, safeTop, t, safeTop + t);
+  graphics.lineBetween(width, safeTop, width - t, safeTop + t);
+  graphics.lineBetween(0, safeTop + arenaH, t, safeTop + arenaH - t);
+  graphics.lineBetween(width, safeTop + arenaH, width - t, safeTop + arenaH - t);
+  graphics.strokeRect?.(t, safeTop + t, innerW, innerH);
+}
+
+export type WallKickSides = 'left' | 'right' | 'both';
+
+export interface WallKickInlayRect {
+  side: 'left' | 'right';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Computes exact flush cyan wall-kick inlay strip rectangles on top of a dark
+ * family carrier block (Section 3.5.2):
+ * - Top/bottom dark caps preserved intact (6-8 px)
+ * - Narrow pillars (width <= 28 px, two-sided) preserve >= 40% dark center core + two 4-6 px flanks
+ */
+export function computeWallKickInlayRects(
+  width: number,
+  height: number,
+  sides: WallKickSides = 'both'
+): WallKickInlayRect[] {
+  const w = Math.max(4, width);
+  const h = Math.max(4, height);
+  const capH =
+    h >= 20 ? Math.min(8, Math.max(6, Math.round(h * 0.08))) : Math.max(2, Math.floor(h * 0.2));
+  const inlayY = Math.min(capH, Math.floor(h * 0.35));
+  const inlayH = Math.max(2, h - inlayY * 2);
+
+  if (sides === 'both' && w <= 28) {
+    const maxFlank = w <= 24 ? 4 : 5;
+    const minCore = Math.ceil(w * 0.42);
+    const maxTotalFlanks = Math.max(4, w - minCore);
+    const flankW = Math.max(2, Math.min(maxFlank, Math.floor(maxTotalFlanks / 2)));
+    const clampedFlank = w >= 12 ? Math.max(4, Math.min(maxFlank, flankW)) : flankW;
+    return [
+      { side: 'left', x: 0, y: inlayY, width: clampedFlank, height: inlayH },
+      { side: 'right', x: w - clampedFlank, y: inlayY, width: clampedFlank, height: inlayH }
+    ];
+  }
+
+  const plateW = Math.max(4, Math.min(8, Math.floor(w * 0.28)));
+  const finalW =
+    sides === 'both'
+      ? Math.min(plateW, Math.floor(w * 0.28))
+      : Math.min(8, Math.max(4, Math.min(plateW, w - 4)));
+  const rects: WallKickInlayRect[] = [];
+  if (sides === 'left' || sides === 'both') {
+    rects.push({ side: 'left', x: 0, y: inlayY, width: finalW, height: inlayH });
+  }
+  if (sides === 'right' || sides === 'both') {
+    rects.push({ side: 'right', x: w - finalW, y: inlayY, width: finalW, height: inlayH });
+  }
+  return rects;
 }
 
 export interface ExtrudedBlockOptions {
@@ -319,15 +546,490 @@ export interface ExtrudedBlockOptions {
   extrude?: number;
   phase?: 'cyan' | 'magenta';
   isWallKick?: boolean;
+  wallKickSides?: WallKickSides;
+  matterState?: MatterState;
+  hasDecay?: boolean;
+  isGate?: boolean;
   chamferSize?: number;
   depthPx?: number;
   castShadow?: boolean;
 }
 
+export interface CachedBlockTexture {
+  key: string;
+  padLeft: number;
+  padTop: number;
+  logicalWidth: number;
+  logicalHeight: number;
+}
+
+function fillPathPoly(
+  ctx: CanvasRenderingContext2D,
+  pts: ReadonlyArray<readonly [number, number]>
+): void {
+  if (pts.length < 3 || typeof ctx.beginPath !== 'function') return;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    ctx.lineTo(pts[i][0], pts[i][1]);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function getEffectiveBlockColors(
+  frontHex: string | number,
+  matterState?: MatterState
+): {
+  bevel: BevelColors;
+  faceTopHex: string;
+  faceMidHex: string;
+  faceBotHex: string;
+  chamferHex: string;
+  rightExtrudeHex: string;
+  bottomExtrudeHex: string;
+} {
+  if (matterState === 'plasma') {
+    return {
+      bevel: deriveBevelColors('#D9A13B'),
+      faceTopHex: '#E3B14D',
+      faceMidHex: '#D9A13B',
+      faceBotHex: '#C9922F',
+      chamferHex: '#ECC26B',
+      rightExtrudeHex: '#C28D28',
+      bottomExtrudeHex: '#B07D20'
+    };
+  }
+  if (matterState === 'cryo') {
+    const bevel = deriveBevelColors('#D7E7EE');
+    return {
+      bevel,
+      faceTopHex: '#E6F1F5',
+      faceMidHex: '#D7E7EE',
+      faceBotHex: '#C4D9E2',
+      chamferHex: '#FFFFFF',
+      rightExtrudeHex: numberToHex(bevel.rightExtrude),
+      bottomExtrudeHex: numberToHex(bevel.bottomExtrude)
+    };
+  }
+  const bevel = deriveBevelColors(frontHex);
+  return {
+    bevel,
+    faceTopHex: numberToHex(bevel.faceTop),
+    faceMidHex: numberToHex(bevel.face),
+    faceBotHex: numberToHex(bevel.faceBottom),
+    chamferHex: numberToHex(bevel.topLeftChamfer),
+    rightExtrudeHex: numberToHex(bevel.rightExtrude),
+    bottomExtrudeHex: numberToHex(bevel.bottomExtrude)
+  };
+}
+
+/**
+ * Pre-renders a Z3 architectural extruded block onto a cached HTML5 CanvasTexture
+ * with real blurred 315° shadow, L>=16% HSL slices, 315° face linear gradient,
+ * 2-3 px chamfer, and architectural wall-kick/plasma/cryo/phase/gate inlays.
+ */
+export function createExtrudedBlockTexture(
+  scene: Phaser.Scene,
+  opts: Omit<ExtrudedBlockOptions, 'x' | 'y'>
+): CachedBlockTexture | null {
+  const w = Math.max(1, Math.round(opts.width));
+  const h = Math.max(1, Math.round(opts.height));
+  const ext = Math.max(0, Math.round(opts.depthPx ?? 9));
+  const chamfer = Math.min(opts.chamferSize ?? 2.5, w * 0.35, h * 0.35);
+  const frontNorm = numberToHex(hexToNumber(opts.frontHex));
+  const sides = opts.wallKickSides ?? 'both';
+  const matter = opts.matterState ?? 'solid';
+  const padLeft = BLOCK_SHADOW_PAD.left;
+  const padTop = BLOCK_SHADOW_PAD.top;
+  const logicalWidth = w + ext + padLeft + BLOCK_SHADOW_PAD.right;
+  const logicalHeight = h + ext + padTop + BLOCK_SHADOW_PAD.bottom;
+
+  const key = [
+    'maq_blk',
+    w,
+    h,
+    frontNorm,
+    ext,
+    chamfer,
+    opts.phase ?? 'none',
+    opts.isWallKick ? `wk_${sides}` : 'solid',
+    matter,
+    opts.hasDecay ? 'decay' : 'nodecay',
+    opts.isGate ? 'gate' : 'plat',
+    opts.castShadow === false ? 'noshad' : 'shad'
+  ].join('_');
+
+  const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
+  if (!created) return null;
+  if (created.alreadyCached) {
+    return { key, padLeft, padTop, logicalWidth, logicalHeight };
+  }
+
+  const { canvasTex, ctx } = created;
+  const palette = getEffectiveBlockColors(opts.frontHex, opts.matterState);
+  const x0 = padLeft;
+  const y0 = padTop;
+
+  // 1. Real blurred offset drop shadow on transparent padding
+  if (opts.castShadow !== false && typeof ctx.beginPath === 'function') {
+    ctx.save?.();
+    ctx.shadowColor = SHADOW_COLOR_STR;
+    ctx.shadowBlur = matter === 'plasma' ? 8 : 10;
+    ctx.shadowOffsetX = 6;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = palette.bottomExtrudeHex;
+    fillPathPoly(ctx, [
+      [x0, y0],
+      [x0 + w, y0],
+      [x0 + w + ext, y0 + ext],
+      [x0 + w + ext, y0 + h + ext],
+      [x0 + ext, y0 + h + ext],
+      [x0, y0 + h]
+    ]);
+    ctx.restore?.();
+  }
+
+  // 2. Right & bottom 2.5D mitered extrusions (strictly >= 16% L, zero black)
+  if (ext > 0) {
+    ctx.fillStyle = palette.rightExtrudeHex;
+    fillPathPoly(ctx, [
+      [x0 + w, y0],
+      [x0 + w + ext, y0 + ext],
+      [x0 + w + ext, y0 + h + ext],
+      [x0 + w, y0 + h]
+    ]);
+
+    ctx.fillStyle = palette.bottomExtrudeHex;
+    fillPathPoly(ctx, [
+      [x0, y0 + h],
+      [x0 + w, y0 + h],
+      [x0 + w + ext, y0 + h + ext],
+      [x0 + ext, y0 + h + ext]
+    ]);
+  }
+
+  // 3. Smooth matte front face with 315° linear gradient (+4% L -> -3% L)
+  if (typeof ctx.createLinearGradient === 'function') {
+    const grad = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
+    grad.addColorStop(0, palette.faceTopHex);
+    grad.addColorStop(0.5, palette.faceMidHex);
+    grad.addColorStop(1, palette.faceBotHex);
+    ctx.fillStyle = grad;
+  } else {
+    ctx.fillStyle = palette.faceMidHex;
+  }
+  ctx.fillRect(x0, y0, w, h);
+
+  // 4. Softened top-left chamfer (2-3 px) + 1 px delicate upper-left bevel highlight
+  ctx.save?.();
+  ctx.globalAlpha = 0.94;
+  ctx.fillStyle = palette.chamferHex;
+  ctx.fillRect(x0, y0, w, chamfer);
+  ctx.fillRect(x0, y0, chamfer, h);
+  ctx.globalAlpha = 0.24;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x0, y0, w, 1);
+  ctx.fillRect(x0, y0, 1, h);
+  ctx.restore?.();
+
+  // 5. Matter & functional inlays
+  if (matter === 'plasma') {
+    ctx.fillStyle = '#ECC26B';
+    ctx.fillRect(x0 + 1, y0 + 1, Math.max(2, w - 2), Math.min(2.5, h * 0.25));
+  } else if (matter === 'cryo') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+    ctx.fillRect(x0 + 1, y0 + 1, Math.max(2, w - 2), 1.5);
+    ctx.fillRect(x0 + 1, y0 + 1, 1.5, Math.max(2, h - 2));
+    ctx.fillStyle = 'rgba(163, 188, 200, 0.70)';
+    ctx.fillRect(x0 + 6, y0 + 5, Math.min(18, Math.max(4, w - 12)), 1);
+  }
+
+  if (opts.hasDecay) {
+    const grooveX = x0 + Math.min(6, w * 0.14);
+    const grooveW = Math.max(0, w - Math.min(6, w * 0.14) * 2);
+    if (grooveW > 2) {
+      for (let gIdx = 1; gIdx <= 3; gIdx++) {
+        const gy = y0 + (h * gIdx) / 4;
+        ctx.fillStyle = 'rgba(38, 42, 54, 0.24)';
+        ctx.fillRect(grooveX, gy, grooveW, 1);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.fillRect(grooveX, gy + 1, grooveW, 1);
+      }
+    }
+  }
+
+  if (opts.isWallKick) {
+    const inlayRects = computeWallKickInlayRects(w, h, sides);
+    for (const r of inlayRects) {
+      const rx = x0 + r.x;
+      const ry = y0 + r.y;
+
+      // Wrap matte cyan inlay across the 3D right extrusion face when bounceable on the right side
+      // (top/bottom 6-8 px caps remain dark family carrier color)
+      if (r.side === 'right' && ext > 0 && typeof ctx.beginPath === 'function') {
+        ctx.save?.();
+        ctx.shadowColor = 'rgba(82, 196, 214, 0.18)';
+        ctx.shadowBlur = 6;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle = '#3AA4B8';
+        fillPathPoly(ctx, [
+          [x0 + w, ry],
+          [x0 + w + ext, ry + ext],
+          [x0 + w + ext, ry + r.height + ext],
+          [x0 + w, ry + r.height]
+        ]);
+        ctx.restore?.();
+
+        if (typeof ctx.moveTo === 'function' && typeof ctx.stroke === 'function') {
+          ctx.strokeStyle = '#8AE0EC';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x0 + w, ry);
+          ctx.lineTo(x0 + w + ext, ry + ext);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#2D8596';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x0 + w, ry + r.height);
+          ctx.lineTo(x0 + w + ext, ry + r.height + ext);
+          ctx.stroke();
+        }
+      }
+
+      // Matte diffuse cyan bounce cast outward only (zero BlendModes.ADD, never bleeds onto dark spine)
+      ctx.save?.();
+      ctx.shadowColor = 'rgba(82, 196, 214, 0.18)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetX = r.side === 'left' ? -3 : 3;
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = '#52C4D6';
+      ctx.fillRect(rx, ry, r.width, r.height);
+      ctx.restore?.();
+
+      // Inner crisp #8AE0EC 1.5 px chamfer along outer active edge + #379CB0 recessed inner seam
+      const edgeW = Math.min(1.5, r.width);
+      ctx.fillStyle = '#8AE0EC';
+      if (r.side === 'left') {
+        ctx.fillRect(rx, ry, edgeW, r.height);
+        ctx.fillStyle = '#379CB0';
+        ctx.fillRect(rx + r.width - 1, ry, 1, r.height);
+      } else {
+        ctx.fillRect(rx + r.width - edgeW, ry, edgeW, r.height);
+        ctx.fillStyle = '#379CB0';
+        ctx.fillRect(rx, ry, 1, r.height);
+      }
+      ctx.fillStyle = '#8AE0EC';
+      ctx.fillRect(rx, ry, r.width, 1);
+      ctx.fillStyle = '#379CB0';
+      ctx.fillRect(rx, ry + r.height - 1, r.width, 1);
+    }
+  } else if (opts.phase === 'cyan') {
+    const barW = Math.max(2, w - 4);
+    const barH = Math.min(2.5, Math.max(1.5, h * 0.2));
+    ctx.fillStyle = '#52C4D6';
+    ctx.fillRect(x0 + 2, y0 + 2, barW, barH);
+    ctx.fillStyle = 'rgba(138, 224, 236, 0.85)';
+    ctx.fillRect(x0 + 2, y0 + 2, barW, 1);
+  } else if (opts.phase === 'magenta') {
+    const innerW = Math.max(6, w - 6);
+    const barH = Math.min(2.5, Math.max(1.5, h * 0.2));
+    const notchW = Math.min(4, innerW * 0.16);
+    const segW = Math.max(2, (innerW - notchW * 2) / 3);
+    ctx.fillStyle = '#379CB0';
+    ctx.fillRect(x0 + 3, y0 + 2, segW, barH);
+    ctx.fillRect(x0 + 3 + segW + notchW, y0 + 2, segW, barH);
+    ctx.fillRect(x0 + 3 + (segW + notchW) * 2, y0 + 2, segW, barH);
+  }
+
+  if (opts.isGate && typeof ctx.beginPath === 'function') {
+    const stripeW = Math.max(2, Math.min(4, Math.min(w, h) * 0.14));
+    ctx.save?.();
+    ctx.strokeStyle = '#D9A13B';
+    ctx.lineWidth = stripeW;
+    ctx.beginPath();
+    if (w > h * 1.5) {
+      ctx.moveTo(x0 + w * 0.25, y0 + h - 3);
+      ctx.lineTo(x0 + w * 0.4, y0 + 3);
+      ctx.moveTo(x0 + w * 0.6, y0 + h - 3);
+      ctx.lineTo(x0 + w * 0.75, y0 + 3);
+    } else {
+      ctx.moveTo(x0 + 3, y0 + h * 0.35);
+      ctx.lineTo(x0 + w - 3, y0 + h * 0.15);
+      ctx.moveTo(x0 + 3, y0 + h * 0.78);
+      ctx.lineTo(x0 + w - 3, y0 + h * 0.58);
+    }
+    ctx.stroke?.();
+    ctx.restore?.();
+  }
+
+  canvasTex.refresh?.();
+  return { key, padLeft, padTop, logicalWidth, logicalHeight };
+}
+
+/**
+ * Pre-renders a breakable cracked tile assembly onto a cached CanvasTexture
+ * with soft drop shadow, 1.5 px seams, and ochre #D9A13B perimeter rim.
+ */
+export function createCrackedBlockTexture(
+  scene: Phaser.Scene,
+  width: number,
+  height: number,
+  frontHex: string | number = '#D9D4C8'
+): CachedBlockTexture | null {
+  const w = Math.max(12, Math.round(width));
+  const h = Math.max(8, Math.round(height));
+  const ext = 7;
+  const frontNorm = numberToHex(hexToNumber(frontHex));
+  const padLeft = BLOCK_SHADOW_PAD.left;
+  const padTop = BLOCK_SHADOW_PAD.top;
+  const logicalWidth = w + ext + padLeft + BLOCK_SHADOW_PAD.right;
+  const logicalHeight = h + ext + padTop + BLOCK_SHADOW_PAD.bottom;
+  const key = `maq_crack_${w}_${h}_${frontNorm}`;
+
+  const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
+  if (!created) return null;
+  if (created.alreadyCached) {
+    return { key, padLeft, padTop, logicalWidth, logicalHeight };
+  }
+
+  const { canvasTex, ctx } = created;
+  const palette = getEffectiveBlockColors(frontHex);
+  const tileCount = w >= 96 ? 4 : 3;
+  const seamPx = 1.5;
+  const tileWidth = (w - seamPx * (tileCount - 1)) / tileCount;
+  const x0 = padLeft;
+  const y0 = padTop;
+
+  // Soft outer shadow behind tile assembly
+  if (typeof ctx.beginPath === 'function') {
+    ctx.save?.();
+    ctx.shadowColor = SHADOW_COLOR_STR;
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetX = 6;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = palette.bottomExtrudeHex;
+    fillPathPoly(ctx, [
+      [x0, y0],
+      [x0 + w, y0],
+      [x0 + w + ext, y0 + ext],
+      [x0 + w + ext, y0 + h + ext],
+      [x0 + ext, y0 + h + ext],
+      [x0, y0 + h]
+    ]);
+    ctx.restore?.();
+  }
+
+  // Crisp dark backing inside tile seams
+  ctx.fillStyle = 'rgba(38, 42, 54, 0.55)';
+  ctx.fillRect(x0, y0, w, h);
+
+  for (let i = 0; i < tileCount; i++) {
+    const tx = x0 + i * (tileWidth + seamPx);
+    if (ext > 0) {
+      ctx.fillStyle = palette.rightExtrudeHex;
+      fillPathPoly(ctx, [
+        [tx + tileWidth, y0],
+        [tx + tileWidth + ext, y0 + ext],
+        [tx + tileWidth + ext, y0 + h + ext],
+        [tx + tileWidth, y0 + h]
+      ]);
+      ctx.fillStyle = palette.bottomExtrudeHex;
+      fillPathPoly(ctx, [
+        [tx, y0 + h],
+        [tx + tileWidth, y0 + h],
+        [tx + tileWidth + ext, y0 + h + ext],
+        [tx + ext, y0 + h + ext]
+      ]);
+    }
+    if (typeof ctx.createLinearGradient === 'function') {
+      const grad = ctx.createLinearGradient(tx, y0, tx + tileWidth, y0 + h);
+      grad.addColorStop(0, palette.faceTopHex);
+      grad.addColorStop(1, palette.faceBotHex);
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = palette.faceMidHex;
+    }
+    ctx.fillRect(tx, y0, tileWidth, h);
+    ctx.fillStyle = palette.chamferHex;
+    ctx.fillRect(tx, y0, tileWidth, 2);
+    ctx.fillRect(tx, y0, 2, h);
+  }
+
+  if (typeof ctx.strokeRect === 'function') {
+    ctx.strokeStyle = '#D9A13B';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x0, y0, w, h);
+  }
+
+  canvasTex.refresh?.();
+  return { key, padLeft, padTop, logicalWidth, logicalHeight };
+}
+
+/**
+ * Pre-renders a recessed Z2 cavity onto a cached CanvasTexture with real soft
+ * clipped inner top-left AO shadow and bright bottom-right 315° highlight rim.
+ */
+export function createRecessedCavityTexture(
+  scene: Phaser.Scene,
+  width: number,
+  height: number,
+  cavityHex: string | number
+): CachedBlockTexture | null {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  const cavNorm = numberToHex(hexToNumber(cavityHex));
+  const key = `maq_cav_${w}_${h}_${cavNorm}`;
+
+  const created = getOrCreateCanvasContext(scene, key, w, h);
+  if (!created) return null;
+  if (created.alreadyCached) {
+    return { key, padLeft: 0, padTop: 0, logicalWidth: w, logicalHeight: h };
+  }
+
+  const { canvasTex, ctx } = created;
+  ctx.fillStyle = cavNorm;
+  ctx.fillRect(0, 0, w, h);
+
+  // Soft clipped top-left inset AO shadow
+  ctx.save?.();
+  if (typeof ctx.beginPath === 'function' && typeof ctx.clip === 'function') {
+    ctx.beginPath();
+    ctx.rect?.(0, 0, w, h);
+    ctx.clip();
+    ctx.shadowColor = SHADOW_COLOR_STR;
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 3;
+    ctx.strokeStyle = 'rgba(38, 42, 54, 0.25)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect?.(-1.5, -1.5, w + 3, h + 3);
+  } else {
+    ctx.fillStyle = shadowColorRgba(0.16);
+    ctx.fillRect(0, 0, w, Math.min(3, h));
+    ctx.fillRect(0, 0, Math.min(2.5, w), h);
+  }
+  ctx.restore?.();
+
+  // Bottom/right 1 px bright rim catching 315° light
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.fillRect(0, h - 1, w, 1);
+  ctx.fillRect(w - 1, 0, 1, h);
+
+  ctx.fillStyle = shadowColorRgba(0.2);
+  ctx.fillRect(0, 0, w, 1);
+  ctx.fillRect(0, 0, 1, h);
+
+  canvasTex.refresh?.();
+  return { key, padLeft: 0, padTop: 0, logicalWidth: w, logicalHeight: h };
+}
+
 /**
  * Draws a smooth matte Z3 architectural solid with 315° stepped face gradient,
- * 2.5 px top-left chamfer, 9 px right/bottom extrusion, soft offset shadow,
- * and optional Phase-A / Phase-B / Wall-Kick inlays.
+ * 2.5 px top-left chamfer, 9 px right/bottom extrusion (L >= 16%), soft offset shadow,
+ * and optional Phase-A / Phase-B / Wall-Kick lateral inlays (Graphics fallback for headless tests).
  */
 export function drawExtrudedBlock(
   graphics: Phaser.GameObjects.Graphics,
@@ -339,7 +1041,10 @@ export function drawExtrudedBlock(
   const bx = opts.x - 3 * e;
   const by = opts.y - 4 * e;
   const ext = (opts.depthPx ?? 9) * e;
+  const isPlasma = opts.matterState === 'plasma';
   const bevel = deriveBevelColors(opts.frontHex);
+  const rightColor = isPlasma ? 0xc28d28 : bevel.rightExtrude;
+  const bottomColor = isPlasma ? BUMPER_SHADOW : bevel.bottomExtrude;
 
   // 1. Soft offset drop shadow (+6/+8 px scaled by extrude)
   if (opts.castShadow !== false && e > 0.01) {
@@ -351,13 +1056,13 @@ export function drawExtrudedBlock(
     graphics.fillRect(sx, sy, w + ext, h + ext);
   }
 
-  // 2. Right & Bottom 2.5D mitered extrusion slabs
+  // 2. Right & Bottom 2.5D mitered extrusion slabs (strict L >= 16%)
   if (ext > 0.25) {
-    graphics.fillStyle(bevel.rightExtrude, 1);
+    graphics.fillStyle(rightColor, 1);
     graphics.fillTriangle(bx + w, by, bx + w + ext, by + ext, bx + w + ext, by + h + ext);
     graphics.fillTriangle(bx + w, by, bx + w + ext, by + h + ext, bx + w, by + h);
 
-    graphics.fillStyle(bevel.bottomExtrude, 1);
+    graphics.fillStyle(bottomColor, 1);
     graphics.fillTriangle(bx, by + h, bx + w, by + h, bx + w + ext, by + h + ext);
     graphics.fillTriangle(bx, by + h, bx + w + ext, by + h + ext, bx + ext, by + h + ext);
   }
@@ -383,29 +1088,37 @@ export function drawExtrudedBlock(
   graphics.lineBetween(bx, by, bx + w, by);
   graphics.lineBetween(bx, by, bx, by + h);
 
-  // 5. Phase-A / Phase-B / Wall-Kick functional inlays
+  // 5. Phase-A / Phase-B / Architectural Wall-Kick lateral inlays
   if (opts.isWallKick) {
-    // Subtle matte cyan diffuse bounce (max 4 px, zero BlendModes.ADD)
-    graphics.fillStyle(WALL_KICK_FACE, 0.08);
-    graphics.fillRect(bx - 4, by - 4, w + 8, h + 8);
-    graphics.fillStyle(WALL_KICK_FACE, 0.18);
-    graphics.fillRect(bx - 2, by - 2, w + 4, h + 4);
+    const inlayRects = computeWallKickInlayRects(w, h, opts.wallKickSides ?? 'both');
+    for (const r of inlayRects) {
+      const rx = bx + r.x;
+      const ry = by + r.y;
 
-    // Flush inlaid cyan plaque
-    const insetX = Math.min(2, w * 0.15);
-    const insetY = Math.min(3, h * 0.15);
-    const pw = Math.max(2, w - insetX * 2);
-    const ph = Math.max(2, h - insetY * 2);
-    graphics.fillStyle(WALL_KICK_FACE, 1);
-    graphics.fillRect(bx + insetX, by + insetY, pw, ph);
+      // Subtle matte cyan diffuse bounce on the active lateral edge ONLY (zero BlendModes.ADD)
+      const bounceX = r.side === 'left' ? rx - 3 : rx;
+      graphics.fillStyle(WALL_KICK_FACE, 0.18);
+      graphics.fillRect(bounceX, ry - 1, r.width + 3, r.height + 2);
 
-    graphics.fillStyle(WALL_KICK_EDGE, 0.95);
-    graphics.fillRect(bx + insetX, by + insetY, pw, Math.min(1.5, ph));
-    graphics.fillRect(bx + insetX, by + insetY, Math.min(1.5, pw), ph);
+      // Flush inlaid cyan plaque
+      graphics.fillStyle(WALL_KICK_FACE, 1);
+      graphics.fillRect(rx, ry, r.width, r.height);
 
-    graphics.lineStyle(1, WALL_KICK_SHADOW, 0.85);
-    graphics.lineBetween(bx + insetX + pw, by + insetY, bx + insetX + pw, by + insetY + ph);
-    graphics.lineBetween(bx + insetX, by + insetY + ph, bx + insetX + pw, by + insetY + ph);
+      // 1.5 px outer highlight chamfer & inner seam
+      const edgeW = Math.min(1.5, r.width);
+      graphics.fillStyle(WALL_KICK_EDGE, 0.95);
+      graphics.fillRect(rx, ry, r.width, Math.min(1.5, r.height));
+      if (r.side === 'left') {
+        graphics.fillRect(rx, ry, edgeW, r.height);
+        graphics.lineStyle(1, WALL_KICK_SHADOW, 0.85);
+        graphics.lineBetween(rx + r.width, ry, rx + r.width, ry + r.height);
+      } else {
+        graphics.fillRect(rx + r.width - edgeW, ry, edgeW, r.height);
+        graphics.lineStyle(1, WALL_KICK_SHADOW, 0.85);
+        graphics.lineBetween(rx, ry, rx, ry + r.height);
+      }
+      graphics.lineBetween(rx, ry + r.height, rx + r.width, ry + r.height);
+    }
   } else if (opts.phase === 'cyan') {
     const barW = Math.max(2, w - 4);
     const barH = Math.min(2.5, Math.max(1.5, h * 0.2));

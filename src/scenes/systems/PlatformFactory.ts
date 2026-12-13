@@ -17,13 +17,19 @@ import {
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import { isGodMode } from '../../tools/godMode';
-import type { MatterState, Platform } from '../../types';
+import type { MatterState, Platform, Spike } from '../../types';
 import type Hero from '../Hero';
 import { PARTICLE_TEXTURE_KEYS, PORTAL_TEXTURE_KEY } from '../ProceduralTextures';
 import {
   PLUM_BETA_HEX,
   SHADOW_TINT,
+  SLATE_DARK_HEX,
   type SpikeOrientation,
+  type WallKickSides,
+  createCrackedBlockTexture,
+  createExtrudedBlockTexture,
+  createRecessedCavityTexture,
+  drawExtrudedBlock,
   drawTwoFacetSpikes
 } from './MaquetteRenderer';
 import { syncBodyAfterTeleport } from './QuantumSystems';
@@ -31,6 +37,110 @@ import type { GameSceneContext } from './types';
 
 export const PRESSURE_PLATE_IDLE_COLOR = 0x2e8b6e;
 export const PRESSURE_PLATE_ACTIVE_COLOR = 0x1f6b53;
+
+/**
+ * Determines which vertical face(s) of a `kind: 'wall'` block are physically reachable
+ * for wall-kicks so cyan bounce plates are only inlaid on bounceable sides (Section 3.5.2).
+ */
+export function resolveWallKickSides(
+  wall: Pick<Platform, 'x' | 'y' | 'width' | 'height'>,
+  platforms: ReadonlyArray<Platform>,
+  levelWidth: number
+): WallKickSides {
+  const w = wall.width ?? 200;
+  const h = wall.height ?? 20;
+
+  let blockedLeft = wall.x <= 24;
+  let blockedRight = wall.x + w >= levelWidth - 48;
+
+  for (const other of platforms) {
+    if (other === wall) continue;
+    const ms = normalizeMatterState(other.matterState);
+    if (ms === 'gas' || ms === 'liquid' || other.superposition) continue;
+    const ow = other.width ?? 200;
+    const oh = other.height ?? 20;
+    const vOverlap = Math.min(wall.y + h, other.y + oh) - Math.max(wall.y, other.y);
+    if (vOverlap < Math.min(h, oh) * 0.6) continue;
+    if (Math.abs(other.x + ow - wall.x) <= 8) {
+      blockedLeft = true;
+    }
+    if (Math.abs(wall.x + w - other.x) <= 8) {
+      blockedRight = true;
+    }
+  }
+
+  if (blockedLeft && !blockedRight) return 'right';
+  if (blockedRight && !blockedLeft) return 'left';
+  return 'both';
+}
+
+/**
+ * Checks whether >= 80% of a spike group's attachment edge rests on a compatible solid platform.
+ * Orphan spikes failing this check receive a flat beveled neutral plinth (Section 3.5.5).
+ */
+export function isSpikeSupportedByPlatform(
+  spike: Pick<Spike, 'x' | 'y' | 'width' | 'height' | 'phase'>,
+  orientation: SpikeOrientation,
+  platforms: ReadonlyArray<Platform>
+): boolean {
+  const w = spike.width ?? 200;
+  const h = spike.height ?? 20;
+  const isHorizontal = orientation === 'up' || orientation === 'down';
+  const targetStart = isHorizontal ? spike.x : spike.y;
+  const targetEnd = isHorizontal ? spike.x + w : spike.y + h;
+  const targetSpan = Math.max(1, targetEnd - targetStart);
+
+  const coveredIntervals: Array<[number, number]> = [];
+  for (const p of platforms) {
+    const ms = normalizeMatterState(p.matterState);
+    if (ms === 'gas' || ms === 'liquid' || p.superposition) continue;
+    if (p.phase && p.phase !== spike.phase) continue;
+
+    const pw = p.width ?? 200;
+    const ph = p.height ?? 20;
+
+    if (orientation === 'up') {
+      if (Math.abs(spike.y + h - p.y) > 6) continue;
+      const a = Math.max(targetStart, p.x);
+      const b = Math.min(targetEnd, p.x + pw);
+      if (b > a) coveredIntervals.push([a, b]);
+    } else if (orientation === 'down') {
+      if (Math.abs(spike.y - (p.y + ph)) > 6) continue;
+      const a = Math.max(targetStart, p.x);
+      const b = Math.min(targetEnd, p.x + pw);
+      if (b > a) coveredIntervals.push([a, b]);
+    } else if (orientation === 'right') {
+      if (Math.abs(spike.x - (p.x + pw)) > 6) continue;
+      const a = Math.max(targetStart, p.y);
+      const b = Math.min(targetEnd, p.y + ph);
+      if (b > a) coveredIntervals.push([a, b]);
+    } else {
+      if (Math.abs(spike.x + w - p.x) > 6) continue;
+      const a = Math.max(targetStart, p.y);
+      const b = Math.min(targetEnd, p.y + ph);
+      if (b > a) coveredIntervals.push([a, b]);
+    }
+  }
+
+  if (coveredIntervals.length === 0) return false;
+  coveredIntervals.sort((i1, i2) => i1[0] - i2[0]);
+  let coveredLen = 0;
+  let curStart = coveredIntervals[0][0];
+  let curEnd = coveredIntervals[0][1];
+  for (let i = 1; i < coveredIntervals.length; i++) {
+    const [nextStart, nextEnd] = coveredIntervals[i];
+    if (nextStart <= curEnd) {
+      curEnd = Math.max(curEnd, nextEnd);
+    } else {
+      coveredLen += curEnd - curStart;
+      curStart = nextStart;
+      curEnd = nextEnd;
+    }
+  }
+  coveredLen += curEnd - curStart;
+
+  return coveredLen >= targetSpan * 0.8;
+}
 
 /**
  * Builds level geometry (bounds, platforms, spikes, collapse jaws, particles,
@@ -180,6 +290,10 @@ export function buildPlatforms(ctx: GameSceneContext): void {
       frontHex = '#D9A13B';
     }
 
+    const wallKickSides = isWall
+      ? resolveWallKickSides(p, ctx.levelData.platforms, ctx.levelData.width)
+      : undefined;
+
     // Keep transparent Arcade Physics collider rect (visuals rendered in Z2/Z3 Maquette layers)
     const rect = ctx.add.rectangle(p.x + width / 2, p.y + height / 2, width, height, 0x000000, 0);
     rect.setData('matterState', matterState);
@@ -324,6 +438,63 @@ export function buildPlatforms(ctx: GameSceneContext): void {
 
     if (!p.superposition) {
       const initialExtrude = p.phase && p.phase !== ctx.currentPhase ? 0 : 1;
+      let z2Image: Phaser.GameObjects.Image | null = null;
+      let z3Image: Phaser.GameObjects.Image | null = null;
+      let z3PadLeft = 0;
+      let z3PadTop = 0;
+
+      if (
+        typeof ctx.add.image === 'function' &&
+        matterState !== 'liquid' &&
+        matterState !== 'gas'
+      ) {
+        if (p.phase || hasDecay || isEphemeral) {
+          const cavTex = createRecessedCavityTexture(
+            ctx as unknown as Phaser.Scene,
+            width,
+            height,
+            palette.cavity
+          );
+          if (cavTex) {
+            const cavImg = ctx.add.image(p.x, p.y, cavTex.key);
+            cavImg.setOrigin?.(0, 0);
+            cavImg.setDisplaySize?.(cavTex.logicalWidth, cavTex.logicalHeight);
+            cavImg.setDepth?.(6);
+            cavImg.setScrollFactor?.(1);
+            z2Image = cavImg;
+          }
+        }
+
+        const blockTex = isCracked
+          ? createCrackedBlockTexture(ctx as unknown as Phaser.Scene, width, height, frontHex)
+          : createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
+              width,
+              height,
+              frontHex,
+              phase: p.phase,
+              isWallKick: isWall,
+              wallKickSides,
+              matterState,
+              hasDecay
+            });
+
+        if (blockTex) {
+          z3PadLeft = blockTex.padLeft;
+          z3PadTop = blockTex.padTop;
+          const img = ctx.add.image(
+            p.x - 3 * initialExtrude - z3PadLeft,
+            p.y - 4 * initialExtrude - z3PadTop,
+            blockTex.key
+          );
+          img.setOrigin?.(0, 0);
+          img.setDisplaySize?.(blockTex.logicalWidth, blockTex.logicalHeight);
+          img.setDepth?.(10);
+          img.setScrollFactor?.(1);
+          img.setVisible?.(initialExtrude > 0.01);
+          z3Image = img;
+        }
+      }
+
       ctx.maquettePlatforms.push({
         rect,
         def: p,
@@ -337,6 +508,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
         cavityHex: palette.cavity,
         matterState,
         isWallKick: isWall,
+        wallKickSides,
         isEphemeral,
         isCracked,
         hasDecay,
@@ -347,7 +519,11 @@ export function buildPlatforms(ctx: GameSceneContext): void {
         animToExtrude: initialExtrude,
         animElapsedMs: 110,
         wallFlashUntilMs: 0,
-        plasmaBounceUntilMs: 0
+        plasmaBounceUntilMs: 0,
+        z2Image,
+        z3Image,
+        z3PadLeft,
+        z3PadTop
       });
     }
   }
@@ -445,9 +621,73 @@ function drawRecessedSpikeGrooves(
 
 export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
   ctx.spikes = ctx.physics.add.staticGroup();
+  ctx.spikePlinthImages = [];
   const spikeGfx = ctx.add.graphics();
   spikeGfx.setDepth(12);
   ctx.spikeGfx = spikeGfx;
+
+  const atomicRaw =
+    ctx.levelData?.symbol || ctx.levelData?.id || useGameStore.getState().currentLevel || 1;
+  const plinthHex = getVisualPalette(getElementSpectroscopy(atomicRaw).z).secondary;
+
+  const createSpikePlinth = (
+    sx: number,
+    sy: number,
+    sw: number,
+    sh: number,
+    orientation: SpikeOrientation,
+    fallbackGfx: Phaser.GameObjects.Graphics | null
+  ): Phaser.GameObjects.Image | null => {
+    const thickness = 7;
+    const plinthRect =
+      orientation === 'up'
+        ? { x: sx, y: sy + sh - 1, width: sw, height: thickness }
+        : orientation === 'down'
+          ? { x: sx, y: sy - thickness + 1, width: sw, height: thickness }
+          : orientation === 'right'
+            ? { x: sx - thickness + 1, y: sy, width: thickness, height: sh }
+            : { x: sx + sw - 1, y: sy, width: thickness, height: sh };
+
+    if (typeof ctx.add.image === 'function') {
+      const plinthTex = createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
+        width: plinthRect.width,
+        height: plinthRect.height,
+        frontHex: plinthHex,
+        depthPx: 5,
+        chamferSize: 2
+      });
+      if (plinthTex) {
+        const img = ctx.add.image(
+          plinthRect.x - plinthTex.padLeft,
+          plinthRect.y - plinthTex.padTop,
+          plinthTex.key
+        );
+        img.setOrigin?.(0, 0);
+        img.setDisplaySize?.(plinthTex.logicalWidth, plinthTex.logicalHeight);
+        img.setDepth?.(11);
+        img.setScrollFactor?.(1);
+        ctx.spikePlinthImages?.push(img);
+        return img;
+      }
+    }
+
+    if (
+      fallbackGfx &&
+      typeof fallbackGfx.fillRect === 'function' &&
+      typeof fallbackGfx.fillTriangle === 'function'
+    ) {
+      drawExtrudedBlock(fallbackGfx, {
+        x: plinthRect.x,
+        y: plinthRect.y,
+        width: plinthRect.width,
+        height: plinthRect.height,
+        frontHex: plinthHex,
+        depthPx: 5,
+        chamferSize: 2
+      });
+    }
+    return null;
+  };
 
   for (let spikeIdx = 0; spikeIdx < ctx.levelData.spikes.length; spikeIdx++) {
     const s = ctx.levelData.spikes[spikeIdx];
@@ -498,9 +738,14 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
 
     ctx.spikes.add(spikeRect);
 
+    const needsPlinth = !isSpikeSupportedByPlatform(s, orientation, ctx.levelData.platforms);
+
     if (s.phase) {
       spikeRect.setData('phase', s.phase);
       const pSpikeGfx = typeof ctx.add.graphics === 'function' ? ctx.add.graphics() : null;
+      const plinthImage = needsPlinth
+        ? createSpikePlinth(s.x, s.y, width, height, orientation, pSpikeGfx)
+        : null;
       if (pSpikeGfx) {
         pSpikeGfx.setDepth(12);
         if (
@@ -522,10 +767,15 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
         rect: spikeRect,
         gfx: pSpikeGfx,
         recessedGfx,
+        plinthImage,
         phase: s.phase,
         orientation
       });
       continue;
+    }
+
+    if (needsPlinth) {
+      createSpikePlinth(s.x, s.y, width, height, orientation, spikeGfx);
     }
 
     if (typeof spikeGfx.fillTriangle === 'function' && typeof spikeGfx.fillRect === 'function') {
@@ -621,7 +871,7 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
   ctx.gatesMap.clear();
   if (ctx.levelData.gates && ctx.levelData.gates.length > 0) {
     for (const g of ctx.levelData.gates) {
-      // Transparent collider; Maquette Z3 slate barrier + 2 ochre stripes drawn by QuantumSystems
+      // Transparent collider; Maquette Z3 slate barrier + 2 ochre stripes drawn by QuantumSystems / CanvasTexture
       const gateRect = ctx.add.rectangle(
         g.x + g.width / 2,
         g.y + g.height / 2,
@@ -632,7 +882,30 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
       );
       ctx.physics.add.existing(gateRect, true);
       ctx.gatesGroup.add(gateRect);
-      ctx.gatesMap.set(g.id, { rect: gateRect, data: g });
+
+      let z3Image: Phaser.GameObjects.Image | null = null;
+      let z3PadLeft = 0;
+      let z3PadTop = 0;
+      if (typeof ctx.add.image === 'function') {
+        const gateTex = createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
+          width: g.width,
+          height: g.height,
+          frontHex: SLATE_DARK_HEX,
+          isGate: true
+        });
+        if (gateTex) {
+          z3PadLeft = gateTex.padLeft;
+          z3PadTop = gateTex.padTop;
+          const img = ctx.add.image(g.x - 3 - z3PadLeft, g.y - 4 - z3PadTop, gateTex.key);
+          img.setOrigin?.(0, 0);
+          img.setDisplaySize?.(gateTex.logicalWidth, gateTex.logicalHeight);
+          img.setDepth?.(10);
+          img.setScrollFactor?.(1);
+          z3Image = img;
+        }
+      }
+
+      ctx.gatesMap.set(g.id, { rect: gateRect, data: g, z3Image, z3PadLeft, z3PadTop });
     }
   }
 

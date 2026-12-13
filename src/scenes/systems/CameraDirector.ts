@@ -7,12 +7,15 @@ import { gameEvents } from '../../tools/gameEvents';
 import type { RoomCameraMode } from '../../types';
 import type Hero from '../Hero';
 import type { HudController } from './HudController';
+import { HUD_TOP_BAR_HEIGHT } from './HudController';
 import {
   IVORY_CARD_HEX,
   PLUM_BETA_HEX,
   SHADOW_TINT,
   WALL_KICK_FACE,
-  drawViewportFrame
+  createViewportAoTexture,
+  drawViewportFrame,
+  hexToNumber
 } from './MaquetteRenderer';
 import type { GameSceneContext } from './types';
 
@@ -235,8 +238,17 @@ export class CameraDirector {
       if (ctx.hudContainer) {
         ctx.betaPipCamera.ignore?.(ctx.hudContainer);
       }
+      if (ctx.viewportAoOverlay) {
+        ctx.betaPipCamera.ignore?.(ctx.viewportAoOverlay);
+      }
       if (ctx.viewportFrameGraphics) {
         ctx.betaPipCamera.ignore?.(ctx.viewportFrameGraphics);
+      }
+      if (ctx.arenaBackdrop) {
+        const bg = ctx.arenaBackdrop as { scrollFactorX?: number };
+        if (bg.scrollFactorX === 0) {
+          ctx.betaPipCamera.ignore?.(ctx.arenaBackdrop);
+        }
       }
       if (ctx.levelCompleteOverlay) {
         ctx.betaPipCamera.ignore?.(ctx.levelCompleteOverlay);
@@ -618,6 +630,46 @@ export class CameraDirector {
 
     ctx.bohrBackground?.resize(camW / 2, camH / 2);
 
+    const topOffset = ctx.acceleratorMode ? 0 : HUD_TOP_BAR_HEIGHT;
+    const z = getElementSpectroscopy(ctx.levelData?.symbol || ctx.levelData?.id || 1).z;
+    const z0Hex = getBlockBackground(z);
+    const bgGfx = ctx.arenaBackdrop as
+      | (Phaser.GameObjects.Graphics & { scrollFactorX?: number })
+      | null
+      | undefined;
+    if (
+      bgGfx &&
+      bgGfx.active !== false &&
+      typeof bgGfx.clear === 'function' &&
+      typeof bgGfx.fillRect === 'function'
+    ) {
+      bgGfx.clear();
+      bgGfx.fillStyle?.(hexToNumber(z0Hex), 1);
+      bgGfx.fillRect(0, 0, camW, camH);
+    }
+
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}`;
+    const updatedAoKey = createViewportAoTexture(
+      ctx as unknown as Phaser.Scene,
+      aoKey,
+      camW,
+      camH,
+      12,
+      topOffset
+    );
+    if (updatedAoKey) {
+      if (ctx.viewportAoOverlay?.active) {
+        ctx.viewportAoOverlay.setTexture?.(updatedAoKey);
+        ctx.viewportAoOverlay.setDisplaySize?.(camW, camH);
+      } else if (typeof ctx.add?.image === 'function') {
+        const aoImg = ctx.add.image(0, 0, updatedAoKey);
+        aoImg.setOrigin?.(0, 0);
+        aoImg.setDepth?.(89);
+        aoImg.setScrollFactor?.(0);
+        ctx.viewportAoOverlay = aoImg;
+      }
+    }
+
     if (
       ctx.viewportFrameGraphics &&
       ctx.viewportFrameGraphics.active !== false &&
@@ -625,7 +677,7 @@ export class CameraDirector {
       typeof ctx.viewportFrameGraphics.fillRect === 'function'
     ) {
       ctx.viewportFrameGraphics.clear();
-      drawViewportFrame(ctx.viewportFrameGraphics, camW, camH, 12);
+      drawViewportFrame(ctx.viewportFrameGraphics, camW, camH, 12, topOffset);
     }
     ctx.syncHudTransform?.();
   }

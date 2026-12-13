@@ -106,6 +106,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public collapseGfx: Phaser.GameObjects.Graphics | null = null;
   public pauliGraphics: Phaser.GameObjects.Graphics | null = null;
   public spikeGfx: Phaser.GameObjects.Graphics | null = null;
+  public spikePlinthImages: Phaser.GameObjects.Image[] = [];
   public portalGraphics: Phaser.GameObjects.Graphics | null = null;
   public worldPlatformsZ2Graphics: Phaser.GameObjects.Graphics | null = null;
   public worldPlatformsZ3Graphics: Phaser.GameObjects.Graphics | null = null;
@@ -115,6 +116,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     | Phaser.GameObjects.Graphics
     | Phaser.GameObjects.Rectangle
     | null = null;
+  public viewportAoOverlay: Phaser.GameObjects.Image | null = null;
   public viewportFrameGraphics: Phaser.GameObjects.Graphics | null = null;
   public betaPipFrameGraphics: Phaser.GameObjects.Graphics | null = null;
   public heroRenderer: HeroRenderer | null = null;
@@ -600,14 +602,30 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public syncHudTransform(): void {
     this.hudController.syncHudTransform();
     const cam = this.cameras?.main;
+    if (!cam || cam.zoom <= 0) return;
+    const inv = 1 / cam.zoom;
+    const offsetX = (cam.width / 2) * (1 - inv);
+    const offsetY = (cam.height / 2) * (1 - inv);
+    const backdrop = this.arenaBackdrop as
+      | (Phaser.GameObjects.GameObject & {
+          scrollFactorX?: number;
+          setScale?: (x: number, y?: number) => unknown;
+          setPosition?: (x: number, y: number) => unknown;
+        })
+      | null;
+    if (backdrop && backdrop.scrollFactorX === 0) {
+      backdrop.setScale?.(inv);
+      backdrop.setPosition?.(offsetX, offsetY);
+    }
+    const aoOverlay = this.viewportAoOverlay;
+    if (aoOverlay && aoOverlay.active !== false) {
+      aoOverlay.setScale?.(inv);
+      aoOverlay.setPosition?.(offsetX, offsetY);
+    }
     const frame = this.viewportFrameGraphics;
-    if (cam && frame && frame.active !== false) {
-      const z = cam.zoom;
-      if (z > 0) {
-        const inv = 1 / z;
-        frame.setScale?.(inv);
-        frame.setPosition?.((cam.width / 2) * (1 - inv), (cam.height / 2) * (1 - inv));
-      }
+    if (frame && frame.active !== false) {
+      frame.setScale?.(inv);
+      frame.setPosition?.(offsetX, offsetY);
     }
   }
   public showLevelTitle(): void {

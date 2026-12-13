@@ -176,8 +176,8 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       expect(valenceG.x).toBe(400);
       expect(valenceG.y).toBe(300);
 
-      expect(shadowG.fillStyle).toHaveBeenCalledWith(0x262a36, 0.085);
-      expect(reliefG.lineStyle).toHaveBeenCalledWith(1, 0xffffff, 0.65);
+      expect(shadowG.fillStyle).toHaveBeenCalledWith(0x262a36, 0.08);
+      expect(reliefG.lineStyle).toHaveBeenCalledWith(1.5, 0xffffff, 0.72);
 
       renderer.destroy();
     });
@@ -188,7 +188,7 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       const sRenderer = new BohrBackgroundRenderer(sScene as unknown as Phaser.Scene, 11, 400, 300);
       expect(sRenderer.getBlock()).toBe('s');
       expect(sRenderer.getOrbitalRingCount()).toBe(3);
-      expect(sRenderer.getShadowAlpha()).toBe(0.085);
+      expect(sRenderer.getShadowAlpha()).toBe(0.08);
       expect(sScene.createdGraphics[0].strokeCircle).toHaveBeenCalledTimes(3);
       sRenderer.destroy();
 
@@ -225,6 +225,73 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       expect(uRenderer.getOrbitalRingCount()).toBe(8);
       expect(uRenderer.getShadowAlpha()).toBeLessThanOrEqual(0.065);
       uRenderer.destroy();
+    });
+
+    it('pre-renders true double-pass recessed Z1 grooves onto CanvasTexture when supported', () => {
+      const mockCtx = {
+        setTransform: vi.fn(),
+        clearRect: vi.fn(),
+        scale: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        closePath: vi.fn(),
+        arc: vi.fn(),
+        clip: vi.fn(),
+        fill: vi.fn(),
+        stroke: vi.fn(),
+        fillStyle: '',
+        strokeStyle: '',
+        shadowColor: '',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        globalAlpha: 1,
+        lineWidth: 1
+      };
+      const mockImg = {
+        setOrigin: vi.fn().mockReturnThis(),
+        setDisplaySize: vi.fn().mockReturnThis(),
+        setScrollFactor: vi.fn().mockReturnThis(),
+        setDepth: vi.fn().mockReturnThis(),
+        setScale: vi.fn().mockReturnThis(),
+        setRotation: vi.fn().mockReturnThis(),
+        setPosition: vi.fn().mockReturnThis(),
+        destroy: vi.fn()
+      };
+      const canvasScene = {
+        textures: {
+          exists: vi.fn(() => false),
+          createCanvas: vi.fn(() => ({
+            getContext: vi.fn(() => mockCtx),
+            refresh: vi.fn()
+          }))
+        },
+        add: {
+          image: vi.fn(() => mockImg),
+          graphics: vi.fn(() => createMockScene().add.graphics())
+        }
+      };
+
+      const renderer = new BohrBackgroundRenderer(
+        canvasScene as unknown as Phaser.Scene,
+        2,
+        195,
+        422
+      );
+      expect(renderer.getOrbitalTextureKey()).toContain('bohr_z1_s_p1');
+      expect(canvasScene.add.image).toHaveBeenCalledWith(195, 422, renderer.getOrbitalTextureKey());
+      expect(mockImg.setDepth).toHaveBeenCalledWith(1);
+      expect(mockImg.setScrollFactor).toHaveBeenCalledWith(0.25);
+      expect(mockCtx.clip).toHaveBeenCalled();
+      expect(mockCtx.strokeStyle).toBe('rgba(255, 255, 255, 0.72)');
+
+      renderer.resize(300, 500);
+      expect(mockImg.setPosition).toHaveBeenCalledWith(300, 500);
+      renderer.destroy();
+      expect(mockImg.destroy).toHaveBeenCalledTimes(1);
     });
 
     it('adds muted engraved stone valence nodes on addValenceElectron() and clears them on resetValenceElectrons()', () => {

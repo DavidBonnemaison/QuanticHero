@@ -7,13 +7,9 @@ import { PHYSICS } from '../../physics/constants';
 import { useGameStore } from '../../store';
 import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
+import { HUD_TOP_BAR_HEIGHT } from './HudController';
 import { clearActiveOverlays } from './HudOverlayRenderer';
-import {
-  SHADOW_TINT,
-  createArenaBackdropTexture,
-  drawViewportFrame,
-  hexToNumber
-} from './MaquetteRenderer';
+import { createViewportAoTexture, drawViewportFrame, hexToNumber } from './MaquetteRenderer';
 import {
   buildParticles,
   buildPlatforms,
@@ -142,11 +138,13 @@ export class LevelBuilder {
     ctx.collapseGfx = null;
     ctx.pauliGraphics = null;
     ctx.spikeGfx = null;
+    ctx.spikePlinthImages = [];
     ctx.portalGraphics = null;
     ctx.worldPlatformsZ2Graphics = null;
     ctx.worldPlatformsZ3Graphics = null;
     ctx.matterGraphics = null;
     ctx.arenaBackdrop = null;
+    ctx.viewportAoOverlay = null;
     ctx.viewportFrameGraphics = null;
     ctx.betaPipFrameGraphics = null;
     ctx.heroRenderer = null;
@@ -155,9 +153,13 @@ export class LevelBuilder {
       ctx.unsubJump = null;
     }
 
-    // 1. Physics, Bounds, Z0 Recessed Box Backdrop & Z4 Outer Maquette Frame
+    // 1. Physics, Bounds, Seamless Z0 Backdrop, Viewport AO & Z4 Outer Maquette Frame
     const atomicNumber = this.getCurrentAtomicNumber();
     const z0Hex = getBlockBackground(atomicNumber);
+    const camW = ctx.cameras.main?.width || 800;
+    const camH = ctx.cameras.main?.height || 600;
+    const topOffset = ctx.acceleratorMode ? 0 : HUD_TOP_BAR_HEIGHT;
+
     ctx.physics.world.gravity.y = PHYSICS.GRAVITY_Y;
     ctx.physics.world.timeScale = 1.0;
     ctx.physics.world.setBounds(0, 0, ctx.levelData.width, ctx.levelData.height);
@@ -167,42 +169,42 @@ export class LevelBuilder {
     ctx.cameras.main.setZoom(1);
     ctx.cameras.main.followOffset.set(0, 0);
 
-    const backdropKey = `maquette_z0_${ctx.levelData.id}_${ctx.levelData.width}x${ctx.levelData.height}_${z0Hex}`;
-    const createdKey = createArenaBackdropTexture(
-      ctx as unknown as Phaser.Scene,
-      backdropKey,
-      ctx.levelData.width,
-      ctx.levelData.height,
-      z0Hex
-    );
-    if (createdKey && typeof ctx.add.image === 'function') {
-      const backdrop = ctx.add.image(0, 0, createdKey);
-      backdrop.setOrigin?.(0, 0);
-      backdrop.setDepth?.(0);
-      backdrop.setScrollFactor?.(1);
-      ctx.arenaBackdrop = backdrop;
-    } else if (typeof ctx.add.graphics === 'function') {
+    // Viewport-locked Z0 surface with zero world-height horizon seams (Section 3.4)
+    if (typeof ctx.add.graphics === 'function') {
       const bgGfx = ctx.add.graphics();
       bgGfx.setDepth?.(0);
-      bgGfx.setScrollFactor?.(1);
+      bgGfx.setScrollFactor?.(0);
       if (typeof bgGfx.fillStyle === 'function' && typeof bgGfx.fillRect === 'function') {
         bgGfx.fillStyle(hexToNumber(z0Hex), 1);
-        bgGfx.fillRect(0, 0, ctx.levelData.width, ctx.levelData.height);
-        bgGfx.fillStyle(SHADOW_TINT, 0.05);
-        bgGfx.fillRect(0, 0, ctx.levelData.width, 8);
-        bgGfx.fillRect(0, 0, 8, ctx.levelData.height);
+        bgGfx.fillRect(0, 0, camW, camH);
       }
       ctx.arenaBackdrop = bgGfx;
+    }
+
+    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena under Top HUD
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}`;
+    const createdAoKey = createViewportAoTexture(
+      ctx as unknown as Phaser.Scene,
+      aoKey,
+      camW,
+      camH,
+      12,
+      topOffset
+    );
+    if (createdAoKey && typeof ctx.add.image === 'function') {
+      const aoImg = ctx.add.image(0, 0, createdAoKey);
+      aoImg.setOrigin?.(0, 0);
+      aoImg.setDepth?.(89);
+      aoImg.setScrollFactor?.(0);
+      ctx.viewportAoOverlay = aoImg;
     }
 
     if (typeof ctx.add.graphics === 'function') {
       const frameGfx = ctx.add.graphics();
       frameGfx.setScrollFactor?.(0);
       frameGfx.setDepth?.(90);
-      const camW = ctx.cameras.main?.width || 800;
-      const camH = ctx.cameras.main?.height || 600;
       if (typeof frameGfx.fillRect === 'function' && typeof frameGfx.lineBetween === 'function') {
-        drawViewportFrame(frameGfx, camW, camH);
+        drawViewportFrame(frameGfx, camW, camH, 12, topOffset);
       }
       ctx.viewportFrameGraphics = frameGfx;
     }
@@ -385,20 +387,37 @@ export class LevelBuilder {
       ctx.arenaBackdrop.destroy?.();
       ctx.arenaBackdrop = null;
     }
+    if (ctx.viewportAoOverlay) {
+      ctx.viewportAoOverlay.destroy?.();
+      ctx.viewportAoOverlay = null;
+    }
     ctx.viewportFrameGraphics = destroyGraphic(ctx.viewportFrameGraphics ?? null);
     ctx.betaPipFrameGraphics = destroyGraphic(ctx.betaPipFrameGraphics ?? null);
     ctx.worldPlatformsZ2Graphics = destroyGraphic(ctx.worldPlatformsZ2Graphics ?? null);
     ctx.worldPlatformsZ3Graphics = destroyGraphic(ctx.worldPlatformsZ3Graphics ?? null);
     ctx.matterGraphics = destroyGraphic(ctx.matterGraphics ?? null);
     ctx.collapseGfx = destroyGraphic(ctx.collapseGfx ?? null);
+    for (const pv of ctx.maquettePlatforms ?? []) {
+      pv.z2Image?.destroy?.();
+      pv.z3Image?.destroy?.();
+    }
     ctx.maquettePlatforms = [];
+
+    for (const gateEntry of ctx.gatesMap.values()) {
+      gateEntry.z3Image?.destroy?.();
+    }
 
     ctx.entanglementGraphics = destroyGraphic(ctx.entanglementGraphics);
     ctx.pauliGraphics = destroyGraphic(ctx.pauliGraphics);
     ctx.spikeGfx = destroyGraphic(ctx.spikeGfx);
+    for (const plinthImg of ctx.spikePlinthImages ?? []) {
+      plinthImg.destroy?.();
+    }
+    ctx.spikePlinthImages = [];
     for (const ps of ctx.phaseSpikes ?? []) {
       ps.gfx?.destroy();
       ps.recessedGfx?.destroy?.();
+      ps.plinthImage?.destroy?.();
     }
     ctx.phaseSpikes = [];
     ctx.diveTrailGraphics = destroyGraphic(ctx.diveTrailGraphics);
@@ -425,6 +444,7 @@ export class LevelBuilder {
     }
 
     for (const crystal of ctx.broglieCrystals) {
+      crystal.image?.destroy?.();
       crystal.rect.destroy();
     }
     ctx.broglieCrystals = [];

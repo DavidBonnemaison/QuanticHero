@@ -54,6 +54,7 @@ import {
   SHADOW_TINT,
   SLATE_DARK_HEX,
   WALL_KICK_FACE,
+  computeWallKickInlayRects,
   drawCrackedTileBlock,
   drawExtrudedBlock,
   drawRecessedCavity,
@@ -226,12 +227,13 @@ export class QuantumSystems {
         body.checkCollision.none = !isActive;
       }
     }
-    for (const { rect, gfx, recessedGfx, phase: sPhase } of ctx.phaseSpikes ?? []) {
+    for (const { rect, gfx, recessedGfx, plinthImage, phase: sPhase } of ctx.phaseSpikes ?? []) {
       const isActive = sPhase === phase;
       rect.setAlpha(isActive ? 0.25 : 0.04);
       gfx?.setAlpha(isActive ? 1.0 : 0.18);
       gfx?.setVisible?.(isActive);
       recessedGfx?.setVisible?.(!isActive);
+      plinthImage?.setVisible?.(isActive);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody | null;
       if (body) {
         body.checkCollision.none = !isActive;
@@ -549,9 +551,9 @@ export class QuantumSystems {
     if (!z2 || typeof z2.fillRect !== 'function' || typeof z2.lineBetween !== 'function') return;
     z2.clear();
 
-    // 1. Recessed Z2 cavities for retractable platforms (Phase-A/B, Decay, Ephemeral)
+    // 1. Recessed Z2 cavities (CanvasTexture handles textured cavities; Graphics fallback otherwise)
     for (const pv of ctx.maquettePlatforms ?? []) {
-      if (pv.phase || pv.hasDecay || pv.isEphemeral) {
+      if ((pv.phase || pv.hasDecay || pv.isEphemeral) && !pv.z2Image?.active) {
         drawRecessedCavity(z2, pv.x, pv.y, pv.width, pv.height, pv.cavityHex);
       }
     }
@@ -588,51 +590,65 @@ export class QuantumSystems {
     const z3 = ctx.worldPlatformsZ3Graphics;
     const isReduced = useGameStore.getState().reducedEffects ?? false;
     const transitionMs = isReduced ? 60 : PHASE_TRANSITION_DURATION_MS;
+    const hasZ3Gfx = Boolean(
+      z3 && typeof z3.fillRect === 'function' && typeof z3.lineBetween === 'function'
+    );
+    if (hasZ3Gfx) {
+      z3?.clear();
+    }
 
-    if (z3 && typeof z3.fillRect === 'function' && typeof z3.lineBetween === 'function') {
-      z3.clear();
+    for (const pv of ctx.maquettePlatforms ?? []) {
+      if (pv.matterState === 'liquid' || pv.matterState === 'gas') continue;
 
-      for (const pv of ctx.maquettePlatforms ?? []) {
-        if (pv.matterState === 'liquid' || pv.matterState === 'gas') continue;
-
-        if (pv.phase && pv.extrude !== pv.animToExtrude) {
-          pv.animElapsedMs = Math.min(transitionMs, pv.animElapsedMs + Math.max(0, deltaMs));
-          const progress = transitionMs > 0 ? Math.min(1, pv.animElapsedMs / transitionMs) : 1;
-          const eased = easeOutCubic(progress);
-          pv.extrude = pv.animFromExtrude + (pv.animToExtrude - pv.animFromExtrude) * eased;
-          if (progress >= 1) {
-            pv.extrude = pv.animToExtrude;
-          }
+      if (pv.phase && pv.extrude !== pv.animToExtrude) {
+        pv.animElapsedMs = Math.min(transitionMs, pv.animElapsedMs + Math.max(0, deltaMs));
+        const progress = transitionMs > 0 ? Math.min(1, pv.animElapsedMs / transitionMs) : 1;
+        const eased = easeOutCubic(progress);
+        pv.extrude = pv.animFromExtrude + (pv.animToExtrude - pv.animFromExtrude) * eased;
+        if (progress >= 1) {
+          pv.extrude = pv.animToExtrude;
         }
+      }
 
-        if (pv.isEphemeral && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
-          continue;
+      let isHidden = false;
+      if (pv.isEphemeral && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
+        isHidden = true;
+      } else if (pv.isCracked && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
+        isHidden = true;
+      } else if (pv.hasDecay) {
+        const decayState = pv.rect.getData('decayState') as { collapsed?: boolean } | undefined;
+        if (decayState?.collapsed || pv.rect.visible === false || pv.rect.alpha <= 0.05) {
+          isHidden = true;
         }
-        if (pv.isCracked && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
-          continue;
-        }
-        if (pv.hasDecay) {
-          const decayState = pv.rect.getData('decayState') as { collapsed?: boolean } | undefined;
-          if (decayState?.collapsed || pv.rect.visible === false || pv.rect.alpha <= 0.05) {
-            continue;
-          }
-        }
-        if (pv.extrude <= 0.01) {
-          continue;
-        }
+      } else if (pv.extrude <= 0.01) {
+        isHidden = true;
+      }
 
-        const scaleX = typeof pv.rect.scaleX === 'number' ? pv.rect.scaleX : 1;
-        const scaleY = typeof pv.rect.scaleY === 'number' ? pv.rect.scaleY : 1;
-        const drawW = pv.width * scaleX;
-        const drawH = pv.height * scaleY;
-        const drawX = pv.rect.x - drawW / 2;
-        let drawY = pv.rect.y - drawH / 2;
+      if (isHidden) {
+        pv.z3Image?.setVisible?.(false);
+        continue;
+      }
 
-        if (pv.matterState === 'plasma' && pv.plasmaBounceUntilMs > timeMs) {
-          const bounceProgress = Math.max(0, Math.min(1, (pv.plasmaBounceUntilMs - timeMs) / 110));
-          drawY += Math.sin(bounceProgress * Math.PI) * 4;
-        }
+      const scaleX = typeof pv.rect.scaleX === 'number' ? pv.rect.scaleX : 1;
+      const scaleY = typeof pv.rect.scaleY === 'number' ? pv.rect.scaleY : 1;
+      const drawW = pv.width * scaleX;
+      const drawH = pv.height * scaleY;
+      const drawX = pv.rect.x - drawW / 2;
+      let drawY = pv.rect.y - drawH / 2;
 
+      if (pv.matterState === 'plasma' && pv.plasmaBounceUntilMs > timeMs) {
+        const bounceProgress = Math.max(0, Math.min(1, (pv.plasmaBounceUntilMs - timeMs) / 110));
+        drawY += Math.sin(bounceProgress * Math.PI) * 4;
+      }
+
+      const dx = -3 * pv.extrude;
+      const dy = -4 * pv.extrude;
+
+      if (pv.z3Image?.active) {
+        pv.z3Image.setVisible?.(true);
+        pv.z3Image.setPosition?.(drawX + dx - (pv.z3PadLeft ?? 0), drawY + dy - (pv.z3PadTop ?? 0));
+        pv.z3Image.setAlpha?.(pv.extrude < 0.99 ? Math.max(0.15, pv.extrude) : 1);
+      } else if (hasZ3Gfx && z3) {
         if (pv.isCracked) {
           drawCrackedTileBlock(z3, drawX, drawY, drawW, drawH, pv.frontHex, pv.extrude);
           continue;
@@ -646,13 +662,15 @@ export class QuantumSystems {
           frontHex: pv.frontHex,
           phase: pv.phase,
           isWallKick: pv.isWallKick,
+          wallKickSides: pv.wallKickSides,
+          matterState: pv.matterState,
           extrude: pv.extrude
         });
 
         // 3 engraved horizontal grooves on half-life decay platforms
         if (pv.hasDecay) {
-          const bx = drawX - 3 * pv.extrude;
-          const by = drawY - 4 * pv.extrude;
+          const bx = drawX + dx;
+          const by = drawY + dy;
           const grooveLeft = bx + Math.min(6, drawW * 0.14);
           const grooveRight = bx + drawW - Math.min(6, drawW * 0.14);
           if (grooveRight > grooveLeft) {
@@ -666,24 +684,8 @@ export class QuantumSystems {
           }
         }
 
-        // 80 ms +20% matte luminance flash on wall-kick plaque upon impact
-        if (pv.isWallKick && pv.wallFlashUntilMs > timeMs) {
-          const flashRatio = Math.max(0, Math.min(1, (pv.wallFlashUntilMs - timeMs) / 80));
-          const dx = -3 * pv.extrude;
-          const dy = -4 * pv.extrude;
-          z3.fillStyle(0xffffff, 0.2 * flashRatio);
-          z3.fillRect(
-            drawX + dx + 3,
-            drawY + dy + 3,
-            Math.max(2, drawW - 6),
-            Math.max(2, drawH - 6)
-          );
-        }
-
         // Matte Cryo specular chamfer highlight (#FFFFFF / #A3BCC8)
         if (pv.matterState === 'cryo') {
-          const dx = -3 * pv.extrude;
-          const dy = -4 * pv.extrude;
           z3.lineStyle(1.5, 0xffffff, 0.9);
           z3.lineBetween(drawX + dx + 2, drawY + dy + 2, drawX + dx + drawW - 2, drawY + dy + 2);
           z3.lineBetween(drawX + dx + 2, drawY + dy + 2, drawX + dx + 2, drawY + dy + drawH - 2);
@@ -693,40 +695,52 @@ export class QuantumSystems {
 
         // Matte Plasma kinetic trampoline band (#ECC26B top-left highlight over #D9A13B)
         if (pv.matterState === 'plasma') {
-          const dx = -3 * pv.extrude;
-          const dy = -4 * pv.extrude;
           z3.fillStyle(0xecc26b, 0.95);
           z3.fillRect(drawX + dx + 1, drawY + dy + 1, Math.max(2, drawW - 2), 2.5);
         }
       }
 
-      // Gates: non-lethal slate #2F3A4D barriers with 2 crisp diagonal ochre #D9A13B stripes
-      for (const gateEntry of ctx.gatesMap.values()) {
-        const body = gateEntry.rect?.body as Phaser.Physics.Arcade.StaticBody | null | undefined;
-        const isClosed = body ? body.enable !== false : (gateEntry.rect?.alpha ?? 1) > 0.1;
-        if (!isClosed) continue;
-        const g = gateEntry.data;
-        drawExtrudedBlock(z3, {
-          x: g.x,
-          y: g.y,
-          width: g.width,
-          height: g.height,
-          frontHex: SLATE_DARK_HEX,
-          extrude: 1
-        });
-        const gx = g.x - 3;
-        const gy = g.y - 4;
-        const gw = g.width;
-        const gh = g.height;
-        const stripeW = Math.max(2, Math.min(4, Math.min(gw, gh) * 0.14));
-        z3.lineStyle(stripeW, BUMPER_FACE, 0.95);
-        if (gw > gh * 1.5) {
-          z3.lineBetween(gx + gw * 0.25, gy + gh - 3, gx + gw * 0.4, gy + 3);
-          z3.lineBetween(gx + gw * 0.6, gy + gh - 3, gx + gw * 0.75, gy + 3);
-        } else {
-          z3.lineBetween(gx + 3, gy + gh * 0.35, gx + gw - 3, gy + gh * 0.15);
-          z3.lineBetween(gx + 3, gy + gh * 0.78, gx + gw - 3, gy + gh * 0.58);
+      // 80 ms +20% matte luminance flash ONLY on the cyan wall-kick inlay strip(s)
+      if (pv.isWallKick && pv.wallFlashUntilMs > timeMs && hasZ3Gfx && z3) {
+        const flashRatio = Math.max(0, Math.min(1, (pv.wallFlashUntilMs - timeMs) / 80));
+        const inlays = computeWallKickInlayRects(drawW, drawH, pv.wallKickSides ?? 'both');
+        z3.fillStyle(0xffffff, 0.2 * flashRatio);
+        for (const r of inlays) {
+          z3.fillRect(drawX + dx + r.x, drawY + dy + r.y, r.width, r.height);
         }
+      }
+    }
+
+    // Gates: non-lethal slate #2F3A4D barriers with 2 crisp diagonal ochre #D9A13B stripes
+    for (const gateEntry of ctx.gatesMap.values()) {
+      const body = gateEntry.rect?.body as Phaser.Physics.Arcade.StaticBody | null | undefined;
+      const isClosed = body ? body.enable !== false : (gateEntry.rect?.alpha ?? 1) > 0.1;
+      if (gateEntry.z3Image?.active) {
+        gateEntry.z3Image.setVisible?.(isClosed);
+        continue;
+      }
+      if (!isClosed || !hasZ3Gfx || !z3) continue;
+      const g = gateEntry.data;
+      drawExtrudedBlock(z3, {
+        x: g.x,
+        y: g.y,
+        width: g.width,
+        height: g.height,
+        frontHex: SLATE_DARK_HEX,
+        extrude: 1
+      });
+      const gx = g.x - 3;
+      const gy = g.y - 4;
+      const gw = g.width;
+      const gh = g.height;
+      const stripeW = Math.max(2, Math.min(4, Math.min(gw, gh) * 0.14));
+      z3.lineStyle(stripeW, BUMPER_FACE, 0.95);
+      if (gw > gh * 1.5) {
+        z3.lineBetween(gx + gw * 0.25, gy + gh - 3, gx + gw * 0.4, gy + 3);
+        z3.lineBetween(gx + gw * 0.6, gy + gh - 3, gx + gw * 0.75, gy + 3);
+      } else {
+        z3.lineBetween(gx + 3, gy + gh * 0.35, gx + gw - 3, gy + gh * 0.15);
+        z3.lineBetween(gx + 3, gy + gh * 0.78, gx + gw - 3, gy + gh * 0.58);
       }
     }
 
@@ -772,9 +786,8 @@ export class QuantumSystems {
     }
   }
 
-  private updatePortalVisuals(time: number, delta: number): void {
+  private updatePortalVisuals(time: number, _delta: number): void {
     const ctx = this.ctx;
-    const dtSec = Math.max(0, delta) * 0.001;
 
     // Determine whether any gate in the level remains sealed/locked
     let hasLockedGate = false;
@@ -789,18 +802,17 @@ export class QuantumSystems {
       }
     }
 
-    const spinRate = hasLockedGate ? 0.55 : 1.85;
     if (ctx.portalSprite?.active) {
       if (typeof ctx.portalSprite.rotation === 'number') {
-        ctx.portalSprite.rotation += dtSec * spinRate;
+        ctx.portalSprite.rotation = 0;
       }
-      ctx.portalSprite.setAlpha?.(hasLockedGate ? 0.65 : 0.96);
+      ctx.portalSprite.setAlpha?.(hasLockedGate ? 0.8 : 0.98);
     }
     if (ctx.betaPortalSprite?.active) {
       if (typeof ctx.betaPortalSprite.rotation === 'number') {
-        ctx.betaPortalSprite.rotation -= dtSec * spinRate;
+        ctx.betaPortalSprite.rotation = 0;
       }
-      ctx.betaPortalSprite.setAlpha?.(hasLockedGate ? 0.65 : 0.96);
+      ctx.betaPortalSprite.setAlpha?.(hasLockedGate ? 0.8 : 0.98);
     }
 
     const g = ctx.portalGraphics;

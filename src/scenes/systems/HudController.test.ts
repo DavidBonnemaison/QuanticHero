@@ -285,7 +285,7 @@ describe('HudController', () => {
     expect(ctx.startTime).toBe(4000);
   });
 
-  it('draws diegetic left/right coherence borders and shows HYPER micro-badge only at HYPER tier (respecting reducedEffects)', async () => {
+  it('draws recessed bottom Flow groove with zero side-edge purple bars and shows HYPER micro-badge at HYPER tier', async () => {
     const { CoherenceSystem } = await import('../../mechanics/coherenceSystem');
     const ctx = makeHudContext();
     const coherenceSystem = new CoherenceSystem();
@@ -305,18 +305,23 @@ describe('HudController', () => {
     expect(ctx.coherenceTierText?.visible).toBe(true);
     expect(ctx.coherenceTierText?.text).toBe('HYPER');
     expect(ctx.coherenceTierText?.setColor).toHaveBeenCalledWith('#fbbf24');
-    // Left and right edge fillRect calls
-    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(
+    // Section 3.4: Recessed bottom Flow groove; ZERO purple #c084fc or side-edge left/right vertical bars
+    expect(ctx.coherenceBarGraphics?.fillStyle).not.toHaveBeenCalledWith(
+      0xc084fc,
+      expect.anything()
+    );
+    expect(ctx.coherenceBarGraphics?.fillRect).not.toHaveBeenCalledWith(
       0,
       expect.any(Number),
-      3,
+      expect.any(Number),
       expect.any(Number)
     );
+    expect(ctx.coherenceBarGraphics?.fillStyle).toHaveBeenCalledWith(0xd9a13b, expect.any(Number));
     expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(
-      797,
       expect.any(Number),
-      3,
-      expect.any(Number)
+      582,
+      expect.any(Number),
+      4
     );
 
     // With reducedEffects enabled, HYPER badge does not pulse scale

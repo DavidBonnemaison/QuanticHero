@@ -593,30 +593,31 @@ export class HudController {
     ctx.lastCoherenceValue = value;
     ctx.lastCoherenceTier = tier;
 
-    const colorNum =
-      tier === 'HYPER' ? 0xfbbf24 : tier === 'x3' ? 0xc084fc : tier === 'x2' ? 0x00ffcc : 0x38bdf8;
     const camW = widthOverride ?? ctx.cameras?.main?.width ?? 800;
     const camH = heightOverride ?? ctx.cameras?.main?.height ?? 600;
     const gfx = ctx.coherenceBarGraphics;
 
     if (gfx?.active) {
       gfx.clear();
-      if (value > 0.01 && camH > HUD_TOP_BAR_HEIGHT) {
-        const edgeW = tier === 'HYPER' ? 3 : 2;
-        const maxTrackH = camH - HUD_TOP_BAR_HEIGHT;
-        const fillH = Math.max(4, Math.round(maxTrackH * Math.min(1, value)));
-        const startY = camH - fillH;
-        const borderAlpha = reducedEffects
-          ? 0.45
-          : tier === 'HYPER'
-            ? 0.95
-            : tier === 'x3'
-              ? 0.8
-              : 0.65;
+      if (camH > HUD_TOP_BAR_HEIGHT) {
+        // Section 3.4: Purge vertical side-edge purple/neon bars; render discreet bottom recessed Flow groove
+        const trackW = Math.min(220, Math.max(96, camW - 180));
+        const trackH = 4;
+        const trackX = Math.round((camW - trackW) / 2);
+        const trackY = camH - 18;
 
-        gfx.fillStyle(colorNum, borderAlpha);
-        gfx.fillRect(0, startY, edgeW, fillH);
-        gfx.fillRect(Math.max(0, camW - edgeW), startY, edgeW, fillH);
+        gfx.fillStyle(0x262a36, 0.14);
+        gfx.fillRect(trackX, trackY, trackW, trackH);
+        gfx.fillStyle(0xffffff, 0.65);
+        gfx.fillRect(trackX, trackY + trackH, trackW, 1);
+
+        if (value > 0.01) {
+          const fillW = Math.max(4, Math.round(trackW * Math.min(1, value)));
+          const flowColor = tier === 'HYPER' ? 0xd9a13b : 0x52c4d6;
+          const fillAlpha = reducedEffects ? 0.65 : tier === 'HYPER' ? 0.96 : 0.88;
+          gfx.fillStyle(flowColor, fillAlpha);
+          gfx.fillRect(trackX, trackY, fillW, trackH);
+        }
       }
     }
 

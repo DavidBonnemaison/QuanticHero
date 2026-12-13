@@ -189,14 +189,16 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     expect(gfx.arc).toHaveBeenCalled();
   });
 
-  it('Wave 3 H4 Nucleus: applies H4.2 Phase-B #43B3C6, Hyper-Coherence, Beta #7E4E88, unfocused #7E8A99, and Super-Quanta x1.25', () => {
+  it('Wave 3 H4 Nucleus: applies elevated #38465C Phase-A, H4.2 Phase-B #43B3C6, Hyper-Coherence, Beta #7E4E88, unfocused #7E8A99, and Super-Quanta x1.25', () => {
     const phaseA = computeHeroVisualState(makeMockHero(), 1000, {
       skin: 'nucleus',
       reducedEffects: false,
       hasPhasePlatforms: true,
       activePhase: 'cyan'
     });
-    expect(phaseA.nucleusBodyColor).toBe(0x2f3a4d);
+    expect(phaseA.nucleusBodyColor).toBe(0x38465c);
+    expect(phaseA.nucleusBodyLitColor).toBe(0x526582);
+    expect(phaseA.nucleusBodyShadeColor).toBe(0x202938);
     expect(phaseA.nucleusGrooveColor).toBe(0x52c4d6);
     expect(phaseA.nucleusElectronColor).toBe(0xd9a13b);
     expect(phaseA.nucleusEyeColor).toBe(0xf6f3ec);
@@ -253,7 +255,7 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     expect(superQuanta.accentColor).toBe(0xd9a13b);
   });
 
-  it('Wave 3 H4 Nucleus: anchors floor/wall contact flush, renders Hyper-Coherence double ring, and disperses 220ms decoherence shards', () => {
+  it('Wave 3 H4 Nucleus: anchors floor/wall contact flush with 0.16 shadow, 2-pass 3D ellipse counter-stroke, enlarged electron, Hyper-Coherence, and 220ms decoherence shards', () => {
     const gfx = makeMockGraphics();
     const mockScene = {
       add: { graphics: vi.fn(() => gfx) }
@@ -282,8 +284,10 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     expect(floorHero.alpha).toBe(0);
     expect(gfx.fillPath).toHaveBeenCalled();
     expect(gfx.strokePath).toHaveBeenCalled();
-    // 8 facets + groove + eyes + shadow polygons -> find soft contact shadow color 0x262a36 with alpha 0.2
-    expect(gfx.fillStyle).toHaveBeenCalledWith(0x262a36, 0.2);
+    expect(gfx.fillStyle).toHaveBeenCalledWith(0x262a36, 0.16);
+    expect(gfx.lineStyle).toHaveBeenCalledWith(1.25, 0x262a36, 0.3);
+    expect(gfx.lineStyle).toHaveBeenCalledWith(1.75, 0xf6f3ec, 0.96);
+    expect(gfx.fillCircle).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), 3.75);
 
     // Verify floor contact edge stays flush at y + 20 = 320 (bottom-most moved vertex <= 321, close to 320)
     const floorYValues = gfx.moveTo.mock.calls.map((c) => c[1] as number);

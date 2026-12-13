@@ -170,8 +170,11 @@ describe('ProceduralTextures', () => {
       isBeta: true
     });
 
-    // Unlocked portal has matte #1F2733 core, slate/cyan rings, and no containment X-bars
+    // Unlocked portal has recessed cavity, #2F3A4D outer 2.5px ring, #52C4D6 inner 2px ring, and matte #1F2733 core
+    expect(gUnlockedHi.lineStyle).toHaveBeenCalledWith(2.5, SLATE_DARK_HEX, 0.98);
+    expect(gUnlockedHi.lineStyle).toHaveBeenCalledWith(2, WALL_KICK_FACE, 0.92);
     expect(gUnlockedHi.fillStyle).toHaveBeenCalledWith(INK_PRIMARY_HEX, 0.96);
+    expect(gUnlockedHi.fillCircle).toHaveBeenCalledWith(400, 300, expect.closeTo(6, 0));
     expect(gUnlockedHi.fillStyle).not.toHaveBeenCalledWith(0x050814, expect.anything());
     expect(gUnlockedHi.lineBetween).not.toHaveBeenCalled();
 

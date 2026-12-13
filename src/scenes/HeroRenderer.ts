@@ -156,20 +156,24 @@ export function computeHeroVisualState(
     options.coherenceTier ?? (coherence >= 0.85 ? 'HYPER' : 'x1');
   const isHyperCoherent = coherenceTier === 'HYPER' || coherence >= 0.85;
 
-  // Canonical H4 Nucleus colors (Section 7.3 + H4.2 precedence)
-  let nucleusBodyColor = 0x2f3a4d;
-  let nucleusBodyLitColor: number | undefined;
-  let nucleusBodyShadeColor: number | undefined;
+  // Canonical H4 Nucleus colors (Section 3.5.4 + 7.3 + H4.2 precedence)
+  let nucleusBodyColor = 0x38465c;
+  let nucleusBodyLitColor: number | undefined = 0x526582;
+  let nucleusBodyShadeColor: number | undefined = 0x202938;
   let nucleusGrooveColor = 0x52c4d6;
   let nucleusElectronColor = 0xd9a13b;
   const nucleusEyeColor = 0xf6f3ec;
 
   if (hero.isEntangled && hero.isBeta) {
     nucleusBodyColor = 0x7e4e88;
+    nucleusBodyLitColor = undefined;
+    nucleusBodyShadeColor = undefined;
     nucleusGrooveColor = 0xd896b8;
     nucleusElectronColor = 0xd9a13b;
   } else if (!hero.isFocused && !hero.isEntangled) {
     nucleusBodyColor = 0x7e8a99;
+    nucleusBodyLitColor = undefined;
+    nucleusBodyShadeColor = undefined;
     nucleusGrooveColor = 0x9ba7b4;
     nucleusElectronColor = 0x9ba7b4;
   } else if (isPhaseB) {
@@ -923,18 +927,41 @@ function shadeNucleusFacetColor(
   shadeHex?: number
 ): number {
   if (dot >= 0 && litHex !== undefined) {
-    return mixHexColors(baseHex, litHex, clamp(dot, 0, 1) * 0.9);
+    return mixHexColors(baseHex, litHex, clamp(dot, 0, 1));
   }
   if (dot < 0 && shadeHex !== undefined) {
-    return mixHexColors(baseHex, shadeHex, clamp(-dot, 0, 1) * 0.92);
+    return mixHexColors(baseHex, shadeHex, clamp(-dot, 0, 1));
   }
   const hsl = hexToHsl(baseHex);
-  const deltaL = dot >= 0 ? dot * 0.085 : dot * 0.1;
+  const deltaL = dot >= 0 ? dot * 12 : dot * 10;
   return hslToNumber(
     hsl.h,
-    clamp(hsl.s + (dot < 0 ? 0.04 : -0.03), 0, 1),
-    clamp(hsl.l + deltaL, 0.08, 0.92)
+    clamp(hsl.s + (dot < 0 ? 4 : -3), 0, 100),
+    clamp(hsl.l + deltaL, 16, 94)
   );
+}
+
+function drawValenceElectron(
+  g: Phaser.GameObjects.Graphics,
+  px: number,
+  py: number,
+  radius: number,
+  mainColor: number,
+  isPhaseB: boolean,
+  alpha: number
+): void {
+  // Micro cast shadow onto nucleus / air
+  g.fillStyle(0x262a36, 0.24 * alpha);
+  g.fillCircle(px + 1.2, py + 1.6, radius * 0.92);
+  // Shaded bottom-right limb (#9E6E18 ochre shade or #1F2733 ink in Phase-B)
+  g.fillStyle(isPhaseB ? 0x1f2733 : 0x9e6e18, alpha);
+  g.fillCircle(px, py, radius);
+  // Core body shifted toward 315° light
+  g.fillStyle(mainColor, alpha);
+  g.fillCircle(px - 0.35, py - 0.35, radius * 0.88);
+  // Specular top-left highlight (#F2CF82)
+  g.fillStyle(isPhaseB ? 0x8fa4b2 : 0xf2cf82, 0.92 * alpha);
+  g.fillCircle(px - 1.15, py - 1.15, Math.max(1.2, radius * 0.36));
 }
 
 function drawClosedPolygon(
@@ -1278,36 +1305,47 @@ export function drawNucleusHeroShape(
     }
   }
 
-  // Soft contact shadow directly against floor/ceiling/wall boundary (Maquette §7.1)
+  // Soft elliptical contact / airborne drop shadow (rgba(38, 42, 54, 0.16), Section 3.5.4)
   const wallDir = state.wallSlideDir ?? 0;
-  if (!isGhost && (state.isGrounded || wallDir !== 0)) {
-    const shadowAlpha = 0.2 * state.alpha;
+  if (!isGhost) {
+    const shadowAlpha = 0.16 * state.alpha;
     if (state.isGrounded) {
       const contactY = y + upsideDown * hitboxHalfH;
       drawPolygonEllipse(
         g,
         cx,
         contactY,
-        R * perpScale * 0.85,
-        3.2 * superScale,
+        R * perpScale * 0.92,
+        3.5 * superScale,
         0,
         0x262a36,
         shadowAlpha,
         12
       );
-    }
-    if (wallDir !== 0) {
+    } else if (wallDir !== 0) {
       const contactX = x + wallDir * hitboxHalfW;
       drawPolygonEllipse(
         g,
         contactX,
         cy,
-        2.6 * superScale,
-        R * perpScale * 0.82,
+        2.8 * superScale,
+        R * perpScale * 0.85,
         0,
         0x262a36,
         shadowAlpha,
         12
+      );
+    } else {
+      drawPolygonEllipse(
+        g,
+        cx + 4,
+        cy + 6,
+        R * 0.88,
+        R * 0.78,
+        state.leanRad,
+        0x262a36,
+        shadowAlpha,
+        14
       );
     }
   }
@@ -1378,9 +1416,9 @@ export function drawNucleusHeroShape(
       g,
       cx,
       cy,
-      R * 1.4,
-      R * 0.42,
-      -0.32 * upsideDown,
+      R * 1.38,
+      R * 1.38 * 0.36,
+      ((-22 * Math.PI) / 180) * upsideDown,
       0,
       Math.PI * 2,
       1.3,
@@ -1398,7 +1436,7 @@ export function drawNucleusHeroShape(
     clamp(vx / 1400, -0.16, 0.16) || state.facingDir * 0.04,
     clamp(-vy / 2800, -0.07, 0.07)
   );
-  const baseBodyColor = state.nucleusBodyColor ?? 0x2f3a4d;
+  const baseBodyColor = state.nucleusBodyColor ?? 0x38465c;
   const litBodyColor = state.nucleusBodyLitColor;
   const shadeBodyColor = state.nucleusBodyShadeColor;
   const grooveColor = state.nucleusGrooveColor ?? 0x52c4d6;
@@ -1415,13 +1453,14 @@ export function drawNucleusHeroShape(
     }
   }
 
-  // Spring-damped valence electron orbit state
+  // Spring-damped 3D tilted valence electron orbit (-22 deg base tilt, aspect 0.36, 1.38 * R)
+  const baseTiltRad = (-22 * Math.PI) / 180;
   let orbAngle = timeMs * 0.004;
-  let orbTilt = -0.32 * upsideDown;
+  let orbTilt = baseTiltRad * upsideDown;
   if (heroRef && !reducedEffects) {
     const cached = nucleusOrbitCache.get(heroRef);
     const targetTilt =
-      (-0.32 + clamp(vy / 1500, -0.22, 0.22)) * upsideDown + (state.isPhaseB ? 0.14 : 0);
+      (baseTiltRad + clamp(vy / 1500, -0.22, 0.22)) * upsideDown + (state.isPhaseB ? 0.14 : 0);
     if (cached && timeMs >= cached.lastTimeMs) {
       const dt = Math.min(0.05, (timeMs - cached.lastTimeMs) * 0.001);
       const speedBoost = 1 + clamp(Math.hypot(vx, vy) / 500, 0, 1.1);
@@ -1439,11 +1478,11 @@ export function drawNucleusHeroShape(
       orbTilt = targetTilt;
     }
   } else {
-    orbTilt = (-0.32 + clamp(vy / 1600, -0.18, 0.18)) * upsideDown;
+    orbTilt = (baseTiltRad + clamp(vy / 1600, -0.18, 0.18)) * upsideDown;
   }
 
-  const orbitRx = R * 1.42;
-  const orbitRy = R * 0.44;
+  const orbitRx = R * 1.38;
+  const orbitRy = orbitRx * 0.36;
   const cosOT = Math.cos(orbTilt);
   const sinOT = Math.sin(orbTilt);
   const getOrbitPoint = (angle: number, rx = orbitRx, ry = orbitRy, cT = cosOT, sT = sinOT) => {
@@ -1451,9 +1490,24 @@ export function drawNucleusHeroShape(
     const ly = Math.sin(angle) * ry;
     return { x: cx + lx * cT - ly * sT, y: cy + lx * sT + ly * cT };
   };
+  const electronR = 3.75 * superScale;
 
-  // Back half of primary orbital ring (behind upper dome: angles PI .. 2*PI)
-  const orbitStrokeColor = state.isPhaseB ? 0xddd7ca : 0xf6f3ec;
+  // Pass 1: Back half of primary 3D orbital ring (shadow counter-stroke + #F6F3EC ivory stroke)
+  const orbitStrokeColor = 0xf6f3ec;
+  drawEllipticalOrbitArc(
+    g,
+    cx + 0.8,
+    cy + 1.2,
+    orbitRx,
+    orbitRy,
+    orbTilt,
+    Math.PI,
+    Math.PI * 2,
+    1.25,
+    0x262a36,
+    0.3 * state.alpha,
+    16
+  );
   drawEllipticalOrbitArc(
     g,
     cx,
@@ -1463,10 +1517,10 @@ export function drawNucleusHeroShape(
     orbTilt,
     Math.PI,
     Math.PI * 2,
-    1.5,
+    1.75,
     orbitStrokeColor,
-    0.72 * state.alpha,
-    12
+    0.88 * state.alpha,
+    16
   );
 
   const primaryOrbPt = getOrbitPoint(orbAngle);
@@ -1493,7 +1547,7 @@ export function drawNucleusHeroShape(
       1.3,
       0x52c4d6,
       0.65 * state.alpha,
-      12
+      14
     );
     if (secInBack) {
       g.fillStyle(state.isPhaseB ? 0xd9a13b : 0x52c4d6, state.alpha);
@@ -1502,10 +1556,15 @@ export function drawNucleusHeroShape(
   }
 
   if (primaryInBack) {
-    g.fillStyle(electronColor, state.alpha);
-    g.fillCircle(primaryOrbPt.x, primaryOrbPt.y, 0.16 * R);
-    g.fillStyle(0xf6f3ec, 0.72 * state.alpha);
-    g.fillCircle(primaryOrbPt.x - 0.6, primaryOrbPt.y - 0.6, 0.06 * R);
+    drawValenceElectron(
+      g,
+      primaryOrbPt.x,
+      primaryOrbPt.y,
+      electronR,
+      electronColor,
+      Boolean(state.isPhaseB),
+      state.alpha
+    );
   }
 
   // Hyper-Coherence inner matte cyan/ochre core revealed between separated facets (1-2 px gap)
@@ -1517,8 +1576,8 @@ export function drawNucleusHeroShape(
     g.strokeCircle(cx, cy, R * 0.62);
   }
 
-  // 8-Facet 2.5D Polyhedron with 315° per-facet shading and crisp architectural seams
-  const seamColor = shadeNucleusFacetColor(baseBodyColor, -0.9, litBodyColor, shadeBodyColor);
+  // 8-Facet 2.5D Polyhedron with 315° per-facet shading, crisp seams, and lit micro-ridges
+  const seamColor = shadeNucleusFacetColor(baseBodyColor, -0.85, litBodyColor, shadeBodyColor);
   for (const facet of facets) {
     const worldNormalY = facet.ny * upsideDown;
     const dot = clamp(facet.nx * LIGHT_315_X + worldNormalY * LIGHT_315_Y, -1, 1);
@@ -1527,6 +1586,16 @@ export function drawNucleusHeroShape(
       toWorld(px + facet.nx * facetSep, py + facet.ny * facetSep)
     );
     drawClosedPolygon(g, worldPts, facetColor, state.alpha, seamColor, 0.36 * state.alpha, 1);
+    if (dot > 0.1 && worldPts.length >= 2) {
+      g.lineStyle(0.75, 0xffffff, 0.16 * state.alpha);
+      g.beginPath();
+      g.moveTo(worldPts[0].x, worldPts[0].y);
+      g.lineTo(worldPts[1].x, worldPts[1].y);
+      if (worldPts.length >= 3) {
+        g.lineTo(worldPts[2].x, worldPts[2].y);
+      }
+      g.strokePath();
+    }
   }
 
   // Flush recessed equatorial groove (~0.22 * R tall)
@@ -1641,7 +1710,21 @@ export function drawNucleusHeroShape(
     );
   }
 
-  // Front half of primary orbital ring (angles 0 .. PI)
+  // Pass 2: Front half of primary 3D orbital ring (shadow counter-stroke + #F6F3EC ivory stroke)
+  drawEllipticalOrbitArc(
+    g,
+    cx + 0.8,
+    cy + 1.2,
+    orbitRx,
+    orbitRy,
+    orbTilt,
+    0,
+    Math.PI,
+    1.25,
+    0x262a36,
+    0.3 * state.alpha,
+    16
+  );
   drawEllipticalOrbitArc(
     g,
     cx,
@@ -1651,17 +1734,22 @@ export function drawNucleusHeroShape(
     orbTilt,
     0,
     Math.PI,
-    1.5,
+    1.75,
     orbitStrokeColor,
-    0.88 * state.alpha,
-    12
+    0.96 * state.alpha,
+    16
   );
 
   if (!primaryInBack) {
-    g.fillStyle(electronColor, state.alpha);
-    g.fillCircle(primaryOrbPt.x, primaryOrbPt.y, 0.16 * R);
-    g.fillStyle(0xf6f3ec, 0.82 * state.alpha);
-    g.fillCircle(primaryOrbPt.x - 0.6, primaryOrbPt.y - 0.6, 0.06 * R);
+    drawValenceElectron(
+      g,
+      primaryOrbPt.x,
+      primaryOrbPt.y,
+      electronR,
+      electronColor,
+      Boolean(state.isPhaseB),
+      state.alpha
+    );
   }
 
   if (state.isHyperCoherent && !reducedEffects) {
@@ -1677,7 +1765,7 @@ export function drawNucleusHeroShape(
       1.3,
       0x52c4d6,
       0.85 * state.alpha,
-      12
+      14
     );
     if (!secInBack) {
       g.fillStyle(state.isPhaseB ? 0xd9a13b : 0x52c4d6, state.alpha);

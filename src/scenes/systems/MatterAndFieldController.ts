@@ -18,6 +18,7 @@ import {
   SHADOW_TINT,
   SLATE_DARK_HEX,
   WALL_KICK_FACE,
+  createExtrudedBlockTexture,
   hexToNumber
 } from './MaquetteRenderer';
 import { syncBodyAfterTeleport } from './QuantumSystems';
@@ -29,6 +30,34 @@ import type { BroglieCrystal, GameSceneContext } from './types';
  */
 export class MatterAndFieldController {
   constructor(private readonly ctx: GameSceneContext) {}
+
+  private createCrystalImage(
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): { image: Phaser.GameObjects.Image | null; padLeft: number; padTop: number } {
+    const ctx = this.ctx;
+    if (typeof ctx.add?.image !== 'function') {
+      return { image: null, padLeft: 0, padTop: 0 };
+    }
+    const tex = createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
+      width,
+      height,
+      frontHex: '#76CDD9',
+      depthPx: 6,
+      chamferSize: 2
+    });
+    if (!tex) {
+      return { image: null, padLeft: 0, padTop: 0 };
+    }
+    const img = ctx.add.image(x - width / 2 - tex.padLeft, y - height / 2 - tex.padTop, tex.key);
+    img.setOrigin?.(0, 0);
+    img.setDisplaySize?.(tex.logicalWidth, tex.logicalHeight);
+    img.setDepth?.(12);
+    img.setAlpha?.(0.94);
+    return { image: img, padLeft: tex.padLeft, padTop: tex.padTop };
+  }
 
   public tryCrystallizeBroglieTrail(): boolean {
     const ctx = this.ctx;
@@ -71,11 +100,20 @@ export class MatterAndFieldController {
       crystalRect.setDepth(16);
       ctx.physics.add.existing(crystalRect, true);
       ctx.platforms.add(crystalRect);
+      const { image, padLeft, padTop } = this.createCrystalImage(
+        seg.x,
+        seg.y,
+        seg.width,
+        seg.height
+      );
       ctx.broglieCrystals.push({
         rect: crystalRect,
         expiresAtMs,
         width: seg.width,
-        height: seg.height
+        height: seg.height,
+        image,
+        padLeft,
+        padTop
       });
     }
 
@@ -98,11 +136,15 @@ export class MatterAndFieldController {
     crystalRect.setDepth?.(16);
     ctx.physics.add.existing(crystalRect, true);
     ctx.platforms.add(crystalRect);
+    const { image, padLeft, padTop } = this.createCrystalImage(clampedX, clampedY, 72, 14);
     ctx.broglieCrystals.push({
       rect: crystalRect,
       expiresAtMs: (ctx.time?.now ?? 0) + durationMs,
       width: 72,
-      height: 14
+      height: 14,
+      image,
+      padLeft,
+      padTop
     });
     gameEvents.emit('hero:broglie_crystallize', {
       count: 1,
@@ -118,6 +160,7 @@ export class MatterAndFieldController {
     const canDraw = Boolean(mg && typeof mg.fillRect === 'function');
     for (const item of ctx.broglieCrystals) {
       if (time >= item.expiresAtMs) {
+        item.image?.destroy?.();
         item.rect.destroy();
       } else {
         const timeLeft = item.expiresAtMs - time;
@@ -125,7 +168,9 @@ export class MatterAndFieldController {
         if (timeLeft < 500) {
           item.rect.setAlpha(fadeRatio * 0.85);
         }
-        if (canDraw && mg) {
+        if (item.image?.active) {
+          item.image.setAlpha?.(fadeRatio * 0.94);
+        } else if (canDraw && mg) {
           const w = item.width ?? item.rect.width ?? 80;
           const h = item.height ?? item.rect.height ?? 16;
           const cx = item.rect.x - w / 2;

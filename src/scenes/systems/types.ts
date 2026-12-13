@@ -26,7 +26,7 @@ import type { GhostHero } from '../GhostHero';
 import type Hero from '../Hero';
 import type { HeroRenderer } from '../HeroRenderer';
 import type { JuiceController } from './JuiceController';
-import type { SpikeOrientation } from './MaquetteRenderer';
+import type { SpikeOrientation, WallKickSides } from './MaquetteRenderer';
 import type { TimeLoopSystem } from './TimeLoopSystem';
 import type { ZeroButtonMechanicsController } from './ZeroButtonMechanicsController';
 
@@ -69,6 +69,9 @@ export interface MoleculeParticle {
 export interface GateEntry {
   rect: Phaser.GameObjects.Rectangle;
   data: Gate;
+  z3Image?: Phaser.GameObjects.Image | null;
+  z3PadLeft?: number;
+  z3PadTop?: number;
 }
 
 export interface PressurePlateEntry {
@@ -88,6 +91,7 @@ export interface PhaseSpikeEntry {
   rect: Phaser.GameObjects.Rectangle;
   gfx: Phaser.GameObjects.Graphics | null;
   recessedGfx?: Phaser.GameObjects.Graphics | null;
+  plinthImage?: Phaser.GameObjects.Image | null;
   phase: PlatformPhase;
   orientation?: SpikeOrientation;
 }
@@ -105,6 +109,7 @@ export interface MaquettePlatformVisual {
   cavityHex: string;
   matterState: MatterState;
   isWallKick: boolean;
+  wallKickSides?: WallKickSides;
   isEphemeral: boolean;
   isCracked: boolean;
   hasDecay: boolean;
@@ -116,6 +121,10 @@ export interface MaquettePlatformVisual {
   animElapsedMs: number;
   wallFlashUntilMs: number;
   plasmaBounceUntilMs: number;
+  z2Image?: Phaser.GameObjects.Image | null;
+  z3Image?: Phaser.GameObjects.Image | null;
+  z3PadLeft?: number;
+  z3PadTop?: number;
 }
 
 export interface DecayPlatformEntry {
@@ -142,6 +151,9 @@ export interface BroglieCrystal {
   expiresAtMs: number;
   width?: number;
   height?: number;
+  image?: Phaser.GameObjects.Image | null;
+  padLeft?: number;
+  padTop?: number;
 }
 
 export interface SuperposedPlatformEntry {
@@ -240,6 +252,7 @@ export interface GameSceneContext {
   collapseGfx?: Phaser.GameObjects.Graphics | null;
   pauliGraphics: Phaser.GameObjects.Graphics | null;
   spikeGfx: Phaser.GameObjects.Graphics | null;
+  spikePlinthImages?: Phaser.GameObjects.Image[];
   portalGraphics?: Phaser.GameObjects.Graphics | null;
   worldPlatformsZ2Graphics?: Phaser.GameObjects.Graphics | null;
   worldPlatformsZ3Graphics?: Phaser.GameObjects.Graphics | null;
@@ -249,6 +262,7 @@ export interface GameSceneContext {
     | Phaser.GameObjects.Graphics
     | Phaser.GameObjects.Rectangle
     | null;
+  viewportAoOverlay?: Phaser.GameObjects.Image | null;
   viewportFrameGraphics?: Phaser.GameObjects.Graphics | null;
   betaPipFrameGraphics?: Phaser.GameObjects.Graphics | null;
   heroRenderer?: HeroRenderer | null;

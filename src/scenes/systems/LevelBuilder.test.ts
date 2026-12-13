@@ -406,4 +406,27 @@ describe('LevelBuilder', () => {
     expect(toastObj.destroy).toHaveBeenCalled();
     expect(pillObj.destroy).toHaveBeenCalled();
   });
+
+  it('resolves architectural wall-kick faces and identifies orphan spikes needing neutral plinths', async () => {
+    const { isSpikeSupportedByPlatform, resolveWallKickSides } = await import('./PlatformFactory');
+
+    const platforms = [
+      { x: 0, y: 640, width: 600, height: 26 },
+      { x: 6, y: 380, width: 24, height: 286, kind: 'wall' as const },
+      { x: 188, y: 865, width: 22, height: 380, kind: 'wall' as const },
+      { x: 2115, y: 180, width: 24, height: 266, kind: 'wall' as const }
+    ];
+
+    expect(resolveWallKickSides(platforms[1], platforms, 2180)).toBe('right');
+    expect(resolveWallKickSides(platforms[2], platforms, 600)).toBe('both');
+    expect(resolveWallKickSides(platforms[3], platforms, 2180)).toBe('left');
+
+    // Supported floor spike sitting on solid platform vs orphan floating chasm spike
+    expect(
+      isSpikeSupportedByPlatform({ x: 100, y: 622, width: 40, height: 18 }, 'up', platforms)
+    ).toBe(true);
+    expect(
+      isSpikeSupportedByPlatform({ x: 350, y: 664, width: 32, height: 16 }, 'up', platforms)
+    ).toBe(false);
+  });
 });
