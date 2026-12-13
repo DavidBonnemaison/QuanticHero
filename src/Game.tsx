@@ -3,7 +3,7 @@ import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import styles from './Game.module.css';
-import ShareModal from './components/Editor/ShareModal';
+import ShareModal from './components/ShareModal';
 import { computeViewportSize, getInitialViewportSize } from './config';
 import { getChronoLoopLevelById } from './data/chronoLoopLevels';
 import { loadLevel, preloadLevel } from './data/levels';
@@ -14,7 +14,7 @@ import GameScene from './scenes/GameScene';
 import PreloadScene from './scenes/PreloadScene';
 import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { useGameStore } from './store';
-import { decodeDuelFromUrl, decodeLevelFromUrl } from './tools/levelCodec';
+import { decodeDuelFromUrl } from './tools/levelCodec';
 
 declare global {
   interface Window {
@@ -70,13 +70,6 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
         const duel = decodeDuelFromUrl(hash.includes('duel=') ? hash : search);
         if (duel) {
           useGameStore.getState().setActiveDuel(duel);
-        }
-      } else if (hash.includes('custom=') || search.includes('custom=')) {
-        const decoded = decodeLevelFromUrl(hash.includes('custom=') ? hash : search);
-        if (decoded) {
-          const store = useGameStore.getState();
-          store.setActiveDuel(null);
-          store.setSharedLevel(decoded);
         }
       }
     }

@@ -6,28 +6,17 @@ import { getStrings } from '../i18n/strings';
 import { useGameStore } from '../store';
 import styles from './Explanation.module.css';
 
-interface LevelLike {
-  explanations?: string[];
-}
-
 export default function Explanation(): React.ReactElement {
   const navigate = useNavigate();
   const currentLevel = useGameStore((state) => state.currentLevel);
   const locale = useGameStore((state) => state.locale ?? 'en');
   const t = getStrings(locale);
-  const customLevels = useGameStore((state) => state.customLevels) as Record<
-    string,
-    LevelLike
-  > | null;
 
   const staticLevel = getLevelMetadata(currentLevel);
-  const customLevel = customLevels?.[`level${currentLevel}`];
 
   let explanations: string[] = [];
   if (staticLevel?.explanations && staticLevel.explanations.length > 0) {
     explanations = staticLevel.explanations;
-  } else if (customLevel?.explanations && customLevel.explanations.length > 0) {
-    explanations = customLevel.explanations;
   } else if (currentLevel >= 1 && currentLevel <= 118) {
     explanations = getNarrativeForLevel(currentLevel);
   }

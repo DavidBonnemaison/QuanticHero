@@ -82,7 +82,6 @@ describe('SoundManager', () => {
       currentLevel: 1,
       maxLevel: 1,
       scores: {},
-      customLevels: null,
       isMuted: false
     });
     mockCtx = createMockAudioContext();

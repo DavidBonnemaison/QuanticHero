@@ -296,7 +296,7 @@ export default function Menu(): React.ReactElement {
           </button>
         </div>
 
-        {/* Compact Secondary Bar: Periodic Table + Labs & Editor */}
+        {/* Compact Secondary Bar: Periodic Table + Quantum Labs */}
         <div className={styles.secondaryBar} data-testid="menu-secondary-bar">
           <button
             type="button"
@@ -312,11 +312,11 @@ export default function Menu(): React.ReactElement {
             onClick={() => navigate('/modes')}
             data-testid="quantum-modes-button"
           >
-            {t.menu.labsAndEditor}
+            {t.menu.quantumLabs}
           </button>
         </div>
 
-        {/* Subtle Footer Actions: Reset / Editor / Install */}
+        {/* Subtle Footer Actions: Reset / Install */}
         <div className={styles.footerActions}>
           {hasProgress && (
             <button
@@ -327,14 +327,6 @@ export default function Menu(): React.ReactElement {
               {t.menu.newGame}
             </button>
           )}
-          <button
-            type="button"
-            className={styles.footerActionButton}
-            onClick={() => navigate('/editor')}
-            data-testid="editor-button"
-          >
-            {t.menu.editorLink}
-          </button>
           {installPrompt && (
             <button
               type="button"

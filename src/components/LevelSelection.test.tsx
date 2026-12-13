@@ -16,7 +16,6 @@ describe('LevelSelection component', () => {
       maxLevel: 1,
       maxEntanglementLevel: 110,
       scores: {},
-      customLevels: null,
       unlockedMolecules: [],
       locale: 'en'
     });

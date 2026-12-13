@@ -1,7 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadLevel } from '../data/levels';
-import type { LevelData } from '../types';
-import { getEffectiveLevel, getNextLevelId, isEntanglementLevelId, useGameStore } from './index';
+import { getNextLevelId, isEntanglementLevelId, useGameStore } from './index';
 
 describe('useGameStore', () => {
   beforeAll(async () => {
@@ -15,7 +14,7 @@ describe('useGameStore', () => {
       maxLevel: 1,
       maxEntanglementLevel: 110,
       scores: {},
-      customLevels: null,
+      sharedLevel: null,
       isMuted: false,
       hapticsEnabled: true,
       reducedEffects: false,
@@ -31,7 +30,7 @@ describe('useGameStore', () => {
       expect(state.currentLevel).toBe(0);
       expect(state.maxLevel).toBe(1);
       expect(state.scores).toEqual({});
-      expect(state.customLevels).toBeNull();
+      expect(state.sharedLevel).toBeNull();
       expect(state.isMuted).toBe(false);
       expect(state.hapticsEnabled).toBe(true);
       expect(state.reducedEffects).toBe(false);
@@ -385,90 +384,7 @@ describe('useGameStore', () => {
     });
   });
 
-  describe('custom levels and editor actions', () => {
-    it('sets custom levels via setLevels', () => {
-      const mockLevels = {
-        level1: { id: '1', platforms: [] }
-      } as unknown as Record<string, LevelData>;
-      useGameStore.getState().setLevels(mockLevels);
-      expect(useGameStore.getState().customLevels).toEqual(mockLevels);
-    });
-
-    it('adds and deletes platforms in level editor', () => {
-      const initialPlatforms = [{ x: 10, y: 10, width: 50, height: 10 }];
-      const mockLevels = {
-        level1: { id: '1', platforms: [...initialPlatforms], particles: [] }
-      } as unknown as Record<string, LevelData>;
-      useGameStore.getState().setLevels(mockLevels);
-
-      // Add platform
-      useGameStore.getState().addPlatform({ level: 1 });
-      const currentLevel = useGameStore.getState().customLevels?.level1;
-      expect(currentLevel?.platforms.length).toBe(2);
-
-      // Delete platform
-      useGameStore.getState().deletePlatform({ level: 1, n: 0 });
-      expect(useGameStore.getState().customLevels?.level1.platforms.length).toBe(1);
-    });
-
-    it('adds and deletes particles in level editor', () => {
-      const mockLevels = {
-        level1: { id: '1', platforms: [], particles: [] }
-      } as unknown as Record<string, LevelData>;
-      useGameStore.getState().setLevels(mockLevels);
-
-      // Add particle
-      useGameStore.getState().addParticle({ level: 1 });
-      expect(useGameStore.getState().customLevels?.level1.particles.length).toBe(1);
-
-      // Delete particle
-      useGameStore.getState().deleteParticle({ level: 1, n: 0 });
-      expect(useGameStore.getState().customLevels?.level1.particles.length).toBe(0);
-    });
-
-    it('updates level fields via updateLevelField', () => {
-      const mockLevels = {
-        level1: {
-          id: '1',
-          width: 800,
-          height: 600,
-          hue: '#111',
-          antiHue: '#222',
-          player: { position: { x: 50, y: 50 } },
-          door: { x: 100, y: 100 },
-          platforms: [{ x: 10, y: 10, width: 50, height: 10 }],
-          particles: [{ x: 20, y: 20, type: 'duplicate' }]
-        }
-      } as unknown as Record<string, LevelData>;
-      useGameStore.getState().setLevels(mockLevels);
-
-      // Update width and height
-      useGameStore.getState().updateLevelField({ level: 1, type: 'width', value: 1200 });
-      useGameStore.getState().updateLevelField({ level: 1, type: 'height', value: 900 });
-      expect(useGameStore.getState().customLevels?.level1.width).toBe(1200);
-      expect(useGameStore.getState().customLevels?.level1.height).toBe(900);
-
-      // Update player
-      useGameStore.getState().updateLevelField({ level: 1, type: 'player', prop: 'x', value: 75 });
-      expect(useGameStore.getState().customLevels?.level1.player.position.x).toBe(75);
-
-      // Update portal
-      useGameStore.getState().updateLevelField({ level: 1, type: 'portal', prop: 'x', value: 250 });
-      expect(useGameStore.getState().customLevels?.level1.door.x).toBe(250);
-
-      // Update platform
-      useGameStore
-        .getState()
-        .updateLevelField({ level: 1, type: 'platform', n: 0, prop: 'width', value: 80 });
-      expect(useGameStore.getState().customLevels?.level1.platforms[0].width).toBe(80);
-
-      // Update particle
-      useGameStore
-        .getState()
-        .updateLevelField({ level: 1, type: 'particle', n: 0, prop: 'type', value: 'split' });
-      expect(useGameStore.getState().customLevels?.level1.particles[0].type).toBe('split');
-    });
-
+  describe('sharedLevel and v4 migration cleanup', () => {
     it('sets and clears sharedLevel via setSharedLevel', () => {
       const mockLevel = {
         id: 'shared-test',
@@ -476,8 +392,8 @@ describe('useGameStore', () => {
         atom: 'Sharedium',
         width: 1000,
         height: 1000,
-        hue: '#111111',
-        antiHue: '#222222',
+        hue: '#52C4D6',
+        antiHue: '#D9A13B',
         player: { position: { x: 50, y: 50 } },
         door: { x: 900, y: 900 },
         platforms: [],
@@ -492,56 +408,34 @@ describe('useGameStore', () => {
       expect(useGameStore.getState().sharedLevel).toBeNull();
     });
 
-    it('saves shared level into customLevels slot via saveSharedLevelToCustom', () => {
-      const mockLevel = {
-        id: 'shared-slot-test',
-        symbol: 'Sl',
-        atom: 'Slotium',
-        width: 1200,
-        height: 800,
-        hue: '#333333',
-        antiHue: '#444444',
-        player: { position: { x: 60, y: 60 } },
-        door: { x: 800, y: 800 },
-        platforms: [],
-        particles: [],
-        spikes: []
-      };
+    it('drops legacy customLevels during v4 persist migration while preserving progression', async () => {
+      localStorage.setItem(
+        'qtmhro',
+        JSON.stringify({
+          state: {
+            currentLevel: 4,
+            maxLevel: 7,
+            scores: { 1: { last: 9000, best: 9000 } },
+            customLevels: { level1: { id: '1', atom: 'OldCustom' } },
+            ghostMode: 'swarm',
+            ghostEnabled: true
+          },
+          version: 3
+        })
+      );
 
-      useGameStore.getState().setSharedLevel(mockLevel);
-      useGameStore.getState().saveSharedLevelToCustom(1);
+      await useGameStore.persist.rehydrate();
 
-      const store = useGameStore.getState();
-      expect(store.customLevels?.level1.atom).toBe('Slotium');
-      expect(store.customLevels?.level1.id).toBe('1');
-      expect(store.currentLevel).toBe(1);
-    });
+      const state = useGameStore.getState();
+      expect(state.currentLevel).toBe(4);
+      expect(state.maxLevel).toBe(7);
+      expect(state.scores[1]).toEqual({ last: 9000, best: 9000 });
+      expect((state as unknown as Record<string, unknown>).customLevels).toBeUndefined();
 
-    it('stores only the modified level in customLevels (differential storage < 15 KB)', () => {
-      expect(useGameStore.getState().customLevels).toBeNull();
-
-      useGameStore.getState().updateLevelField({ level: 1, type: 'width', value: 1450 });
-
-      const customLevels = useGameStore.getState().customLevels;
-      expect(customLevels).not.toBeNull();
-      expect(Object.keys(customLevels ?? {})).toEqual(['level1']);
-      expect(customLevels?.level1.width).toBe(1450);
-
-      const serialized = window.localStorage.getItem('qtmhro') ?? '';
-      expect(serialized.length).toBeLessThan(15 * 1024);
-
-      expect(getEffectiveLevel(1)?.width).toBe(1450);
-      expect(getEffectiveLevel(2)?.id).toBe('2');
-    });
-
-    it('restores a modified level to built-in original via resetCustomLevel', () => {
-      const originalWidth = getEffectiveLevel(1)?.width;
-      useGameStore.getState().updateLevelField({ level: 1, type: 'width', value: 1999 });
-      expect(getEffectiveLevel('1')?.width).toBe(1999);
-
-      useGameStore.getState().resetCustomLevel('1');
-      expect(useGameStore.getState().customLevels).toBeNull();
-      expect(getEffectiveLevel(1)?.width).toBe(originalWidth);
+      useGameStore.getState().updateCurrentLevel(5);
+      const persisted = JSON.parse(localStorage.getItem('qtmhro') || '{}');
+      expect(persisted.version).toBe(4);
+      expect(persisted.state.customLevels).toBeUndefined();
     });
   });
 

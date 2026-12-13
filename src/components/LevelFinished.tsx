@@ -17,13 +17,12 @@ import {
 } from '../tools/levelCodec';
 import { getNextLevelId } from '../tools/levelProgression';
 import type { DuelChallenge, LevelData, ScoreItem } from '../types';
-import ShareModal from './Editor/ShareModal';
 import styles from './LevelFinished.module.css';
+import ShareModal from './ShareModal';
 
 export default function LevelFinished(): React.ReactElement {
   const navigate = useNavigate();
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
-  const [isShareOpen, setIsShareOpen] = useState(false);
   const [isSharingCard, setIsSharingCard] = useState(false);
   const [duelShareState, setDuelShareState] = useState<{
     duel: DuelChallenge;
@@ -40,7 +39,6 @@ export default function LevelFinished(): React.ReactElement {
   const activeDuel = useGameStore((state) => state.activeDuel);
   const setActiveDuel = useGameStore((state) => state.setActiveDuel);
   const lastRun = useGameStore((state) => state.lastRun);
-  const saveSharedLevelToCustom = useGameStore((state) => state.saveSharedLevelToCustom);
   const locale = useGameStore((state) => state.locale ?? 'en');
   const reducedEffects = useGameStore((state) => state.reducedEffects);
   const t = getStrings(locale);
@@ -218,12 +216,6 @@ export default function LevelFinished(): React.ReactElement {
       setSharedLevel(null);
     }
     navigate('/');
-  };
-
-  const handleSaveToMyLevels = () => {
-    saveSharedLevelToCustom(1);
-    setSaveMessage(t.levelFinished.savedToCustomToast);
-    setTimeout(() => setSaveMessage(null), 3000);
   };
 
   const resolveCardLevel = async (): Promise<LevelData> => {
@@ -544,53 +536,9 @@ export default function LevelFinished(): React.ReactElement {
         >
           {t.levelFinished.menu}
         </button>
-        {isShared && (
-          <button
-            type="button"
-            className={`${styles.button} ${styles.buttonSave}`}
-            onClick={handleSaveToMyLevels}
-          >
-            {t.levelFinished.save}
-          </button>
-        )}
-        <button
-          type="button"
-          className={`${styles.button} ${styles.buttonShare}`}
-          onClick={() => setIsShareOpen(true)}
-        >
-          {t.levelFinished.share}
-        </button>
       </div>
 
       {saveMessage && <div className={styles.saveToast}>{saveMessage}</div>}
-
-      {isShareOpen && (
-        <ShareModal
-          isOpen={isShareOpen}
-          onClose={() => setIsShareOpen(false)}
-          level={{
-            ...(isShared && sharedLevel
-              ? sharedLevel
-              : loadedShareLevel ||
-                getCachedLevel(levelIndex) || {
-                  id: String(levelIndex),
-                  hue: '#070737',
-                  antiHue: '#c56805',
-                  symbol: '?',
-                  atom: t.levelFinished.unknownFallback,
-                  width: 800,
-                  height: 600,
-                  player: { position: { x: 100, y: 100 } },
-                  door: { x: 700, y: 500 },
-                  platforms: [],
-                  particles: [],
-                  spikes: []
-                }),
-            authorGhost: currentLevelScore.ghostTrajectory,
-            authorTime: best || last
-          }}
-        />
-      )}
 
       {duelShareState && (
         <ShareModal

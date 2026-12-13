@@ -1,24 +1,21 @@
 import QRCode from 'qrcode';
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { getLevelMetadata } from '../../data/levels';
-import { getStrings } from '../../i18n/strings';
-import { useGameStore } from '../../store';
-import formatScore from '../../tools/formatScore';
+import { getLevelMetadata } from '../data/levels';
+import { getStrings } from '../i18n/strings';
+import { useGameStore } from '../store';
 import {
   DEFAULT_CHALLENGER_NAME,
   encodeDuelToUrl,
-  encodeLevelToUrl,
   formatDuelSeconds,
   sanitizeChallengerName
-} from '../../tools/levelCodec';
-import type { DuelChallenge, LevelData } from '../../types';
+} from '../tools/levelCodec';
+import type { DuelChallenge } from '../types';
 import styles from './ShareModal.module.css';
 
 export interface ShareModalProps {
   isOpen: boolean;
   onClose: () => void;
-  level?: LevelData;
   duel?: DuelChallenge;
   isRevenge?: boolean;
   onPlay?: () => void;
@@ -27,7 +24,6 @@ export interface ShareModalProps {
 export const ShareModal: React.FC<ShareModalProps> = ({
   isOpen,
   onClose,
-  level,
   duel,
   isRevenge = false,
   onPlay
@@ -49,32 +45,26 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   }, [isOpen, duel]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !duel) {
       setCopied(false);
       return;
     }
 
-    let url = '';
-    if (duel) {
-      const effectiveDuel: DuelChallenge = {
-        ...duel,
-        challengerName: sanitizeChallengerName(challengerName)
-      };
-      url = encodeDuelToUrl(effectiveDuel);
-    } else if (level) {
-      url = encodeLevelToUrl(level);
-    }
+    const effectiveDuel: DuelChallenge = {
+      ...duel,
+      challengerName: sanitizeChallengerName(challengerName)
+    };
+    const url = encodeDuelToUrl(effectiveDuel);
     setShareUrl(url);
     if (!url) return;
 
-    // Generate high resolution QR Code
     let isCancelled = false;
     QRCode.toDataURL(url, {
       width: 260,
       margin: 2,
       color: {
-        dark: '#05051a',
-        light: '#ffffff'
+        dark: '#2F3A4D',
+        light: '#FFFFFF'
       },
       errorCorrectionLevel: 'M'
     })
@@ -90,9 +80,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [isOpen, level, duel, challengerName]);
+  }, [isOpen, duel, challengerName]);
 
-  // Handle ESC key to close modal
   useEffect(() => {
     if (!isOpen) return;
 
@@ -106,7 +95,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) {
+  if (!isOpen || !duel) {
     return null;
   }
 
@@ -142,9 +131,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     try {
       const sanitizedTag = sanitizeChallengerName(challengerName);
       const title = isRevenge ? 'Quantum Hero — Revenge Duel!' : 'Quantum Hero — Ghost Tennis Duel';
-      const text = duel
-        ? `Beat ${sanitizedTag}'s ${formatDuelSeconds(duel.challengerTimeMs)} ghost run in Quantum Hero!`
-        : 'Play my Quantum Hero challenge!';
+      const text = `Beat ${sanitizedTag}'s ${formatDuelSeconds(duel.challengerTimeMs)} ghost run in Quantum Hero!`;
       await navigator.share({ title, text, url: shareUrl });
     } catch {
       // User cancelled share sheet or share failed
@@ -158,7 +145,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   };
 
   const duelBadgeText = (() => {
-    if (!duel) return '';
     if (duel.kind === 'campaign') {
       const meta = getLevelMetadata(duel.levelId);
       return meta
@@ -168,7 +154,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     if (duel.kind === 'daily') {
       return `[ DAILY ISOTOPE ${duel.dateKey} ]`;
     }
-    return `[ ${duel.level.symbol || '?'} ${duel.level.atom || 'Custom Level'} ]`;
+    return `[ ${duel.level.symbol || '?'} ${duel.level.atom || 'Quantum Lab'} ]`;
   })();
 
   return (
@@ -178,74 +164,48 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       data-testid="share-modal-backdrop"
     >
       <div
-        className={`${styles.modal} ${duel ? styles.duelModal : ''}`}
+        className={styles.modal}
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-modal-title"
       >
         <button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close">
-          [X]
+          ✕
         </button>
 
         <div className={styles.header}>
-          <h2 id="share-modal-title" className={`${styles.title} ${duel ? styles.duelTitle : ''}`}>
-            {duel
-              ? isRevenge
-                ? t.duel.modalTitleRevenge
-                : t.duel.modalTitleDuel
-              : '=== QUANTUM CHALLENGE ==='}
+          <h2 id="share-modal-title" className={styles.title}>
+            {isRevenge ? t.duel.modalTitleRevenge : t.duel.modalTitleDuel}
           </h2>
-          <p className={styles.subtitle}>
-            {duel ? t.duel.modalSubtitle : 'SCAN ARCADE QR CODE OR COPY CHALLENGE LINK'}
-          </p>
+          <p className={styles.subtitle}>{t.duel.modalSubtitle}</p>
         </div>
 
         <div className={styles.levelInfo}>
-          {duel ? (
-            <>
-              <div className={styles.atomBadge}>{duelBadgeText}</div>
-              <div className={styles.authorRecord}>
-                {sanitizeChallengerName(challengerName)} —{' '}
-                {formatDuelSeconds(duel.challengerTimeMs)} • {t.hud.jumps(duel.challengerJumps)}
-              </div>
-              {duel.ghostTrajectory && (
-                <div className={styles.ghostBadge}>
-                  {t.duel.ghostIncluded.replace(/^★\s+/, '★\u00A0').replace(/\s+★$/, '\u00A0★')}
-                </div>
-              )}
-              <div className={styles.duelTagRow}>
-                <label htmlFor="duel-tag-input" className={styles.duelTagLabel}>
-                  {t.duel.nicknameLabel}:
-                </label>
-                <input
-                  id="duel-tag-input"
-                  type="text"
-                  maxLength={12}
-                  value={challengerName}
-                  placeholder={t.duel.nicknamePlaceholder}
-                  onChange={(e) => setChallengerName(e.target.value)}
-                  className={styles.duelTagInput}
-                  aria-label={t.duel.nicknameLabel}
-                />
-              </div>
-            </>
-          ) : (
-            <>
-              <div className={styles.atomBadge}>
-                [ {level?.symbol || '?'} {level?.atom || 'Custom Level'} ]
-              </div>
-              {level?.authorTime !== undefined && level.authorTime > 0 && (
-                <div className={styles.authorRecord}>
-                  RECORD TO BEAT: {formatScore(level.authorTime)}
-                </div>
-              )}
-              {level?.authorGhost && (
-                <div className={styles.ghostBadge}>
-                  {'★\u00A0AUTHOR GHOST INCLUDED IN CHALLENGE\u00A0★'}
-                </div>
-              )}
-            </>
+          <div className={styles.atomBadge}>{duelBadgeText}</div>
+          <div className={styles.authorRecord}>
+            {sanitizeChallengerName(challengerName)} — {formatDuelSeconds(duel.challengerTimeMs)} •{' '}
+            {t.hud.jumps(duel.challengerJumps)}
+          </div>
+          {duel.ghostTrajectory && (
+            <div className={styles.ghostBadge}>
+              {t.duel.ghostIncluded.replace(/^★\s+/, '★\u00A0').replace(/\s+★$/, '\u00A0★')}
+            </div>
           )}
+          <div className={styles.duelTagRow}>
+            <label htmlFor="duel-tag-input" className={styles.duelTagLabel}>
+              {t.duel.nicknameLabel}:
+            </label>
+            <input
+              id="duel-tag-input"
+              type="text"
+              maxLength={12}
+              value={challengerName}
+              placeholder={t.duel.nicknamePlaceholder}
+              onChange={(e) => setChallengerName(e.target.value)}
+              className={styles.duelTagInput}
+              aria-label={t.duel.nicknameLabel}
+            />
+          </div>
         </div>
 
         <div className={styles.qrContainer}>
@@ -253,7 +213,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             {qrCodeDataUrl ? (
               <img
                 src={qrCodeDataUrl}
-                alt="Level QR Code"
+                alt="Duel QR Code"
                 className={styles.qrImage}
                 data-testid="qr-code-image"
               />
@@ -271,16 +231,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               readOnly
               value={shareUrl}
               className={styles.urlInput}
-              aria-label={duel ? 'Duel URL' : 'Level URL'}
+              aria-label="Duel URL"
               onFocus={(e) => e.target.select()}
             />
             <button type="button" className={styles.copyButton} onClick={handleCopy}>
-              {duel ? t.duel.copyLink : 'COPY LINK'}
+              {t.duel.copyLink}
             </button>
           </div>
           {copied && (
             <div className={styles.toast} role="status" aria-live="polite">
-              {duel ? t.duel.linkCopied : '★ LINK COPIED TO CLIPBOARD! ★'}
+              {t.duel.linkCopied}
             </div>
           )}
         </div>
@@ -291,15 +251,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             className={`${styles.actionButton} ${styles.cancelButton}`}
             onClick={onClose}
           >
-            [ CLOSE ]
+            CLOSE
           </button>
-          {duel && canNativeShare && (
+          {canNativeShare && (
             <button
               type="button"
               className={`${styles.actionButton} ${styles.nativeShareButton}`}
               onClick={handleNativeShare}
             >
-              [ {t.duel.shareNative} ↗ ]
+              {t.duel.shareNative} ↗
             </button>
           )}
           {onPlay && (
@@ -308,7 +268,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               className={`${styles.actionButton} ${styles.playButton}`}
               onClick={onPlay}
             >
-              [ PLAY CHALLENGE ▶ ]
+              PLAY CHALLENGE ▶
             </button>
           )}
         </div>

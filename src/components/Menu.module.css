@@ -316,7 +316,7 @@
   letter-spacing: 0.03em;
 }
 
-/* Compact Secondary Bar: Periodic Table + Labs & Editor */
+/* Compact Secondary Bar: Periodic Table + Quantum Labs */
 .secondaryBar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

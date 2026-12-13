@@ -94,4 +94,17 @@ describe('App root #duel= routing', () => {
       expect(getByTestId('screen-transition').className).toContain('screenStatic');
     });
   });
+
+  it('uses Maquette Épurée default atom hues and falls back to Menu for removed /editor route', async () => {
+    window.history.replaceState({}, '', '/editor');
+    useGameStore.setState({ currentLevel: 0, sharedLevel: null });
+
+    const { getByTestId } = render(<App />);
+
+    await waitFor(() => {
+      expect(getByTestId('menu-root')).toBeInTheDocument();
+      expect(document.documentElement.style.getPropertyValue('--atom-hue')).toBe('#52C4D6');
+      expect(document.documentElement.style.getPropertyValue('--atom-anti-hue')).toBe('#D9A13B');
+    });
+  });
 });

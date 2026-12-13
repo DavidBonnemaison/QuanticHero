@@ -25,7 +25,6 @@ import { useGameStore } from '../store';
 import { type GhostFrame, GhostRecorder } from '../tools/GhostRecorder';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import { gameEvents } from '../tools/gameEvents';
-import { decodeLevelFromUrl } from '../tools/levelCodec';
 import type {
   CoherenceTier,
   CollapseConfig,
@@ -326,20 +325,6 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       }
     }
 
-    if (!store.sharedLevel && !store.activeDuel && typeof window !== 'undefined') {
-      const hashOrSearch = window.location.hash || window.location.search;
-      if (
-        hashOrSearch &&
-        !hashOrSearch.includes('duel=') &&
-        (hashOrSearch.includes('custom=') || hashOrSearch.length > 20)
-      ) {
-        const decoded = decodeLevelFromUrl(hashOrSearch);
-        if (decoded) {
-          store.setSharedLevel(decoded);
-        }
-      }
-    }
-
     if (store.sharedLevel) {
       this.levelData = store.sharedLevel;
       this.acceleratorMode = /^accelerator-/i.test(String(this.levelData.id ?? ''));
@@ -362,9 +347,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   }
 
   public resolveLevelData(levelNumber: number): LevelData | undefined {
-    const store = useGameStore.getState();
-    const levelKey = `level${levelNumber}`;
-    return store.customLevels?.[levelKey] || getCachedLevel(levelKey);
+    return getCachedLevel(`level${levelNumber}`);
   }
 
   create(): void {

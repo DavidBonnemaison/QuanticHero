@@ -12,7 +12,6 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
       maxLevel: 1,
       maxEntanglementLevel: 110,
       scores: {},
-      customLevels: null,
       isMuted: false,
       hapticsEnabled: true,
       reducedEffects: false,
@@ -35,7 +34,6 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
           <Route path="/daily" element={<div>Daily Isotope Page</div>} />
           <Route path="/levels" element={<div>Levels Page</div>} />
           <Route path="/modes" element={<div>Quantum Modes Page</div>} />
-          <Route path="/editor" element={<div>Editor Page</div>} />
         </Routes>
       </MemoryRouter>
     );
@@ -64,18 +62,15 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
     // Compact secondary bar
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/periodic table/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs & editor/i);
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/quantum labs/i);
+    expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
   });
 
-  it('navigates to /modes on "Labs & Editor" click and /editor on "Level Editor" click', () => {
-    const { unmount } = renderWithRouter();
+  it('navigates to /modes on "Quantum Labs" click without rendering Editor button', () => {
+    renderWithRouter();
+    expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('quantum-modes-button'));
     expect(screen.getByText('Quantum Modes Page')).toBeInTheDocument();
-    unmount();
-
-    renderWithRouter();
-    fireEvent.click(screen.getByTestId('editor-button'));
-    expect(screen.getByText('Editor Page')).toBeInTheDocument();
   });
 
   it('navigates directly to /accelerator on Particle Accelerator pillar click and displays best record', () => {
@@ -191,7 +186,7 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     expect(screen.getByTestId('campaign-pillar-button')).toHaveTextContent('CONTINUER Z=2 — He');
     expect(screen.getByTestId('accelerator-pillar-button')).toHaveTextContent(/accélérateur/i);
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/tableau périodique/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs & éditeur/i);
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs quantiques/i);
     expect(screen.getByRole('button', { name: /nouvelle partie/i })).toBeInTheDocument();
   });
 
