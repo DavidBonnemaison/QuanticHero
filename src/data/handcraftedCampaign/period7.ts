@@ -66,6 +66,104 @@ export const PERIOD_7_KISHOTENKETSU_ARCS: readonly KishotenketsuArc[] = [
         titleFr: 'Écho de Pauli du Nobélium'
       }
     ]
+  },
+  {
+    id: 'quatuor-25',
+    periodLabel: 'Période 7 · Quatuor 25 (Lr – Sg)',
+    titleEn: 'Elemental Synthesis',
+    titleFr: 'Synthèse Élémentaire',
+    beats: [
+      {
+        z: 103,
+        role: 'ki',
+        titleEn: 'Lawrencium Dive Phase',
+        titleFr: 'Phase Plongée du Lawrencium'
+      },
+      { z: 104, role: 'sho', titleEn: 'Rutherfordium Orbits', titleFr: 'Orbites du Rutherfordium' },
+      {
+        z: 105,
+        role: 'ten',
+        titleEn: 'Dubnium Buoyancy Shaft',
+        titleFr: 'Puits de Poussée du Dubnium'
+      },
+      {
+        z: 106,
+        role: 'ketsu',
+        titleEn: 'Seaborgium Relativistic Lift',
+        titleFr: 'Ascenseur du Seaborgium'
+      }
+    ]
+  },
+  {
+    id: 'quatuor-26',
+    periodLabel: 'Période 7 · Quatuor 26 (Bh – Ds)',
+    titleEn: 'Fundamental Forces',
+    titleFr: 'Forces Fondamentales',
+    beats: [
+      { z: 107, role: 'ki', titleEn: 'Bohrium Polarity Flip', titleFr: 'Inversions du Bohrium' },
+      { z: 108, role: 'sho', titleEn: 'Hassium Event Horizon', titleFr: 'Horizon du Hassium' },
+      {
+        z: 109,
+        role: 'ten',
+        titleEn: 'Meitnerium Tunnel Breach',
+        titleFr: 'Brèche Tunnel du Meitnérium'
+      },
+      {
+        z: 110,
+        role: 'ketsu',
+        titleEn: 'Darmstadtium Reveal Tether',
+        titleFr: 'Laisse Révélée du Darmstadtium'
+      }
+    ]
+  },
+  {
+    id: 'quatuor-27',
+    periodLabel: 'Période 7 · Quatuor 27 (Rg – Fl)',
+    titleEn: 'Total Symmetry',
+    titleFr: 'Symétrie Totale',
+    beats: [
+      {
+        z: 111,
+        role: 'ki',
+        titleEn: 'Roentgenium Mirror Rhythm',
+        titleFr: 'Miroir Rythmique du Roentgenium'
+      },
+      {
+        z: 112,
+        role: 'sho',
+        titleEn: 'Copernicium Central Parity',
+        titleFr: 'Parité Centrale du Copernicium'
+      },
+      { z: 113, role: 'ten', titleEn: 'Nihonium Dual Phase', titleFr: 'Double Phase du Nihonium' },
+      {
+        z: 114,
+        role: 'ketsu',
+        titleEn: 'Flerovium Dual Dilation',
+        titleFr: 'Dilatation Double du Flérovium'
+      }
+    ]
+  },
+  {
+    id: 'quatuor-28',
+    periodLabel: 'Période 7 · Quatuor 28 (Mc – Og)',
+    titleEn: 'The Quantum Apotheosis',
+    titleFr: 'L’Apothéose Quantique',
+    beats: [
+      { z: 115, role: 'ki', titleEn: 'Moscovium Triple Eye', titleFr: 'Triple Œil du Moscovium' },
+      {
+        z: 116,
+        role: 'sho',
+        titleEn: 'Livermorium Pauli Crush',
+        titleFr: 'Étau Pauli du Livermorium'
+      },
+      {
+        z: 117,
+        role: 'ten',
+        titleEn: 'Tennessine Three-Act Trial',
+        titleFr: 'Épreuve Trois Actes du Tennesse'
+      },
+      { z: 118, role: 'ketsu', titleEn: 'Oganesson Apotheosis', titleFr: 'Apothéose Oganesson' }
+    ]
   }
 ];
 
@@ -99,6 +197,26 @@ function p(x: number, y: number, width: number, extra: Partial<Platform> = {}): 
 /** Standard death floor along the bottom of a room. */
 function floor(width: number, height: number) {
   return { x: 0, y: height - 16, width, height: 16 };
+}
+
+/** Duplicates Alpha platforms across horizontal mirror x' = width - x - w. */
+function mirrorX(width: number, alphaPlatforms: Platform[]): Platform[] {
+  return [
+    ...alphaPlatforms,
+    ...alphaPlatforms.map((pl) => ({ ...pl, x: width - pl.x - pl.width }))
+  ];
+}
+
+/** Duplicates Alpha platforms across central symmetry (width - x - w, height - y - h). */
+function mirrorCentral(width: number, height: number, alphaPlatforms: Platform[]): Platform[] {
+  return [
+    ...alphaPlatforms,
+    ...alphaPlatforms.map((pl) => ({
+      ...pl,
+      x: width - pl.x - pl.width,
+      y: height - pl.y - pl.height
+    }))
+  ];
 }
 
 export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
@@ -940,5 +1058,868 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     },
     parTimeMs: 15000,
     parJumps: 7
+  }),
+
+  // ---------------------------------------------------------------------------
+  // QUATUOR 25 — Synthèse Élémentaire (Z = 103..106)
+  // ---------------------------------------------------------------------------
+  103: build(103, {
+    width: 3100,
+    height: 860,
+    roomCameraMode: 'follow',
+    phaseTrigger: 'dive',
+    cosmicClone: { delayMs: 1700, startAfterMs: 700 },
+    archetype: 'lawrencium_dive_phase',
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Dive-Phase Shift',
+      hintSteps: [
+        'Cyan & Magenta bridges only toggle when you tap DOWN to dive mid-air!',
+        'Chain every dive-toggle rhythmically so your antimatter clone never catches up!'
+      ]
+    },
+    explanations: [
+      'Ki — Phase switches only trigger on your downward dive [↓], chased by your dark clone!',
+      'Time each mid-air dive cleanly past the twin BPM lasers toward the Lawrencium gate.'
+    ],
+    player: { position: { x: 105, y: 608 } },
+    door: { x: 2940, y: 460 },
+    checkpoints: [{ x: 1580, y: 508 }],
+    platforms: [
+      p(40, 640, 260, { height: 26, phase: 'cyan' }),
+      p(435, 575, 220, { phase: 'magenta' }),
+      p(785, 515, 220, { phase: 'cyan', matterState: 'cryo' }),
+      p(1135, 560, 220, { phase: 'magenta' }),
+      p(1485, 540, 260, { height: 24 }),
+      p(1875, 490, 220, { phase: 'cyan' }),
+      p(2225, 490, 220, { phase: 'magenta', matterState: 'cryo' }),
+      p(2575, 490, 440, { height: 26, phase: 'cyan' })
+    ],
+    rhythmLasers: [
+      { id: 'lr_1', x: 980, y: 335, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'lr_2', x: 2420, y: 310, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
+    ],
+    spikes: [floor(3100, 860)],
+    particles: [],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Outrun your clone across Dive-Phase in HYPER coherence',
+      labelFr: 'Devance ton clone en Phase-Plongée HYPER'
+    },
+    parTimeMs: 10200,
+    parJumps: 8
+  }),
+
+  104: build(104, {
+    width: 3580,
+    height: 880,
+    roomCameraMode: 'follow',
+    archetype: 'rutherfordium_orbital_pinball',
+    explanations: [
+      'Shō — Chain 5 neon bumpers, 4 orbital gravity wells, and a wormhole slingshot!',
+      'Stay in smooth ballistic flow across the Cryo landings straight into the Rutherfordium arc.'
+    ],
+    player: { position: { x: 105, y: 668 } },
+    door: { x: 3410, y: 270 },
+    checkpoints: [{ x: 1665, y: 508 }],
+    platforms: [
+      p(40, 700, 230, { height: 26 }),
+      p(660, 620, 170, { matterState: 'cryo' }),
+      p(1220, 540, 170),
+      p(1580, 540, 170, { height: 24 }),
+      p(2140, 460, 170, { matterState: 'cryo' }),
+      p(2700, 380, 170),
+      p(3260, 300, 280, { height: 26 })
+    ],
+    directionalBumpers: [
+      { x: 365, y: 640, radius: 24, angleDeg: -38, speed: 600 },
+      { x: 925, y: 560, radius: 24, angleDeg: -38, speed: 600 },
+      { x: 1845, y: 480, radius: 24, angleDeg: -38, speed: 600 },
+      { x: 2405, y: 400, radius: 24, angleDeg: -38, speed: 600 },
+      { x: 2965, y: 320, radius: 24, angleDeg: -38, speed: 600 }
+    ],
+    gravityWells: [
+      { x: 515, y: 530, radius: 120, strength: 380, polarity: 'repel' },
+      { x: 1075, y: 450, radius: 120, strength: 380, polarity: 'repel' },
+      { x: 2000, y: 380, radius: 120, strength: 360, polarity: 'attract' },
+      { x: 2560, y: 430, radius: 120, strength: 380, polarity: 'repel' }
+    ],
+    wormholes: [
+      {
+        id: 'wh-104',
+        inX: 1435,
+        inY: 500,
+        inNormalAngleDeg: 180,
+        outX: 1525,
+        outY: 495,
+        outNormalAngleDeg: -14,
+        color: '#38bdf8'
+      }
+    ],
+    spikes: [floor(3580, 880)],
+    particles: [],
+    quantumChallenge: {
+      kind: 'max_jumps',
+      target: 6,
+      labelEn: 'Ride the orbital bumpers in 6 jumps or fewer',
+      labelFr: 'Enchaîne les orbites en 6 sauts ou moins'
+    },
+    parTimeMs: 10800,
+    parJumps: 5
+  }),
+
+  105: build(105, {
+    width: 620,
+    height: 1180,
+    roomCameraMode: 'tower',
+    archetype: 'dubnium_buoyancy_shaft',
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Buoyancy Slingshot Tower',
+      hintSteps: [
+        'Dive under each bulkhead in the heavy-water tanks to build maximum upward buoyancy!',
+        'Dolphin-leap 215 px high out of each tank straight into the suspended wormhole cannons!'
+      ]
+    },
+    explanations: [
+      'Ten — Both wormhole inlets sit >205 px above the pools — unreachable by normal jumping.',
+      'Dive beneath each bulkhead, rocket upward like a dolphin, and ride the thermal Gas climb!'
+    ],
+    player: { position: { x: 75, y: 988 } },
+    door: { x: 110, y: 230 },
+    checkpoints: [{ x: 110, y: 713 }],
+    platforms: [
+      // Tier 1: Dry entry -> Heavy-water Pool 1 + submerged bulkhead -> Dolphin leap into wh-105a
+      p(20, 1020, 140, { height: 110 }),
+      p(160, 1020, 420, { height: 120, matterState: 'liquid' }),
+      p(320, 984, 52, { height: 22 }),
+      // Tier 2: Mid landing -> Gas thermal pocket -> Dry lip -> Pool 2 + bulkhead -> Dolphin leap into wh-105b
+      p(40, 745, 175, { height: 24 }),
+      p(265, 650, 130, { height: 22, matterState: 'gas' }),
+      p(40, 560, 140, { height: 110 }),
+      p(180, 560, 390, { height: 110, matterState: 'liquid' }),
+      p(340, 524, 52, { height: 22 }),
+      // Summit terrace
+      p(40, 260, 260, { height: 26 })
+    ],
+    wormholes: [
+      {
+        id: 'wh-105a',
+        inX: 520,
+        inY: 800,
+        inNormalAngleDeg: 90,
+        outX: 165,
+        outY: 710,
+        outNormalAngleDeg: 0,
+        color: '#2dd4bf'
+      },
+      {
+        id: 'wh-105b',
+        inX: 505,
+        inY: 345,
+        inNormalAngleDeg: 90,
+        outX: 250,
+        outY: 225,
+        outNormalAngleDeg: 180,
+        color: '#38bdf8'
+      }
+    ],
+    spikes: [floor(620, 1180)],
+    particles: [],
+    quantumChallenge: {
+      kind: 'max_jumps',
+      target: 6,
+      labelEn: 'Ascend the Dubnium tanks in 6 jumps or fewer',
+      labelFr: 'Gravissez les bassins en 6 sauts ou moins'
+    },
+    parTimeMs: 11500,
+    parJumps: 5
+  }),
+
+  106: build(106, {
+    width: 3400,
+    height: 880,
+    roomCameraMode: 'follow',
+    archetype: 'seaborgium_relativistic_lift',
+    explanations: [
+      'Ketsu — 230 ms fragile decks, vertical quantum elevators, and dual warp cannons!',
+      'Lock in both Time Dilation orbs or the 230 ms bridges will vaporize beneath your boots.'
+    ],
+    player: { position: { x: 105, y: 608 } },
+    door: { x: 3220, y: 450 },
+    checkpoints: [{ x: 1715, y: 488 }],
+    platforms: [
+      // Act 1: 230ms bridge -> elevator 1 -> wormhole 1
+      p(40, 640, 260, { height: 26 }),
+      p(440, 595, 245, { decayMs: 230 }),
+      p(825, 575, 165, { movesTo: { y: 465, time: 1600 } }),
+      p(1125, 510, 180, { matterState: 'cryo' }),
+      // Checkpoint terrace + Act 2: dilated 230ms bridge -> elevator 2 -> wh-106b -> portal
+      p(1640, 520, 260, { height: 24 }),
+      p(2040, 520, 245, { decayMs: 230 }),
+      p(2425, 540, 165, { movesTo: { y: 440, time: 1650 } }),
+      p(3060, 480, 280, { height: 26 })
+    ],
+    wormholes: [
+      {
+        id: 'wh-106a',
+        inX: 1365,
+        inY: 465,
+        inNormalAngleDeg: 180,
+        outX: 1555,
+        outY: 475,
+        outNormalAngleDeg: -16,
+        color: '#f59e0b'
+      },
+      {
+        id: 'wh-106b',
+        inX: 2665,
+        inY: 455,
+        inNormalAngleDeg: 180,
+        outX: 2955,
+        outY: 435,
+        outNormalAngleDeg: -16,
+        color: '#38bdf8'
+      }
+    ],
+    spikes: [floor(3400, 880)],
+    particles: [
+      { x: 250, y: 606, type: 'timeDilation' },
+      { x: 1845, y: 486, type: 'timeDilation' }
+    ],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Cross all 230 ms decks in HYPER coherence',
+      labelFr: 'Franchis tous les ponts de 230 ms en HYPER'
+    },
+    parTimeMs: 11600,
+    parJumps: 7
+  }),
+
+  // ---------------------------------------------------------------------------
+  // QUATUOR 26 — Forces Fondamentales (Z = 107..110)
+  // ---------------------------------------------------------------------------
+  107: build(107, {
+    width: 3300,
+    height: 880,
+    roomCameraMode: 'follow',
+    cosmicClone: { delayMs: 1750, startAfterMs: 700 },
+    archetype: 'bohrium_polarity_flip',
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Inverted Gravity Gauntlet',
+      hintSteps: [
+        'Three anti-gravity corridors flip you onto the ceiling mid-sprint!',
+        'Outpace your antimatter clone across all three polarity inversions!'
+      ]
+    },
+    explanations: [
+      'Ki — Three ceiling gravity inversions test your reflex switching while your clone hunts you!',
+      'Drop smoothly back down at each zone exit before the Cryo floors and final deck.'
+    ],
+    player: { position: { x: 105, y: 608 } },
+    door: { x: 3130, y: 500 },
+    checkpoints: [{ x: 1690, y: 538 }],
+    localGravityZones: [
+      { x: 360, y: 190, width: 420, height: 470, gravitySign: -1, gravityScale: 1 },
+      { x: 1080, y: 190, width: 420, height: 470, gravitySign: -1, gravityScale: 1 },
+      { x: 2040, y: 190, width: 470, height: 470, gravitySign: -1, gravityScale: 1 }
+    ],
+    platforms: [
+      // Act 1: Zone 1 + Zone 2 ceiling rides -> Checkpoint
+      p(40, 640, 270, { height: 26 }),
+      p(335, 190, 470, { height: 24, matterState: 'cryo' }),
+      p(835, 580, 210, { height: 24 }),
+      p(1055, 190, 470, { height: 24, matterState: 'cryo' }),
+      // Mid checkpoint -> Decay sprint -> Zone 3 ceiling ride -> Portal
+      p(1590, 570, 230, { height: 24 }),
+      p(1870, 560, 145, { decayMs: 620 }),
+      p(2015, 190, 520, { height: 24, matterState: 'cryo' }),
+      p(2600, 550, 185, { matterState: 'cryo' }),
+      p(2915, 530, 320, { height: 26 })
+    ],
+    spikes: [floor(3300, 880)],
+    particles: [],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Clear all 3 polarity inversions in HYPER',
+      labelFr: 'Survole les 3 inversions en cohérence HYPER'
+    },
+    parTimeMs: 11200,
+    parJumps: 8
+  }),
+
+  108: build(108, {
+    width: 3450,
+    height: 1160,
+    roomCameraMode: 'follow',
+    collapse: { delayMs: 3600, speedY: 13 },
+    archetype: 'hassium_event_horizon',
+    explanations: [
+      'Shō — Crush jaws close around twin 485 px quantum-condensed abysses and 240 ms decks!',
+      'Stay low inside the 650–720 px safety band and ignite Condense right off each ledge.'
+    ],
+    player: { position: { x: 105, y: 688 } },
+    door: { x: 3270, y: 620 },
+    checkpoints: [{ x: 1680, y: 638 }],
+    platforms: [
+      p(40, 720, 340, { height: 26 }),
+      // Condense bridge #1 across 485px gap (380 -> 865)
+      p(865, 670, 220, { height: 24, matterState: 'cryo' }),
+      p(1225, 660, 245, { decayMs: 240 }),
+      // Checkpoint terrace + second 485px Condense chasm (1880 -> 2365)
+      p(1600, 670, 280, { height: 24 }),
+      p(2365, 650, 220, { height: 24, matterState: 'cryo' }),
+      p(2725, 650, 245, { decayMs: 240 }),
+      p(3110, 650, 280, { height: 26 })
+    ],
+    spikes: [floor(3450, 1160)],
+    particles: [
+      { x: 315, y: 686, type: 'condense' },
+      { x: 975, y: 636, type: 'timeDilation' },
+      { x: 1810, y: 636, type: 'condense' },
+      { x: 2475, y: 616, type: 'timeDilation' }
+    ],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Bridge both event horizons before collapse in HYPER',
+      labelFr: 'Franchis les deux gouffres avant l’effondrement'
+    },
+    parTimeMs: 11400,
+    parJumps: 6
+  }),
+
+  109: build(109, {
+    width: 3600,
+    height: 880,
+    roomCameraMode: 'follow',
+    archetype: 'meitnerium_tunnel_breach',
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Triple Quantum Tunneling',
+      hintSteps: [
+        'Three solid monolith barriers seal every lane — impossible to jump over!',
+        'Grab each Tunnel orb on the approach deck and dash straight through the stone!'
+      ]
+    },
+    explanations: [
+      'Ten — Smash through three full-height monolith barriers with phased Tunnel orbs,',
+      'launching off two angled bumpers and a wormhole straight to the Meitnerium core!'
+    ],
+    player: { position: { x: 105, y: 588 } },
+    door: { x: 3440, y: 470 },
+    checkpoints: [{ x: 1715, y: 468 }],
+    platforms: [
+      // Wall 1 (460..508 full height) + post-wall landing (508..718)
+      p(40, 620, 420, { height: 24, matterState: 'cryo' }),
+      p(460, 0, 48, { height: 644 }),
+      p(508, 620, 210, { height: 24 }),
+      // Bumper 1 -> Cryo deck -> Wall 2 (1280..1328) -> post-wall (1328..1548)
+      p(1000, 550, 280, { height: 24, matterState: 'cryo' }),
+      p(1280, 0, 48, { height: 574 }),
+      p(1328, 550, 220, { height: 24 }),
+      // Checkpoint -> wh-109 -> Pre-bumper deck -> Bumper 2 -> Wall 3 (3060..3108) -> Final deck
+      p(1660, 500, 250, { height: 24 }),
+      p(2145, 530, 190, { height: 22 }),
+      p(2740, 500, 320, { height: 24, matterState: 'cryo' }),
+      p(3060, 0, 48, { height: 524 }),
+      p(3108, 500, 420, { height: 26 })
+    ],
+    directionalBumpers: [
+      { x: 795, y: 560, radius: 24, angleDeg: -34, speed: 580 },
+      { x: 2410, y: 470, radius: 24, angleDeg: -36, speed: 580 }
+    ],
+    wormholes: [
+      {
+        id: 'wh-109',
+        inX: 1965,
+        inY: 460,
+        inNormalAngleDeg: 180,
+        outX: 2075,
+        outY: 485,
+        outNormalAngleDeg: -16,
+        color: '#94a3b8'
+      }
+    ],
+    spikes: [floor(3600, 880)],
+    particles: [
+      { x: 355, y: 586, type: 'tunnel' },
+      { x: 1185, y: 516, type: 'tunnel' },
+      { x: 2985, y: 466, type: 'tunnel' }
+    ],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Breach all three monoliths in HYPER coherence',
+      labelFr: 'Traverse les trois murs en cohérence HYPER'
+    },
+    parTimeMs: 11600,
+    parJumps: 6
+  }),
+
+  110: build(110, {
+    width: 2400,
+    height: 860,
+    roomCameraMode: 'follow',
+    archetype: 'darmstadtium_reveal_tether',
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Entangled Reveal & Tether',
+      hintSteps: [
+        'Start zoomed on Alpha — crossing the reveal threshold pulls the camera out to show your Beta twin!',
+        'Both heroes mirror left/right movement across the central axis to enter both portals simultaneously!'
+      ]
+    },
+    explanations: [
+      'Ketsu — Mirrored X entanglement with dramatic mid-course zoom reveal and quantum tether!',
+      'Guide Alpha rightward toward the center while Beta converges from the opposite wing.'
+    ],
+    player: { position: { x: 105, y: 608 } },
+    door: { x: 1080, y: 460 },
+    entanglement: {
+      mode: 'mirror_x',
+      portalMode: 'dual',
+      revealAtX: 520,
+      tetherPhysical: true,
+      tetherMaxLength: 560,
+      betaSpawn: { x: 2295, y: 608 },
+      betaDoor: { x: 1320, y: 460 }
+    },
+    tetherPylons: [
+      { x: 640, y: 440, radius: 18, maxLength: 560 },
+      { x: 1200, y: 440, radius: 18, maxLength: 560 },
+      { x: 1760, y: 440, radius: 18, maxLength: 560 }
+    ],
+    platforms: mirrorX(2400, [
+      p(40, 640, 240, { height: 26 }),
+      p(405, 575, 175, { matterState: 'cryo' }),
+      p(705, 515, 175, { decayMs: 650 }),
+      p(990, 490, 175, { height: 26 })
+    ]),
+    spikes: [floor(2400, 860)],
+    particles: [],
+    quantumChallenge: {
+      kind: 'max_jumps',
+      target: 5,
+      labelEn: 'Converge both portals in 5 jumps or fewer',
+      labelFr: 'Converge vers les portails en 5 sauts ou moins'
+    },
+    parTimeMs: 7400,
+    parJumps: 4
+  }),
+
+  // ---------------------------------------------------------------------------
+  // QUATUOR 27 — Symétrie Totale (Z = 111..114)
+  // ---------------------------------------------------------------------------
+  111: build(111, {
+    width: 2600,
+    height: 860,
+    roomCameraMode: 'follow',
+    archetype: 'roentgenium_mirror_rhythm',
+    explanations: [
+      'Ki — Symmetrical BPM laser ballet: every beat cuts identically through Alpha’s and Beta’s lanes!',
+      'Lock into the musical pulse so both twins clear three mirrored laser gates together.'
+    ],
+    player: { position: { x: 105, y: 608 } },
+    door: { x: 1150, y: 450 },
+    entanglement: {
+      mode: 'mirror_x',
+      portalMode: 'dual',
+      betaSpawn: { x: 2495, y: 608 },
+      betaDoor: { x: 1450, y: 450 }
+    },
+    platforms: mirrorX(2600, [
+      p(40, 640, 230, { height: 26 }),
+      p(395, 570, 185),
+      p(710, 505, 195, { matterState: 'cryo' }),
+      p(1030, 480, 210, { height: 26 })
+    ]),
+    rhythmLasers: [
+      { id: 'rg_1a', x: 480, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'rg_1b', x: 2106, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'rg_2a', x: 800, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] },
+      { id: 'rg_2b', x: 1786, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] },
+      { id: 'rg_3a', x: 1085, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 2] },
+      { id: 'rg_3b', x: 1501, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 2] }
+    ],
+    spikes: [floor(2600, 860)],
+    particles: [],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Sync all 6 lasers in HYPER coherence',
+      labelFr: 'Synchronise les 6 lasers en HYPER'
+    },
+    parTimeMs: 7800,
+    parJumps: 5
+  }),
+
+  112: build(112, {
+    width: 2800,
+    height: 1120,
+    roomCameraMode: 'follow',
+    archetype: 'copernicium_central_parity',
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Central Parity (mirror_and_gravity)',
+      hintSteps: [
+        'Beta is inverted BOTH horizontally and vertically across the center of the arena!',
+        'Jumping UP on the floor sends Beta diving DOWN from the ceiling in mirrored symmetry!'
+      ]
+    },
+    explanations: [
+      'Shō — True PT-symmetry: Alpha climbs right along the floor while inverted Beta crosses left above!',
+      'Every platform, jump arc, and portal is a 180° central point reflection across Copernicium.'
+    ],
+    player: { position: { x: 105, y: 848 } },
+    door: { x: 2620, y: 740 },
+    entanglement: {
+      mode: 'mirror_and_gravity',
+      portalMode: 'dual',
+      betaSpawn: { x: 2695, y: 272 },
+      betaDoor: { x: 180, y: 380 }
+    },
+    platforms: mirrorCentral(2800, 1120, [
+      p(40, 880, 260, { height: 26 }),
+      p(435, 830, 175, { matterState: 'cryo' }),
+      p(745, 780, 175, { decayMs: 650 }),
+      p(1055, 830, 190, { matterState: 'cryo' }),
+      p(1385, 780, 220, { height: 24 }),
+      p(1745, 840, 175, { decayMs: 620 }),
+      p(2055, 790, 175, { matterState: 'cryo' }),
+      p(2365, 770, 360, { height: 26 })
+    ]),
+    spikes: [floor(2800, 1120), { x: 0, y: 0, width: 2800, height: 16 }],
+    particles: [],
+    quantumChallenge: {
+      kind: 'max_jumps',
+      target: 9,
+      labelEn: 'Master central parity in 9 jumps or fewer',
+      labelFr: 'Maîtrise la parité centrale en 9 sauts ou moins'
+    },
+    parTimeMs: 9600,
+    parJumps: 7
+  }),
+
+  113: build(113, {
+    width: 2950,
+    height: 1120,
+    roomCameraMode: 'follow',
+    archetype: 'nihonium_dual_phase',
+    explanations: [
+      'Ten — Central parity meets alternating Cyan/Magenta phase shifts and twin laser pulses!',
+      'One phase tap switches Alpha’s and Beta’s bridges at the exact same beat.'
+    ],
+    player: { position: { x: 105, y: 848 } },
+    door: { x: 2770, y: 740 },
+    entanglement: {
+      mode: 'mirror_and_gravity',
+      portalMode: 'dual',
+      betaSpawn: { x: 2845, y: 272 },
+      betaDoor: { x: 180, y: 380 }
+    },
+    platforms: mirrorCentral(2950, 1120, [
+      p(40, 880, 260, { height: 26, phase: 'cyan' }),
+      p(435, 825, 190, { phase: 'magenta' }),
+      p(760, 775, 190, { phase: 'cyan', matterState: 'cryo' }),
+      p(1090, 825, 210, { phase: 'magenta' }),
+      p(1440, 775, 220, { height: 24 }),
+      p(1800, 830, 190, { phase: 'cyan', decayMs: 620 }),
+      p(2130, 780, 190, { phase: 'magenta', matterState: 'cryo' }),
+      p(2460, 770, 410, { height: 26, phase: 'cyan' })
+    ]),
+    rhythmLasers: [
+      { id: 'nh_1a', x: 845, y: 605, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'nh_1b', x: 2091, y: 345, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'nh_2a', x: 2215, y: 610, width: 14, height: 170, periodBeats: 4, activeBeats: [2, 3] },
+      { id: 'nh_2b', x: 721, y: 340, width: 14, height: 170, periodBeats: 4, activeBeats: [2, 3] }
+    ],
+    spikes: [floor(2950, 1120), { x: 0, y: 0, width: 2950, height: 16 }],
+    particles: [],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Phase-weave both inverted twins in HYPER',
+      labelFr: 'Traverse les deux phases inversées en HYPER'
+    },
+    parTimeMs: 10200,
+    parJumps: 7
+  }),
+
+  114: build(114, {
+    width: 3050,
+    height: 1120,
+    roomCameraMode: 'follow',
+    archetype: 'flerovium_dual_dilation',
+    explanations: [
+      'Ketsu — Central parity, zoom reveal, 230 ms crumbling decks, and mirrored Time Dilation orbs!',
+      'Both Alpha and Beta must collect their own mirrored Time Dilation orb to survive the sprint.'
+    ],
+    player: { position: { x: 105, y: 848 } },
+    door: { x: 2870, y: 740 },
+    entanglement: {
+      mode: 'mirror_and_gravity',
+      portalMode: 'dual',
+      revealAtX: 560,
+      betaSpawn: { x: 2945, y: 272 },
+      betaDoor: { x: 180, y: 380 }
+    },
+    platforms: mirrorCentral(3050, 1120, [
+      p(40, 880, 260, { height: 26 }),
+      p(440, 830, 245, { decayMs: 230 }),
+      p(825, 790, 245, { decayMs: 230 }),
+      p(1210, 770, 240, { height: 24, matterState: 'cryo' }),
+      p(1590, 820, 245, { decayMs: 230 }),
+      p(1975, 780, 245, { decayMs: 230 }),
+      p(2360, 770, 610, { height: 26 })
+    ]),
+    spikes: [floor(3050, 1120), { x: 0, y: 0, width: 3050, height: 16 }],
+    particles: [
+      { x: 250, y: 846, type: 'timeDilation' },
+      { x: 2800, y: 274, type: 'timeDilation' },
+      { x: 1380, y: 736, type: 'timeDilation' },
+      { x: 1670, y: 384, type: 'timeDilation' }
+    ],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Cross all 230 ms parity bridges in HYPER',
+      labelFr: 'Survole les ponts 230 ms en parité HYPER'
+    },
+    parTimeMs: 10600,
+    parJumps: 7
+  }),
+
+  // ---------------------------------------------------------------------------
+  // QUATUOR 28 — L’Apothéose Quantique (Z = 115..118)
+  // ---------------------------------------------------------------------------
+  115: build(115, {
+    width: 3350,
+    height: 880,
+    roomCameraMode: 'follow',
+    archetype: 'moscovium_triple_eye',
+    explanations: [
+      'Ki — Three overlapping Observer searchlights sweep superposed bridges and spikes at once!',
+      'Press [⚡] before diving into each dual wormhole cannon so the bridges lock solid beneath you.'
+    ],
+    player: { position: { x: 105, y: 608 } },
+    door: { x: 3180, y: 490 },
+    checkpoints: [{ x: 1715, y: 488 }],
+    observerBeams: [
+      { x: 640, y: 290, sweepAngleDeg: 150, speedDegPerSec: 46, range: 500 },
+      { x: 1640, y: 270, sweepAngleDeg: 150, speedDegPerSec: -44, range: 500 },
+      { x: 2660, y: 280, sweepAngleDeg: 150, speedDegPerSec: 46, range: 500 }
+    ],
+    platforms: [
+      p(40, 640, 240, { height: 26 }),
+      {
+        x: 410,
+        y: 585,
+        width: 175,
+        height: 22,
+        superposition: { altX: 410, altY: 465, periodMs: 2800, lockDurationMs: 3400 }
+      },
+      {
+        x: 715,
+        y: 530,
+        width: 175,
+        height: 22,
+        matterState: 'cryo',
+        superposition: { altX: 715, altY: 415, periodMs: 2600, lockDurationMs: 3400 }
+      },
+      // Wormhole 1 -> Checkpoint
+      p(1600, 520, 260, { height: 24 }),
+      {
+        x: 1990,
+        y: 520,
+        width: 175,
+        height: 22,
+        superposition: { altX: 1990, altY: 405, periodMs: 2600, lockDurationMs: 3400 }
+      },
+      // Wormhole 2 -> Cryo -> Portal
+      p(2640, 540, 185, { matterState: 'cryo' }),
+      p(2955, 520, 330, { height: 26 })
+    ],
+    wormholes: [
+      {
+        id: 'wh-115a',
+        inX: 955,
+        inY: 495,
+        inNormalAngleDeg: 180,
+        outX: 1495,
+        outY: 475,
+        outNormalAngleDeg: -16,
+        color: '#38bdf8'
+      },
+      {
+        id: 'wh-115b',
+        inX: 2230,
+        inY: 485,
+        inNormalAngleDeg: 180,
+        outX: 2535,
+        outY: 495,
+        outNormalAngleDeg: -18,
+        color: '#a855f7'
+      }
+    ],
+    spikes: [
+      {
+        x: 1795,
+        y: 502,
+        width: 40,
+        height: 18,
+        superposition: { altX: 1795, altY: 375, periodMs: 2400, lockDurationMs: 3000 }
+      },
+      {
+        x: 3235,
+        y: 502,
+        width: 32,
+        height: 18,
+        superposition: { altX: 3235, altY: 375, periodMs: 2400, lockDurationMs: 3000 }
+      },
+      floor(3350, 880)
+    ],
+    particles: [],
+    quantumChallenge: {
+      kind: 'max_observations',
+      target: 3,
+      labelEn: 'Outwit the Triple Eye in 3 observations or fewer',
+      labelFr: 'Déjoue le Triple Œil en 3 observations ou moins'
+    },
+    parTimeMs: 11200,
+    parJumps: 7
+  }),
+
+  116: build(116, {
+    width: 3450,
+    height: 1080,
+    roomCameraMode: 'follow',
+    allowCloneFusion: false,
+    collapse: { delayMs: 3800, speedY: 12 },
+    cosmicClone: { delayMs: 1850, startAfterMs: 750 },
+    archetype: 'livermorium_pauli_crush',
+    explanations: [
+      'Shō — Blast off a Pauli chasm while crushing ceiling jaws close and your clone pursues!',
+      'Catch the wormhole into the dilated 240 ms final sprint before the Livermorium vise seals.'
+    ],
+    player: { position: { x: 95, y: 588 } },
+    door: { x: 3270, y: 510 },
+    checkpoints: [{ x: 1735, y: 508 }],
+    platforms: [
+      // Pauli launch (40..430) -> 420px chasm -> Cryo catch -> 120px hop -> wh-116 -> Checkpoint -> 240ms sprint
+      p(40, 620, 390, { height: 26 }),
+      p(850, 540, 220, { height: 24, matterState: 'cryo' }),
+      p(1190, 540, 220, { height: 24, matterState: 'cryo' }),
+      p(1670, 540, 280, { height: 24 }),
+      p(2075, 540, 245, { decayMs: 240 }),
+      p(2445, 540, 245, { decayMs: 240 }),
+      p(2815, 540, 555, { height: 26 })
+    ],
+    wormholes: [
+      {
+        id: 'wh-116',
+        inX: 1460,
+        inY: 500,
+        inNormalAngleDeg: 180,
+        outX: 1580,
+        outY: 485,
+        outNormalAngleDeg: -16,
+        color: '#f43f5e'
+      }
+    ],
+    rhythmLasers: [
+      { id: 'lv_1', x: 3000, y: 370, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] }
+    ],
+    spikes: [floor(3450, 1080)],
+    particles: [
+      { x: 180, y: 584, type: 'duplicate' },
+      { x: 330, y: 584, type: 'pauli' },
+      { x: 1810, y: 506, type: 'timeDilation' }
+    ],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Escape the Livermorium vise in HYPER coherence',
+      labelFr: 'Échappe à l’étau du Livermorium en HYPER'
+    },
+    parTimeMs: 11200,
+    parJumps: 6
+  }),
+
+  117: build(117, {
+    width: 3550,
+    height: 900,
+    roomCameraMode: 'follow',
+    phaseTrigger: 'dive',
+    archetype: 'tennessine_three_act_trial',
+    explanations: [
+      'Ten — Three-act penultimate boss: Act 1 Dive-Phase + BPM lasers; Act 2 Gravity bumpers + warp;',
+      'Act 3 Dilated 240 ms bridge + 485 px Condense chasm straight into the Oganesson threshold!'
+    ],
+    player: { position: { x: 100, y: 628 } },
+    door: { x: 3390, y: 470 },
+    checkpoints: [
+      { x: 960, y: 528 },
+      { x: 2070, y: 498 }
+    ],
+    platforms: [
+      // ACT 1 — Dive-Phase climb + BPM lasers -> CP1 (890..1110)
+      p(40, 660, 230, { height: 26, phase: 'cyan' }),
+      p(400, 595, 195, { phase: 'magenta' }),
+      p(635, 560, 165, { phase: 'cyan', matterState: 'cryo' }),
+      p(890, 560, 220, { height: 24 }),
+      // ACT 2 — Gravity wells + Bumpers + wh-117 -> CP2 (1990..2260)
+      p(1445, 530, 185, { height: 22, matterState: 'cryo' }),
+      p(1990, 530, 270, { height: 24 }),
+      // ACT 3 — Dilated 240ms sprint + 485px Condense chasm (2645 -> 3130) -> Final deck
+      p(2400, 530, 245, { decayMs: 240 }),
+      p(3130, 500, 350, { height: 26, matterState: 'cryo' })
+    ],
+    rhythmLasers: [
+      { id: 'ts_1', x: 500, y: 415, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'ts_2', x: 720, y: 380, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
+    ],
+    gravityWells: [
+      { x: 1320, y: 425, radius: 135, strength: 640, polarity: 'attract' },
+      { x: 1825, y: 585, radius: 130, strength: 620, polarity: 'repel' }
+    ],
+    directionalBumpers: [
+      { x: 1185, y: 500, radius: 24, angleDeg: -32, speed: 570 },
+      { x: 1705, y: 470, radius: 24, angleDeg: -30, speed: 560 }
+    ],
+    wormholes: [
+      {
+        id: 'wh-117',
+        inX: 1875,
+        inY: 445,
+        inNormalAngleDeg: 180,
+        outX: 1995,
+        outY: 485,
+        outNormalAngleDeg: -16,
+        color: '#a855f7'
+      }
+    ],
+    spikes: [floor(3550, 900)],
+    particles: [
+      { x: 2150, y: 496, type: 'timeDilation' },
+      { x: 2565, y: 496, type: 'condense' }
+    ],
+    quantumChallenge: {
+      kind: 'hyper_finish',
+      labelEn: 'Survive all three Tennessine acts in HYPER',
+      labelFr: 'Survis aux trois actes du Tennesse en HYPER'
+    },
+    parTimeMs: 12200,
+    parJumps: 8
+  }),
+
+  118: anchor(118, {
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Quantum Apotheosis',
+      hintSteps: [
+        'Act 1: Phase ledges & BPM Rhythm Lasers — Act 2: Gravity Wells, Bumper & Wormhole warp',
+        'Act 3: Cryo Speed + Tunnel breach, Decay sprint & Chrono-Echo into Oganesson!'
+      ]
+    },
+    explanations: [
+      'Ketsu — Grand Finale: all quantum mechanics unite across Oganesson (Act 1–3)!',
+      'Thread Phase, Gravity Wells, Wormhole, Tunnel & Decay to ignite the 118-element Constellation!'
+    ]
   })
 };
