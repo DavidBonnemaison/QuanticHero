@@ -1860,19 +1860,23 @@
     "id": "87",
     "symbol": "Fr",
     "atom": "Francium",
-    "uncertainty": 87,
     "hue": "#2b0615",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 11800,
+    "explanations": [
+      "Ki — Extreme instability: 240 ms half-life decks crumble before a normal runner crosses.",
+      "Use dilated time to survive the ice and thread both rhythm lasers ahead of the clone!"
+    ],
+    "authorTime": 10767,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "ghost_surfing",
-      "hintSteps": ["FOLLOW GHOST", "SURF TEMPORAL WAVE"],
-      "safeZoneRatio": 0.35
+      "mechanic": "Half-Life Pursuit",
+      "hintSteps": [
+        "Francium decays faster than anything — long 240 ms bridges shatter under normal speed",
+        "Grab both Time Dilation orbs to slow collapse while outrunning your antimatter clone!"
+      ]
     },
-    "parJumps": 9,
-    "isSignature": false,
+    "parJumps": 8,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level88": {
@@ -1882,7 +1886,7 @@
     "hue": "#062615",
     "antiHue": "#22c55e",
     "explanations": [
-      "Conservation Cage: DO NOT touch the 5 tempting overhead bait orbs!",
+      "Shō — Conservation Cage: DO NOT touch the 5 tempting overhead bait orbs!",
       "Thread the low-arc undulating gauntlet to keep the golden portal cage open."
     ],
     "authorTime": 10017,
@@ -1899,40 +1903,62 @@
     "id": "89",
     "symbol": "Ac",
     "atom": "Actinium",
-    "uncertainty": 89,
     "hue": "#0b1c30",
     "antiHue": "#38bdf8",
-    "explanations": ["The Island of Stability.", "Every law you learned returns at once."],
-    "authorTime": 16650,
-    "parJumps": 13,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Ceiling and floor spike jaws crush inward across the horizontal shaft.",
+      "Time Dilation slows both jaws and 250 ms bridges — dive through the wormhole before they meet!"
+    ],
+    "authorTime": 9817,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Gravitational Collapse",
+      "hintSteps": [
+        "Neon spike jaws close in from ceiling and floor once Actinium destabilizes!",
+        "Grab Time Dilation orbs to slow the crush and decay decks, then warp through the cannon!"
+      ]
+    },
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level90": {
     "id": "90",
     "symbol": "Th",
     "atom": "Thorium",
-    "uncertainty": 90,
     "hue": "#121b2b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 11183,
+    "explanations": [
+      "Ketsu — Closing jaws, 250 ms bridges, flat neon bumpers and two BPM lasers inside the vise.",
+      "Hold horizontal flow off the low-arc bumpers so you never graze the descending ceiling!"
+    ],
+    "authorTime": 9983,
     "parJumps": 7,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level91": {
     "id": "91",
     "symbol": "Pa",
     "atom": "Protactinium",
-    "uncertainty": 91,
     "hue": "#200e30",
     "antiHue": "#c084fc",
-    "explanations": [],
-    "authorTime": 9883,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — Nothing is solid until observed: trigger [⚡] when the lower B-state dominates (>50%).",
+      "Lock both ascending bridges at y=500 & y=420, and lift the superposed spike off the portal deck!"
+    ],
+    "authorTime": 7000,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wavefunction Observation ([⚡] ◉)",
+      "hintSteps": [
+        "Superposed bridges & spikes start intangible until observed!",
+        "Watch the ghostly B-state (>50% bright), then tap [⚡] to lock bridges LOW & lift spikes UP!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level92": {
     "id": "92",
@@ -1941,7 +1967,7 @@
     "hue": "#062412",
     "antiHue": "#39ff14",
     "explanations": [
-      "Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!",
+      "Shō — Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!",
       "Press [⚡] (◉) to observe and lock the superposed exit bridges before the portal."
     ],
     "authorTime": 8783,
@@ -1950,7 +1976,7 @@
       "mechanic": "Observer & Superposition",
       "hintSteps": ["Beam spikes kill when swept", "Press [⚡] to lock exit bridges"]
     },
-    "parJumps": 6,
+    "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
   },
@@ -1958,91 +1984,129 @@
     "id": "93",
     "symbol": "Np",
     "atom": "Neptunium",
-    "uncertainty": 93,
     "hue": "#091d29",
     "antiHue": "#06b6d4",
-    "explanations": [],
-    "authorTime": 11783,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.",
+      "Reach the mid-tower checkpoint, then surf the upper Cryo quantum ledges to the peak!"
+    ],
+    "authorTime": 11867,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Rotating Observer Tower",
+      "hintSteps": [
+        "Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically",
+        "Time each climb step as the rotating beams (or your [⚡] gaze) lock the superposed stairs!"
+      ]
+    },
+    "parJumps": 11,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level94": {
     "id": "94",
     "symbol": "Pu",
     "atom": "Plutonium",
-    "uncertainty": 94,
     "hue": "#260a0a",
     "antiHue": "#f97316",
-    "explanations": [],
-    "authorTime": 10167,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Observe quantum bridges ahead of your antimatter clone and fire through a wormhole!",
+      "Three sweeping beams keep shifting the spikes — use [⚡] early so bridges lock before you jump."
+    ],
+    "authorTime": 10950,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level95": {
     "id": "95",
     "symbol": "Am",
     "atom": "Americium",
-    "uncertainty": 95,
     "hue": "#240822",
     "antiHue": "#ec4899",
-    "explanations": [],
-    "authorTime": 10850,
+    "explanations": [
+      "Ki — Two gated chambers, two clones: lock each auto-switch plate across moving & decaying decks!",
+      "Time both rhythm lasers inside the corridors so neither twin arrives on a dead beat."
+    ],
+    "authorTime": 11833,
     "parJumps": 8,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level96": {
     "id": "96",
     "symbol": "Cm",
     "atom": "Curium",
-    "uncertainty": 96,
     "hue": "#1f0a2e",
     "antiHue": "#a855f7",
-    "explanations": [],
-    "authorTime": 12783,
-    "parJumps": 9,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — Neither a normal jump (144 px) nor Super-Quanta alone (251 px) reaches 310 px!",
+      "Merge into Super-Quanta, leap toward the ledge, and press [⚡] mid-air to fission upward!"
+    ],
+    "authorTime": 5200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Super-Quanta Flight Fission",
+      "hintSteps": [
+        "Merge with your clone into golden Super-Quanta, then jump toward the high balcony",
+        "Tap [⚡] AT THE APEX of your Super-Quanta jump to fission UP onto the 310 px ledge!"
+      ]
+    },
+    "parJumps": 1,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level97": {
     "id": "97",
     "symbol": "Bk",
     "atom": "Berkelium",
-    "uncertainty": 97,
     "hue": "#141a29",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 8567,
-    "parJumps": 6,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Twin Pauli blasts catapult you over two 420 px radioactive abysses.",
+      "Hit the checkpoint orb trio and steer through the final laser before landing!"
+    ],
+    "authorTime": 10650,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Pauli × Wormhole Ballistics",
+      "hintSteps": [
+        "Grab Duplicate + Pauli and jump off each deck to detonate across a 420 px chasm!",
+        "Carry the supersonic blast cleanly into the mid-course wormhole and lasers!"
+      ]
+    },
+    "parJumps": 5,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level98": {
     "id": "98",
     "symbol": "Cf",
     "atom": "Californium",
-    "uncertainty": 98,
     "hue": "#241208",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 13833,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Pauli launch, wormholes, locking gate AND the antimatter clone all at once!",
+      "Don’t stall at the checkpoint: blast across the first chasm, lock the gate, and warp home!"
+    ],
+    "authorTime": 13017,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level99": {
     "id": "99",
     "symbol": "Es",
     "atom": "Einsteinium",
-    "uncertainty": 99,
     "hue": "#0b2426",
     "antiHue": "#2dd4bf",
-    "explanations": [],
-    "authorTime": 16083,
-    "parJumps": 13,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Dilate spacetime against aggressive collapse jaws, 240 ms decays, and twin wormholes!",
+      "Keep low after the Plasma springboard so the descending top jaw never clips you."
+    ],
+    "authorTime": 10383,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level100": {
@@ -2052,7 +2116,7 @@
     "hue": "#1b0a2e",
     "antiHue": "#c084fc",
     "explanations": [
-      "Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲) to surf your own Echo!",
+      "Shō — Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲) to surf your own Echo!",
       "Or chain full-speed bumper launches, decaying ledges, and plunges across Fermium!"
     ],
     "authorTime": 10933,
@@ -2064,26 +2128,38 @@
     "id": "101",
     "symbol": "Md",
     "atom": "Mendelevium",
-    "uncertainty": 101,
     "hue": "#260718",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 8100,
-    "parJumps": 5,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Build a living three-story staircase out of Cyan, Violet, and Gold temporal Echoes!",
+      "Park each loop slightly higher up the shaft, then bounce off all three Echoes to clear the lasers!"
+    ],
+    "authorTime": 16500,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Triple Echo Ladder (3 Max Echoes)",
+      "hintSteps": [
+        "Each tier rises 190 px — impossible with a normal 144 px jump!",
+        "Stack Cyan (1), Violet (2), and Gold (3) Echoes onto consecutive steps to surf to the peak!"
+      ]
+    },
+    "parJumps": 9,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level102": {
     "id": "102",
     "symbol": "No",
     "atom": "Nobelium",
-    "uncertainty": 102,
     "hue": "#0e182b",
     "antiHue": "#60a5fa",
-    "explanations": [],
-    "authorTime": 8067,
-    "parJumps": 4,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Echo 1 holds the balcony plate; Echo 2 grabs Pauli inside the vault to catapult you UP & LEFT!",
+      "Collide from the left of Echo 2 to rocket onto the sealed 215 px portal balcony!"
+    ],
+    "authorTime": 15000,
+    "parJumps": 7,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level103": {

@@ -38,23 +38,25 @@ function minDistanceToSpikes(x: number, y: number, spikes: readonly Spike[]): nu
   return minDist;
 }
 
-describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 (Z=1..86)', () => {
-  it('registers all 86 levels Z=1..86 in order and organizes them into 23 narrative arcs', () => {
-    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 86 }, (_, i) => i + 1));
+describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 7 Wave 1 (Z=1..102)', () => {
+  it('registers all 102 levels Z=1..102 in order and organizes them into 27 narrative arcs', () => {
+    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 102 }, (_, i) => i + 1));
     expect(isHandcraftedLevel(1)).toBe(true);
     expect(isHandcraftedLevel(19)).toBe(true);
     expect(isHandcraftedLevel(36)).toBe(true);
     expect(isHandcraftedLevel(54)).toBe(true);
     expect(isHandcraftedLevel(55)).toBe(true);
     expect(isHandcraftedLevel(86)).toBe(true);
-    expect(isHandcraftedLevel(87)).toBe(false);
+    expect(isHandcraftedLevel(87)).toBe(true);
+    expect(isHandcraftedLevel(102)).toBe(true);
+    expect(isHandcraftedLevel(103)).toBe(false);
 
-    expect(KISHOTENKETSU_ARCS).toHaveLength(23);
+    expect(KISHOTENKETSU_ARCS).toHaveLength(27);
     const arcZs = KISHOTENKETSU_ARCS.flatMap((arc) => arc.beats.map((b) => b.z));
-    expect(arcZs).toEqual(Array.from({ length: 86 }, (_, i) => i + 1));
+    expect(arcZs).toEqual(Array.from({ length: 102 }, (_, i) => i + 1));
 
     const fourBeatArcs = KISHOTENKETSU_ARCS.filter((arc) => arc.id.startsWith('quatuor-'));
-    expect(fourBeatArcs).toHaveLength(20);
+    expect(fourBeatArcs).toHaveLength(24);
     for (const q of fourBeatArcs) {
       expect(q.beats.map((b) => b.role)).toEqual(['ki', 'sho', 'ten', 'ketsu']);
     }
@@ -554,6 +556,30 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 (Z=1..86)', () 
     const manualPuzzleLevels = new Set([63, 64, 65, 66, 73, 79, 80, 81]);
     const missing: number[] = [];
     for (let z = 55; z <= 86; z++) {
+      if (manualPuzzleLevels.has(z)) continue;
+      const file = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
+      const data = JSON.parse(fs.readFileSync(file, 'utf-8')) as LevelData;
+      if (!data.authorGhost) missing.push(z);
+    }
+    expect(missing, `Z without authorGhost: ${missing.join(',')}`).toEqual([]);
+  });
+
+  it('implements Period 7 Wave 1 signature mechanics across Q21-Q24 (Z=87..102)', () => {
+    expect(HANDCRAFTED_LEVELS[88].archetype).toBe('conservation_cage');
+    expect(HANDCRAFTED_LEVELS[89].collapse).toBeDefined();
+    expect(HANDCRAFTED_LEVELS[90].collapse).toBeDefined();
+    expect(HANDCRAFTED_LEVELS[92].observerBeams?.length).toBeGreaterThan(0);
+    expect(HANDCRAFTED_LEVELS[99].collapse).toBeDefined();
+    expect(HANDCRAFTED_LEVELS[100].timeLoop).toBeDefined();
+    expect(HANDCRAFTED_LEVELS[100].surfableGhost).toBe(true);
+    expect(HANDCRAFTED_LEVELS[102].rhythmLasers?.length).toBeGreaterThan(0);
+  });
+
+  it('proves solvability of every simulator-supported Period 7 Wave 1 level with a validated authorGhost', () => {
+    // Allowlist: non-simulator-modeled manual puzzles (Z=91 altY superposition, Z=96/101/102 multi-loop puzzles)
+    const manualPuzzleLevels = new Set([91, 96, 101, 102]);
+    const missing: number[] = [];
+    for (let z = 87; z <= 102; z++) {
       if (manualPuzzleLevels.has(z)) continue;
       const file = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
       const data = JSON.parse(fs.readFileSync(file, 'utf-8')) as LevelData;
