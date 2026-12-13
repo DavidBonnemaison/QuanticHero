@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { getBlockBackground, getElementSpectroscopy } from '../../data/spectroscopy';
 import { getStrings } from '../../i18n/strings';
 import { computeLookAheadOffset } from '../../physics/stepHeroPhysics';
@@ -648,22 +649,24 @@ export class CameraDirector {
       bgGfx.fillRect(0, 0, camW, camH);
     }
 
-    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}`;
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os8`;
     const updatedAoKey = createViewportAoTexture(
       ctx as unknown as Phaser.Scene,
       aoKey,
       camW,
       camH,
       12,
-      topOffset
+      topOffset,
+      8
     );
     if (updatedAoKey) {
       if (ctx.viewportAoOverlay?.active) {
         ctx.viewportAoOverlay.setTexture?.(updatedAoKey);
-        ctx.viewportAoOverlay.setDisplaySize?.(camW, camH);
+        ctx.viewportAoOverlay.setDisplaySize?.(camW + 16, camH + 16);
       } else if (typeof ctx.add?.image === 'function') {
-        const aoImg = ctx.add.image(0, 0, updatedAoKey);
+        const aoImg = ctx.add.image(-8, -8, updatedAoKey);
         aoImg.setOrigin?.(0, 0);
+        aoImg.setDisplaySize?.(camW + 16, camH + 16);
         aoImg.setDepth?.(89);
         aoImg.setScrollFactor?.(0);
         ctx.viewportAoOverlay = aoImg;
@@ -727,7 +730,7 @@ export class CameraDirector {
   }
 
   public shake(duration: number, intensity = 0.01): void {
-    if (useGameStore.getState().reducedEffects) return;
+    if (isReducedMotionActive(useGameStore.getState().reducedEffects)) return;
     this.ctx.cameras?.main?.shake?.(duration, intensity);
   }
 

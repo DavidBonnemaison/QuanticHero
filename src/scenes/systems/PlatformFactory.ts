@@ -26,6 +26,7 @@ import {
   SLATE_DARK_HEX,
   type SpikeOrientation,
   type WallKickSides,
+  createBlockShadowTexture,
   createCrackedBlockTexture,
   createExtrudedBlockTexture,
   createRecessedCavityTexture,
@@ -465,8 +466,18 @@ export function buildPlatforms(ctx: GameSceneContext): void {
           }
         }
 
+        let z25ShadowImage: Phaser.GameObjects.Image | null = null;
+        let z25PadLeft = 0;
+        let z25PadTop = 0;
+
         const blockTex = isCracked
-          ? createCrackedBlockTexture(ctx as unknown as Phaser.Scene, width, height, frontHex)
+          ? createCrackedBlockTexture(
+              ctx as unknown as Phaser.Scene,
+              width,
+              height,
+              frontHex,
+              false
+            )
           : createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
               width,
               height,
@@ -475,10 +486,34 @@ export function buildPlatforms(ctx: GameSceneContext): void {
               isWallKick: isWall,
               wallKickSides,
               matterState,
-              hasDecay
+              hasDecay,
+              castShadow: false
             });
 
         if (blockTex) {
+          const shadowTex = createBlockShadowTexture(
+            ctx as unknown as Phaser.Scene,
+            width,
+            height,
+            isCracked ? 7 : 9,
+            matterState === 'plasma' ? 8 : 10
+          );
+          if (shadowTex) {
+            z25PadLeft = shadowTex.padLeft;
+            z25PadTop = shadowTex.padTop;
+            const shadowImg = ctx.add.image(
+              p.x + 3 * initialExtrude - z25PadLeft,
+              p.y + 4 * initialExtrude - z25PadTop,
+              shadowTex.key
+            );
+            shadowImg.setOrigin?.(0, 0);
+            shadowImg.setDisplaySize?.(shadowTex.logicalWidth, shadowTex.logicalHeight);
+            shadowImg.setDepth?.(9);
+            shadowImg.setScrollFactor?.(1);
+            shadowImg.setVisible?.(initialExtrude > 0.01);
+            z25ShadowImage = shadowImg;
+          }
+
           z3PadLeft = blockTex.padLeft;
           z3PadTop = blockTex.padTop;
           const img = ctx.add.image(
@@ -493,6 +528,41 @@ export function buildPlatforms(ctx: GameSceneContext): void {
           img.setVisible?.(initialExtrude > 0.01);
           z3Image = img;
         }
+
+        ctx.maquettePlatforms.push({
+          rect,
+          def: p,
+          platIdx,
+          x: p.x,
+          y: p.y,
+          width,
+          height,
+          baseCenterY: p.y + height / 2,
+          frontHex,
+          cavityHex: palette.cavity,
+          matterState,
+          isWallKick: isWall,
+          wallKickSides,
+          isEphemeral,
+          isCracked,
+          hasDecay,
+          isMoving,
+          phase: p.phase,
+          extrude: initialExtrude,
+          animFromExtrude: initialExtrude,
+          animToExtrude: initialExtrude,
+          animElapsedMs: 110,
+          wallFlashUntilMs: 0,
+          plasmaBounceUntilMs: 0,
+          z2Image,
+          z25ShadowImage,
+          z25PadLeft,
+          z25PadTop,
+          z3Image,
+          z3PadLeft,
+          z3PadTop
+        });
+        continue;
       }
 
       ctx.maquettePlatforms.push({
@@ -822,6 +892,7 @@ export function buildParticles(ctx: GameSceneContext): void {
     immovable: true
   });
 
+  let partIdx = 0;
   for (const part of ctx.levelData.particles) {
     const textureKey = PARTICLE_TEXTURE_KEYS[part.type] || PARTICLE_TEXTURE_KEYS.duplicate;
     const sprite = ctx.physics.add.sprite(part.x, part.y, textureKey);
@@ -830,6 +901,7 @@ export function buildParticles(ctx: GameSceneContext): void {
     sprite.setData('type', part.type);
     sprite.setData('startX', part.x);
     sprite.setData('startY', part.y);
+    sprite.setData('particleIndex', partIdx++);
     if (part.restoresEphemeral) {
       sprite.setData('restoresEphemeral', true);
     }
@@ -838,15 +910,6 @@ export function buildParticles(ctx: GameSceneContext): void {
     pBody.setImmovable(true);
     pBody.setAllowGravity(false);
     pBody.setSize?.(52, 52);
-
-    ctx.tweens.add({
-      targets: sprite,
-      y: part.y - 6,
-      yoyo: true,
-      duration: 800,
-      repeat: -1,
-      ease: 'Sine.easeInOut'
-    });
   }
 }
 
@@ -883,6 +946,9 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
       ctx.physics.add.existing(gateRect, true);
       ctx.gatesGroup.add(gateRect);
 
+      let z25ShadowImage: Phaser.GameObjects.Image | null = null;
+      let z25PadLeft = 0;
+      let z25PadTop = 0;
       let z3Image: Phaser.GameObjects.Image | null = null;
       let z3PadLeft = 0;
       let z3PadTop = 0;
@@ -891,9 +957,27 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
           width: g.width,
           height: g.height,
           frontHex: SLATE_DARK_HEX,
-          isGate: true
+          isGate: true,
+          castShadow: false
         });
         if (gateTex) {
+          const shadowTex = createBlockShadowTexture(
+            ctx as unknown as Phaser.Scene,
+            g.width,
+            g.height,
+            9,
+            10
+          );
+          if (shadowTex) {
+            z25PadLeft = shadowTex.padLeft;
+            z25PadTop = shadowTex.padTop;
+            const sImg = ctx.add.image(g.x + 3 - z25PadLeft, g.y + 4 - z25PadTop, shadowTex.key);
+            sImg.setOrigin?.(0, 0);
+            sImg.setDisplaySize?.(shadowTex.logicalWidth, shadowTex.logicalHeight);
+            sImg.setDepth?.(9);
+            sImg.setScrollFactor?.(1);
+            z25ShadowImage = sImg;
+          }
           z3PadLeft = gateTex.padLeft;
           z3PadTop = gateTex.padTop;
           const img = ctx.add.image(g.x - 3 - z3PadLeft, g.y - 4 - z3PadTop, gateTex.key);
@@ -905,7 +989,16 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
         }
       }
 
-      ctx.gatesMap.set(g.id, { rect: gateRect, data: g, z3Image, z3PadLeft, z3PadTop });
+      ctx.gatesMap.set(g.id, {
+        rect: gateRect,
+        data: g,
+        z25ShadowImage,
+        z25PadLeft,
+        z25PadTop,
+        z3Image,
+        z3PadLeft,
+        z3PadTop
+      });
     }
   }
 
@@ -1002,7 +1095,7 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
           } else {
             hero.bounceOffLeftWall(true);
           }
-          const flashUntil = (ctx.time?.now ?? 0) + 80;
+          const flashUntil = (ctx.time?.now ?? 0) + 90;
           plat.setData('wallFlashUntilMs', flashUntil);
           const wallMaq = ctx.maquettePlatforms?.find((entry) => entry.rect === plat);
           if (wallMaq) {

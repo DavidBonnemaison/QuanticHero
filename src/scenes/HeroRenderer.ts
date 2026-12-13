@@ -2,6 +2,11 @@ import type Phaser from 'phaser';
 import type { CoherenceTier, HeroSkin, PlatformPhase } from '../types';
 import type Hero from './Hero';
 import { drawPixelArtHero, isPixelHeroSkin } from './PixelHeroSkins';
+import type {
+  HeroContactShadow,
+  HeroMaterialBounce,
+  HeroProximityEffects
+} from './systems/DioramaDepthController';
 import { easeOutCubic, hexToHsl, hslToNumber } from './systems/MaquetteRenderer';
 
 export const NUCLEUS_RADIUS = 17;
@@ -21,6 +26,15 @@ export interface HeroRenderOptions {
   timeDilationRemainingRatio?: number;
   coherence?: number;
   coherenceTier?: CoherenceTier;
+  dioramaPx?: number;
+  dioramaPy?: number;
+  beatEnvelope?: number;
+  ambientBreath?: number;
+  isMuted?: boolean;
+  tierUpPulse?: number;
+  contactShadow?: HeroContactShadow | null;
+  materialBounce?: HeroMaterialBounce | null;
+  resolveProximity?: (hero: Hero) => HeroProximityEffects;
 }
 
 export interface HeroVisualState {
@@ -73,6 +87,14 @@ export interface HeroVisualState {
   nucleusElectronColor?: number;
   nucleusEyeColor?: number;
   ghostVariant?: NucleusGhostVariant;
+  dioramaPx?: number;
+  dioramaPy?: number;
+  beatEnvelope?: number;
+  ambientBreath?: number;
+  isMuted?: boolean;
+  tierUpPulse?: number;
+  contactShadow?: HeroContactShadow | null;
+  materialBounce?: HeroMaterialBounce | null;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -315,7 +337,15 @@ export function computeHeroVisualState(
     nucleusBodyShadeColor,
     nucleusGrooveColor,
     nucleusElectronColor,
-    nucleusEyeColor
+    nucleusEyeColor,
+    dioramaPx: options.dioramaPx ?? 0,
+    dioramaPy: options.dioramaPy ?? 0,
+    beatEnvelope: options.beatEnvelope ?? 0,
+    ambientBreath: options.ambientBreath ?? 0.5,
+    isMuted: options.isMuted ?? false,
+    tierUpPulse: options.tierUpPulse ?? 0,
+    contactShadow: options.contactShadow,
+    materialBounce: options.materialBounce ?? null
   };
 }
 
@@ -1198,6 +1228,14 @@ function drawNucleusDiegeticAuras(
     g.lineStyle(2, 0xb86b28, 0.82 * state.alpha);
     g.strokeCircle(cx, cy, pauliR);
   }
+
+  const tierUpPulse = state.tierUpPulse ?? 0;
+  if (!reducedEffects && tierUpPulse > 0.01) {
+    const ringColor = state.coherenceTier === 'HYPER' ? 0xd9a13b : 0x52c4d6;
+    const ringR = radius * (1.2 + (1 - tierUpPulse) * 0.55);
+    g.lineStyle(2, ringColor, Math.min(1, tierUpPulse * 0.65) * state.alpha);
+    g.strokeCircle(cx, cy, ringR);
+  }
 }
 
 /**
@@ -1265,12 +1303,33 @@ export function drawNucleusHeroShape(
   const upsideDown: 1 | -1 = state.upsideDown === -1 ? -1 : 1;
 
   // Constant-volume deformation state (strictly scaleAxis * scalePerp === 1.0)
-  const rawSquashN = clamp(state.squashNormal ?? 1, 1 / 1.45, 1.45);
-  const rawSquashT = 1 / rawSquashN;
+  let rawSquashN = clamp(state.squashNormal ?? 1, 1 / 1.45, 1.45);
+  let rawSquashT = 1 / rawSquashN;
   const nx = state.contactNormalX ?? 0;
-  const ny = state.contactNormalY ?? 0;
+  let ny = state.contactNormalY ?? 0;
   const sxDir = state.stretchDirX ?? 0;
   const syDir = state.stretchDirY ?? 0;
+
+  // Grounded idle beat/autonomous breathing (scaleY 1.0 -> 1.035 on beat, 2.4s muted cycle)
+  if (
+    !isGhost &&
+    !reducedEffects &&
+    state.isGrounded &&
+    !state.isRunning &&
+    !state.isAirborne &&
+    Math.abs(rawSquashN - 1) < 0.02
+  ) {
+    const breathAmp = state.isMuted
+      ? (0.5 + 0.5 * Math.sin((Math.PI * 2 * timeMs) / 2400)) * 0.025
+      : (state.beatEnvelope ?? 0) * 0.035;
+    if (breathAmp > 0.001) {
+      rawSquashN = 1 + breathAmp;
+      rawSquashT = 1 / rawSquashN;
+      if (nx === 0 && ny === 0) {
+        ny = -upsideDown;
+      }
+    }
+  }
 
   let axisX = 0;
   let axisY = 1;
@@ -1305,48 +1364,71 @@ export function drawNucleusHeroShape(
     }
   }
 
-  // Soft elliptical contact / airborne drop shadow (rgba(38, 42, 54, 0.16), Section 3.5.4)
+  // Double dynamic shadow (Section 8.6):
+  // (1) Far shadow projected onto Z0/Z1 plate (+12 - px*4, +16 - py*4, scale 1.15, alpha 0.10)
+  // (2) Tight proximity contact shadow (< 28 px -> alpha 0..0.24)
   const wallDir = state.wallSlideDir ?? 0;
   if (!isGhost) {
-    const shadowAlpha = 0.16 * state.alpha;
-    if (state.isGrounded) {
-      const contactY = y + upsideDown * hitboxHalfH;
-      drawPolygonEllipse(
-        g,
-        cx,
-        contactY,
-        R * perpScale * 0.92,
-        3.5 * superScale,
-        0,
-        0x262a36,
-        shadowAlpha,
-        12
-      );
-    } else if (wallDir !== 0) {
-      const contactX = x + wallDir * hitboxHalfW;
-      drawPolygonEllipse(
-        g,
-        contactX,
-        cy,
-        2.8 * superScale,
-        R * perpScale * 0.85,
-        0,
-        0x262a36,
-        shadowAlpha,
-        12
-      );
+    const px = reducedEffects ? 0 : (state.dioramaPx ?? 0);
+    const py = reducedEffects ? 0 : (state.dioramaPy ?? 0);
+    g.fillStyle(0x262a36, 0.1 * state.alpha);
+    g.fillCircle(cx + 12 - px * 4, cy + 16 - py * 4, R * 1.15);
+
+    if (state.contactShadow !== undefined) {
+      if (state.contactShadow && state.contactShadow.alpha > 0.004) {
+        drawPolygonEllipse(
+          g,
+          state.contactShadow.x,
+          state.contactShadow.y,
+          state.contactShadow.rx,
+          state.contactShadow.ry,
+          state.contactShadow.angle,
+          0x262a36,
+          state.contactShadow.alpha * state.alpha,
+          12
+        );
+      }
     } else {
-      drawPolygonEllipse(
-        g,
-        cx + 4,
-        cy + 6,
-        R * 0.88,
-        R * 0.78,
-        state.leanRad,
-        0x262a36,
-        shadowAlpha,
-        14
-      );
+      const shadowAlpha = 0.16 * state.alpha;
+      if (state.isGrounded) {
+        const contactY = y + upsideDown * hitboxHalfH;
+        drawPolygonEllipse(
+          g,
+          cx,
+          contactY,
+          R * perpScale * 0.92,
+          3.5 * superScale,
+          0,
+          0x262a36,
+          shadowAlpha,
+          12
+        );
+      } else if (wallDir !== 0) {
+        const contactX = x + wallDir * hitboxHalfW;
+        drawPolygonEllipse(
+          g,
+          contactX,
+          cy,
+          2.8 * superScale,
+          R * perpScale * 0.85,
+          0,
+          0x262a36,
+          shadowAlpha,
+          12
+        );
+      } else {
+        drawPolygonEllipse(
+          g,
+          cx + 4,
+          cy + 6,
+          R * 0.88,
+          R * 0.78,
+          state.leanRad,
+          0x262a36,
+          shadowAlpha,
+          14
+        );
+      }
     }
   }
 
@@ -1464,7 +1546,8 @@ export function drawNucleusHeroShape(
     if (cached && timeMs >= cached.lastTimeMs) {
       const dt = Math.min(0.05, (timeMs - cached.lastTimeMs) * 0.001);
       const speedBoost = 1 + clamp(Math.hypot(vx, vy) / 500, 0, 1.1);
-      cached.angle = (cached.angle + dt * 4.0 * speedBoost) % (Math.PI * 2);
+      const beatBoost = state.beatEnvelope && !state.isMuted ? 1 + state.beatEnvelope * 0.18 : 1;
+      cached.angle = (cached.angle + dt * 4.0 * speedBoost * beatBoost) % (Math.PI * 2);
       cached.tilt += (targetTilt - cached.tilt) * Math.min(1, dt * 11);
       cached.lastTimeMs = timeMs;
       orbAngle = cached.angle;
@@ -1576,12 +1659,32 @@ export function drawNucleusHeroShape(
     g.strokeCircle(cx, cy, R * 0.62);
   }
 
-  // 8-Facet 2.5D Polyhedron with 315° per-facet shading, crisp seams, and lit micro-ridges
+  // 8-Facet 2.5D Polyhedron with living 315° (+/-10 deg) shading, local matte bounce, and crisp seams
+  const azimuthDeltaDeg = reducedEffects
+    ? 0
+    : clamp(
+        (state.dioramaPx ?? 0) * 7 - (state.dioramaPy ?? 0) * 4 + clamp(vx / 450, -1, 1) * 3,
+        -10,
+        10
+      );
+  const azimuthRad = (azimuthDeltaDeg * Math.PI) / 180;
+  const cosAz = Math.cos(azimuthRad);
+  const sinAz = Math.sin(azimuthRad);
+  const lightX = LIGHT_315_X * cosAz - LIGHT_315_Y * sinAz;
+  const lightY = LIGHT_315_X * sinAz + LIGHT_315_Y * cosAz;
+  const bounce = state.materialBounce;
+
   const seamColor = shadeNucleusFacetColor(baseBodyColor, -0.85, litBodyColor, shadeBodyColor);
   for (const facet of facets) {
     const worldNormalY = facet.ny * upsideDown;
-    const dot = clamp(facet.nx * LIGHT_315_X + worldNormalY * LIGHT_315_Y, -1, 1);
-    const facetColor = shadeNucleusFacetColor(baseBodyColor, dot, litBodyColor, shadeBodyColor);
+    const dot = clamp(facet.nx * lightX + worldNormalY * lightY, -1, 1);
+    let facetColor = shadeNucleusFacetColor(baseBodyColor, dot, litBodyColor, shadeBodyColor);
+    if (bounce && bounce.strength > 0) {
+      const bounceFacing = clamp(facet.nx * bounce.dirX + worldNormalY * bounce.dirY, 0, 1);
+      if (bounceFacing > 0.05) {
+        facetColor = mixHexColors(facetColor, bounce.color, bounceFacing * bounce.strength);
+      }
+    }
     const worldPts = facet.pts.map(([px, py]) =>
       toWorld(px + facet.nx * facetSep, py + facet.ny * facetSep)
     );
@@ -1656,7 +1759,15 @@ export function drawNucleusHeroShape(
   const eyeShiftY = clamp((vy / 520) * 0.25 * upsideDown, -0.25, 0.25);
   const eyeCenterL = toWorld(-0.27 + eyeShiftX, -0.34 + eyeShiftY);
   const eyeCenterR = toWorld(0.27 + eyeShiftX, -0.34 + eyeShiftY);
-  const isBlinking = !reducedEffects && timeMs > 200 && timeMs % 4400 < 110;
+  // Natural varied eye blink every 3.5-5.5 s (110 ms closed slit)
+  const blinkWindow = Math.floor(Math.max(0, timeMs) / 4500);
+  const blinkPhaseMs = (3500 + ((blinkWindow * 733) % 2001)) % 4500;
+  const localBlinkMs = Math.max(0, timeMs) % 4500;
+  const isBlinking =
+    !reducedEffects &&
+    timeMs > 200 &&
+    localBlinkMs >= blinkPhaseMs &&
+    localBlinkMs < blinkPhaseMs + 110;
 
   if (state.isSquinting) {
     // Crisp > < impact squint chevrons for 90-120 ms post-impact
@@ -2009,7 +2120,14 @@ export class HeroRenderer {
         hero.setAlpha?.(0);
       }
 
-      const state = computeHeroVisualState(hero, timeMs, options);
+      const proximity = options.resolveProximity ? options.resolveProximity(hero) : null;
+      const state = computeHeroVisualState(hero, timeMs, {
+        ...options,
+        contactShadow:
+          options.contactShadow !== undefined ? options.contactShadow : proximity?.contactShadow,
+        materialBounce:
+          options.materialBounce !== undefined ? options.materialBounce : proximity?.materialBounce
+      });
       drawProceduralHeroForSkin(
         g,
         options.skin,

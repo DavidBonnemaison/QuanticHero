@@ -41,7 +41,7 @@ export const BLOCK_SHADOW_PAD = {
   bottom: 34
 } as const;
 
-const MAX_CACHED_TEXTURES_PER_MANAGER = 256;
+const MAX_CACHED_TEXTURES_PER_MANAGER = 512;
 const cachedKeysByManager = new WeakMap<Phaser.Textures.TextureManager, string[]>();
 
 export function easeOutCubic(t: number): number {
@@ -306,52 +306,70 @@ export function drawViewportAoToContext(
   height: number,
   frameThickness = 12,
   topOffset = 0,
-  drawBorderOnly = false
+  drawBorderOnly = true,
+  overscanPx = 0
 ): void {
   const safeTop = Math.max(0, Math.min(height - 16, topOffset));
   const arenaH = Math.max(16, height - safeTop);
   const t = Math.max(4, Math.min(frameThickness, Math.min(width, arenaH) * 0.25));
-  const ix = drawBorderOnly ? t : 0;
-  const iy = drawBorderOnly ? safeTop + t : 0;
+  const ix = drawBorderOnly ? overscanPx + t : 0;
+  const iy = drawBorderOnly ? overscanPx + safeTop + t : 0;
   const iw = drawBorderOnly ? Math.max(1, width - t * 2) : width;
   const ih = drawBorderOnly ? Math.max(1, arenaH - t * 2) : height;
+  const pad = Math.max(0, overscanPx);
 
-  // Top internal AO vignette (32 px, 0.14 -> 0)
+  // Top internal AO vignette (32 px + overscan bleeding behind top frame, 0.14 -> 0)
   const topDepth = Math.min(32, ih);
   const topGrad = ctx.createLinearGradient(ix, iy, ix, iy + topDepth);
   topGrad.addColorStop(0, shadowColorRgba(0.14));
   topGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = topGrad;
-  ctx.fillRect(ix, iy, iw, topDepth);
+  ctx.fillRect(ix - pad, iy, iw + pad * 2, topDepth);
+  if (pad > 0) {
+    ctx.fillStyle = shadowColorRgba(0.14);
+    ctx.fillRect(ix - pad, iy - pad, iw + pad * 2, pad);
+  }
 
-  // Left internal AO vignette (32 px, 0.14 -> 0)
+  // Left internal AO vignette (32 px + overscan bleeding behind left frame, 0.14 -> 0)
   const leftDepth = Math.min(32, iw);
   const leftGrad = ctx.createLinearGradient(ix, iy, ix + leftDepth, iy);
   leftGrad.addColorStop(0, shadowColorRgba(0.14));
   leftGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = leftGrad;
-  ctx.fillRect(ix, iy, leftDepth, ih);
+  ctx.fillRect(ix, iy - pad, leftDepth, ih + pad * 2);
+  if (pad > 0) {
+    ctx.fillStyle = shadowColorRgba(0.14);
+    ctx.fillRect(ix - pad, iy - pad, pad, ih + pad * 2);
+  }
 
-  // Bottom AO vignette (12 px, 0.05 -> 0)
+  // Bottom AO vignette (12 px + overscan, 0.05 -> 0)
   const bottomDepth = Math.min(12, ih);
   const bottomGrad = ctx.createLinearGradient(ix, iy + ih, ix, iy + ih - bottomDepth);
   bottomGrad.addColorStop(0, shadowColorRgba(0.05));
   bottomGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = bottomGrad;
-  ctx.fillRect(ix, iy + ih - bottomDepth, iw, bottomDepth);
+  ctx.fillRect(ix - pad, iy + ih - bottomDepth, iw + pad * 2, bottomDepth);
+  if (pad > 0) {
+    ctx.fillStyle = shadowColorRgba(0.05);
+    ctx.fillRect(ix - pad, iy + ih, iw + pad * 2, pad);
+  }
 
-  // Right AO vignette (12 px, 0.05 -> 0)
+  // Right AO vignette (12 px + overscan, 0.05 -> 0)
   const rightDepth = Math.min(12, iw);
   const rightGrad = ctx.createLinearGradient(ix + iw, iy, ix + iw - rightDepth, iy);
   rightGrad.addColorStop(0, shadowColorRgba(0.05));
   rightGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = rightGrad;
-  ctx.fillRect(ix + iw - rightDepth, iy, rightDepth, ih);
+  ctx.fillRect(ix + iw - rightDepth, iy - pad, rightDepth, ih + pad * 2);
+  if (pad > 0) {
+    ctx.fillStyle = shadowColorRgba(0.05);
+    ctx.fillRect(ix + iw, iy - pad, pad, ih + pad * 2);
+  }
 
   // 1 px bottom/right inner highlight catching 315° light
   ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
-  ctx.fillRect(ix, iy + ih - 1, iw, 1);
-  ctx.fillRect(ix + iw - 1, iy, 1, ih);
+  ctx.fillRect(ix - pad, iy + ih - 1, iw + pad * 2, 1);
+  ctx.fillRect(ix + iw - 1, iy - pad, 1, ih + pad * 2);
 }
 
 /**
@@ -390,7 +408,7 @@ export function createArenaBackdropTexture(
     ctx.fillStyle = z0Hex;
     ctx.fillRect(0, 0, w, h);
 
-    drawViewportAoToContext(ctx, w, h, 0, 0, false);
+    drawViewportAoToContext(ctx, w, h, 0, 0, false, 0);
 
     canvasTex.refresh?.();
     return key;
@@ -401,7 +419,7 @@ export function createArenaBackdropTexture(
 
 /**
  * Pre-renders permanent viewport-locked internal AO (scrollFactor 0) under Top HUD
- * with transparent interior so cameras scroll freely with zero seams on short levels (Section 3.4).
+ * with transparent interior and optional overscan padding for diorama shift (Section 3.4 & 8.6).
  */
 export function createViewportAoTexture(
   scene: Phaser.Scene,
@@ -409,10 +427,14 @@ export function createViewportAoTexture(
   width: number,
   height: number,
   frameThickness = 12,
-  topOffset = 0
+  topOffset = 0,
+  overscanPx = 0
 ): string | null {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
+  const pad = Math.max(0, Math.round(overscanPx));
+  const cw = w + pad * 2;
+  const ch = h + pad * 2;
   if (!scene?.textures || typeof scene.textures.createCanvas !== 'function') {
     return null;
   }
@@ -421,7 +443,11 @@ export function createViewportAoTexture(
     if (scene.textures.exists?.(key)) {
       return key;
     }
-    const canvasTex = scene.textures.createCanvas(key, w, h) as unknown as CanvasLikeTexture | null;
+    const canvasTex = scene.textures.createCanvas(
+      key,
+      cw,
+      ch
+    ) as unknown as CanvasLikeTexture | null;
     if (!canvasTex) return null;
     const ctx =
       typeof canvasTex.getContext === 'function'
@@ -429,8 +455,8 @@ export function createViewportAoTexture(
         : (canvasTex.canvas?.getContext?.('2d') ?? null);
     if (!ctx) return null;
 
-    ctx.clearRect?.(0, 0, w, h);
-    drawViewportAoToContext(ctx, w, h, frameThickness, topOffset, true);
+    ctx.clearRect?.(0, 0, cw, ch);
+    drawViewportAoToContext(ctx, w, h, frameThickness, topOffset, true, pad);
     canvasTex.refresh?.();
     return key;
   } catch {
@@ -510,28 +536,24 @@ export function computeWallKickInlayRects(
   const inlayY = Math.min(capH, Math.floor(h * 0.35));
   const inlayH = Math.max(2, h - inlayY * 2);
 
-  if (sides === 'both' && w <= 28) {
-    const maxFlank = w <= 24 ? 4 : 5;
-    const minCore = Math.ceil(w * 0.42);
-    const maxTotalFlanks = Math.max(4, w - minCore);
-    const flankW = Math.max(2, Math.min(maxFlank, Math.floor(maxTotalFlanks / 2)));
-    const clampedFlank = w >= 12 ? Math.max(4, Math.min(maxFlank, flankW)) : flankW;
+  if (sides === 'both') {
+    // Fixed 5-6 px lateral cyan inlays (5 px on narrow pillars <= 24 px -> 54.5% dark spine on Li Z=3 w=22)
+    const targetFlank = w <= 24 ? 5 : 6;
+    const minCore = Math.ceil(w * 0.4);
+    const maxFlankByCore = Math.max(2, Math.floor((w - minCore) / 2));
+    const flankW = Math.min(targetFlank, maxFlankByCore);
     return [
-      { side: 'left', x: 0, y: inlayY, width: clampedFlank, height: inlayH },
-      { side: 'right', x: w - clampedFlank, y: inlayY, width: clampedFlank, height: inlayH }
+      { side: 'left', x: 0, y: inlayY, width: flankW, height: inlayH },
+      { side: 'right', x: w - flankW, y: inlayY, width: flankW, height: inlayH }
     ];
   }
 
-  const plateW = Math.max(4, Math.min(8, Math.floor(w * 0.28)));
-  const finalW =
-    sides === 'both'
-      ? Math.min(plateW, Math.floor(w * 0.28))
-      : Math.min(8, Math.max(4, Math.min(plateW, w - 4)));
+  // Fixed 6 px matte cyan inlay on single bounceable lateral face
+  const finalW = Math.min(6, Math.max(4, w - Math.ceil(w * 0.4)));
   const rects: WallKickInlayRect[] = [];
-  if (sides === 'left' || sides === 'both') {
+  if (sides === 'left') {
     rects.push({ side: 'left', x: 0, y: inlayY, width: finalW, height: inlayH });
-  }
-  if (sides === 'right' || sides === 'both') {
+  } else {
     rects.push({ side: 'right', x: w - finalW, y: inlayY, width: finalW, height: inlayH });
   }
   return rects;
@@ -870,6 +892,63 @@ export function createExtrudedBlockTexture(
 }
 
 /**
+ * Pre-renders a decoupled Z2.5 blurred drop shadow onto a cached CanvasTexture
+ * (zero hard opaque fill; depth 9 beneath extruded Z3 blocks, Section 8.6).
+ */
+export function createBlockShadowTexture(
+  scene: Phaser.Scene,
+  width: number,
+  height: number,
+  depthPx = 9,
+  blurPx = 10
+): CachedBlockTexture | null {
+  const w = Math.max(4, Math.round(width));
+  const h = Math.max(4, Math.round(height));
+  const ext = Math.max(0, Math.round(depthPx));
+  const safeBlur = Math.max(2, Math.round(blurPx));
+  const pad = Math.max(12, safeBlur + 4);
+  const padLeft = pad;
+  const padTop = pad;
+  const logicalWidth = w + ext + pad * 2;
+  const logicalHeight = h + ext + pad * 2;
+  const key = `maq_shad_${w}_${h}_${ext}_${safeBlur}`;
+
+  const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
+  if (!created) return null;
+  if (created.alreadyCached) {
+    return { key, padLeft, padTop, logicalWidth, logicalHeight };
+  }
+
+  const { canvasTex, ctx } = created;
+  const x0 = padLeft;
+  const y0 = padTop;
+
+  if (typeof ctx.beginPath === 'function') {
+    ctx.save?.();
+    ctx.shadowColor = SHADOW_COLOR_STR;
+    ctx.shadowBlur = safeBlur;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = 'rgba(38, 42, 54, 0.16)';
+    fillPathPoly(ctx, [
+      [x0, y0],
+      [x0 + w, y0],
+      [x0 + w + ext, y0 + ext],
+      [x0 + w + ext, y0 + h + ext],
+      [x0 + ext, y0 + h + ext],
+      [x0, y0 + h]
+    ]);
+    ctx.restore?.();
+  } else {
+    ctx.fillStyle = SHADOW_COLOR_STR;
+    ctx.fillRect(x0, y0, w + ext, h + ext);
+  }
+
+  canvasTex.refresh?.();
+  return { key, padLeft, padTop, logicalWidth, logicalHeight };
+}
+
+/**
  * Pre-renders a breakable cracked tile assembly onto a cached CanvasTexture
  * with soft drop shadow, 1.5 px seams, and ochre #D9A13B perimeter rim.
  */
@@ -877,17 +956,20 @@ export function createCrackedBlockTexture(
   scene: Phaser.Scene,
   width: number,
   height: number,
-  frontHex: string | number = '#D9D4C8'
+  frontHex: string | number = '#D9D4C8',
+  castShadow = true
 ): CachedBlockTexture | null {
   const w = Math.max(12, Math.round(width));
   const h = Math.max(8, Math.round(height));
   const ext = 7;
   const frontNorm = numberToHex(hexToNumber(frontHex));
-  const padLeft = BLOCK_SHADOW_PAD.left;
-  const padTop = BLOCK_SHADOW_PAD.top;
-  const logicalWidth = w + ext + padLeft + BLOCK_SHADOW_PAD.right;
-  const logicalHeight = h + ext + padTop + BLOCK_SHADOW_PAD.bottom;
-  const key = `maq_crack_${w}_${h}_${frontNorm}`;
+  const padLeft = castShadow ? BLOCK_SHADOW_PAD.left : 6;
+  const padTop = castShadow ? BLOCK_SHADOW_PAD.top : 6;
+  const padRight = castShadow ? BLOCK_SHADOW_PAD.right : 6;
+  const padBottom = castShadow ? BLOCK_SHADOW_PAD.bottom : 6;
+  const logicalWidth = w + ext + padLeft + padRight;
+  const logicalHeight = h + ext + padTop + padBottom;
+  const key = `maq_crack_${w}_${h}_${frontNorm}_${castShadow ? 'shad' : 'noshad'}`;
 
   const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
   if (!created) return null;
@@ -903,8 +985,8 @@ export function createCrackedBlockTexture(
   const x0 = padLeft;
   const y0 = padTop;
 
-  // Soft outer shadow behind tile assembly
-  if (typeof ctx.beginPath === 'function') {
+  // Soft outer shadow behind tile assembly (omitted when decoupled onto Z2.5 layer)
+  if (castShadow && typeof ctx.beginPath === 'function') {
     ctx.save?.();
     ctx.shadowColor = SHADOW_COLOR_STR;
     ctx.shadowBlur = 8;

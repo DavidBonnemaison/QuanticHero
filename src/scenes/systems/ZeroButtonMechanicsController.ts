@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { beatPulseTracker, isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { PHYSICS } from '../../physics/constants';
 import {
   BUMPER_COOLDOWN_MS,
@@ -125,7 +126,7 @@ export class ZeroButtonMechanicsController {
     }
 
     const dtSec = Math.max(0, deltaMs) / 1000;
-    const reducedEffects = Boolean(useGameStore.getState().reducedEffects);
+    const reducedEffects = isReducedMotionActive();
     const activeHeroes = heroes.filter((h) => h?.active && !h.enteredPortal);
 
     // 1. Local Gravity Zones
@@ -476,15 +477,25 @@ export class ZeroButtonMechanicsController {
   private renderDirectionalBumpers(
     g: Phaser.GameObjects.Graphics,
     elapsedMs: number,
-    _reducedEffects: boolean
+    reducedEffects: boolean
   ): void {
     const ivory = hexToNumber(IVORY_CARD_HEX);
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+    const tier = beatPulseTracker.getCoherenceTier();
+    const isHighTier = tier === 'x3' || tier === 'HYPER';
+    const downbeatImpulse = reducedEffects || isMuted ? 0 : beatPulseTracker.getDownbeatImpulse();
+
     for (let i = 0; i < this.directionalBumpers.length; i++) {
       const bumper = this.directionalBumpers[i];
       const hitRemaining = (this.bumperFlashUntil[i] ?? 0) - elapsedMs;
       const compressing = hitRemaining > 0;
       const compressPx = compressing
-        ? Math.sin(Math.max(0, Math.min(1, hitRemaining / BUMPER_COMPRESS_MS)) * Math.PI) * 2.5
+        ? Math.sin(Math.max(0, Math.min(1, hitRemaining / BUMPER_COMPRESS_MS)) * Math.PI) * 3
         : 0;
       const r = Math.max(8, bumper.radius - compressPx);
 
@@ -497,6 +508,13 @@ export class ZeroButtonMechanicsController {
       g.strokeCircle(bumper.x, bumper.y, r);
       g.lineStyle(1.5, BUMPER_EDGE, 0.9);
       g.strokeCircle(bumper.x, bumper.y, Math.max(4, r - 2.5));
+
+      if (isHighTier && downbeatImpulse > 0.05 && typeof g.arc === 'function') {
+        g.lineStyle(2, BUMPER_EDGE, Math.min(0.18, 0.08 * downbeatImpulse));
+        g.beginPath();
+        g.arc(bumper.x, bumper.y, Math.max(4, r - 2), Math.PI * 0.9, Math.PI * 1.65, false);
+        g.strokePath();
+      }
 
       // Ivory #F6F3EC directional arrow along angleDeg
       const rad = (bumper.angleDeg * Math.PI) / 180;

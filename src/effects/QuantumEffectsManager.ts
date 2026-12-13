@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../audio/BeatPulseTracker';
 import type Hero from '../scenes/Hero';
 import { useGameStore } from '../store';
 import { gameEvents } from '../tools/gameEvents';
@@ -27,6 +28,15 @@ interface WaveDashShockwave {
   durationMs: number;
 }
 
+interface CollectWaveEffect {
+  x: number;
+  y: number;
+  color: number;
+  maxRadius: number;
+  elapsedMs: number;
+  durationMs: number;
+}
+
 interface TrailDot {
   x: number;
   y: number;
@@ -51,6 +61,7 @@ export class QuantumEffectsManager {
   private vortexParticles: VortexParticle[] = [];
   private diveStreaks: DiveStreakEffect[] = [];
   private waveDashRings: WaveDashShockwave[] = [];
+  private collectWaves: CollectWaveEffect[] = [];
   private heroTrails = new Map<Hero, HeroTrailState>();
   private maxParticles = 24;
   private reducedParticles = 6;
@@ -106,7 +117,18 @@ export class QuantumEffectsManager {
   }
 
   public getIsReduced(): boolean {
-    return this.isReducedEffects || this.isAutoThrottleActive;
+    return isReducedMotionActive(this.isReducedEffects) || this.isAutoThrottleActive;
+  }
+
+  public spawnCollectWave(
+    x: number,
+    y: number,
+    color = 0x52c4d6,
+    maxRadius = 34,
+    durationMs = 160
+  ): void {
+    if (this.getIsReduced()) return;
+    this.collectWaves.push({ x, y, color, maxRadius, elapsedMs: 0, durationMs });
   }
 
   public getIsAutoThrottled(): boolean {
@@ -205,6 +227,20 @@ export class QuantumEffectsManager {
         this.graphics.lineStyle(1.5, 0xd9a13b, alpha * 0.75);
         this.graphics.strokeCircle(ring.x, ring.y + 14, 12 + progress * 30);
       }
+    }
+
+    for (let i = this.collectWaves.length - 1; i >= 0; i--) {
+      const wave = this.collectWaves[i];
+      wave.elapsedMs += dtMs;
+      if (wave.elapsedMs >= wave.durationMs) {
+        this.collectWaves.splice(i, 1);
+        continue;
+      }
+      const progress = wave.elapsedMs / wave.durationMs;
+      const alpha = (1 - progress) * 0.65;
+      const radius = 8 + progress * wave.maxRadius;
+      this.graphics.lineStyle(2, wave.color, alpha);
+      this.graphics.strokeCircle(wave.x, wave.y, radius);
     }
   }
 
@@ -417,6 +453,7 @@ export class QuantumEffectsManager {
     this.vortexParticles = [];
     this.diveStreaks = [];
     this.waveDashRings = [];
+    this.collectWaves = [];
     this.heroTrails.clear();
   }
 }

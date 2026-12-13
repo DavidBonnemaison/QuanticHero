@@ -327,6 +327,8 @@ export class TimeLoopSystem {
   private echoColliders: Phaser.Physics.Arcade.Collider[] = [];
   private heroGaugeGraphics: Phaser.GameObjects.Graphics | null = null;
   private lastTickBucket = -1;
+  private tickPulseUntilMs = 0;
+  private lastUpdateTimeMs = 0;
   private nextEchoId = 10000;
 
   constructor(private readonly ctx: GameSceneContext) {}
@@ -408,6 +410,7 @@ export class TimeLoopSystem {
       return;
     }
 
+    this.lastUpdateTimeMs = time;
     this.cycleElapsedMs += delta;
 
     // 1. Record focused hero at 30 Hz
@@ -438,12 +441,13 @@ export class TimeLoopSystem {
     this.updateEchoSurfing();
     this.updateTemporalPauliRepulsion(time);
 
-    // 4. Final-second clockwork tick-tock warning
+    // 4. Final-second clockwork tick-tock warning (1 Hz pulse kept even under reducedEffects)
     const remainingMs = this.cycleMs - this.cycleElapsedMs;
     if (remainingMs > 0 && remainingMs <= 1000) {
       const bucket = Math.floor(remainingMs / 250); // 3, 2, 1, 0
       if (bucket !== this.lastTickBucket) {
         this.lastTickBucket = bucket;
+        this.tickPulseUntilMs = time + 180;
         gameEvents.emit('timeloop:tick', { remainingMs });
       }
     }
@@ -500,6 +504,7 @@ export class TimeLoopSystem {
     this.lastSampledCycleMs = Number.NEGATIVE_INFINITY;
     this.currentRecording = [];
     this.lastTickBucket = -1;
+    this.tickPulseUntilMs = 0;
 
     // Reset loop-scoped world state without wiping echoRecordings
     this.resetWorldForNextLoop();
@@ -513,7 +518,7 @@ export class TimeLoopSystem {
       manual
     });
 
-    ctx.cameras?.main?.flash?.(100, 224, 240, 244, false);
+    ctx.cameras?.main?.flash?.(120, 226, 241, 243, false);
   }
 
   /**
@@ -855,9 +860,14 @@ export class TimeLoopSystem {
     g.lineStyle(2, 0xcfc8ba, 0.72);
     g.strokeCircle(hero.x, hero.y, radius);
 
-    // Active countdown arc (#52C4D6 -> #C94B32 <= 1000 ms)
+    // Active countdown arc (#52C4D6 -> #C94B32 <= 1000 ms) with 1 Hz 3->4.5 px tick pulse
     if (remainingRatio > 0.01) {
-      g.lineStyle(2.5, color, isUrgent ? 0.95 : 0.85);
+      const pulseRatio =
+        this.tickPulseUntilMs > this.lastUpdateTimeMs
+          ? Math.max(0, Math.min(1, (this.tickPulseUntilMs - this.lastUpdateTimeMs) / 180))
+          : 0;
+      const lineWidth = 3 + 1.5 * pulseRatio;
+      g.lineStyle(lineWidth, color, isUrgent ? 0.95 : 0.85);
       if (typeof g.beginPath === 'function' && typeof g.arc === 'function') {
         g.beginPath();
         g.arc(hero.x, hero.y, radius, startAngle, endAngle, false);

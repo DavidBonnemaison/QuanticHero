@@ -251,16 +251,17 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
         globalAlpha: 1,
         lineWidth: 1
       };
-      const mockImg = {
-        setOrigin: vi.fn().mockReturnThis(),
-        setDisplaySize: vi.fn().mockReturnThis(),
-        setScrollFactor: vi.fn().mockReturnThis(),
-        setDepth: vi.fn().mockReturnThis(),
-        setScale: vi.fn().mockReturnThis(),
-        setRotation: vi.fn().mockReturnThis(),
-        setPosition: vi.fn().mockReturnThis(),
-        destroy: vi.fn()
-      };
+      const createdImages: Array<{
+        key: string;
+        setOrigin: ReturnType<typeof vi.fn>;
+        setDisplaySize: ReturnType<typeof vi.fn>;
+        setScrollFactor: ReturnType<typeof vi.fn>;
+        setDepth: ReturnType<typeof vi.fn>;
+        setScale: ReturnType<typeof vi.fn>;
+        setRotation: ReturnType<typeof vi.fn>;
+        setPosition: ReturnType<typeof vi.fn>;
+        destroy: ReturnType<typeof vi.fn>;
+      }> = [];
       const canvasScene = {
         textures: {
           exists: vi.fn(() => false),
@@ -270,7 +271,21 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
           }))
         },
         add: {
-          image: vi.fn(() => mockImg),
+          image: vi.fn((_x: number, _y: number, key: string) => {
+            const img = {
+              key,
+              setOrigin: vi.fn().mockReturnThis(),
+              setDisplaySize: vi.fn().mockReturnThis(),
+              setScrollFactor: vi.fn().mockReturnThis(),
+              setDepth: vi.fn().mockReturnThis(),
+              setScale: vi.fn().mockReturnThis(),
+              setRotation: vi.fn().mockReturnThis(),
+              setPosition: vi.fn().mockReturnThis(),
+              destroy: vi.fn()
+            };
+            createdImages.push(img);
+            return img;
+          }),
           graphics: vi.fn(() => createMockScene().add.graphics())
         }
       };
@@ -283,15 +298,17 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       );
       expect(renderer.getOrbitalTextureKey()).toContain('bohr_z1_s_p1');
       expect(canvasScene.add.image).toHaveBeenCalledWith(195, 422, renderer.getOrbitalTextureKey());
-      expect(mockImg.setDepth).toHaveBeenCalledWith(1);
-      expect(mockImg.setScrollFactor).toHaveBeenCalledWith(0.25);
+      const mainImg = createdImages.find((img) => img.key === renderer.getOrbitalTextureKey());
+      expect(mainImg).toBeDefined();
+      expect(mainImg?.setDepth).toHaveBeenCalledWith(1);
+      expect(mainImg?.setScrollFactor).toHaveBeenCalledWith(0.25);
       expect(mockCtx.clip).toHaveBeenCalled();
       expect(mockCtx.strokeStyle).toBe('rgba(255, 255, 255, 0.72)');
 
       renderer.resize(300, 500);
-      expect(mockImg.setPosition).toHaveBeenCalledWith(300, 500);
+      expect(mainImg?.setPosition).toHaveBeenCalledWith(300, 500);
       renderer.destroy();
-      expect(mockImg.destroy).toHaveBeenCalledTimes(1);
+      expect(mainImg?.destroy).toHaveBeenCalledTimes(1);
     });
 
     it('adds muted engraved stone valence nodes on addValenceElectron() and clears them on resetValenceElectrons()', () => {
@@ -371,6 +388,105 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       expect(reliefG.y).toBe(400);
       expect(valenceG.x).toBe(640);
       expect(valenceG.y).toBe(400);
+
+      renderer.destroy();
+    });
+
+    it('builds Z1b deep orbital & teardrop p-orbital with zero CanvasTexture.refresh/clearRect in update(), and sparks Geiger dust on Z>=57', () => {
+      const createdTextures: Array<{
+        key: string;
+        clearRect: ReturnType<typeof vi.fn>;
+        refresh: ReturnType<typeof vi.fn>;
+      }> = [];
+      const makeMockCtx = (key: string) => {
+        const clearRect = vi.fn();
+        const refresh = vi.fn();
+        createdTextures.push({ key, clearRect, refresh });
+        return {
+          ctx: {
+            setTransform: vi.fn(),
+            clearRect,
+            scale: vi.fn(),
+            save: vi.fn(),
+            restore: vi.fn(),
+            beginPath: vi.fn(),
+            moveTo: vi.fn(),
+            lineTo: vi.fn(),
+            closePath: vi.fn(),
+            arc: vi.fn(),
+            clip: vi.fn(),
+            fill: vi.fn(),
+            stroke: vi.fn(),
+            fillStyle: '',
+            strokeStyle: '',
+            shadowColor: '',
+            shadowBlur: 0,
+            shadowOffsetX: 0,
+            shadowOffsetY: 0,
+            globalAlpha: 1,
+            lineWidth: 1
+          },
+          refresh
+        };
+      };
+      const baseScene = createMockScene();
+      const canvasScene = {
+        textures: {
+          exists: vi.fn(() => false),
+          createCanvas: vi.fn((key: string) => {
+            const entry = makeMockCtx(key);
+            return {
+              getContext: vi.fn(() => entry.ctx),
+              refresh: entry.refresh
+            };
+          })
+        },
+        add: {
+          image: vi.fn(() => ({
+            setOrigin: vi.fn().mockReturnThis(),
+            setDisplaySize: vi.fn().mockReturnThis(),
+            setScrollFactor: vi.fn().mockReturnThis(),
+            setDepth: vi.fn().mockReturnThis(),
+            setScale: vi.fn().mockReturnThis(),
+            setRotation: vi.fn().mockReturnThis(),
+            setPosition: vi.fn().mockReturnThis(),
+            setAlpha: vi.fn().mockReturnThis(),
+            destroy: vi.fn()
+          })),
+          graphics: baseScene.add.graphics
+        }
+      };
+
+      const renderer = new BohrBackgroundRenderer(
+        canvasScene as unknown as Phaser.Scene,
+        92,
+        195,
+        422
+      );
+      expect(renderer.getDeepOrbitalTextureKey()).toContain('bohr_z1b_deep_');
+      expect(renderer.getOrbitalTextureKey()).toContain('bohr_z1_f_');
+
+      // Record initial clear/refresh counts at creation time
+      const clearCountsAtBuild = createdTextures.map((t) => t.clearRect.mock.calls.length);
+      const refreshCountsAtBuild = createdTextures.map((t) => t.refresh.mock.calls.length);
+
+      // Emit Geiger pulse for Z = 92
+      gameEvents.emit('bgm:geiger', { step: 1, atomicNumber: 92 });
+      expect(renderer.getGeigerMoteCount()).toBeGreaterThan(0);
+
+      // Run 60 frames with parallax + muted ambientBreath
+      for (let i = 0; i < 60; i++) {
+        renderer.update(i * 16, 16, false, 0.5, -0.4, {
+          isMuted: true,
+          ambientBreath: 0.75
+        });
+      }
+
+      // Strictly ZERO CanvasTexture clearRect() or refresh() calls inside update()
+      expect(createdTextures.map((t) => t.clearRect.mock.calls.length)).toEqual(clearCountsAtBuild);
+      expect(createdTextures.map((t) => t.refresh.mock.calls.length)).toEqual(refreshCountsAtBuild);
+      // Geiger motes decay within 90 ms (960 ms > 90 ms)
+      expect(renderer.getGeigerMoteCount()).toBe(0);
 
       renderer.destroy();
     });

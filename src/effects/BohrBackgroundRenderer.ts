@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { isReducedMotionActive } from '../audio/BeatPulseTracker';
 import {
   type PeriodicBlock,
   type PeriodicPosition,
@@ -123,13 +124,24 @@ export class BohrBackgroundRenderer {
   private z0Hex: string;
   private reducedEffectsOption?: boolean;
 
+  private deepOrbitalImage: Phaser.GameObjects.Image | null = null;
+  private deepOrbitalTextureKey: string | null = null;
   private orbitalImage: Phaser.GameObjects.Image | null = null;
   private orbitalTextureKey: string | null = null;
+  private orbitalBaseScale = 1;
   private shadowGraphics: Phaser.GameObjects.Graphics | null = null;
   private reliefGraphics: Phaser.GameObjects.Graphics | null = null;
   private valenceGraphics: Phaser.GameObjects.Graphics | null = null;
+  private geigerGraphics: Phaser.GameObjects.Graphics | null = null;
 
   private valenceNodes: EngravedValenceNode[] = [];
+  private geigerMotes: Array<{
+    x: number;
+    y: number;
+    alpha: number;
+    lifeMs: number;
+    maxLifeMs: number;
+  }> = [];
   private orbitalCount = 1;
   private shadowAlpha = 0.085;
   private reliefFillColor = 0xe5e0d5;
@@ -137,13 +149,22 @@ export class BohrBackgroundRenderer {
   private reliefFillAlpha = 0.05;
   private rotation = 0;
   private beatPulse = 0;
+  private lastBeatIsDownbeat = true;
+  private isHyperCoherent = false;
+  private dioramaPx = 0;
+  private dioramaPy = 0;
   private unsubBeat: (() => void) | null = null;
+  private unsubGeiger: (() => void) | null = null;
+  private unsubCoherence: (() => void) | null = null;
 
+  public static readonly DEEP_SCROLL_FACTOR = 0.15;
+  public static readonly DEEP_DEPTH = 0.5;
   public static readonly SCROLL_FACTOR = 0.25;
   public static readonly DEPTH = 1;
   public static readonly ROTATION_SPEED_RAD_S = 0.06;
   private static readonly BASE_RADIUS = 168;
   private static readonly TEXTURE_SIZE = 440;
+  private static readonly DEEP_TEXTURE_SIZE = 480;
 
   constructor(
     scene: Phaser.Scene,
@@ -164,8 +185,17 @@ export class BohrBackgroundRenderer {
     this.configureBlockTokens();
     this.build();
 
-    this.unsubBeat = gameEvents.on('bgm:beat', () => {
-      this.pulseOnBeat();
+    this.unsubBeat = gameEvents.on('bgm:beat', (payload) => {
+      if (payload?.coherenceTier) {
+        this.isHyperCoherent = payload.coherenceTier === 'HYPER';
+      }
+      this.pulseOnBeat(payload?.isDownbeat ?? (payload?.step ?? 0) === 0);
+    });
+    this.unsubCoherence = gameEvents.on('coherence:changed', (payload) => {
+      this.isHyperCoherent = payload?.tier === 'HYPER';
+    });
+    this.unsubGeiger = gameEvents.on('bgm:geiger', (payload) => {
+      this.spawnGeigerDust(payload?.step ?? 0);
     });
   }
 
@@ -196,10 +226,13 @@ export class BohrBackgroundRenderer {
   }
 
   private isReducedEffects(override?: boolean): boolean {
-    if (override !== undefined) return override;
-    if (this.reducedEffectsOption !== undefined) return this.reducedEffectsOption;
+    if (override !== undefined) return isReducedMotionActive(override);
+    return isReducedMotionActive(this.reducedEffectsOption);
+  }
+
+  private isAudioMuted(): boolean {
     try {
-      return Boolean(useGameStore.getState?.()?.reducedEffects);
+      return Boolean(useGameStore.getState?.()?.isMuted);
     } catch {
       return false;
     }
@@ -216,18 +249,103 @@ export class BohrBackgroundRenderer {
     return g;
   }
 
+  private createDeepOrbitalCanvasTexture(): string | null {
+    const size = BohrBackgroundRenderer.DEEP_TEXTURE_SIZE;
+    const dpr =
+      typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
+    const key = `bohr_z1b_deep_${this.positionInfo.block}_${this.z0Hex}`;
+
+    try {
+      if (this.scene.textures.exists?.(key)) {
+        return key;
+      }
+      const tex = this.scene.textures.createCanvas(
+        key,
+        size * dpr,
+        size * dpr
+      ) as unknown as CanvasLikeTexture | null;
+      if (!tex) return null;
+
+      const ctx =
+        typeof tex.getContext === 'function'
+          ? tex.getContext()
+          : (tex.canvas?.getContext?.('2d') ?? null);
+      if (!ctx) return null;
+
+      ctx.setTransform?.(1, 0, 0, 1, 0, 0);
+      ctx.clearRect?.(0, 0, size * dpr, size * dpr);
+      if (dpr !== 1) {
+        ctx.scale?.(dpr, dpr);
+      }
+
+      const cx = size / 2;
+      const cy = size / 2;
+
+      // Ultra-subtle distant Z1b geometry (contrast <= 4%)
+      ctx.strokeStyle = shadowColorRgba(0.036);
+      ctx.lineWidth = 1;
+      for (const radius of [124, 178, 224]) {
+        ctx.beginPath?.();
+        ctx.arc?.(cx, cy, radius, 0, Math.PI * 2);
+        ctx.stroke?.();
+      }
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.beginPath?.();
+      ctx.arc?.(cx + 0.8, cy + 0.8, 224, -0.35, Math.PI * 0.7);
+      ctx.stroke?.();
+
+      // Delicate engraved quadrant hairlines
+      ctx.strokeStyle = shadowColorRgba(0.028);
+      ctx.beginPath?.();
+      ctx.moveTo?.(cx - 228, cy);
+      ctx.lineTo?.(cx - 186, cy);
+      ctx.moveTo?.(cx + 186, cy);
+      ctx.lineTo?.(cx + 228, cy);
+      ctx.moveTo?.(cx, cy - 228);
+      ctx.lineTo?.(cx, cy - 186);
+      ctx.moveTo?.(cx, cy + 186);
+      ctx.lineTo?.(cx, cy + 228);
+      ctx.stroke?.();
+
+      tex.refresh?.();
+      return key;
+    } catch {
+      return null;
+    }
+  }
+
   private build(): void {
-    // Prefer double-pass recessed CanvasTexture Z1 bas-relief when supported
+    // Prefer pre-cached CanvasTexture Z1b (depth 0.5) & Z1 (depth 1) when supported
     if (
       this.scene?.textures &&
       typeof this.scene.textures.createCanvas === 'function' &&
       this.scene?.add &&
       typeof this.scene.add.image === 'function'
     ) {
+      const deepKey = this.createDeepOrbitalCanvasTexture();
+      if (deepKey) {
+        this.deepOrbitalTextureKey = deepKey;
+        const deepImg = this.scene.add.image(this.centerX, this.centerY, deepKey);
+        deepImg.setOrigin?.(0.5, 0.5);
+        deepImg.setDisplaySize?.(
+          BohrBackgroundRenderer.DEEP_TEXTURE_SIZE,
+          BohrBackgroundRenderer.DEEP_TEXTURE_SIZE
+        );
+        deepImg.setScrollFactor?.(BohrBackgroundRenderer.DEEP_SCROLL_FACTOR);
+        deepImg.setDepth?.(BohrBackgroundRenderer.DEEP_DEPTH);
+        this.deepOrbitalImage = deepImg;
+      }
+
       const texKey = this.createOrbitalCanvasTexture();
       if (texKey) {
         this.orbitalTextureKey = texKey;
         const size = BohrBackgroundRenderer.TEXTURE_SIZE;
+        const dpr =
+          typeof window !== 'undefined'
+            ? Math.min(2, Math.max(1, window.devicePixelRatio || 1))
+            : 1;
+        this.orbitalBaseScale = 1 / dpr;
         const img = this.scene.add.image(this.centerX, this.centerY, texKey);
         img.setOrigin?.(0.5, 0.5);
         img.setDisplaySize?.(size, size);
@@ -312,6 +430,80 @@ export class BohrBackgroundRenderer {
     ctx.restore?.();
   }
 
+  private buildTeardropPoints(
+    cx: number,
+    cy: number,
+    angleRad: number,
+    lengthPx: number,
+    maxHalfWidthPx: number,
+    neckOffsetPx = 9,
+    steps = 48
+  ): Array<{ x: number; y: number }> {
+    const cosA = Math.cos(angleRad);
+    const sinA = Math.sin(angleRad);
+    const pts: Array<{ x: number; y: number }> = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * Math.PI * 2;
+      const u = neckOffsetPx + (lengthPx - neckOffsetPx) * 0.5 * (1 - Math.cos(t));
+      const waistTaper = 0.1 + 0.9 * Math.sin(t / 2) ** 1.35;
+      const v = Math.sin(t) * maxHalfWidthPx * waistTaper;
+      pts.push({
+        x: cx + cosA * u - sinA * v,
+        y: cy + sinA * u + cosA * v
+      });
+    }
+    return pts;
+  }
+
+  private drawRecessedTeardropCanvas(
+    ctx: CanvasRenderingContext2D,
+    pts: ReadonlyArray<{ x: number; y: number }>,
+    grooveWidth: number,
+    alphaScale = 1
+  ): void {
+    const tracePts = (ox = 0, oy = 0) => {
+      if (
+        typeof ctx.beginPath !== 'function' ||
+        typeof ctx.moveTo !== 'function' ||
+        pts.length === 0
+      ) {
+        return;
+      }
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x + ox, pts[0].y + oy);
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo?.(pts[i].x + ox, pts[i].y + oy);
+      }
+      ctx.closePath?.();
+    };
+
+    const clampedShadowAlpha = Math.min(this.shadowAlpha, this.shadowAlpha * alphaScale);
+
+    ctx.save?.();
+    tracePts(0, 0);
+    ctx.clip?.();
+    ctx.fillStyle = this.reliefFillHex;
+    ctx.globalAlpha = 0.85 * alphaScale;
+    ctx.fill?.();
+
+    ctx.shadowColor = shadowColorRgba(clampedShadowAlpha);
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
+    ctx.strokeStyle = shadowColorRgba(clampedShadowAlpha);
+    ctx.lineWidth = grooveWidth;
+    ctx.stroke?.();
+    ctx.restore?.();
+
+    ctx.save?.();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = alphaScale;
+    tracePts(1, 1);
+    ctx.stroke?.();
+    ctx.restore?.();
+  }
+
   private createOrbitalCanvasTexture(): string | null {
     const { block, period, isActinide } = this.positionInfo;
     const isDenseBlock = block === 'd' || block === 'f';
@@ -392,13 +584,33 @@ export class BohrBackgroundRenderer {
         // Subtle recessed central s-node pocket
         this.drawRecessedPolarShape(ctx, cx, cy, 32, () => 14, 6, 0.9);
       } else if (block === 'p') {
+        // Smooth sculpted bilobed teardrops matching DA-V1.1 / DA-V1.6 (no tangent-circle kink)
         const angleOffset = (this.z % 3) * (Math.PI / 4);
-        const outerFn = (theta: number) => R * Math.abs(Math.cos(theta - angleOffset)) ** 1.5;
-        this.drawRecessedPolarShape(ctx, cx, cy, 84, outerFn, 10, 1.0);
+        const primaryLen = R;
+        const primaryHalfW = R * 0.28;
+        this.drawRecessedTeardropCanvas(
+          ctx,
+          this.buildTeardropPoints(cx, cy, angleOffset, primaryLen, primaryHalfW, 10, 56),
+          10,
+          1.0
+        );
+        this.drawRecessedTeardropCanvas(
+          ctx,
+          this.buildTeardropPoints(cx, cy, angleOffset + Math.PI, primaryLen, primaryHalfW, 10, 56),
+          10,
+          1.0
+        );
         if (period >= 2) {
-          const innerFn = (theta: number) =>
-            R * 0.56 * Math.abs(Math.cos(theta - angleOffset)) ** 1.5;
-          this.drawRecessedPolarShape(ctx, cx, cy, 72, innerFn, 8, 0.82);
+          const budLen = R * 0.34;
+          const budHalfW = R * 0.085;
+          for (const budOffset of [1.05, -1.05, Math.PI + 1.05, Math.PI - 1.05]) {
+            this.drawRecessedTeardropCanvas(
+              ctx,
+              this.buildTeardropPoints(cx, cy, angleOffset + budOffset, budLen, budHalfW, 10, 36),
+              7,
+              0.78
+            );
+          }
         }
       } else if (block === 'd') {
         // 4-lobe diagonal clover rotated 45° (includes Au Z=79) — contrast <= 6.5%
@@ -479,29 +691,56 @@ export class BohrBackgroundRenderer {
     }
 
     if (block === 'p') {
-      // Bilobed figure-8 drops oriented 0° / 45° / 90° by z % 3
+      // Smooth sculpted bilobed teardrops oriented by z % 3 (fallback Graphics path)
       const angleOffset = (this.z % 3) * (Math.PI / 4);
-      const drawLobes = (scale: number, alphaScale: number) => {
-        const rFn = (theta: number) => R * scale * Math.abs(Math.cos(theta - angleOffset)) ** 1.5;
-
+      const traceGfxPts = (
+        g: Phaser.GameObjects.Graphics,
+        pts: ReadonlyArray<{ x: number; y: number }>,
+        ox = 0,
+        oy = 0
+      ) => {
+        if (
+          typeof g.beginPath !== 'function' ||
+          typeof g.moveTo !== 'function' ||
+          pts.length === 0
+        ) {
+          return;
+        }
+        g.beginPath();
+        g.moveTo(pts[0].x + ox, pts[0].y + oy);
+        for (let i = 1; i < pts.length; i++) {
+          g.lineTo?.(pts[i].x + ox, pts[i].y + oy);
+        }
+        g.closePath?.();
+      };
+      const drawDrop = (
+        angleRad: number,
+        lengthPx: number,
+        halfWidthPx: number,
+        alphaScale: number
+      ) => {
+        const pts = this.buildTeardropPoints(0, 0, angleRad, lengthPx, halfWidthPx, 10, 48);
         shadowG.fillStyle(SHADOW_TINT, this.shadowAlpha * alphaScale);
         shadowG.lineStyle(2, SHADOW_TINT, this.shadowAlpha * alphaScale);
-        this.tracePolarCurve(shadowG, 84, rFn);
+        traceGfxPts(shadowG, pts);
         shadowG.fillPath?.();
         shadowG.strokePath?.();
 
         reliefG.fillStyle(this.reliefFillColor, this.reliefFillAlpha * alphaScale);
-        this.tracePolarCurve(reliefG, 84, rFn);
+        traceGfxPts(reliefG, pts);
         reliefG.fillPath?.();
 
         reliefG.lineStyle(1.5, 0xffffff, 0.72);
-        this.tracePolarCurve(reliefG, 84, rFn, 0.8, 0.8);
+        traceGfxPts(reliefG, pts, 0.8, 0.8);
         reliefG.strokePath?.();
       };
 
-      drawLobes(1.0, 1.0);
+      drawDrop(angleOffset, R, R * 0.28, 1.0);
+      drawDrop(angleOffset + Math.PI, R, R * 0.28, 1.0);
       if (period >= 2) {
-        drawLobes(0.56, 0.75);
+        for (const budOffset of [1.05, -1.05, Math.PI + 1.05, Math.PI - 1.05]) {
+          drawDrop(angleOffset + budOffset, R * 0.34, R * 0.085, 0.78);
+        }
       }
       return;
     }
@@ -571,8 +810,63 @@ export class BohrBackgroundRenderer {
   /**
    * Triggers a subtle harmonic pulse on the Z1 bas-relief on BGM beat.
    */
-  public pulseOnBeat(): void {
+  public pulseOnBeat(isDownbeat = true): void {
     this.beatPulse = 1.0;
+    this.lastBeatIsDownbeat = isDownbeat;
+  }
+
+  public setDioramaParallax(px: number, py: number): void {
+    this.dioramaPx = Math.max(-1, Math.min(1, px));
+    this.dioramaPy = Math.max(-1, Math.min(1, py));
+  }
+
+  private spawnGeigerDust(step: number): void {
+    if (this.z < 57 || this.isAudioMuted() || this.isReducedEffects()) {
+      return;
+    }
+    if (!this.geigerGraphics && this.scene?.add?.graphics) {
+      const g = this.scene.add.graphics();
+      g.setScrollFactor?.(BohrBackgroundRenderer.SCROLL_FACTOR);
+      g.setDepth?.(1.5);
+      g.setPosition?.(this.centerX - this.dioramaPx * 10, this.centerY - this.dioramaPy * 10);
+      this.geigerGraphics = g;
+    }
+    const moteCount = 2 + (step % 2); // 2 to 3 motes per pulse
+    for (let i = 0; i < moteCount; i++) {
+      const seed = (step * 73 + i * 137 + this.z * 29) % 360;
+      const rad = (seed * Math.PI) / 180;
+      const dist = BohrBackgroundRenderer.BASE_RADIUS * (0.28 + ((seed * 17) % 62) / 100);
+      this.geigerMotes.push({
+        x: Math.cos(rad) * dist,
+        y: Math.sin(rad) * dist,
+        alpha: 0.24,
+        lifeMs: 90,
+        maxLifeMs: 90
+      });
+    }
+    if (this.geigerMotes.length > 18) {
+      this.geigerMotes.splice(0, this.geigerMotes.length - 18);
+    }
+  }
+
+  private drawGeigerDust(dtMs: number): void {
+    if (this.geigerMotes.length > 0 && dtMs > 0) {
+      for (let i = this.geigerMotes.length - 1; i >= 0; i--) {
+        this.geigerMotes[i].lifeMs -= dtMs;
+        if (this.geigerMotes[i].lifeMs <= 0) {
+          this.geigerMotes.splice(i, 1);
+        }
+      }
+    }
+    const g = this.geigerGraphics;
+    if (!g) return;
+    g.clear?.();
+    for (const m of this.geigerMotes) {
+      const ratio = Math.max(0, Math.min(1, m.lifeMs / m.maxLifeMs));
+      // Matte #596270 mineral speck (1.5 px radius, alpha <= 0.25)
+      g.fillStyle(0x596270, Math.min(0.25, m.alpha * ratio));
+      g.fillCircle?.(m.x, m.y, 1.5);
+    }
   }
 
   /**
@@ -600,39 +894,93 @@ export class BohrBackgroundRenderer {
     this.valenceNodes = [];
     this.shells = getElectronShells(this.z);
     this.beatPulse = 0;
+    this.geigerMotes = [];
+    this.geigerGraphics?.clear?.();
     this.drawValenceNodes();
   }
 
-  public update(_time: number, delta: number, reducedEffects?: boolean): void {
-    const dt = Math.min(Math.max(0, delta), 50) / 1000;
+  public update(
+    time: number,
+    delta: number,
+    reducedEffects?: boolean,
+    dioramaPx?: number,
+    dioramaPy?: number,
+    beatOpts?: { isMuted?: boolean; ambientBreath?: number }
+  ): void {
+    const clampedDelta = Math.min(Math.max(0, delta), 50);
+    const dt = clampedDelta / 1000;
     const reduced = this.isReducedEffects(reducedEffects);
+    const muted = beatOpts?.isMuted ?? this.isAudioMuted();
+
+    if (dioramaPx !== undefined && dioramaPy !== undefined) {
+      this.setDioramaParallax(dioramaPx, dioramaPy);
+    }
 
     if (this.beatPulse > 0) {
       this.beatPulse = Math.max(0, this.beatPulse - dt * 3.2);
     }
 
     if (reduced) {
-      this.orbitalImage?.setScale?.(1);
+      this.dioramaPx = 0;
+      this.dioramaPy = 0;
+      this.geigerMotes = [];
+      this.geigerGraphics?.clear?.();
+      this.deepOrbitalImage?.setPosition?.(this.centerX, this.centerY);
+      this.orbitalImage?.setPosition?.(this.centerX, this.centerY);
+      this.orbitalImage?.setScale?.(this.orbitalBaseScale);
+      this.orbitalImage?.setAlpha?.(1);
+      this.shadowGraphics?.setPosition?.(this.centerX + 2, this.centerY + 2);
       this.shadowGraphics?.setScale?.(1);
+      this.reliefGraphics?.setPosition?.(this.centerX, this.centerY);
       this.reliefGraphics?.setScale?.(1);
+      this.valenceGraphics?.setPosition?.(this.centerX, this.centerY);
       return;
     }
 
-    this.rotation += BohrBackgroundRenderer.ROTATION_SPEED_RAD_S * dt;
-    const pulseScale = 1 + this.beatPulse * 0.012;
+    const px = this.dioramaPx;
+    const py = this.dioramaPy;
+    const speedMult = this.isHyperCoherent ? 1.25 : 1;
+    this.rotation += BohrBackgroundRenderer.ROTATION_SPEED_RAD_S * speedMult * dt;
 
+    const breath =
+      beatOpts?.ambientBreath ?? 0.5 + 0.5 * Math.sin((2 * Math.PI * (time / 1000)) / 4.2);
+    const pulseScale = muted
+      ? 1 + breath * 0.005
+      : 1 + this.beatPulse * (this.lastBeatIsDownbeat ? 0.012 : 0.006);
+    const imageAlpha = muted ? 0.94 : 0.9 + this.beatPulse * 0.1;
+
+    const deepX = this.centerX - px * 16;
+    const deepY = this.centerY - py * 16;
+    const mainX = this.centerX - px * 10;
+    const mainY = this.centerY - py * 10;
+
+    if (this.deepOrbitalImage) {
+      this.deepOrbitalImage.setPosition?.(deepX, deepY);
+    }
     if (this.orbitalImage) {
-      this.orbitalImage.setScale?.(pulseScale);
+      this.orbitalImage.setPosition?.(mainX, mainY);
+      this.orbitalImage.setScale?.(this.orbitalBaseScale * pulseScale);
       this.orbitalImage.setRotation?.(this.rotation);
+      this.orbitalImage.setAlpha?.(imageAlpha);
     }
     if (this.shadowGraphics) {
+      this.shadowGraphics.setPosition?.(mainX + 2, mainY + 2);
       this.shadowGraphics.setScale?.(pulseScale);
       this.shadowGraphics.setRotation?.(this.rotation);
     }
     if (this.reliefGraphics) {
+      this.reliefGraphics.setPosition?.(mainX, mainY);
       this.reliefGraphics.setScale?.(pulseScale);
       this.reliefGraphics.setRotation?.(this.rotation);
     }
+    if (this.valenceGraphics) {
+      this.valenceGraphics.setPosition?.(mainX, mainY);
+    }
+    if (this.geigerGraphics) {
+      this.geigerGraphics.setPosition?.(mainX, mainY);
+    }
+
+    this.drawGeigerDust(clampedDelta);
 
     if (this.valenceNodes.length > 0) {
       for (const node of this.valenceNodes) {
@@ -646,10 +994,17 @@ export class BohrBackgroundRenderer {
     this.centerX = centerX;
     this.centerY = centerY;
 
-    this.orbitalImage?.setPosition?.(centerX, centerY);
-    this.shadowGraphics?.setPosition?.(centerX + 2, centerY + 2);
-    this.reliefGraphics?.setPosition?.(centerX, centerY);
-    this.valenceGraphics?.setPosition?.(centerX, centerY);
+    const deepX = centerX - this.dioramaPx * 16;
+    const deepY = centerY - this.dioramaPy * 16;
+    const mainX = centerX - this.dioramaPx * 10;
+    const mainY = centerY - this.dioramaPy * 10;
+
+    this.deepOrbitalImage?.setPosition?.(deepX, deepY);
+    this.orbitalImage?.setPosition?.(mainX, mainY);
+    this.shadowGraphics?.setPosition?.(mainX + 2, mainY + 2);
+    this.reliefGraphics?.setPosition?.(mainX, mainY);
+    this.valenceGraphics?.setPosition?.(mainX, mainY);
+    this.geigerGraphics?.setPosition?.(mainX, mainY);
   }
 
   public getCenter(): { x: number; y: number } {
@@ -670,6 +1025,14 @@ export class BohrBackgroundRenderer {
 
   public getOrbitalTextureKey(): string | null {
     return this.orbitalTextureKey;
+  }
+
+  public getDeepOrbitalTextureKey(): string | null {
+    return this.deepOrbitalTextureKey;
+  }
+
+  public getGeigerMoteCount(): number {
+    return this.geigerMotes.length;
   }
 
   public getRotation(): number {
@@ -697,6 +1060,17 @@ export class BohrBackgroundRenderer {
       this.unsubBeat();
       this.unsubBeat = null;
     }
+    if (this.unsubGeiger) {
+      this.unsubGeiger();
+      this.unsubGeiger = null;
+    }
+    if (this.unsubCoherence) {
+      this.unsubCoherence();
+      this.unsubCoherence = null;
+    }
+    this.deepOrbitalImage?.destroy?.();
+    this.deepOrbitalImage = null;
+    this.deepOrbitalTextureKey = null;
     this.orbitalImage?.destroy?.();
     this.orbitalImage = null;
     this.orbitalTextureKey = null;
@@ -706,6 +1080,9 @@ export class BohrBackgroundRenderer {
     this.reliefGraphics = null;
     this.valenceGraphics?.destroy?.();
     this.valenceGraphics = null;
+    this.geigerGraphics?.destroy?.();
+    this.geigerGraphics = null;
     this.valenceNodes = [];
+    this.geigerMotes = [];
   }
 }

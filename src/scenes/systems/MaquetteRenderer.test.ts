@@ -323,4 +323,72 @@ describe('MaquetteRenderer', () => {
     expect(gCrack.lineStyle).toHaveBeenCalledWith(1.5, BUMPER_FACE, 0.95);
     expect(gCrack.strokeRect).toHaveBeenCalled();
   });
+
+  it('locks wall-kick inlays to fixed 5-6 px strips, creates decoupled Z2.5 shadows, and supports overscanned AO canvas', async () => {
+    const { computeWallKickInlayRects, createBlockShadowTexture, createViewportAoTexture } =
+      await import('./MaquetteRenderer');
+
+    const narrowBoth = computeWallKickInlayRects(22, 120, 'both');
+    expect(narrowBoth).toHaveLength(2);
+    expect(narrowBoth[0].width).toBe(5);
+    expect(narrowBoth[1].width).toBe(5);
+    // Remaining structural spine >= 40% (12 / 22 = 54.5%)
+    expect((22 - narrowBoth[0].width - narrowBoth[1].width) / 22).toBeGreaterThanOrEqual(0.4);
+
+    const wideLeft = computeWallKickInlayRects(80, 140, 'left');
+    expect(wideLeft).toHaveLength(1);
+    expect(wideLeft[0].width).toBe(6);
+
+    const createdCanvases: Array<{
+      key: string;
+      w: number;
+      h: number;
+      refresh: ReturnType<typeof vi.fn>;
+    }> = [];
+    const mockCtx = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      scale: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillRect: vi.fn(),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillStyle: '',
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetX: 0,
+      shadowOffsetY: 0
+    };
+    const mockScene = {
+      textures: {
+        exists: vi.fn(() => false),
+        createCanvas: vi.fn((key: string, w: number, h: number) => {
+          const entry = {
+            key,
+            w,
+            h,
+            getContext: vi.fn(() => mockCtx),
+            refresh: vi.fn()
+          };
+          createdCanvases.push(entry);
+          return entry;
+        })
+      }
+    } as unknown as Phaser.Scene;
+
+    const shad = createBlockShadowTexture(mockScene, 100, 24, 9, 10);
+    expect(shad).not.toBeNull();
+    expect(shad?.logicalWidth).toBeGreaterThan(109);
+    expect(createdCanvases[0].refresh).toHaveBeenCalledTimes(1);
+
+    const aoKey = createViewportAoTexture(mockScene, 'ao_os8', 390, 844, 12, 44, 8);
+    expect(aoKey).toBe('ao_os8');
+    expect(createdCanvases[1].w).toBe(390 + 16);
+    expect(createdCanvases[1].h).toBe(844 + 16);
+  });
 });

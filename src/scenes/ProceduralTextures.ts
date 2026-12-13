@@ -481,6 +481,8 @@ export interface PortalSingularityRenderOptions {
   isLocked: boolean;
   reducedEffects: boolean;
   isBeta?: boolean;
+  beatPulse?: number;
+  ringPhaseRad?: number;
 }
 
 /**
@@ -498,6 +500,7 @@ export function drawPortalSingularity(
 ): void {
   const t = timeMs * 0.001;
   const { primaryColor, isLocked, reducedEffects } = options;
+  const beatPulse = reducedEffects ? 0 : Math.max(-0.15, Math.min(1, options.beatPulse ?? 0));
   const isBeta = Boolean(
     options.isBeta || primaryColor === PLUM_BETA_HEX || primaryColor === 0xec4899
   );
@@ -511,7 +514,7 @@ export function drawPortalSingularity(
       : 1 + Math.sin(t * 3.2) * 0.04;
   const outerRadius = (isLocked ? 28 : 30) * pulse;
   const innerRadius = (isLocked ? 16 : 18) * pulse;
-  const coreRadius = 6 * pulse;
+  const coreRadius = 6 * pulse * (1 + beatPulse * 0.14);
 
   // Recessed Z2 circular cavity bevel
   g.fillStyle(SHADOW_TINT, isLocked ? 0.1 : 0.14);
@@ -525,7 +528,10 @@ export function drawPortalSingularity(
 
   if (!reducedEffects) {
     const rotSpeed = isLocked ? 0.45 : 1.15;
-    const rot = t * rotSpeed;
+    const rot =
+      options.ringPhaseRad !== undefined
+        ? options.ringPhaseRad * (isLocked ? 0.45 : 1)
+        : t * rotSpeed;
     g.lineStyle(3.2, outerRingColor, 0.94);
     if (typeof g.arc === 'function') {
       g.beginPath();
@@ -539,11 +545,18 @@ export function drawPortalSingularity(
   }
 
   // Full inner cyan ring (#52C4D6, 2 px) + animated counter-rotating highlight arc
-  g.lineStyle(2, isLocked ? BUMPER_FACE : accentRingColor, 0.92);
+  g.lineStyle(
+    2,
+    isLocked ? BUMPER_FACE : accentRingColor,
+    Math.min(1, 0.92 + Math.max(0, beatPulse) * 0.08)
+  );
   g.strokeCircle(x, y, innerRadius);
 
   if (!reducedEffects) {
-    const innerRot = -t * (isLocked ? 0.35 : 1.6);
+    const innerRot =
+      options.ringPhaseRad !== undefined
+        ? -options.ringPhaseRad * (isLocked ? 0.35 : 1.4)
+        : -t * (isLocked ? 0.35 : 1.6);
     g.lineStyle(2, isLocked ? BUMPER_FACE : isBeta ? 0xd896b8 : WALL_KICK_EDGE, 0.85);
     if (typeof g.arc === 'function') {
       g.beginPath();

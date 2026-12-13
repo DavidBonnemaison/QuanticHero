@@ -314,4 +314,46 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     renderer.render(1550, [], { skin: 'nucleus', reducedEffects: false });
     expect(renderer.getActiveDecoherenceShardCount()).toBe(0);
   });
+
+  it('renders Wave 4 double shadow (far Z0/Z1 + proximity contact), matte materialBounce, breathing, and tierUpPulse', () => {
+    const gfx = makeMockGraphics();
+    const mockScene = {
+      add: { graphics: vi.fn(() => gfx) }
+    } as unknown as Phaser.Scene;
+    const renderer = new HeroRenderer(mockScene);
+
+    const groundedHero = makeMockHero({
+      x: 200,
+      y: 300,
+      body: {
+        width: 32,
+        height: 40,
+        velocity: { x: 0, y: 0 },
+        touching: { down: true },
+        blocked: {}
+      }
+    });
+
+    renderer.render(1000, [groundedHero], {
+      skin: 'nucleus',
+      reducedEffects: false,
+      dioramaPx: 0.5,
+      dioramaPy: -0.25,
+      beatEnvelope: 0.8,
+      ambientBreath: 0.9,
+      isMuted: false,
+      tierUpPulse: 0.7,
+      coherenceTier: 'x3',
+      contactShadow: { x: 200, y: 320, rx: 14, ry: 3.5, angle: 0, alpha: 0.22 },
+      materialBounce: { color: 0x52c4d6, strength: 0.16, dirX: 1, dirY: 0 }
+    });
+
+    // Far Z0/Z1 soft circular shadow (alpha 0.10) + proximity contact alpha (0.22) + tierUpPulse ring (#52C4D6)
+    expect(gfx.fillStyle).toHaveBeenCalledWith(0x262a36, 0.1);
+    expect(gfx.fillStyle).toHaveBeenCalledWith(0x262a36, 0.22);
+    expect(gfx.lineStyle).toHaveBeenCalledWith(2, 0x52c4d6, expect.any(Number));
+    expect(gfx.strokeCircle).toHaveBeenCalled();
+
+    renderer.destroy();
+  });
 });

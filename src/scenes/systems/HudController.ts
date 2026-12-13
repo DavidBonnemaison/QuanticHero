@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
+import { beatPulseTracker, isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
+import { getCalibratedSpectralLines, getElementSpectroscopy } from '../../data/spectroscopy';
 import {
   QUANTUM_ACTION_GLYPHS,
   resolveContextualQuantumAction
@@ -14,6 +16,7 @@ import {
   showPauseModalOverlay as renderPauseModalOverlay,
   showRetroToast as renderRetroToast
 } from './HudOverlayRenderer';
+import { hexToNumber } from './MaquetteRenderer';
 import type { GameSceneContext } from './types';
 
 export const HUD_TOP_BAR_HEIGHT = 44;
@@ -100,7 +103,21 @@ export function formatObjectiveIcons(ctx: GameSceneContext): { text: string; col
  * screen-edge borders, vertical tower progress gauge, clone edge pips, and overlays.
  */
 export class HudController {
+  private displayedCoherence = 0;
+  private spectralWaveStartMs = 0;
+  private spectralWaveUntilMs = 0;
+
   constructor(private readonly ctx: GameSceneContext) {}
+
+  public triggerSpectralWave(nowMs: number): void {
+    this.spectralWaveUntilMs = Math.max(this.spectralWaveUntilMs, nowMs + 420);
+  }
+
+  public notifyLevelStart(nowMs: number): void {
+    this.spectralWaveStartMs = nowMs;
+    this.spectralWaveUntilMs = nowMs + 900;
+    this.displayedCoherence = 0;
+  }
 
   private exitToMenu(): void {
     const ctx = this.ctx;
@@ -189,6 +206,13 @@ export class HudController {
     ctx.hudBarGraphics = hudBar;
     this.drawHudBar(camW);
     ctx.hudContainer.add(hudBar);
+
+    const spectralBarsGfx = ctx.add.graphics();
+    spectralBarsGfx.setVisible(!hideTopHud);
+    spectralBarsGfx.setScrollFactor?.(0);
+    ctx.spectralBarsGraphics = spectralBarsGfx;
+    ctx.hudContainer.add(spectralBarsGfx);
+    this.notifyLevelStart(ctx.time?.now ?? 0);
 
     // Clear legacy Row 2 text indicators (replaced by diegetic visuals + Pause Modal)
     ctx.ghostButton = null;
@@ -578,12 +602,29 @@ export class HudController {
       return;
     }
 
-    const value = ctx.coherenceSystem?.getValue?.() ?? 0;
+    const value = Math.max(0, Math.min(1, ctx.coherenceSystem?.getValue?.() ?? 0));
     const tier = ctx.coherenceSystem?.getTier?.() ?? 'x1';
-    const reducedEffects = useGameStore.getState().reducedEffects ?? false;
+    const reducedEffects = isReducedMotionActive(useGameStore.getState().reducedEffects);
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+    const beatEnv = reducedEffects || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
+    const shouldBeatPulse = tier !== 'x1' && beatEnv > 0.05 && !reducedEffects && !isMuted;
+
+    if (force || value === 0 || Math.abs(value - this.displayedCoherence) > 0.45) {
+      this.displayedCoherence = value;
+    } else {
+      this.displayedCoherence += (value - this.displayedCoherence) * 0.22;
+    }
+    const drawValue = Math.max(0, Math.min(1, this.displayedCoherence));
 
     if (
       !force &&
+      !shouldBeatPulse &&
+      Math.abs(drawValue - value) < 0.004 &&
       Math.abs(value - (ctx.lastCoherenceValue ?? -1)) < 0.005 &&
       tier === ctx.lastCoherenceTier
     ) {
@@ -600,9 +641,10 @@ export class HudController {
     if (gfx?.active) {
       gfx.clear();
       if (camH > HUD_TOP_BAR_HEIGHT) {
-        // Section 3.4: Purge vertical side-edge purple/neon bars; render discreet bottom recessed Flow groove
+        // Section 3.4 & 8.3: Recessed bottom Flow groove with 4 -> 5.5 px beat pulse from x2 upward
         const trackW = Math.min(220, Math.max(96, camW - 180));
         const trackH = 4;
+        const pulseH = shouldBeatPulse ? trackH + 1.5 * beatEnv : trackH;
         const trackX = Math.round((camW - trackW) / 2);
         const trackY = camH - 18;
 
@@ -611,12 +653,12 @@ export class HudController {
         gfx.fillStyle(0xffffff, 0.65);
         gfx.fillRect(trackX, trackY + trackH, trackW, 1);
 
-        if (value > 0.01) {
-          const fillW = Math.max(4, Math.round(trackW * Math.min(1, value)));
+        if (drawValue > 0.01) {
+          const fillW = Math.max(4, Math.round(trackW * drawValue));
           const flowColor = tier === 'HYPER' ? 0xd9a13b : 0x52c4d6;
           const fillAlpha = reducedEffects ? 0.65 : tier === 'HYPER' ? 0.96 : 0.88;
           gfx.fillStyle(flowColor, fillAlpha);
-          gfx.fillRect(trackX, trackY, fillW, trackH);
+          gfx.fillRect(trackX, trackY - (pulseH - trackH) * 0.5, fillW, pulseH);
         }
       }
     }
@@ -630,6 +672,67 @@ export class HudController {
       } else {
         ctx.coherenceTierText.setScale?.(1);
       }
+    }
+  }
+
+  public updateSpectralBars(timeMs: number): void {
+    const ctx = this.ctx;
+    const gfx = ctx.spectralBarsGraphics;
+    if (!gfx?.active) return;
+
+    if (ctx.acceleratorMode) {
+      gfx.setVisible?.(false);
+      gfx.clear();
+      return;
+    }
+
+    gfx.setVisible?.(true);
+    gfx.clear();
+
+    const rawId = ctx.levelData?.symbol || ctx.levelData?.id || 1;
+    const z = getElementSpectroscopy(rawId).z;
+    const lines = getCalibratedSpectralLines(z).slice(0, 4);
+    if (lines.length === 0) return;
+
+    const reduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+
+    const collectWave =
+      this.spectralWaveUntilMs > timeMs
+        ? Math.max(0, Math.min(1, (this.spectralWaveUntilMs - timeMs) / 420))
+        : 0;
+    const entryElapsed = timeMs - this.spectralWaveStartMs;
+    const entryWave =
+      isMuted && entryElapsed >= 0 && entryElapsed < 900
+        ? Math.sin((entryElapsed / 900) * Math.PI)
+        : 0;
+    const beatEnv = reduced || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
+
+    const barW = 2.5;
+    const startX = 56;
+    const centerY = HUD_TOP_BAR_HEIGHT / 2;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let deltaH = 0;
+      if (!reduced) {
+        if (isMuted) {
+          deltaH =
+            entryWave * Math.max(0.2, Math.sin(entryElapsed * 0.015 + i * 1.1) * 0.5 + 0.5) * 1.5;
+        } else {
+          const waveMask = Math.sin(i * 1.15 + timeMs * 0.008) * 0.3 + 0.7;
+          deltaH = Math.min(3, (beatEnv * 0.8 + collectWave * 0.9) * waveMask * 3);
+        }
+      }
+      const h = 14 + deltaH;
+      const x = startX + i * 7;
+      gfx.fillStyle(hexToNumber(line.color), 0.92);
+      gfx.fillRect(x, centerY - h / 2, barW, h);
     }
   }
 
@@ -724,12 +827,14 @@ export class HudController {
     this.updateCoherenceGauge();
     this.updateTowerProgressGauge();
 
-    const reducedEffects = useGameStore.getState().reducedEffects ?? false;
+    const nowMs = ctx.time?.now ?? Date.now();
+    this.updateSpectralBars(nowMs);
+
+    const reducedEffects = isReducedMotionActive(useGameStore.getState().reducedEffects);
     if (ctx.coherenceTierText?.active && ctx.lastCoherenceTier === 'HYPER') {
       if (reducedEffects) {
         ctx.coherenceTierText.setScale?.(1);
       } else {
-        const nowMs = ctx.time?.now ?? Date.now();
         const pulse = 1 + 0.1 * Math.sin(nowMs * 0.012);
         ctx.coherenceTierText.setScale?.(pulse);
       }

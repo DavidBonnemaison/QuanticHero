@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { useGameStore } from '../../store';
 import { decompressTrajectory } from '../../tools/GhostRecorder';
 import { gameEvents } from '../../tools/gameEvents';
@@ -248,28 +249,13 @@ export class SetPieceController {
     if (!plat.active) return;
     gameEvents.emit('synth:land', { x: hero.x, y: hero.y });
 
-    if (isStatic && plat.getData('kind') !== 'wall') {
-      const baseY = (plat.getData('baseY') as number | undefined) ?? plat.y;
-      if (!plat.getData('synthTweenActive')) {
-        plat.setData('synthTweenActive', true);
-        plat.y = baseY;
-        ctx.tweens.add({
-          targets: plat,
-          y: baseY + 3 * hero.upsideDown,
-          duration: 80,
-          yoyo: true,
-          ease: 'Sine.easeOut',
-          onUpdate: () => {
-            ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
-          },
-          onComplete: () => {
-            if (plat.active) {
-              plat.y = baseY;
-              plat.setData('synthTweenActive', false);
-            }
-            ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
-          }
-        });
+    const reduced = isReducedMotionActive();
+    if (!reduced && isStatic && plat.getData('kind') !== 'wall') {
+      const maqEntry = ctx.maquettePlatforms?.find((entry) => entry.rect === plat);
+      if (maqEntry) {
+        maqEntry.landFlexUntilMs = (ctx.time?.now ?? 0) + 80;
+        maqEntry.landFlexDir = hero.upsideDown === -1 ? -1 : 1;
+        ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
       }
     }
 
@@ -278,6 +264,10 @@ export class SetPieceController {
     const rightX = plat.x + halfW;
     const impactX = Phaser.Math.Clamp(hero.x, leftX, rightX);
     const impactY = hero.upsideDown === 1 ? plat.y - plat.height / 2 : plat.y + plat.height / 2;
+
+    if (!reduced) {
+      ctx.quantumEffects?.spawnCollectWave?.(impactX, impactY, 0x52c4d6, 22, 130);
+    }
 
     const leftWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xf6f3ec, 0.72);
     leftWave.setDepth(14);

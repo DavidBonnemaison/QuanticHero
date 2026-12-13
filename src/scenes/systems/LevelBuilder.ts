@@ -181,19 +181,21 @@ export class LevelBuilder {
       ctx.arenaBackdrop = bgGfx;
     }
 
-    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena under Top HUD
-    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}`;
+    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena + 8 px diorama overscan
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os8`;
     const createdAoKey = createViewportAoTexture(
       ctx as unknown as Phaser.Scene,
       aoKey,
       camW,
       camH,
       12,
-      topOffset
+      topOffset,
+      8
     );
     if (createdAoKey && typeof ctx.add.image === 'function') {
-      const aoImg = ctx.add.image(0, 0, createdAoKey);
+      const aoImg = ctx.add.image(-8, -8, createdAoKey);
       aoImg.setOrigin?.(0, 0);
+      aoImg.setDisplaySize?.(camW + 16, camH + 16);
       aoImg.setDepth?.(89);
       aoImg.setScrollFactor?.(0);
       ctx.viewportAoOverlay = aoImg;
@@ -245,6 +247,10 @@ export class LevelBuilder {
     // 8. Quantum Visual Effects & Graphics Layers
     ctx.quantumEffects = new QuantumEffectsManager(ctx as unknown as Phaser.Scene);
     ctx.heroRenderer = new HeroRenderer(ctx as unknown as Phaser.Scene);
+    if (typeof ctx.add.graphics === 'function') {
+      ctx.z2CavityParallaxGraphics = ctx.add.graphics();
+      ctx.z2CavityParallaxGraphics.setDepth?.(6.5);
+    }
     ctx.diveTrailGraphics = ctx.add.graphics();
     ctx.diveTrailGraphics.setDepth(18);
     ctx.focusArcGraphics = ctx.add.graphics();
@@ -394,16 +400,19 @@ export class LevelBuilder {
     ctx.viewportFrameGraphics = destroyGraphic(ctx.viewportFrameGraphics ?? null);
     ctx.betaPipFrameGraphics = destroyGraphic(ctx.betaPipFrameGraphics ?? null);
     ctx.worldPlatformsZ2Graphics = destroyGraphic(ctx.worldPlatformsZ2Graphics ?? null);
+    ctx.z2CavityParallaxGraphics = destroyGraphic(ctx.z2CavityParallaxGraphics ?? null);
     ctx.worldPlatformsZ3Graphics = destroyGraphic(ctx.worldPlatformsZ3Graphics ?? null);
     ctx.matterGraphics = destroyGraphic(ctx.matterGraphics ?? null);
     ctx.collapseGfx = destroyGraphic(ctx.collapseGfx ?? null);
     for (const pv of ctx.maquettePlatforms ?? []) {
       pv.z2Image?.destroy?.();
+      pv.z25ShadowImage?.destroy?.();
       pv.z3Image?.destroy?.();
     }
     ctx.maquettePlatforms = [];
 
     for (const gateEntry of ctx.gatesMap.values()) {
+      gateEntry.z25ShadowImage?.destroy?.();
       gateEntry.z3Image?.destroy?.();
     }
 

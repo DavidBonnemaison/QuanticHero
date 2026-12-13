@@ -72,6 +72,9 @@ export interface GateEntry {
   z3Image?: Phaser.GameObjects.Image | null;
   z3PadLeft?: number;
   z3PadTop?: number;
+  z25ShadowImage?: Phaser.GameObjects.Image | null;
+  z25PadLeft?: number;
+  z25PadTop?: number;
 }
 
 export interface PressurePlateEntry {
@@ -121,10 +124,15 @@ export interface MaquettePlatformVisual {
   animElapsedMs: number;
   wallFlashUntilMs: number;
   plasmaBounceUntilMs: number;
+  landFlexUntilMs?: number;
+  landFlexDir?: 1 | -1;
   z2Image?: Phaser.GameObjects.Image | null;
   z3Image?: Phaser.GameObjects.Image | null;
   z3PadLeft?: number;
   z3PadTop?: number;
+  z25ShadowImage?: Phaser.GameObjects.Image | null;
+  z25PadLeft?: number;
+  z25PadTop?: number;
 }
 
 export interface DecayPlatformEntry {
@@ -255,8 +263,10 @@ export interface GameSceneContext {
   spikePlinthImages?: Phaser.GameObjects.Image[];
   portalGraphics?: Phaser.GameObjects.Graphics | null;
   worldPlatformsZ2Graphics?: Phaser.GameObjects.Graphics | null;
+  z2CavityParallaxGraphics?: Phaser.GameObjects.Graphics | null;
   worldPlatformsZ3Graphics?: Phaser.GameObjects.Graphics | null;
   matterGraphics?: Phaser.GameObjects.Graphics | null;
+  dioramaDepth?: import('./DioramaDepthController').DioramaDepthController;
   arenaBackdrop?:
     | Phaser.GameObjects.Image
     | Phaser.GameObjects.Graphics
@@ -298,6 +308,7 @@ export interface GameSceneContext {
   duelBadgeText: Phaser.GameObjects.Text | null;
   ghostButton: Phaser.GameObjects.Text | null;
   hudBarGraphics: Phaser.GameObjects.Graphics | null;
+  spectralBarsGraphics?: Phaser.GameObjects.Graphics | null;
   pauseButtonBg?: Phaser.GameObjects.Rectangle | null;
   pauseButtonLabel?: Phaser.GameObjects.Text | null;
   pauseButtonZone?: Phaser.GameObjects.Zone | null;

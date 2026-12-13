@@ -1,4 +1,4 @@
-import { useGameStore } from '../../store';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { gameEvents } from '../../tools/gameEvents';
 
 export type JuiceShakeAxis = 'radial' | 'vertical' | 'velocity' | 'exit';
@@ -222,11 +222,7 @@ export class JuiceController {
   }
 
   private isReducedEffects(): boolean {
-    try {
-      return Boolean(useGameStore.getState().reducedEffects);
-    } catch {
-      return false;
-    }
+    return isReducedMotionActive();
   }
 
   private applyPreset(key: JuicePresetKey, origin: { x: number; y: number }): void {

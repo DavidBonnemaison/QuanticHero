@@ -679,9 +679,9 @@ export class RespawnTransitionController {
     if (ctx.cameras?.main?.fadeOut && ctx.cameras?.main?.once) {
       ctx.cameras.main.once('camerafadeoutcomplete', () => {
         this.rebuildForLevel(nextData);
-        ctx.cameras.main.fadeIn(300, 0, 0, 0);
+        ctx.cameras.main.fadeIn(220, 243, 239, 230);
       });
-      ctx.cameras.main.fadeOut(300, 0, 0, 0);
+      ctx.cameras.main.fadeOut(220, 243, 239, 230);
     } else {
       this.rebuildForLevel(nextData);
     }
