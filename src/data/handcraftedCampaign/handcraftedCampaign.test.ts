@@ -38,23 +38,23 @@ function minDistanceToSpikes(x: number, y: number, spikes: readonly Spike[]): nu
   return minDist;
 }
 
-describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 Wave 1 (Z=1..70)', () => {
-  it('registers all 70 levels Z=1..70 in order and organizes them into 19 narrative arcs', () => {
-    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 70 }, (_, i) => i + 1));
+describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 (Z=1..86)', () => {
+  it('registers all 86 levels Z=1..86 in order and organizes them into 23 narrative arcs', () => {
+    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 86 }, (_, i) => i + 1));
     expect(isHandcraftedLevel(1)).toBe(true);
     expect(isHandcraftedLevel(19)).toBe(true);
     expect(isHandcraftedLevel(36)).toBe(true);
     expect(isHandcraftedLevel(54)).toBe(true);
     expect(isHandcraftedLevel(55)).toBe(true);
-    expect(isHandcraftedLevel(70)).toBe(true);
-    expect(isHandcraftedLevel(71)).toBe(false);
+    expect(isHandcraftedLevel(86)).toBe(true);
+    expect(isHandcraftedLevel(87)).toBe(false);
 
-    expect(KISHOTENKETSU_ARCS).toHaveLength(19);
+    expect(KISHOTENKETSU_ARCS).toHaveLength(23);
     const arcZs = KISHOTENKETSU_ARCS.flatMap((arc) => arc.beats.map((b) => b.z));
-    expect(arcZs).toEqual(Array.from({ length: 70 }, (_, i) => i + 1));
+    expect(arcZs).toEqual(Array.from({ length: 86 }, (_, i) => i + 1));
 
     const fourBeatArcs = KISHOTENKETSU_ARCS.filter((arc) => arc.id.startsWith('quatuor-'));
-    expect(fourBeatArcs).toHaveLength(16);
+    expect(fourBeatArcs).toHaveLength(20);
     for (const q of fourBeatArcs) {
       expect(q.beats.map((b) => b.role)).toEqual(['ki', 'sho', 'ten', 'ketsu']);
     }
@@ -146,8 +146,8 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 Wave 1 (Z=1..70
     }
   });
 
-  it('keeps Noble Gas playgrounds (Z=2 He, Z=10 Ne, Z=18 Ar, Z=36 Kr, Z=54 Xe) deathless with 0 spikes', () => {
-    for (const z of [2, 10, 18, 36, 54] as const) {
+  it('keeps Noble Gas playgrounds (Z=2 He, Z=10 Ne, Z=18 Ar, Z=36 Kr, Z=54 Xe, Z=86 Rn) deathless with 0 spikes', () => {
+    for (const z of [2, 10, 18, 36, 54, 86] as const) {
       const level = HANDCRAFTED_LEVELS[z];
       expect(level.noblePlayground).toBe(true);
       expect(level.spikes).toEqual([]);
@@ -419,7 +419,7 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 Wave 1 (Z=1..70
     expect(missing, `Z without authorGhost: ${missing.join(',')}`).toEqual([]);
   });
 
-  it('encodes each Kishōtenketsu signature mechanic of Period 6 Wave 1 (Z=55..70)', () => {
+  it('encodes each Kishōtenketsu signature mechanic of Period 6 (Z=55..86)', () => {
     // Quatuor 13: perpetual metronome
     expect(HANDCRAFTED_LEVELS[55].archetype).toBe('perpetual_metronome');
     expect(HANDCRAFTED_LEVELS[56].platforms.some((p) => Boolean(p.movesTo))).toBe(true);
@@ -468,13 +468,93 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 Wave 1 (Z=1..70
     }
     expect(HANDCRAFTED_LEVELS[68].archetype).toBe('midair_assist');
     expect((HANDCRAFTED_LEVELS[70].wormholes?.length ?? 0) >= 1).toBe(true);
+
+    // Quatuor 17: Tungsten anvil (bumpers, gravity wells, torus wrap-dive, triple wormhole cannon)
+    expect((HANDCRAFTED_LEVELS[71].directionalBumpers?.length ?? 0) >= 3).toBe(true);
+    expect((HANDCRAFTED_LEVELS[71].wormholes?.length ?? 0) >= 3).toBe(true);
+    expect((HANDCRAFTED_LEVELS[72].gravityWells?.length ?? 0) >= 3).toBe(true);
+    expect((HANDCRAFTED_LEVELS[72].wormholes?.length ?? 0) >= 2).toBe(true);
+    expect(HANDCRAFTED_LEVELS[73].screenWrap).toBe('horizontal');
+    expect(HANDCRAFTED_LEVELS[73].platforms.some((p) => p.cracked)).toBe(true);
+    expect((HANDCRAFTED_LEVELS[73].wormholes?.length ?? 0) >= 1).toBe(true);
+    expect((HANDCRAFTED_LEVELS[74].wormholes?.length ?? 0) >= 3).toBe(true);
+
+    // Quatuor 18: fractal antimatter pursuit
+    for (const z of [75, 76, 77, 78]) {
+      expect(HANDCRAFTED_LEVELS[z].cosmicClone, `Z=${z}`).toBeDefined();
+    }
+    expect((HANDCRAFTED_LEVELS[75].wormholes?.length ?? 0) >= 3).toBe(true);
+    expect((HANDCRAFTED_LEVELS[76].localGravityZones?.length ?? 0) >= 2).toBe(true);
+    expect(HANDCRAFTED_LEVELS[77].platforms.some((p) => p.phase === 'cyan')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[77].platforms.some((p) => p.phase === 'magenta')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[77].particles.some((p) => p.type === 'speed')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[78].particles.some((p) => p.type === 'timeDilation')).toBe(true);
+    expect((HANDCRAFTED_LEVELS[78].directionalBumpers?.length ?? 0) >= 2).toBe(true);
+
+    // Quatuor 19: Gold & Mercury alchemy
+    expect(HANDCRAFTED_LEVELS[79].timeLoop).toBeDefined();
+    expect(HANDCRAFTED_LEVELS[79].pressurePlates?.some((p) => p.requireLock)).toBe(true);
+
+    const z80Pools = HANDCRAFTED_LEVELS[80].platforms.filter((p) => p.matterState === 'liquid');
+    expect(z80Pools.length).toBeGreaterThanOrEqual(3);
+    expect(HANDCRAFTED_LEVELS[80].checkpoints).toHaveLength(2);
+    for (const pool of z80Pools) {
+      expect(pool.height, `Z=80 deep pool@${pool.x}`).toBeGreaterThanOrEqual(85);
+      const hasElevatedWarp = (HANDCRAFTED_LEVELS[80].wormholes ?? []).some(
+        (wh) => wh.inX >= pool.x && wh.inX <= pool.x + pool.width && pool.y - wh.inY >= 165
+      );
+      expect(hasElevatedWarp, `Z=80 elevated dolphin-leap wormhole over pool@${pool.x}`).toBe(true);
+    }
+
+    const z81Pool = HANDCRAFTED_LEVELS[81].platforms.find((p) => p.matterState === 'liquid');
+    expect(z81Pool).toBeDefined();
+    if (z81Pool) {
+      const bulkhead = HANDCRAFTED_LEVELS[81].platforms.find(
+        (p) => p.width <= 20 && p.y + p.height > z81Pool.y - 40
+      );
+      expect(bulkhead).toBeDefined();
+      if (bulkhead) {
+        expect(bulkhead.y + bulkhead.height).toBeGreaterThanOrEqual(z81Pool.y - 36);
+        expect(bulkhead.y + bulkhead.height).toBeLessThanOrEqual(z81Pool.y - 14);
+      }
+      expect(
+        (HANDCRAFTED_LEVELS[81].wormholes ?? []).some((wh) => wh.inY >= z81Pool.y),
+        'Z=81 submerged wormhole'
+      ).toBe(true);
+    }
+
+    expect(HANDCRAFTED_LEVELS[82].particles.some((p) => p.type === 'tunnel')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[82].particles.some((p) => p.type === 'duplicate')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[82].pressurePlates?.some((p) => p.requireLock)).toBe(true);
+    expect(HANDCRAFTED_LEVELS[82].allowCloneFusion).toBe(false);
+
+    // Quatuor 20: radioactive twilight & Radon relay
+    expect(HANDCRAFTED_LEVELS[83].particles.filter((p) => p.type === 'condense')).toHaveLength(2);
+    expect(HANDCRAFTED_LEVELS[83].platforms.some((p) => p.phase === 'cyan')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[83].platforms.some((p) => p.phase === 'magenta')).toBe(true);
+    expect((HANDCRAFTED_LEVELS[83].wormholes?.length ?? 0) >= 1).toBe(true);
+
+    expect(HANDCRAFTED_LEVELS[84].entanglement?.mode).toBe('inverted_gravity');
+    expect(HANDCRAFTED_LEVELS[84].particles.some((p) => p.type === 'timeDilation')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[84].platforms.some((p) => (p.decayMs ?? 0) > 0)).toBe(true);
+
+    expect(HANDCRAFTED_LEVELS[85].checkpoints).toHaveLength(2);
+    expect(HANDCRAFTED_LEVELS[85].particles.some((p) => p.type === 'timeDilation')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[85].particles.some((p) => p.type === 'condense')).toBe(true);
+    expect((HANDCRAFTED_LEVELS[85].directionalBumpers?.length ?? 0) >= 3).toBe(true);
+    expect((HANDCRAFTED_LEVELS[85].wormholes?.length ?? 0) >= 2).toBe(true);
+
+    expect(HANDCRAFTED_LEVELS[86].noblePlayground).toBe(true);
+    expect(HANDCRAFTED_LEVELS[86].timeLoop).toBeDefined();
+    expect(HANDCRAFTED_LEVELS[86].spikes).toEqual([]);
   });
 
-  it('proves solvability of every simulator-supported Period 6 Wave 1 level with a validated authorGhost', () => {
-    const chronoLoopPuzzles = new Set([63, 64, 65, 66]);
+  it('proves solvability of every simulator-supported Period 6 level with a validated authorGhost', () => {
+    // Allowlist: multi-loop Chrono-Loop puzzles, horizontal wrap+dive puzzle (Z=73), and Liquid levels (unmodeled by 60Hz single-pass validator)
+    const manualPuzzleLevels = new Set([63, 64, 65, 66, 73, 79, 80, 81]);
     const missing: number[] = [];
-    for (let z = 55; z <= 70; z++) {
-      if (chronoLoopPuzzles.has(z)) continue;
+    for (let z = 55; z <= 86; z++) {
+      if (manualPuzzleLevels.has(z)) continue;
       const file = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
       const data = JSON.parse(fs.readFileSync(file, 'utf-8')) as LevelData;
       if (!data.authorGhost) missing.push(z);

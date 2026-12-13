@@ -20,7 +20,7 @@ export const KISHOTENKETSU_ARCS: readonly KishotenketsuArc[] = [
 export type { KishotenketsuArc, KishotenketsuBeat, KishotenketsuRole };
 
 /**
- * Registry of handcrafted Kishōtenketsu campaign levels (Periods 1 to 6 Wave 1, Z=1..70).
+ * Registry of handcrafted Kishōtenketsu campaign levels (Periods 1 to 6, Z=1..86).
  */
 export const HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   ...PERIODS_1_TO_3_HANDCRAFTED_LEVELS,
