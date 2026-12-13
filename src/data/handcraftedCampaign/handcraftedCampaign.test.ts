@@ -38,21 +38,23 @@ function minDistanceToSpikes(x: number, y: number, spikes: readonly Spike[]): nu
   return minDist;
 }
 
-describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 5 (Z=1..54)', () => {
-  it('registers all 54 levels Z=1..54 in order and organizes them into 15 narrative arcs', () => {
-    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 54 }, (_, i) => i + 1));
+describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 6 Wave 1 (Z=1..70)', () => {
+  it('registers all 70 levels Z=1..70 in order and organizes them into 19 narrative arcs', () => {
+    expect(HANDCRAFTED_LEVEL_IDS).toEqual(Array.from({ length: 70 }, (_, i) => i + 1));
     expect(isHandcraftedLevel(1)).toBe(true);
     expect(isHandcraftedLevel(19)).toBe(true);
     expect(isHandcraftedLevel(36)).toBe(true);
     expect(isHandcraftedLevel(54)).toBe(true);
-    expect(isHandcraftedLevel(55)).toBe(false);
+    expect(isHandcraftedLevel(55)).toBe(true);
+    expect(isHandcraftedLevel(70)).toBe(true);
+    expect(isHandcraftedLevel(71)).toBe(false);
 
-    expect(KISHOTENKETSU_ARCS).toHaveLength(15);
+    expect(KISHOTENKETSU_ARCS).toHaveLength(19);
     const arcZs = KISHOTENKETSU_ARCS.flatMap((arc) => arc.beats.map((b) => b.z));
-    expect(arcZs).toEqual(Array.from({ length: 54 }, (_, i) => i + 1));
+    expect(arcZs).toEqual(Array.from({ length: 70 }, (_, i) => i + 1));
 
     const fourBeatArcs = KISHOTENKETSU_ARCS.filter((arc) => arc.id.startsWith('quatuor-'));
-    expect(fourBeatArcs).toHaveLength(12);
+    expect(fourBeatArcs).toHaveLength(16);
     for (const q of fourBeatArcs) {
       expect(q.beats.map((b) => b.role)).toEqual(['ki', 'sho', 'ten', 'ketsu']);
     }
@@ -410,6 +412,69 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 5 (Z=1..54)', () 
   it('proves solvability of every Period 5 level with a validated authorGhost except bumper/ phase edge cases', () => {
     const missing: number[] = [];
     for (let z = 37; z <= 54; z++) {
+      const file = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
+      const data = JSON.parse(fs.readFileSync(file, 'utf-8')) as LevelData;
+      if (!data.authorGhost) missing.push(z);
+    }
+    expect(missing, `Z without authorGhost: ${missing.join(',')}`).toEqual([]);
+  });
+
+  it('encodes each Kishōtenketsu signature mechanic of Period 6 Wave 1 (Z=55..70)', () => {
+    // Quatuor 13: perpetual metronome
+    expect(HANDCRAFTED_LEVELS[55].archetype).toBe('perpetual_metronome');
+    expect(HANDCRAFTED_LEVELS[56].platforms.some((p) => Boolean(p.movesTo))).toBe(true);
+    expect(HANDCRAFTED_LEVELS[56].platforms.some((p) => (p.decayMs ?? 0) > 0)).toBe(true);
+    expect(HANDCRAFTED_LEVELS[57].roomCameraMode).toBe('tower');
+    expect((HANDCRAFTED_LEVELS[57].rhythmLasers?.length ?? 0) >= 4).toBe(true);
+    expect(HANDCRAFTED_LEVELS[58].particles.some((p) => p.type === 'timeDilation')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[58].platforms.some((p) => (p.decayMs ?? 0) <= 300)).toBe(true);
+
+    // Quatuor 14: wormhole cannons
+    for (const z of [59, 60, 61, 62]) {
+      expect((HANDCRAFTED_LEVELS[z].wormholes?.length ?? 0) >= 1, `Z=${z}`).toBe(true);
+      expect(
+        HANDCRAFTED_LEVELS[z].wormholes?.some((wh) => wh.outNormalAngleDeg !== 0),
+        `Z=${z} angled exit`
+      ).toBe(true);
+    }
+    expect(HANDCRAFTED_LEVELS[60].roomCameraMode).toBe('fit');
+    expect(HANDCRAFTED_LEVELS[61].platforms.some((p) => p.matterState === 'plasma')).toBe(true);
+    expect((HANDCRAFTED_LEVELS[62].wormholes?.length ?? 0) >= 4).toBe(true);
+    expect(HANDCRAFTED_LEVELS[62].particles.some((p) => p.type === 'speed')).toBe(true);
+
+    // Quatuor 15: temporal paradoxes (Chrono-Loop)
+    for (const z of [63, 64, 65, 66]) {
+      expect(HANDCRAFTED_LEVELS[z].timeLoop, `Z=${z}`).toBeDefined();
+    }
+    expect(HANDCRAFTED_LEVELS[63].pressurePlates?.some((p) => p.requireLock)).toBe(true);
+    expect(HANDCRAFTED_LEVELS[64].platforms.some((p) => p.y === 340)).toBe(true);
+    expect(HANDCRAFTED_LEVELS[65].particles.some((p) => p.type === 'pauli')).toBe(true);
+    expect(HANDCRAFTED_LEVELS[65].door.x).toBeLessThan(HANDCRAFTED_LEVELS[65].width / 2);
+    expect(HANDCRAFTED_LEVELS[66].pressurePlates?.some((p) => p.requireLock)).toBe(true);
+
+    // Quatuor 16: decisive pass (clone switch)
+    for (const z of [67, 68, 69, 70]) {
+      expect(
+        HANDCRAFTED_LEVELS[z].particles.some((p) => p.type === 'duplicate'),
+        `Z=${z}`
+      ).toBe(true);
+      expect(
+        HANDCRAFTED_LEVELS[z].pressurePlates?.some((p) => p.requireLock),
+        `Z=${z}`
+      ).toBe(true);
+    }
+    for (const z of [67, 69, 70]) {
+      expect(HANDCRAFTED_LEVELS[z].allowCloneFusion, `Z=${z}`).toBe(false);
+    }
+    expect(HANDCRAFTED_LEVELS[68].archetype).toBe('midair_assist');
+    expect((HANDCRAFTED_LEVELS[70].wormholes?.length ?? 0) >= 1).toBe(true);
+  });
+
+  it('proves solvability of every simulator-supported Period 6 Wave 1 level with a validated authorGhost', () => {
+    const chronoLoopPuzzles = new Set([63, 64, 65, 66]);
+    const missing: number[] = [];
+    for (let z = 55; z <= 70; z++) {
+      if (chronoLoopPuzzles.has(z)) continue;
       const file = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
       const data = JSON.parse(fs.readFileSync(file, 'utf-8')) as LevelData;
       if (!data.authorGhost) missing.push(z);

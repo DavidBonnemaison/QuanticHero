@@ -1233,8 +1233,8 @@
     "hue": "#03071e",
     "antiHue": "#3a86ff",
     "explanations": [
-      "Perpetual Metronome: chain 650 ms decaying bridges at full sprint and lock the gate!",
-      "Zero hesitation — every half-life platform crumbles right behind your heels."
+      "Ki — The metronome starts: 650 ms decaying bridges crumble right behind your heels.",
+      "Grab the clone orb, hold the plate with it and sprint through the opened gate!"
     ],
     "authorTime": 10300,
     "parJumps": 7,
@@ -1245,156 +1245,260 @@
     "id": "56",
     "symbol": "Ba",
     "atom": "Barium",
-    "uncertainty": 56,
     "hue": "#062413",
     "antiHue": "#4ade80",
-    "explanations": [],
-    "authorTime": 8550,
-    "parJumps": 7,
-    "isSignature": false,
+    "explanations": [
+      "Shō — Narrow crumbling bridges, Cryo ice and syncopated elevators keep shifting the beat.",
+      "Slip through both BPM lasers in rhythm and never stall on a half-life deck."
+    ],
+    "authorTime": 12583,
+    "parJumps": 9,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level57": {
     "id": "57",
     "symbol": "La",
     "atom": "Lanthanum",
-    "uncertainty": 57,
     "hue": "#10172d",
     "antiHue": "#818cf8",
-    "explanations": [],
-    "authorTime": 7000,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — The metronome turns vertical: scale the crumbling spire between pulsing lasers.",
+      "Reach the mid-tower checkpoint safely, then dash across the top Cryo sprint!"
+    ],
+    "authorTime": 11950,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Rhythm Spire",
+      "hintSteps": [
+        "Zig-zag up narrow crumbling ledges inside the pulsing shaft",
+        "Time every leap between the four BPM lasers — stalling is fatal!"
+      ]
+    },
+    "parJumps": 10,
+    "isSignature": true,
+    "roomCameraMode": "tower"
   },
   "level58": {
     "id": "58",
     "symbol": "Ce",
     "atom": "Cerium",
-    "uncertainty": 58,
     "hue": "#1f1606",
     "antiHue": "#f59e0b",
-    "explanations": [],
-    "authorTime": 10967,
+    "explanations": [
+      "Ketsu — Every long bridge crumbles in 260 ms: without Time Dilation, it collapses under you.",
+      "Chain all three orbs across the Cerium gauntlet to reach the portal in slow motion."
+    ],
+    "authorTime": 13883,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Time Dilation Orbs",
+      "hintSteps": [
+        "Long 260 ms bridges collapse long before a normal run can cross them",
+        "Grab each Time Dilation orb (0.25x decay) and sprint non-stop!"
+      ]
+    },
     "parJumps": 9,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level59": {
     "id": "59",
     "symbol": "Pr",
     "atom": "Praseodymium",
-    "uncertainty": 59,
     "hue": "#082115",
     "antiHue": "#10b981",
-    "explanations": [],
-    "authorTime": 16867,
-    "parJumps": 10,
-    "isSignature": false,
+    "explanations": [
+      "Ki — Dive off each ledge into the sunken wormhole: fall speed powers your exit cannon!",
+      "Steer smoothly onto the Cryo and crumbling decks after every diagonal warp."
+    ],
+    "authorTime": 9017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Wormhole Cannons",
+      "hintSteps": [
+        "Drop off the cliff to build speed before entering each Wormhole",
+        "Exit velocity and angle launch you over 480 px voids!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level60": {
     "id": "60",
     "symbol": "Nd",
     "atom": "Neodymium",
-    "uncertainty": 60,
     "hue": "#240821",
     "antiHue": "#ec4899",
-    "explanations": [],
-    "authorTime": 15383,
-    "parJumps": 10,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — A compact single-room puzzle: drop beneath the barrier, then leap into both cannons.",
+      "Hold your jumps at the edges so each portal shoots you higher up the shaft."
+    ],
+    "authorTime": 5017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Portal Chimney",
+      "hintSteps": [
+        "Drop down past the central barrier onto the bottom catch pad",
+        "Jump into both elevated wormholes to climb the right shaft to the summit!"
+      ]
+    },
+    "parJumps": 2,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level61": {
     "id": "61",
     "symbol": "Pm",
     "atom": "Promethium",
-    "uncertainty": 61,
     "hue": "#1f0d2b",
     "antiHue": "#d946ef",
-    "explanations": [],
-    "authorTime": 10183,
-    "parJumps": 8,
-    "isSignature": false,
+    "explanations": [
+      "Ten — Three mid-air portals: redirect jumps AND Plasma bounces into flat speed cannons.",
+      "Time your entry around both BPM lasers guarding the final aerial warp!"
+    ],
+    "authorTime": 7817,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Mid-Air & Plasma Portals",
+      "hintSteps": [
+        "Jump into the floating mid-air wormhole from the crumbling bridge",
+        "Bounce off Plasma straight into the high portal — it turns vertical lift into forward speed!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level62": {
     "id": "62",
     "symbol": "Sm",
     "atom": "Samarium",
-    "uncertainty": 62,
     "hue": "#241008",
     "antiHue": "#f97316",
-    "explanations": [],
-    "authorTime": 11117,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Four angled wormholes chained with Speed, Cryo ice and Plasma springs.",
+      "Hit the Speed orb at the midpoint checkpoint — the final gap requires boosted momentum."
+    ],
+    "authorTime": 12017,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Hyper-Velocity Wormhole Chain",
+      "hintSteps": [
+        "Grab the Speed orb to cross the post-warp chasm after the checkpoint",
+        "Chain 4 angled wormholes, Cryo ice, Plasma bounce and 550 ms decay bridges!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level63": {
     "id": "63",
     "symbol": "Eu",
     "atom": "Europium",
-    "uncertainty": 63,
     "hue": "#26060c",
     "antiHue": "#f43f5e",
-    "explanations": [],
-    "authorTime": 6450,
-    "parJumps": 7,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ki — The gate only stays open while weight presses the locking plate behind you.",
+      "Stand on the balcony plate, rewind time, and rush through while your Echo stays on duty."
+    ],
+    "authorTime": 7200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Chrono-Loop Alibi",
+      "hintSteps": [
+        "Loop 1: climb onto the locking plate and tap [⚡] (⟲) to record your Echo",
+        "Loop 2: let your Echo hold the plate while you dash through the gate & laser!"
+      ]
+    },
+    "parJumps": 4,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level64": {
     "id": "64",
     "symbol": "Gd",
     "atom": "Gadolinium",
-    "uncertainty": 64,
     "hue": "#13182b",
     "antiHue": "#93c5fd",
-    "explanations": [],
-    "authorTime": 13917,
-    "parJumps": 10,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Shō — Land on top of your own Echoes mid-fall to trigger a 233 px Ghost Surf boost!",
+      "Stack two temporal echoes to climb the impossible Gadolinium steps."
+    ],
+    "authorTime": 11000,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Echo Ghost Surfing",
+      "hintSteps": [
+        "Each ledge sits ~185 px higher — far beyond a normal 144 px jump!",
+        "Place Echo 1 below, Echo 2 on the mid ledge, then bounce off their heads!"
+      ]
+    },
+    "parJumps": 6,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level65": {
     "id": "65",
     "symbol": "Tb",
     "atom": "Terbium",
-    "uncertainty": 65,
     "hue": "#072412",
     "antiHue": "#22c55e",
-    "explanations": [],
-    "authorTime": 8150,
-    "parJumps": 6,
-    "isSignature": false,
-    "roomCameraMode": "follow"
+    "explanations": [
+      "Ten — Colliding from the left of a Pauli-charged Echo fires you UP & LEFT (-620, -580)!",
+      "The portal sits 215 px above the floor on the far left — let Pauli blast you skyward."
+    ],
+    "authorTime": 8200,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Temporal Pauli Catapult",
+      "hintSteps": [
+        "Loop 1: grab the red Pauli orb at the right edge and rewind [⚡]",
+        "Loop 2: sprint straight into your charged Echo to blast LEFT up to the high balcony!"
+      ]
+    },
+    "parJumps": 3,
+    "isSignature": true,
+    "roomCameraMode": "fit"
   },
   "level66": {
     "id": "66",
     "symbol": "Dy",
     "atom": "Dysprosium",
-    "uncertainty": 66,
     "hue": "#1d1c07",
     "antiHue": "#facc15",
-    "explanations": [],
-    "authorTime": 11933,
-    "parJumps": 5,
-    "isSignature": false,
+    "explanations": [
+      "Ketsu — Two Echoes, two jobs: Echo 1 locks the balcony gate, Echo 2 boosts you over the wall!",
+      "Surf off Echo 2 inside the open vault and slip past the Dysprosium rhythm laser."
+    ],
+    "authorTime": 13500,
+    "parJumps": 9,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level67": {
     "id": "67",
     "symbol": "Ho",
     "atom": "Holmium",
-    "uncertainty": 67,
     "hue": "#241306",
     "antiHue": "#fb923c",
-    "explanations": [],
-    "authorTime": 7967,
+    "explanations": [
+      "Ki — Your trailing twin follows across Cryo slides and decaying planks, then takes the relay.",
+      "Watch both lasers: the switch triggers cleanly the moment the plate locks!"
+    ],
+    "authorTime": 9067,
+    "discoveryBox": {
+      "enabled": true,
+      "mechanic": "Clone Switch Assist",
+      "hintSteps": [
+        "Grab the clone orb; stepping onto the plate auto-switches focus to your trailing clone",
+        "Race across the Cryo bridges and BPM lasers before decay takes hold!"
+      ]
+    },
     "parJumps": 6,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level68": {
@@ -1404,8 +1508,8 @@
     "hue": "#24081c",
     "antiHue": "#f472b6",
     "explanations": [
-      "Assist Pass: race across decaying & moving bridges and lock the auto-switch plate!",
-      "Surge straight through the unlocked full-height gate over the Erbium spike hurdles."
+      "Shō — Crumbling and moving bridges, then a plate that switches your body on contact.",
+      "Lock the auto-switch plate and surge through the gate over the Erbium spike hurdles."
     ],
     "authorTime": 10517,
     "parJumps": 7,
@@ -1416,26 +1520,30 @@
     "id": "69",
     "symbol": "Tm",
     "atom": "Thulium",
-    "uncertainty": 69,
     "hue": "#0b162e",
     "antiHue": "#60a5fa",
-    "explanations": ["The relativistic crucible begins.", "Shorter orbits, sharper turns."],
-    "authorTime": 7833,
+    "explanations": [
+      "Ten — Climb the crumbling steps up to the Thulium balcony to lock the remote gate.",
+      "Drop down through the Cryo corridor and thread both rhythm lasers to exit!"
+    ],
+    "authorTime": 10083,
     "parJumps": 7,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level70": {
     "id": "70",
     "symbol": "Yb",
     "atom": "Ytterbium",
-    "uncertainty": 70,
     "hue": "#121b2b",
     "antiHue": "#38bdf8",
-    "explanations": [],
-    "authorTime": 6983,
+    "explanations": [
+      "Ketsu — Lock the Ytterbium plate, then warp through an angled wormhole across the abyss.",
+      "Hold speed through the opened gate, clear the laser and chain two 600 ms decay bridges."
+    ],
+    "authorTime": 10083,
     "parJumps": 7,
-    "isSignature": false,
+    "isSignature": true,
     "roomCameraMode": "follow"
   },
   "level71": {
