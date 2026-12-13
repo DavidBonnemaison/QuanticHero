@@ -7,12 +7,21 @@ import {
   getNarrativeForLevel
 } from '../src/data/cosmicNarrative';
 import {
+  BLOCK_Z0_BACKGROUNDS,
   NOBLE_GAS_NUMBERS,
   SPECTROSCOPY_BY_SYMBOL,
   SPECTROSCOPY_BY_Z,
   SPECTROSCOPY_DATABASE,
+  VISUAL_FAMILY_PALETTES,
+  type VisualChemicalFamily,
+  getBlockBackground,
+  getCalibratedSpectralLines,
+  getChemicalFamily,
   getElementSpectroscopy,
   getPeriodicPosition,
+  getSpectralLineColors,
+  getVisualChemicalFamily,
+  getVisualPalette,
   isNobleGas
 } from '../src/data/spectroscopy';
 import { assemblePacedLevel } from '../src/generator/chunkAssembler';
@@ -416,5 +425,158 @@ describe('Epic 03 Spec-01: IUPAC Periodic Table Positions (18 × 7 + f-block)', 
     }
     expect(isNobleGas(1)).toBe(false);
     expect(isNobleGas(79)).toBe(false);
+  });
+});
+
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
+  const g = Number.parseInt(hex.slice(3, 5), 16) / 255;
+  const b = Number.parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+}
+
+function wcagContrast(fgHex: string, bgHex: string): number {
+  const lum = (hex: string) => {
+    const ch = (offset: number) => {
+      const c = Number.parseInt(hex.slice(offset, offset + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * ch(1) + 0.7152 * ch(3) + 0.0722 * ch(5);
+  };
+  const l1 = lum(fgHex);
+  const l2 = lum(bgHex);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+describe('DA V1 Wave 2A: Visual Palettes, Z0 Block Backgrounds & Calibrated Spectral Lines', () => {
+  it('partitions all 118 elements cleanly across the 9 VisualChemicalFamily groups without altering audio ChemicalFamily', () => {
+    const counts: Record<VisualChemicalFamily, number> = {
+      reactive_nonmetal: 0,
+      noble_gas: 0,
+      alkali_metal: 0,
+      alkaline_earth: 0,
+      metalloid: 0,
+      halogen: 0,
+      transition_metal: 0,
+      post_transition: 0,
+      lanthanide_actinide: 0
+    };
+
+    for (let z = 1; z <= 118; z++) {
+      const family = getVisualChemicalFamily(z);
+      counts[family] += 1;
+      const palette = getVisualPalette(z);
+      expect(palette).toEqual(VISUAL_FAMILY_PALETTES[family]);
+      expect(palette.primary).toMatch(/^#[0-9A-F]{6}$/);
+      expect(palette.secondary).toMatch(/^#[0-9A-F]{6}$/);
+      expect(palette.cavity).toMatch(/^#[0-9A-F]{6}$/);
+      // Never collide with invariant functional tokens
+      expect([palette.primary, palette.secondary, palette.cavity]).not.toContain('#C94B32');
+      expect([palette.primary, palette.secondary, palette.cavity]).not.toContain('#52C4D6');
+      expect([palette.primary, palette.secondary, palette.cavity]).not.toContain('#D9A13B');
+    }
+
+    expect(counts).toEqual({
+      reactive_nonmetal: 7,
+      noble_gas: 7,
+      alkali_metal: 6,
+      alkaline_earth: 6,
+      metalloid: 7,
+      halogen: 6,
+      transition_metal: 38,
+      post_transition: 11,
+      lanthanide_actinide: 30
+    });
+
+    const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
+    expect(total).toBe(118);
+
+    // Backward compatibility of audio families & legacy spectral colors
+    expect(getChemicalFamily(1)).toBe('nonmetal_halogen');
+    expect(getChemicalFamily(3)).toBe('alkali_alkaline_earth');
+    expect(getSpectralLineColors(1).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('assigns exact Z0 block backgrounds and confirms Au (Z=79) is in block d & transition_metal', () => {
+    expect(BLOCK_Z0_BACKGROUNDS.s.hex).toBe('#F3EFE6');
+    expect(BLOCK_Z0_BACKGROUNDS.p.hex).toBe('#ECEFF2');
+    expect(BLOCK_Z0_BACKGROUNDS.d.hex).toBe('#EFE8DA');
+    expect(BLOCK_Z0_BACKGROUNDS.f.hex).toBe('#E6E8EC');
+
+    expect(getBlockBackground(1)).toBe('#F3EFE6'); // H (s)
+    expect(getBlockBackground(10)).toBe('#ECEFF2'); // Ne (p)
+    expect(getBlockBackground(11)).toBe('#F3EFE6'); // Na (s)
+    expect(getBlockBackground(26)).toBe('#EFE8DA'); // Fe (d)
+    expect(getBlockBackground(92)).toBe('#E6E8EC'); // U (f)
+
+    // Precedence rule: Au (Z=79) is in d block and transition_metal
+    expect(getPeriodicPosition(79).block).toBe('d');
+    expect(getVisualChemicalFamily(79)).toBe('transition_metal');
+    expect(getVisualPalette(79)).toEqual({
+      family: 'transition_metal',
+      primary: '#2E4442',
+      secondary: '#D4BC8B',
+      cavity: '#DCE3DC'
+    });
+    expect(getBlockBackground(79)).toBe('#EFE8DA');
+  });
+
+  it('generates 4-8 distinct light-calibrated spectral lines for every element 1..118', () => {
+    const keyElements = [1, 2, 3, 6, 7, 8, 10, 11, 12, 26, 29, 36, 54, 79, 80, 92];
+
+    for (let z = 1; z <= 118; z++) {
+      const lines = getCalibratedSpectralLines(z);
+      expect(lines.length).toBeGreaterThanOrEqual(4);
+      expect(lines.length).toBeLessThanOrEqual(8);
+
+      const nms = new Set(lines.map((l) => l.nm));
+      expect(nms.size).toBe(lines.length);
+
+      let prevNm = -1;
+      for (const line of lines) {
+        expect(line.nm).toBeGreaterThan(prevNm);
+        prevNm = line.nm;
+        const expectedPos = Math.max(0, Math.min(1, (line.nm - 380) / (750 - 380)));
+        expect(line.position).toBeCloseTo(expectedPos, 6);
+        expect(line.color).toMatch(/^#[0-9a-f]{6}$/i);
+
+        const hsl = hexToHsl(line.color);
+        expect(hsl.l).toBeGreaterThanOrEqual(28);
+        expect(hsl.l).toBeLessThanOrEqual(52);
+        expect(hsl.s).toBeGreaterThanOrEqual(48);
+        expect(hsl.s).toBeLessThanOrEqual(78);
+
+        expect(wcagContrast(line.color, '#F3EFE6')).toBeGreaterThanOrEqual(3.2);
+        expect(wcagContrast(line.color, '#F6F3EC')).toBeGreaterThanOrEqual(3.2);
+      }
+
+      const el = getElementSpectroscopy(z);
+      if (
+        typeof el.spectralLineNm === 'number' &&
+        el.spectralLineNm >= 380 &&
+        el.spectralLineNm <= 750
+      ) {
+        expect(lines.some((l) => Math.abs(l.nm - (el.spectralLineNm ?? 0)) < 0.2)).toBe(true);
+      }
+    }
+
+    for (const z of keyElements) {
+      expect(getCalibratedSpectralLines(z).length).toBeGreaterThanOrEqual(4);
+    }
+    expect(getCalibratedSpectralLines(79).some((l) => Math.abs(l.nm - 583.7) < 0.2)).toBe(true);
+    expect(getCalibratedSpectralLines(10).some((l) => Math.abs(l.nm - 585.2) < 0.2)).toBe(true);
   });
 });

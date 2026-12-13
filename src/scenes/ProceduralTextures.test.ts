@@ -8,6 +8,18 @@ import {
   drawPortalSingularity,
   generateProceduralTextures
 } from './ProceduralTextures';
+import {
+  BUMPER_FACE,
+  DANGER_EDGE,
+  DANGER_FACE,
+  DANGER_SHADOW,
+  INK_PRIMARY_HEX,
+  IVORY_CARD_HEX,
+  PLUM_BETA_HEX,
+  SHADOW_TINT,
+  SLATE_DARK_HEX,
+  WALL_KICK_FACE
+} from './systems/MaquetteRenderer';
 
 function makeMockGraphics() {
   return {
@@ -33,7 +45,7 @@ function makeMockGraphics() {
 }
 
 describe('ProceduralTextures', () => {
-  it('registers portal, spike, and all 8 particle glyph textures at startup and destroys temp graphics', () => {
+  it('registers portal, spike, and all 8 particle glyph textures at startup without dark #050814/#000000 discs or neon spikes', () => {
     const existing = new Set<string>();
     const createdGraphics: ReturnType<typeof makeMockGraphics>[] = [];
 
@@ -66,6 +78,28 @@ describe('ProceduralTextures', () => {
     expect(createdGraphics).toHaveLength(10);
     for (const g of createdGraphics) {
       expect(g.destroy).toHaveBeenCalledTimes(1);
+      expect(g.fillStyle).not.toHaveBeenCalledWith(0x050814, expect.anything());
+      expect(g.fillStyle).not.toHaveBeenCalledWith(0x000000, expect.anything());
+      expect(g.fillStyle).not.toHaveBeenCalledWith(0x070d1f, expect.anything());
+    }
+
+    // Portal uses slate #2F3A4D, cyan #52C4D6, matte core #1F2733
+    const portalG = createdGraphics[0];
+    expect(portalG.lineStyle).toHaveBeenCalledWith(5, SLATE_DARK_HEX, 0.94);
+    expect(portalG.lineStyle).toHaveBeenCalledWith(2.8, WALL_KICK_FACE, 0.94);
+    expect(portalG.fillStyle).toHaveBeenCalledWith(INK_PRIMARY_HEX, 0.96);
+
+    // Spike uses 2-facet terracotta pyramids (#E26A50 / #9E3520) on neutral shadow (no pink/yellow plasma)
+    const spikeG = createdGraphics[1];
+    expect(spikeG.fillStyle).toHaveBeenCalledWith(DANGER_EDGE, 1);
+    expect(spikeG.fillStyle).toHaveBeenCalledWith(DANGER_SHADOW, 1);
+    expect(spikeG.fillStyle).not.toHaveBeenCalledWith(0xff2a55, expect.anything());
+    expect(spikeG.fillStyle).not.toHaveBeenCalledWith(DANGER_FACE, expect.anything());
+
+    // Particle pucks use ivory #F6F3EC & soft rgba(38,42,54,0.18) offset shadow
+    for (const particleG of createdGraphics.slice(2)) {
+      expect(particleG.fillStyle).toHaveBeenCalledWith(IVORY_CARD_HEX, 1);
+      expect(particleG.fillStyle).toHaveBeenCalledWith(SHADOW_TINT, 0.18);
     }
 
     // Calling again is idempotent and does not regenerate existing textures
@@ -73,7 +107,7 @@ describe('ProceduralTextures', () => {
     expect(createdGraphics).toHaveLength(10);
   });
 
-  it('guarantees all 8 particle types have unique shapes and texture keys (colorblind accessibility)', () => {
+  it('guarantees all 8 particle types have unique shapes, calibrated colors, and preserved colorblind symbols', () => {
     expect(ALL_PARTICLE_TYPES).toHaveLength(8);
 
     const shapeIds = new Set(ALL_PARTICLE_TYPES.map((t) => PARTICLE_VISUAL_SPECS[t].shapeId));
@@ -83,12 +117,29 @@ describe('ProceduralTextures', () => {
     expect(shapeIds.size).toBe(8);
     expect(textureKeys.size).toBe(8);
     expect(symbols.size).toBe(8);
+
+    expect(PARTICLE_VISUAL_SPECS.duplicate.colorHex).toBe('#2B9EB3');
+    expect(PARTICLE_VISUAL_SPECS.duplicate.symbol).toBe('◎');
+    expect(PARTICLE_VISUAL_SPECS.speed.colorHex).toBe('#C86D2D');
+    expect(PARTICLE_VISUAL_SPECS.speed.symbol).toBe('>>');
+    expect(PARTICLE_VISUAL_SPECS.lowGravity.colorHex).toBe('#2E8B6E');
+    expect(PARTICLE_VISUAL_SPECS.lowGravity.symbol).toBe('↑');
+    expect(PARTICLE_VISUAL_SPECS.antiGravity.colorHex).toBe('#2B7A9B');
+    expect(PARTICLE_VISUAL_SPECS.antiGravity.symbol).toBe('↓');
+    expect(PARTICLE_VISUAL_SPECS.tunnel.colorHex).toBe('#C28B22');
+    expect(PARTICLE_VISUAL_SPECS.tunnel.symbol).toBe('~|~');
+    expect(PARTICLE_VISUAL_SPECS.pauli.colorHex).toBe('#B86B28');
+    expect(PARTICLE_VISUAL_SPECS.pauli.symbol).toBe('↑↓');
+    expect(PARTICLE_VISUAL_SPECS.timeDilation.colorHex).toBe('#5D5499');
+    expect(PARTICLE_VISUAL_SPECS.timeDilation.symbol).toBe('⌛');
+    expect(PARTICLE_VISUAL_SPECS.condense.colorHex).toBe('#2A8F88');
+    expect(PARTICLE_VISUAL_SPECS.condense.symbol).toBe('◇');
   });
 
-  it('renders locked vs unlocked portal singularity states and scales detail for FX:LO', () => {
+  it('renders locked, unlocked, beta plum, and FX:LO portal singularity states without #050814 black discs', () => {
     const gUnlockedHi = makeMockGraphics();
     drawPortalSingularity(gUnlockedHi as unknown as Phaser.GameObjects.Graphics, 400, 300, 1200, {
-      primaryColor: 0x00e5ff,
+      primaryColor: WALL_KICK_FACE,
       accentColor: 0xe0f2fe,
       isLocked: false,
       reducedEffects: false
@@ -96,7 +147,7 @@ describe('ProceduralTextures', () => {
 
     const gUnlockedLo = makeMockGraphics();
     drawPortalSingularity(gUnlockedLo as unknown as Phaser.GameObjects.Graphics, 400, 300, 1200, {
-      primaryColor: 0x00e5ff,
+      primaryColor: WALL_KICK_FACE,
       accentColor: 0xe0f2fe,
       isLocked: false,
       reducedEffects: true
@@ -104,17 +155,34 @@ describe('ProceduralTextures', () => {
 
     const gLocked = makeMockGraphics();
     drawPortalSingularity(gLocked as unknown as Phaser.GameObjects.Graphics, 400, 300, 1200, {
-      primaryColor: 0x00e5ff,
+      primaryColor: WALL_KICK_FACE,
       accentColor: 0xe0f2fe,
       isLocked: true,
       reducedEffects: false
     });
 
-    // Unlocked portal has open core gleam and no containment X-bars
+    const gBeta = makeMockGraphics();
+    drawPortalSingularity(gBeta as unknown as Phaser.GameObjects.Graphics, 400, 300, 1200, {
+      primaryColor: PLUM_BETA_HEX,
+      accentColor: 0xfce7f3,
+      isLocked: false,
+      reducedEffects: false,
+      isBeta: true
+    });
+
+    // Unlocked portal has matte #1F2733 core, slate/cyan rings, and no containment X-bars
+    expect(gUnlockedHi.fillStyle).toHaveBeenCalledWith(INK_PRIMARY_HEX, 0.96);
+    expect(gUnlockedHi.fillStyle).not.toHaveBeenCalledWith(0x050814, expect.anything());
     expect(gUnlockedHi.lineBetween).not.toHaveBeenCalled();
-    // Locked portal draws sealed containment X-bars
+
+    // Locked portal draws ochre #D9A13B containment ring & X-bars
+    expect(gLocked.lineStyle).toHaveBeenCalledWith(2, BUMPER_FACE, 0.92);
     expect(gLocked.lineBetween).toHaveBeenCalledTimes(2);
-    // FX:LO skips outer glow & inner counter-rotating arc for 60 FPS mobile budget
+
+    // Beta portal uses plum #7E4E88 accent
+    expect(gBeta.lineStyle).toHaveBeenCalledWith(2, PLUM_BETA_HEX, 0.92);
+
+    // FX:LO skips outer shadow & inner counter-rotating arc for 60 FPS mobile budget
     expect(gUnlockedLo.arc.mock.calls.length).toBeLessThan(gUnlockedHi.arc.mock.calls.length);
   });
 });

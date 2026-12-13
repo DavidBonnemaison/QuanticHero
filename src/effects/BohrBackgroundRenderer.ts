@@ -1,11 +1,18 @@
 import type Phaser from 'phaser';
-import { getElementSpectroscopy, getSpectralLineColors } from '../data/spectroscopy';
+import {
+  type PeriodicBlock,
+  type PeriodicPosition,
+  getBlockBackground,
+  getPeriodicPosition
+} from '../data/spectroscopy';
+import {
+  ENGRAVED_STONE_HEX,
+  SHADOW_TINT,
+  hexToHsl,
+  hslToNumber
+} from '../scenes/systems/MaquetteRenderer';
+import { useGameStore } from '../store';
 import { gameEvents } from '../tools/gameEvents';
-
-function hexToColorNumber(hex: string): number {
-  const parsed = Number.parseInt(hex.replace('#', ''), 16);
-  return Number.isNaN(parsed) ? 0xffffff : parsed;
-}
 
 // Aufbau subshell filling order: [shellIndex (0=K..6=Q), maxElectrons]
 const AUFBAU_SUBSHELLS: ReadonlyArray<readonly [number, number]> = [
@@ -83,48 +90,66 @@ export function getElectronShells(z: number): number[] {
   return shells;
 }
 
-interface OrbitingElectron {
-  circle: Phaser.GameObjects.Arc;
-  shellIndex: number;
+interface EngravedValenceNode {
   radius: number;
   angle: number;
   angularSpeed: number;
-  isValenceAdded: boolean;
 }
 
-interface OrbitalRing {
-  ring: Phaser.GameObjects.Arc;
-  baseRadius: number;
-  baseAlpha: number;
-  color: number;
+export interface BohrRendererOptions {
+  reducedEffects?: boolean;
 }
 
+/**
+ * Renders the Z1 Bas-Relief Schrödinger Orbital etched softly into the Z0 plate.
+ * Uses two-pass 315° relief geometry (depth 1, scrollFactor 0.25) with strict
+ * contrast caps: <= 8% for s/p blocks and <= 6.5% for d/f blocks.
+ */
 export class BohrBackgroundRenderer {
   private scene: Phaser.Scene;
   private z: number;
   private centerX: number;
   private centerY: number;
   private shells: number[];
-  private spectralColors: number[];
+  private positionInfo: PeriodicPosition;
+  private z0Hex: string;
+  private reducedEffectsOption?: boolean;
 
-  private nucleusHalo: Phaser.GameObjects.Arc | null = null;
-  private nucleusCore: Phaser.GameObjects.Arc | null = null;
-  private orbitalRings: OrbitalRing[] = [];
-  private electrons: OrbitingElectron[] = [];
+  private shadowGraphics: Phaser.GameObjects.Graphics | null = null;
+  private reliefGraphics: Phaser.GameObjects.Graphics | null = null;
+  private valenceGraphics: Phaser.GameObjects.Graphics | null = null;
+
+  private valenceNodes: EngravedValenceNode[] = [];
+  private orbitalCount = 1;
+  private shadowAlpha = 0.085;
+  private reliefFillColor = 0xe5e0d5;
+  private reliefFillAlpha = 0.05;
+  private rotation = 0;
   private beatPulse = 0;
   private unsubBeat: (() => void) | null = null;
 
   public static readonly SCROLL_FACTOR = 0.25;
   public static readonly DEPTH = 1;
+  public static readonly ROTATION_SPEED_RAD_S = 0.06;
+  private static readonly BASE_RADIUS = 168;
 
-  constructor(scene: Phaser.Scene, z: number, centerX: number, centerY: number) {
+  constructor(
+    scene: Phaser.Scene,
+    z: number,
+    centerX: number,
+    centerY: number,
+    options?: BohrRendererOptions
+  ) {
     this.scene = scene;
     this.z = Math.max(1, Math.min(118, Math.round(z)));
     this.centerX = centerX;
     this.centerY = centerY;
     this.shells = getElectronShells(this.z);
-    this.spectralColors = getSpectralLineColors(this.z).map((hex) => hexToColorNumber(hex));
+    this.positionInfo = getPeriodicPosition(this.z);
+    this.z0Hex = getBlockBackground(this.z);
+    this.reducedEffectsOption = options?.reducedEffects;
 
+    this.configureBlockTokens();
     this.build();
 
     this.unsubBeat = gameEvents.on('bgm:beat', () => {
@@ -132,169 +157,278 @@ export class BohrBackgroundRenderer {
     });
   }
 
-  private build(): void {
-    const el = getElementSpectroscopy(this.z);
-    const primaryColor = hexToColorNumber(el.antiHue);
+  private configureBlockTokens(): void {
+    const { block, period, isActinide } = this.positionInfo;
+    const isDenseBlock = block === 'd' || block === 'f';
 
-    // 1. Luminescent Nucleus (parallax 0.25, depth 1)
-    const nucleusRadius = 14 + Math.min(18, Math.floor(this.z / 7));
-    this.nucleusHalo = this.scene.add.circle(
-      this.centerX,
-      this.centerY,
-      nucleusRadius * 1.9,
-      primaryColor,
-      0.14
+    // Section 5.1 strict contrast ceiling: <= 8% (s/p), <= 6.5% (d/f)
+    this.shadowAlpha = isDenseBlock ? 0.065 : 0.085;
+    this.reliefFillAlpha = isDenseBlock ? 0.045 : 0.065;
+
+    const z0Hsl = hexToHsl(this.z0Hex);
+    const lDelta = isDenseBlock ? 3.5 : 5.5;
+    this.reliefFillColor = hslToNumber(
+      z0Hsl.h,
+      Math.max(4, z0Hsl.s - 2),
+      Math.max(70, z0Hsl.l - lDelta)
     );
-    this.nucleusHalo.setScrollFactor(BohrBackgroundRenderer.SCROLL_FACTOR);
-    this.nucleusHalo.setDepth(BohrBackgroundRenderer.DEPTH);
 
-    this.nucleusCore = this.scene.add.circle(
-      this.centerX,
-      this.centerY,
-      nucleusRadius,
-      primaryColor,
-      0.38
-    );
-    this.nucleusCore.setScrollFactor(BohrBackgroundRenderer.SCROLL_FACTOR);
-    this.nucleusCore.setDepth(BohrBackgroundRenderer.DEPTH);
-
-    // 2. Concentric Orbital Rings & Ground-State Electrons
-    const baseRadius = nucleusRadius + 46;
-    const ringSpacing = 44;
-
-    this.shells.forEach((electronCount, shellIdx) => {
-      const radius = baseRadius + shellIdx * ringSpacing;
-      const ringColor = this.spectralColors[shellIdx % this.spectralColors.length] ?? primaryColor;
-      const baseAlpha = 0.22;
-
-      const ring = this.scene.add.circle(this.centerX, this.centerY, radius, ringColor, 0);
-      ring.setStrokeStyle(1.5, ringColor, baseAlpha);
-      ring.setScrollFactor(BohrBackgroundRenderer.SCROLL_FACTOR);
-      ring.setDepth(BohrBackgroundRenderer.DEPTH);
-
-      this.orbitalRings.push({
-        ring,
-        baseRadius: radius,
-        baseAlpha,
-        color: ringColor
-      });
-
-      const angularSpeed = (shellIdx % 2 === 0 ? 1 : -1) * (0.45 / (shellIdx + 1));
-      for (let e = 0; e < electronCount; e++) {
-        const angle = (e / Math.max(1, electronCount)) * Math.PI * 2;
-        this.spawnElectronNode(shellIdx, radius, angle, angularSpeed, ringColor, false);
-      }
-    });
+    if (block === 's') {
+      this.orbitalCount = Math.max(1, Math.min(period, 4));
+    } else if (block === 'p') {
+      this.orbitalCount = 2;
+    } else if (block === 'd') {
+      this.orbitalCount = 4;
+    } else {
+      this.orbitalCount = isActinide ? 8 : 6;
+    }
   }
 
-  private spawnElectronNode(
-    shellIndex: number,
-    radius: number,
-    angle: number,
-    angularSpeed: number,
-    color: number,
-    isValenceAdded: boolean
-  ): OrbitingElectron {
-    const ex = this.centerX + Math.cos(angle) * radius;
-    const ey = this.centerY + Math.sin(angle) * radius;
-    const size = isValenceAdded ? 5.5 : 3.5;
-    const alpha = isValenceAdded ? 0.85 : 0.55;
+  private isReducedEffects(override?: boolean): boolean {
+    if (override !== undefined) return override;
+    if (this.reducedEffectsOption !== undefined) return this.reducedEffectsOption;
+    try {
+      return Boolean(useGameStore.getState?.()?.reducedEffects);
+    } catch {
+      return false;
+    }
+  }
 
-    const circle = this.scene.add.circle(ex, ey, size, color, alpha);
-    circle.setScrollFactor(BohrBackgroundRenderer.SCROLL_FACTOR);
-    circle.setDepth(BohrBackgroundRenderer.DEPTH);
+  private createLayerGraphics(x: number, y: number): Phaser.GameObjects.Graphics | null {
+    if (!this.scene?.add || typeof this.scene.add.graphics !== 'function') {
+      return null;
+    }
+    const g = this.scene.add.graphics();
+    g.setScrollFactor?.(BohrBackgroundRenderer.SCROLL_FACTOR);
+    g.setDepth?.(BohrBackgroundRenderer.DEPTH);
+    g.setPosition?.(x, y);
+    return g;
+  }
 
-    const node: OrbitingElectron = {
-      circle,
-      shellIndex,
-      radius,
-      angle,
-      angularSpeed,
-      isValenceAdded
-    };
-    this.electrons.push(node);
-    return node;
+  private build(): void {
+    // Pass 1: top-left inset shadow offset +2px, +2px
+    this.shadowGraphics = this.createLayerGraphics(this.centerX + 2, this.centerY + 2);
+    // Pass 2: soft relief fill + subtle bright bottom-right rim
+    this.reliefGraphics = this.createLayerGraphics(this.centerX, this.centerY);
+    // Engraved stone valence nodes (only visible after addValenceElectron)
+    this.valenceGraphics = this.createLayerGraphics(this.centerX, this.centerY);
+
+    this.drawOrbitalGeometry();
+    this.drawValenceNodes();
+  }
+
+  private tracePolarCurve(
+    g: Phaser.GameObjects.Graphics,
+    steps: number,
+    radiusFn: (theta: number) => number,
+    offsetX = 0,
+    offsetY = 0
+  ): void {
+    if (typeof g.beginPath !== 'function' || typeof g.moveTo !== 'function') return;
+    g.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const theta = (i / steps) * Math.PI * 2;
+      const r = radiusFn(theta);
+      const px = offsetX + Math.cos(theta) * r;
+      const py = offsetY + Math.sin(theta) * r;
+      if (i === 0) {
+        g.moveTo(px, py);
+      } else {
+        g.lineTo?.(px, py);
+      }
+    }
+    g.closePath?.();
+  }
+
+  private drawOrbitalGeometry(): void {
+    const shadowG = this.shadowGraphics;
+    const reliefG = this.reliefGraphics;
+    if (!shadowG || !reliefG) return;
+
+    shadowG.clear?.();
+    reliefG.clear?.();
+
+    const { block, period, isActinide } = this.positionInfo;
+    const R = BohrBackgroundRenderer.BASE_RADIUS;
+
+    if (block === 's') {
+      const ringCount = Math.max(1, Math.min(period, 4));
+      for (let i = 0; i < ringCount; i++) {
+        const radius = R * ((i + 1) / ringCount);
+        // Pass 1: inset shadow ring (+2, +2 via layer position)
+        shadowG.lineStyle(4, SHADOW_TINT, this.shadowAlpha);
+        shadowG.strokeCircle?.(0, 0, radius);
+
+        // Pass 2: soft engraved relief band + 1 px bottom-right highlight rim
+        reliefG.lineStyle(3, this.reliefFillColor, this.reliefFillAlpha * 4);
+        reliefG.strokeCircle?.(0, 0, radius);
+        reliefG.lineStyle(1, 0xffffff, 0.65);
+        reliefG.strokeCircle?.(1, 1, radius);
+      }
+      // Subtle central s-node
+      shadowG.fillStyle(SHADOW_TINT, this.shadowAlpha * 0.75);
+      shadowG.fillCircle?.(0, 0, 14);
+      reliefG.fillStyle(this.reliefFillColor, this.reliefFillAlpha);
+      reliefG.fillCircle?.(0, 0, 14);
+      return;
+    }
+
+    if (block === 'p') {
+      // Bilobed figure-8 drops oriented 0° / 45° / 90° by z % 3
+      const angleOffset = (this.z % 3) * (Math.PI / 4);
+      const drawLobes = (scale: number, alphaScale: number) => {
+        const rFn = (theta: number) => R * scale * Math.abs(Math.cos(theta - angleOffset)) ** 1.5;
+
+        shadowG.fillStyle(SHADOW_TINT, this.shadowAlpha * alphaScale);
+        shadowG.lineStyle(2, SHADOW_TINT, this.shadowAlpha * alphaScale);
+        this.tracePolarCurve(shadowG, 84, rFn);
+        shadowG.fillPath?.();
+        shadowG.strokePath?.();
+
+        reliefG.fillStyle(this.reliefFillColor, this.reliefFillAlpha * alphaScale);
+        this.tracePolarCurve(reliefG, 84, rFn);
+        reliefG.fillPath?.();
+
+        reliefG.lineStyle(1, 0xffffff, 0.65);
+        this.tracePolarCurve(reliefG, 84, rFn, 0.8, 0.8);
+        reliefG.strokePath?.();
+      };
+
+      drawLobes(1.0, 1.0);
+      if (period >= 2) {
+        drawLobes(0.56, 0.75);
+      }
+      return;
+    }
+
+    if (block === 'd') {
+      // 4-lobe diagonal clover r(θ) = R * |cos(2θ)| rotated 45° (includes Au Z=79)
+      const diagOffset = Math.PI / 4;
+      const drawClover = (scale: number, alphaScale: number) => {
+        const rFn = (theta: number) => R * scale * Math.abs(Math.cos(2 * (theta - diagOffset)));
+
+        shadowG.fillStyle(SHADOW_TINT, this.shadowAlpha * alphaScale);
+        shadowG.lineStyle(1.75, SHADOW_TINT, this.shadowAlpha * alphaScale);
+        this.tracePolarCurve(shadowG, 96, rFn);
+        shadowG.fillPath?.();
+        shadowG.strokePath?.();
+
+        reliefG.fillStyle(this.reliefFillColor, this.reliefFillAlpha * alphaScale);
+        this.tracePolarCurve(reliefG, 96, rFn);
+        reliefG.fillPath?.();
+
+        reliefG.lineStyle(1, 0xffffff, 0.65);
+        this.tracePolarCurve(reliefG, 96, rFn, 0.8, 0.8);
+        reliefG.strokePath?.();
+      };
+
+      drawClover(1.0, 1.0);
+      drawClover(0.55, 0.75);
+      return;
+    }
+
+    // Block f: 6-lobe (Lanthanide, k=3) or 8-lobe (Actinide, k=4) rosette, <= 6.5% contrast
+    const petalFreq = isActinide ? 4 : 3;
+    const rFn = (theta: number) => R * (0.1 + 0.9 * Math.abs(Math.cos(petalFreq * theta)) ** 1.35);
+
+    shadowG.fillStyle(SHADOW_TINT, this.shadowAlpha);
+    shadowG.lineStyle(1.5, SHADOW_TINT, this.shadowAlpha);
+    this.tracePolarCurve(shadowG, 120, rFn);
+    shadowG.fillPath?.();
+    shadowG.strokePath?.();
+
+    reliefG.fillStyle(this.reliefFillColor, this.reliefFillAlpha);
+    this.tracePolarCurve(reliefG, 120, rFn);
+    reliefG.fillPath?.();
+
+    reliefG.lineStyle(1, 0xffffff, 0.65);
+    this.tracePolarCurve(reliefG, 120, rFn, 0.75, 0.75);
+    reliefG.strokePath?.();
+  }
+
+  private drawValenceNodes(): void {
+    const g = this.valenceGraphics;
+    if (!g) return;
+    g.clear?.();
+    if (this.valenceNodes.length === 0) return;
+
+    for (const node of this.valenceNodes) {
+      const px = Math.cos(node.angle) * node.radius;
+      const py = Math.sin(node.angle) * node.radius;
+      // Muted engraved stone dot (0x8c877b, low alpha) — zero neon circles
+      g.fillStyle(ENGRAVED_STONE_HEX, 0.28);
+      g.fillCircle?.(px, py, 3.5);
+      g.lineStyle(1, 0xffffff, 0.45);
+      g.strokeCircle?.(px, py, 3.5);
+    }
   }
 
   /**
-   * Triggers a subtle harmonic pulse on the orbital rings and nucleus on BGM beat.
+   * Triggers a subtle harmonic pulse on the Z1 bas-relief on BGM beat.
    */
   public pulseOnBeat(): void {
     this.beatPulse = 1.0;
   }
 
   /**
-   * Adds a luminous valence electron orbiting on the outermost shell
-   * whenever the player collects an energy particle in the level.
+   * Adds an engraved valence node when the player collects a particle in the level.
    */
   public addValenceElectron(): number {
     const valenceIdx = Math.max(0, this.shells.length - 1);
-    const valenceRing = this.orbitalRings[valenceIdx];
-    const radius = valenceRing ? valenceRing.baseRadius : 64;
-    const color = valenceRing ? valenceRing.color : 0xffffff;
-    const angle = Math.random() * Math.PI * 2;
-    const angularSpeed = (valenceIdx % 2 === 0 ? 1 : -1) * (0.55 / (valenceIdx + 1));
+    const radius = BohrBackgroundRenderer.BASE_RADIUS * 0.78;
+    const angle = (this.valenceNodes.length * 2.39996 + this.rotation) % (Math.PI * 2);
+    const angularSpeed = (valenceIdx % 2 === 0 ? 1 : -1) * (0.35 / (valenceIdx + 1));
 
     this.shells[valenceIdx] = (this.shells[valenceIdx] ?? 0) + 1;
-    this.spawnElectronNode(valenceIdx, radius, angle, angularSpeed, color, true);
+    this.valenceNodes.push({ radius, angle, angularSpeed });
     this.beatPulse = Math.max(this.beatPulse, 0.9);
+    this.drawValenceNodes();
 
     return this.shells[valenceIdx];
   }
 
   /**
-   * Removes all bonus valence electrons added via particle collection and restores
-   * the ground-state shell counts (used on quickRespawn).
+   * Removes bonus valence nodes added via particle collection and restores
+   * ground-state shell counts (used on quickRespawn).
    */
   public resetValenceElectrons(): void {
-    const remaining: OrbitingElectron[] = [];
-    for (const el of this.electrons) {
-      if (el.isValenceAdded) {
-        el.circle.destroy();
-      } else {
-        remaining.push(el);
-      }
-    }
-    this.electrons = remaining;
+    this.valenceNodes = [];
     this.shells = getElectronShells(this.z);
     this.beatPulse = 0;
+    this.drawValenceNodes();
   }
 
-  public update(_time: number, delta: number): void {
-    const dt = Math.min(delta, 50) / 1000;
+  public update(_time: number, delta: number, reducedEffects?: boolean): void {
+    const dt = Math.min(Math.max(0, delta), 50) / 1000;
+    const reduced = this.isReducedEffects(reducedEffects);
 
     if (this.beatPulse > 0) {
       this.beatPulse = Math.max(0, this.beatPulse - dt * 3.2);
     }
 
-    const pulseScale = 1 + this.beatPulse * 0.035;
-    if (this.nucleusHalo?.active) {
-      this.nucleusHalo.setScale(pulseScale * 1.05);
-      this.nucleusHalo.setAlpha(0.14 + this.beatPulse * 0.14);
-    }
-    if (this.nucleusCore?.active) {
-      this.nucleusCore.setScale(pulseScale);
+    if (reduced) {
+      this.shadowGraphics?.setScale?.(1);
+      this.reliefGraphics?.setScale?.(1);
+      return;
     }
 
-    for (const item of this.orbitalRings) {
-      if (item.ring.active) {
-        item.ring.setScale(pulseScale);
-        item.ring.setStrokeStyle(
-          1.5 + this.beatPulse * 1.2,
-          item.color,
-          item.baseAlpha + this.beatPulse * 0.22
-        );
+    this.rotation += BohrBackgroundRenderer.ROTATION_SPEED_RAD_S * dt;
+    const pulseScale = 1 + this.beatPulse * 0.012;
+
+    if (this.shadowGraphics) {
+      this.shadowGraphics.setScale?.(pulseScale);
+      this.shadowGraphics.setRotation?.(this.rotation);
+    }
+    if (this.reliefGraphics) {
+      this.reliefGraphics.setScale?.(pulseScale);
+      this.reliefGraphics.setRotation?.(this.rotation);
+    }
+
+    if (this.valenceNodes.length > 0) {
+      for (const node of this.valenceNodes) {
+        node.angle += node.angularSpeed * dt;
       }
-    }
-
-    for (const el of this.electrons) {
-      if (!el.circle.active) continue;
-      el.angle += el.angularSpeed * dt;
-      const r = el.radius * pulseScale;
-      el.circle.setPosition(
-        this.centerX + Math.cos(el.angle) * r,
-        this.centerY + Math.sin(el.angle) * r
-      );
+      this.drawValenceNodes();
     }
   }
 
@@ -302,28 +436,9 @@ export class BohrBackgroundRenderer {
     this.centerX = centerX;
     this.centerY = centerY;
 
-    if (this.nucleusHalo?.active) {
-      this.nucleusHalo.setPosition(centerX, centerY);
-    }
-    if (this.nucleusCore?.active) {
-      this.nucleusCore.setPosition(centerX, centerY);
-    }
-
-    for (const item of this.orbitalRings) {
-      if (item.ring.active) {
-        item.ring.setPosition(centerX, centerY);
-      }
-    }
-
-    const pulseScale = 1 + this.beatPulse * 0.035;
-    for (const el of this.electrons) {
-      if (!el.circle.active) continue;
-      const r = el.radius * pulseScale;
-      el.circle.setPosition(
-        this.centerX + Math.cos(el.angle) * r,
-        this.centerY + Math.sin(el.angle) * r
-      );
-    }
+    this.shadowGraphics?.setPosition?.(centerX + 2, centerY + 2);
+    this.reliefGraphics?.setPosition?.(centerX, centerY);
+    this.valenceGraphics?.setPosition?.(centerX, centerY);
   }
 
   public getCenter(): { x: number; y: number } {
@@ -334,8 +449,20 @@ export class BohrBackgroundRenderer {
     return [...this.shells];
   }
 
+  public getBlock(): PeriodicBlock {
+    return this.positionInfo.block;
+  }
+
+  public getShadowAlpha(): number {
+    return this.shadowAlpha;
+  }
+
+  public getRotation(): number {
+    return this.rotation;
+  }
+
   public getTotalElectronCount(): number {
-    return this.electrons.length;
+    return this.shells.reduce((sum, n) => sum + n, 0);
   }
 
   public getValenceElectronCount(): number {
@@ -347,7 +474,7 @@ export class BohrBackgroundRenderer {
   }
 
   public getOrbitalRingCount(): number {
-    return this.orbitalRings.length;
+    return this.orbitalCount;
   }
 
   public destroy(): void {
@@ -355,19 +482,12 @@ export class BohrBackgroundRenderer {
       this.unsubBeat();
       this.unsubBeat = null;
     }
-    this.nucleusHalo?.destroy();
-    this.nucleusHalo = null;
-    this.nucleusCore?.destroy();
-    this.nucleusCore = null;
-
-    for (const item of this.orbitalRings) {
-      item.ring.destroy();
-    }
-    this.orbitalRings = [];
-
-    for (const el of this.electrons) {
-      el.circle.destroy();
-    }
-    this.electrons = [];
+    this.shadowGraphics?.destroy?.();
+    this.shadowGraphics = null;
+    this.reliefGraphics?.destroy?.();
+    this.reliefGraphics = null;
+    this.valenceGraphics?.destroy?.();
+    this.valenceGraphics = null;
+    this.valenceNodes = [];
   }
 }
