@@ -7,7 +7,12 @@ import type {
   HeroMaterialBounce,
   HeroProximityEffects
 } from './systems/DioramaDepthController';
-import { easeOutCubic, hexToHsl, hslToNumber } from './systems/MaquetteRenderer';
+import {
+  createSoftShadowDiscTexture,
+  easeOutCubic,
+  hexToHsl,
+  hslToNumber
+} from './systems/MaquetteRenderer';
 
 export const NUCLEUS_RADIUS = 17;
 export const NUCLEUS_PHASE_FLIP_MS = 80;
@@ -95,6 +100,7 @@ export interface HeroVisualState {
   tierUpPulse?: number;
   contactShadow?: HeroContactShadow | null;
   materialBounce?: HeroMaterialBounce | null;
+  skipFarShadow?: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -1365,17 +1371,30 @@ export function drawNucleusHeroShape(
   }
 
   // Double dynamic shadow (Section 8.6):
-  // (1) Far shadow projected onto Z0/Z1 plate (+12 - px*4, +16 - py*4, scale 1.15, alpha 0.10)
+  // (1) Far shadow projected onto Z0/Z1 plate (+14 - px*5, +18 - py*5, scale 1.15, alpha 0.10)
   // (2) Tight proximity contact shadow (< 28 px -> alpha 0..0.24)
   const wallDir = state.wallSlideDir ?? 0;
   if (!isGhost) {
-    const px = reducedEffects ? 0 : (state.dioramaPx ?? 0);
-    const py = reducedEffects ? 0 : (state.dioramaPy ?? 0);
-    g.fillStyle(0x262a36, 0.1 * state.alpha);
-    g.fillCircle(cx + 12 - px * 4, cy + 16 - py * 4, R * 1.15);
+    if (!state.skipFarShadow) {
+      const px = reducedEffects ? 0 : (state.dioramaPx ?? 0);
+      const py = reducedEffects ? 0 : (state.dioramaPy ?? 0);
+      g.fillStyle(0x262a36, 0.1 * state.alpha);
+      g.fillCircle(cx + 14 - px * 5, cy + 18 - py * 5, R * 1.15);
+    }
 
     if (state.contactShadow !== undefined) {
       if (state.contactShadow && state.contactShadow.alpha > 0.004) {
+        drawPolygonEllipse(
+          g,
+          state.contactShadow.x,
+          state.contactShadow.y,
+          state.contactShadow.rx * 1.42,
+          state.contactShadow.ry * 1.42,
+          state.contactShadow.angle,
+          0x262a36,
+          state.contactShadow.alpha * state.alpha * 0.25,
+          12
+        );
         drawPolygonEllipse(
           g,
           state.contactShadow.x,
@@ -2019,14 +2038,21 @@ export function drawProceduralHeroForSkin(
  * Never modifies Hero Arcade Physics bodies, hitboxes, or `stepHeroPhysics.ts`.
  */
 export class HeroRenderer {
+  private readonly sceneRef: Phaser.Scene;
   private graphics: Phaser.GameObjects.Graphics | null;
+  private farShadowGraphics: Phaser.GameObjects.Graphics | null;
+  private farShadowSprites: Phaser.GameObjects.Image[] = [];
   private lastSkin: HeroSkin | null = null;
   private lastRenderTimeMs: number | null = null;
   private decoherenceShards: NucleusDecoherenceShard[] = [];
 
   constructor(scene: Phaser.Scene) {
+    this.sceneRef = scene;
     this.graphics = typeof scene.add?.graphics === 'function' ? scene.add.graphics() : null;
     this.graphics?.setDepth?.(18);
+    this.farShadowGraphics =
+      typeof scene.add?.graphics === 'function' ? scene.add.graphics() : null;
+    this.farShadowGraphics?.setDepth?.(8.5);
   }
 
   public triggerDecoherence(
@@ -2063,6 +2089,12 @@ export class HeroRenderer {
     this.lastRenderTimeMs = timeMs;
 
     g.clear();
+    if (this.farShadowGraphics && this.farShadowGraphics !== this.graphics) {
+      this.farShadowGraphics.clear?.();
+    }
+    for (const sp of this.farShadowSprites) {
+      sp.setVisible?.(false);
+    }
 
     if (options.skin === 'classic') {
       // Restore classic spritesheet visibility/alpha immediately when switching from a procedural skin
@@ -2111,6 +2143,7 @@ export class HeroRenderer {
     }
 
     this.lastSkin = options.skin;
+    let farShadowSpriteIdx = 0;
 
     for (const hero of heroes) {
       if (!hero?.active) continue;
@@ -2128,13 +2161,53 @@ export class HeroRenderer {
         materialBounce:
           options.materialBounce !== undefined ? options.materialBounce : proximity?.materialBounce
       });
+
+      if (options.skin === 'nucleus') {
+        const farPx = options.reducedEffects ? 0 : (options.dioramaPx ?? 0);
+        const farPy = options.reducedEffects ? 0 : (options.dioramaPy ?? 0);
+        const farDx = 14 - farPx * 5;
+        const farDy = 18 - farPy * 5;
+        const maxS = Math.max(state.scaleX, state.scaleY) * (state.superScale ?? 1);
+        const discTex =
+          typeof this.sceneRef?.add?.image === 'function'
+            ? createSoftShadowDiscTexture(this.sceneRef, 20, 10)
+            : null;
+        if (discTex && typeof this.sceneRef?.add?.image === 'function') {
+          let sp = this.farShadowSprites[farShadowSpriteIdx];
+          if (!sp) {
+            sp = this.sceneRef.add.image(hero.x + farDx, hero.y + farDy, discTex.key);
+            sp.setOrigin?.(0.5, 0.5);
+            sp.setDepth?.(8.5);
+            sp.setScrollFactor?.(1);
+            this.farShadowSprites.push(sp);
+          } else {
+            sp.setTexture?.(discTex.key);
+            sp.setPosition?.(hero.x + farDx, hero.y + farDy);
+          }
+          sp.setDisplaySize?.(discTex.logicalWidth * maxS, discTex.logicalHeight * maxS);
+          sp.setAlpha?.(state.alpha);
+          sp.setVisible?.(true);
+          farShadowSpriteIdx++;
+        } else {
+          this.farShadowGraphics?.fillStyle?.(0x262a36, 0.1 * state.alpha);
+          this.farShadowGraphics?.fillCircle?.(
+            hero.x + farDx,
+            hero.y + farDy,
+            NUCLEUS_RADIUS * 1.15 * maxS
+          );
+        }
+      }
+
       drawProceduralHeroForSkin(
         g,
         options.skin,
         hero.x,
         hero.y,
         timeMs,
-        state,
+        {
+          ...state,
+          skipFarShadow: options.skin === 'nucleus'
+        },
         options.reducedEffects,
         false,
         hero
@@ -2149,6 +2222,24 @@ export class HeroRenderer {
 
   public destroy(): void {
     this.decoherenceShards = [];
+    for (const sp of this.farShadowSprites) {
+      try {
+        sp.destroy?.();
+      } catch {
+        // safe
+      }
+    }
+    this.farShadowSprites = [];
+    if (this.farShadowGraphics && this.farShadowGraphics !== this.graphics) {
+      try {
+        this.farShadowGraphics.destroy();
+      } catch {
+        // safe
+      }
+      this.farShadowGraphics = null;
+    } else {
+      this.farShadowGraphics = null;
+    }
     if (this.graphics) {
       try {
         this.graphics.destroy();

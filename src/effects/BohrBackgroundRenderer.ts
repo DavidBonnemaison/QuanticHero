@@ -124,6 +124,8 @@ export class BohrBackgroundRenderer {
   private z0Hex: string;
   private reducedEffectsOption?: boolean;
 
+  private deepGridTileSprite: Phaser.GameObjects.TileSprite | null = null;
+  private deepGridTextureKey: string | null = null;
   private deepOrbitalImage: Phaser.GameObjects.Image | null = null;
   private deepOrbitalTextureKey: string | null = null;
   private orbitalImage: Phaser.GameObjects.Image | null = null;
@@ -153,6 +155,11 @@ export class BohrBackgroundRenderer {
   private isHyperCoherent = false;
   private dioramaPx = 0;
   private dioramaPy = 0;
+  private wrapShiftX = 0;
+  private wrapShiftY = 0;
+  private lastCamZoom = 1;
+  private lastScrollX = 0;
+  private lastScrollY = 0;
   private unsubBeat: (() => void) | null = null;
   private unsubGeiger: (() => void) | null = null;
   private unsubCoherence: (() => void) | null = null;
@@ -208,7 +215,7 @@ export class BohrBackgroundRenderer {
     this.reliefFillAlpha = isDenseBlock ? 0.045 : 0.065;
 
     const z0Hsl = hexToHsl(this.z0Hex);
-    const lDelta = isDenseBlock ? 2.2 : 2.8;
+    const lDelta = isDenseBlock ? 2.4 : 3.6;
     const targetL = Math.max(70, z0Hsl.l - lDelta);
     const targetS = Math.max(4, z0Hsl.s - 2);
     this.reliefFillColor = hslToNumber(z0Hsl.h, targetS, targetL);
@@ -315,6 +322,100 @@ export class BohrBackgroundRenderer {
     }
   }
 
+  private createDeepGridTileTexture(): string | null {
+    const size = 240;
+    const key = `bohr_z1b_grid_${this.positionInfo.block}_${this.z0Hex}`;
+
+    try {
+      if (this.scene.textures.exists?.(key)) {
+        return key;
+      }
+      const tex = this.scene.textures.createCanvas(
+        key,
+        size,
+        size
+      ) as unknown as CanvasLikeTexture | null;
+      if (!tex) return null;
+
+      const ctx =
+        typeof tex.getContext === 'function'
+          ? tex.getContext()
+          : (tex.canvas?.getContext?.('2d') ?? null);
+      if (!ctx) return null;
+
+      ctx.setTransform?.(1, 0, 0, 1, 0, 0);
+      ctx.clearRect?.(0, 0, size, size);
+
+      // Ashlar stone joint hairlines (<= 4% contrast on Z0 plate)
+      ctx.strokeStyle = shadowColorRgba(0.036);
+      ctx.lineWidth = 1;
+      ctx.beginPath?.();
+      ctx.moveTo?.(0, 0.5);
+      ctx.lineTo?.(size, 0.5);
+      ctx.moveTo?.(0.5, 0);
+      ctx.lineTo?.(0.5, size);
+      ctx.stroke?.();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath?.();
+      ctx.moveTo?.(0, 1.5);
+      ctx.lineTo?.(size, 1.5);
+      ctx.moveTo?.(1.5, 0);
+      ctx.lineTo?.(1.5, size);
+      ctx.stroke?.();
+
+      // Seamless repeating engraved architectural compass arcs (center + 4 corners)
+      const cx = size / 2;
+      const cy = size / 2;
+      const rArc = 72;
+      const arcCenters: ReadonlyArray<readonly [number, number]> = [
+        [cx, cy],
+        [0, 0],
+        [size, 0],
+        [0, size],
+        [size, size]
+      ];
+      ctx.strokeStyle = shadowColorRgba(0.038);
+      ctx.lineWidth = 1.25;
+      for (const [ax, ay] of arcCenters) {
+        ctx.beginPath?.();
+        ctx.arc?.(ax, ay, rArc, 0, Math.PI * 2);
+        ctx.stroke?.();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+      ctx.lineWidth = 1;
+      for (const [ax, ay] of arcCenters) {
+        ctx.beginPath?.();
+        ctx.arc?.(ax + 1, ay + 1, rArc, -Math.PI * 0.15, Math.PI * 0.65);
+        ctx.stroke?.();
+      }
+
+      // Subtle engraved registration crosshairs
+      ctx.strokeStyle = shadowColorRgba(0.032);
+      ctx.lineWidth = 1;
+      for (const [kx, ky] of [
+        [cx, cy],
+        [0, 0],
+        [size, 0],
+        [0, size],
+        [size, size]
+      ] as const) {
+        ctx.beginPath?.();
+        ctx.moveTo?.(kx - 6, ky);
+        ctx.lineTo?.(kx + 6, ky);
+        ctx.moveTo?.(kx, ky - 6);
+        ctx.lineTo?.(kx, ky + 6);
+        ctx.stroke?.();
+      }
+
+      tex.refresh?.();
+      return key;
+    } catch {
+      return null;
+    }
+  }
+
   private build(): void {
     // Prefer pre-cached CanvasTexture Z1b (depth 0.5) & Z1 (depth 1) when supported
     if (
@@ -323,6 +424,24 @@ export class BohrBackgroundRenderer {
       this.scene?.add &&
       typeof this.scene.add.image === 'function'
     ) {
+      if (typeof this.scene.add.tileSprite === 'function') {
+        const deepGridKey = this.createDeepGridTileTexture();
+        if (deepGridKey) {
+          this.deepGridTextureKey = deepGridKey;
+          const tile = this.scene.add.tileSprite(
+            0,
+            0,
+            Math.max(390, this.centerX * 2),
+            Math.max(600, this.centerY * 2),
+            deepGridKey
+          );
+          tile.setOrigin?.(0, 0);
+          tile.setScrollFactor?.(0);
+          tile.setDepth?.(BohrBackgroundRenderer.DEEP_DEPTH);
+          this.deepGridTileSprite = tile;
+        }
+      }
+
       const deepKey = this.createDeepOrbitalCanvasTexture();
       if (deepKey) {
         this.deepOrbitalTextureKey = deepKey;
@@ -542,13 +661,18 @@ export class BohrBackgroundRenderer {
 
       if (block === 's') {
         const ringCount = Math.max(1, Math.min(period, 4));
-        const grooveW = ringCount <= 2 ? 12 : 9;
-        for (let i = 0; i < ringCount; i++) {
-          const radius = R * ((i + 1) / ringCount);
-          const outerR = radius + grooveW / 2;
-          const innerR = Math.max(4, radius - grooveW / 2);
+        const grooveW = ringCount <= 2 ? 15 : 11;
+        const radii =
+          ringCount === 1
+            ? [R, R * 0.56]
+            : Array.from({ length: ringCount }, (_, i) => R * ((i + 1) / ringCount));
+        for (let i = 0; i < radii.length; i++) {
+          const radius = radii[i];
+          const ringGrooveW = ringCount === 1 && i === 1 ? 10 : grooveW;
+          const outerR = radius + ringGrooveW / 2;
+          const innerR = Math.max(4, radius - ringGrooveW / 2);
 
-          // Annulus carved groove (-2.8% L fill + top-left inner shadow +2/+2, blur 4)
+          // Annulus carved groove (-3.6% L fill + top-left inner shadow +2/+2, blur 4)
           ctx.save?.();
           ctx.beginPath();
           ctx.arc(cx, cy, outerR, 0, Math.PI * 2, false);
@@ -899,6 +1023,57 @@ export class BohrBackgroundRenderer {
     this.drawValenceNodes();
   }
 
+  public syncCameraViewport(
+    camW: number,
+    camH: number,
+    zoom: number,
+    scrollX: number,
+    scrollY: number
+  ): void {
+    this.lastCamZoom = Math.max(0.01, zoom);
+    this.lastScrollX = scrollX;
+    this.lastScrollY = scrollY;
+
+    const reduced = this.isReducedEffects();
+    const px = reduced ? 0 : this.dioramaPx;
+    const py = reduced ? 0 : this.dioramaPy;
+
+    if (this.deepGridTileSprite) {
+      const inv = 1 / this.lastCamZoom;
+      const offsetX = (camW / 2) * (1 - inv);
+      const offsetY = (camH / 2) * (1 - inv);
+      this.deepGridTileSprite.setPosition?.(offsetX, offsetY);
+      this.deepGridTileSprite.setSize?.(camW, camH);
+      this.deepGridTileSprite.setScale?.(inv);
+      this.deepGridTileSprite.tilePositionX =
+        scrollX * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + px * 24;
+      this.deepGridTileSprite.tilePositionY =
+        scrollY * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + py * 24;
+    }
+
+    const sf = BohrBackgroundRenderer.SCROLL_FACTOR;
+    const spanX = camW / this.lastCamZoom + 460;
+    const spanY = camH / this.lastCamZoom + 460;
+    const rawDx = this.centerX - (camW / 2 + scrollX * sf);
+    const rawDy = this.centerY - (camH / 2 + scrollY * sf);
+    const wrappedDx = ((((rawDx + spanX / 2) % spanX) + spanX) % spanX) - spanX / 2;
+    const wrappedDy = ((((rawDy + spanY / 2) % spanY) + spanY) % spanY) - spanY / 2;
+    this.wrapShiftX = wrappedDx - rawDx;
+    this.wrapShiftY = wrappedDy - rawDy;
+
+    const mainX = this.centerX + this.wrapShiftX - px * 16;
+    const mainY = this.centerY + this.wrapShiftY - py * 16;
+    const deepX = this.centerX + this.wrapShiftX * 0.6 - px * 24;
+    const deepY = this.centerY + this.wrapShiftY * 0.6 - py * 24;
+
+    this.deepOrbitalImage?.setPosition?.(deepX, deepY);
+    this.orbitalImage?.setPosition?.(mainX, mainY);
+    this.shadowGraphics?.setPosition?.(mainX + 2, mainY + 2);
+    this.reliefGraphics?.setPosition?.(mainX, mainY);
+    this.valenceGraphics?.setPosition?.(mainX, mainY);
+    this.geigerGraphics?.setPosition?.(mainX, mainY);
+  }
+
   public update(
     time: number,
     delta: number,
@@ -925,15 +1100,25 @@ export class BohrBackgroundRenderer {
       this.dioramaPy = 0;
       this.geigerMotes = [];
       this.geigerGraphics?.clear?.();
-      this.deepOrbitalImage?.setPosition?.(this.centerX, this.centerY);
-      this.orbitalImage?.setPosition?.(this.centerX, this.centerY);
+      const wrappedX = this.centerX + this.wrapShiftX;
+      const wrappedY = this.centerY + this.wrapShiftY;
+      const wrappedDeepX = this.centerX + this.wrapShiftX * 0.6;
+      const wrappedDeepY = this.centerY + this.wrapShiftY * 0.6;
+      if (this.deepGridTileSprite) {
+        this.deepGridTileSprite.tilePositionX =
+          this.lastScrollX * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom;
+        this.deepGridTileSprite.tilePositionY =
+          this.lastScrollY * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom;
+      }
+      this.deepOrbitalImage?.setPosition?.(wrappedDeepX, wrappedDeepY);
+      this.orbitalImage?.setPosition?.(wrappedX, wrappedY);
       this.orbitalImage?.setScale?.(this.orbitalBaseScale);
       this.orbitalImage?.setAlpha?.(1);
-      this.shadowGraphics?.setPosition?.(this.centerX + 2, this.centerY + 2);
+      this.shadowGraphics?.setPosition?.(wrappedX + 2, wrappedY + 2);
       this.shadowGraphics?.setScale?.(1);
-      this.reliefGraphics?.setPosition?.(this.centerX, this.centerY);
+      this.reliefGraphics?.setPosition?.(wrappedX, wrappedY);
       this.reliefGraphics?.setScale?.(1);
-      this.valenceGraphics?.setPosition?.(this.centerX, this.centerY);
+      this.valenceGraphics?.setPosition?.(wrappedX, wrappedY);
       return;
     }
 
@@ -949,11 +1134,17 @@ export class BohrBackgroundRenderer {
       : 1 + this.beatPulse * (this.lastBeatIsDownbeat ? 0.012 : 0.006);
     const imageAlpha = muted ? 0.94 : 0.9 + this.beatPulse * 0.1;
 
-    const deepX = this.centerX - px * 16;
-    const deepY = this.centerY - py * 16;
-    const mainX = this.centerX - px * 10;
-    const mainY = this.centerY - py * 10;
+    const deepX = this.centerX + this.wrapShiftX * 0.6 - px * 24;
+    const deepY = this.centerY + this.wrapShiftY * 0.6 - py * 24;
+    const mainX = this.centerX + this.wrapShiftX - px * 16;
+    const mainY = this.centerY + this.wrapShiftY - py * 16;
 
+    if (this.deepGridTileSprite) {
+      this.deepGridTileSprite.tilePositionX =
+        this.lastScrollX * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + px * 24;
+      this.deepGridTileSprite.tilePositionY =
+        this.lastScrollY * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + py * 24;
+    }
     if (this.deepOrbitalImage) {
       this.deepOrbitalImage.setPosition?.(deepX, deepY);
     }
@@ -994,10 +1185,10 @@ export class BohrBackgroundRenderer {
     this.centerX = centerX;
     this.centerY = centerY;
 
-    const deepX = centerX - this.dioramaPx * 16;
-    const deepY = centerY - this.dioramaPy * 16;
-    const mainX = centerX - this.dioramaPx * 10;
-    const mainY = centerY - this.dioramaPy * 10;
+    const deepX = centerX + this.wrapShiftX * 0.6 - this.dioramaPx * 24;
+    const deepY = centerY + this.wrapShiftY * 0.6 - this.dioramaPy * 24;
+    const mainX = centerX + this.wrapShiftX - this.dioramaPx * 16;
+    const mainY = centerY + this.wrapShiftY - this.dioramaPy * 16;
 
     this.deepOrbitalImage?.setPosition?.(deepX, deepY);
     this.orbitalImage?.setPosition?.(mainX, mainY);
@@ -1005,6 +1196,10 @@ export class BohrBackgroundRenderer {
     this.reliefGraphics?.setPosition?.(mainX, mainY);
     this.valenceGraphics?.setPosition?.(mainX, mainY);
     this.geigerGraphics?.setPosition?.(mainX, mainY);
+  }
+
+  public getViewportLockedObjects(): Phaser.GameObjects.GameObject[] {
+    return this.deepGridTileSprite ? [this.deepGridTileSprite] : [];
   }
 
   public getCenter(): { x: number; y: number } {
@@ -1068,6 +1263,9 @@ export class BohrBackgroundRenderer {
       this.unsubCoherence();
       this.unsubCoherence = null;
     }
+    this.deepGridTileSprite?.destroy?.();
+    this.deepGridTileSprite = null;
+    this.deepGridTextureKey = null;
     this.deepOrbitalImage?.destroy?.();
     this.deepOrbitalImage = null;
     this.deepOrbitalTextureKey = null;

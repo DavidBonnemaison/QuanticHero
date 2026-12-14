@@ -245,6 +245,9 @@ export class CameraDirector {
       if (ctx.viewportFrameGraphics) {
         ctx.betaPipCamera.ignore?.(ctx.viewportFrameGraphics);
       }
+      for (const obj of ctx.bohrBackground?.getViewportLockedObjects?.() ?? []) {
+        ctx.betaPipCamera.ignore?.(obj);
+      }
       if (ctx.arenaBackdrop) {
         const bg = ctx.arenaBackdrop as { scrollFactorX?: number };
         if (bg.scrollFactorX === 0) {
@@ -649,7 +652,7 @@ export class CameraDirector {
       bgGfx.fillRect(0, 0, camW, camH);
     }
 
-    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os8`;
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os12`;
     const updatedAoKey = createViewportAoTexture(
       ctx as unknown as Phaser.Scene,
       aoKey,
@@ -657,16 +660,16 @@ export class CameraDirector {
       camH,
       12,
       topOffset,
-      8
+      12
     );
     if (updatedAoKey) {
       if (ctx.viewportAoOverlay?.active) {
         ctx.viewportAoOverlay.setTexture?.(updatedAoKey);
-        ctx.viewportAoOverlay.setDisplaySize?.(camW + 16, camH + 16);
+        ctx.viewportAoOverlay.setDisplaySize?.(camW + 24, camH + 24);
       } else if (typeof ctx.add?.image === 'function') {
-        const aoImg = ctx.add.image(-8, -8, updatedAoKey);
+        const aoImg = ctx.add.image(-12, -12, updatedAoKey);
         aoImg.setOrigin?.(0, 0);
-        aoImg.setDisplaySize?.(camW + 16, camH + 16);
+        aoImg.setDisplaySize?.(camW + 24, camH + 24);
         aoImg.setDepth?.(89);
         aoImg.setScrollFactor?.(0);
         ctx.viewportAoOverlay = aoImg;

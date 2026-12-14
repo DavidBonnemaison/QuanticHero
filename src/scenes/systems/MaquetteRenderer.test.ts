@@ -17,6 +17,7 @@ import {
   createArenaBackdropTexture,
   createExtrudedBlockTexture,
   createRecessedCavityTexture,
+  createSoftShadowDiscTexture,
   createViewportAoTexture,
   deriveBevelColors,
   drawCrackedTileBlock,
@@ -81,9 +82,9 @@ describe('MaquetteRenderer', () => {
 
     const baseL = hexToHsl('#667788').l;
     const bevel = deriveBevelColors('#667788');
-    expect(hexToHsl(bevel.topLeftChamfer).l).toBeCloseTo(baseL + 12, 0);
-    expect(hexToHsl(bevel.faceTop).l).toBeCloseTo(baseL + 4, 0);
-    expect(hexToHsl(bevel.faceBottom).l).toBeCloseTo(baseL - 3, 0);
+    expect(hexToHsl(bevel.topLeftChamfer).l).toBeCloseTo(baseL + 14, 0);
+    expect(hexToHsl(bevel.faceTop).l).toBeCloseTo(baseL + 5, 0);
+    expect(hexToHsl(bevel.faceBottom).l).toBeCloseTo(baseL - 4, 0);
     expect(hexToHsl(bevel.rightExtrude).l).toBeCloseTo(baseL - 14, 0);
     expect(hexToHsl(bevel.bottomExtrude).l).toBeCloseTo(baseL - 22, 0);
 
@@ -225,10 +226,10 @@ describe('MaquetteRenderer', () => {
     expect(key).toBe('bg-s');
     expect(mockCtx.createLinearGradient).toHaveBeenCalledTimes(4);
     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 390, 844);
-    expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 843, 390, 1);
-    expect(mockCtx.fillRect).toHaveBeenCalledWith(389, 0, 1, 844);
-    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.14)')).toBe(true);
-    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.05)')).toBe(true);
+    expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 842.5, 390, 1.5);
+    expect(mockCtx.fillRect).toHaveBeenCalledWith(388.5, 0, 1.5, 844);
+    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.19)')).toBe(true);
+    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.06)')).toBe(true);
     expect(mockCanvasTex.refresh).toHaveBeenCalledTimes(1);
   });
 
@@ -390,5 +391,12 @@ describe('MaquetteRenderer', () => {
     expect(aoKey).toBe('ao_os8');
     expect(createdCanvases[1].w).toBe(390 + 16);
     expect(createdCanvases[1].h).toBe(844 + 16);
+
+    const disc = createSoftShadowDiscTexture(mockScene, 20, 10);
+    expect(disc).not.toBeNull();
+    expect(disc?.logicalWidth).toBe(80);
+    expect(disc?.logicalHeight).toBe(80);
+    expect(createdCanvases[2].w).toBe(80);
+    expect(createdCanvases[2].h).toBe(80);
   });
 });

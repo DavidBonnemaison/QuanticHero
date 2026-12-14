@@ -181,8 +181,8 @@ export class LevelBuilder {
       ctx.arenaBackdrop = bgGfx;
     }
 
-    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena + 8 px diorama overscan
-    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os8`;
+    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena + 12 px diorama overscan
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os12`;
     const createdAoKey = createViewportAoTexture(
       ctx as unknown as Phaser.Scene,
       aoKey,
@@ -190,12 +190,12 @@ export class LevelBuilder {
       camH,
       12,
       topOffset,
-      8
+      12
     );
     if (createdAoKey && typeof ctx.add.image === 'function') {
-      const aoImg = ctx.add.image(-8, -8, createdAoKey);
+      const aoImg = ctx.add.image(-12, -12, createdAoKey);
       aoImg.setOrigin?.(0, 0);
-      aoImg.setDisplaySize?.(camW + 16, camH + 16);
+      aoImg.setDisplaySize?.(camW + 24, camH + 24);
       aoImg.setDepth?.(89);
       aoImg.setScrollFactor?.(0);
       ctx.viewportAoOverlay = aoImg;

@@ -10,6 +10,8 @@ function clamp(value: number, min: number, max: number): number {
 export interface DioramaUpdateInput {
   heroX: number;
   heroY: number;
+  heroVx?: number;
+  heroVy?: number;
   viewCenterX: number;
   viewCenterY: number;
   viewWidth: number;
@@ -224,10 +226,13 @@ export class DioramaDepthController {
     if (input.scrollX !== undefined) this.lastScrollX = input.scrollX;
     if (input.scrollY !== undefined) this.lastScrollY = input.scrollY;
 
-    const targetX = clamp(heroNormX * 0.85 + camVelNormX * 0.35, -1, 1);
-    const targetY = clamp(heroNormY * 0.85 + camVelNormY * 0.35, -1, 1);
+    const velNormX = clamp((input.heroVx ?? 0) / 360, -1, 1);
+    const velNormY = clamp((input.heroVy ?? 0) / 480, -1, 1);
 
-    const lerpFactor = 1 - (1 - 0.08) ** Math.min(3, dtMs / 16.6667);
+    const targetX = clamp(heroNormX * 0.85 + camVelNormX * 0.4 + velNormX * 0.4, -1, 1);
+    const targetY = clamp(heroNormY * 0.85 + camVelNormY * 0.4 + velNormY * 0.35, -1, 1);
+
+    const lerpFactor = 1 - (1 - 0.1) ** Math.min(3, dtMs / 16.6667);
     this.px = clamp(this.px + (targetX - this.px) * lerpFactor, -1, 1);
     this.py = clamp(this.py + (targetY - this.py) * lerpFactor, -1, 1);
 
@@ -247,15 +252,15 @@ export class DioramaDepthController {
 
   public getZ25ShadowOffset(): { dx: number; dy: number } {
     return {
-      dx: 6 - this.px * 2.5,
-      dy: 8 - this.py * 2.5
+      dx: 9 - this.px * 4,
+      dy: 12 - this.py * 4
     };
   }
 
   public getHeroFarShadowOffset(): { dx: number; dy: number } {
     return {
-      dx: 12 - this.px * 4,
-      dy: 16 - this.py * 4
+      dx: 14 - this.px * 5,
+      dy: 18 - this.py * 5
     };
   }
 

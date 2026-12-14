@@ -646,10 +646,10 @@ export class QuantumSystems {
     const { px: dioramaPx, py: dioramaPy } = isReduced
       ? { px: 0, py: 0 }
       : (ctx.dioramaDepth?.getVector?.() ?? { px: 0, py: 0 });
-    const shadowShift = {
-      dx: 6 - dioramaPx * 2.5,
-      dy: 8 - dioramaPy * 2.5
-    };
+    const shadowShift =
+      !isReduced && ctx.dioramaDepth?.getZ25ShadowOffset
+        ? ctx.dioramaDepth.getZ25ShadowOffset()
+        : { dx: 9 - dioramaPx * 4, dy: 12 - dioramaPy * 4 };
     const tier = ctx.coherenceSystem?.getTier?.() ?? 'x1';
     const isHighTier = tier === 'x3' || tier === 'HYPER';
     const downbeatImpulse = isReduced || isMuted ? 0 : beatPulseTracker.getDownbeatImpulse();

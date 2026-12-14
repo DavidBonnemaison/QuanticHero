@@ -624,15 +624,24 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   }
   public syncViewportAoParallax(): void {
     const cam = this.cameras?.main;
-    const aoOverlay = this.viewportAoOverlay;
-    if (!cam || cam.zoom <= 0 || !aoOverlay || aoOverlay.active === false) return;
+    if (!cam || cam.zoom <= 0) return;
     const inv = 1 / cam.zoom;
     const offsetX = (cam.width / 2) * (1 - inv);
     const offsetY = (cam.height / 2) * (1 - inv);
     const reduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
     const { px, py } = reduced ? { px: 0, py: 0 } : this.dioramaDepth.getVector();
-    aoOverlay.setScale?.(inv);
-    aoOverlay.setPosition?.(offsetX + (-8 - px * 3) * inv, offsetY + (-8 - py * 3) * inv);
+    const aoOverlay = this.viewportAoOverlay;
+    if (aoOverlay && aoOverlay.active !== false) {
+      aoOverlay.setScale?.(inv);
+      aoOverlay.setPosition?.(offsetX + (-12 - px * 5) * inv, offsetY + (-12 - py * 5) * inv);
+    }
+    this.bohrBackground?.syncCameraViewport?.(
+      cam.width,
+      cam.height,
+      cam.zoom,
+      cam.scrollX ?? 0,
+      cam.scrollY ?? 0
+    );
   }
   public syncHudTransform(): void {
     this.hudController.syncHudTransform();
@@ -1031,6 +1040,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.dioramaDepth.update(delta, {
         heroX: focusedHero?.x ?? viewCenterX,
         heroY: focusedHero?.y ?? viewCenterY,
+        heroVx: focusedHero?.body?.velocity?.x ?? 0,
+        heroVy: focusedHero?.body?.velocity?.y ?? 0,
         viewCenterX,
         viewCenterY,
         viewWidth: viewW,

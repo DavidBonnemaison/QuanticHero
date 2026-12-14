@@ -53,12 +53,12 @@ describe('DioramaDepthController', () => {
       dy: -controller.getVector().py * 16
     });
     expect(controller.getZ25ShadowOffset()).toEqual({
-      dx: 6 - controller.getVector().px * 2.5,
-      dy: 8 - controller.getVector().py * 2.5
+      dx: 9 - controller.getVector().px * 4,
+      dy: 12 - controller.getVector().py * 4
     });
     expect(controller.getHeroFarShadowOffset()).toEqual({
-      dx: 12 - controller.getVector().px * 4,
-      dy: 16 - controller.getVector().py * 4
+      dx: 14 - controller.getVector().px * 5,
+      dy: 18 - controller.getVector().py * 5
     });
 
     const azimuth = controller.getLightAzimuthDeg(600, 0, false);
@@ -142,5 +142,28 @@ describe('DioramaDepthController', () => {
     );
     expect(nearBumperEffects.materialBounce?.color).toBe(0xd9a13b);
     expect(nearBumperEffects.materialBounce?.dirX).toBeGreaterThan(0.9);
+  });
+
+  it('produces velocity-driven parallax even when centered in follow camera mode', () => {
+    const controller = new DioramaDepthController();
+    for (let i = 0; i < 8; i++) {
+      controller.update(16.67, {
+        heroX: 400,
+        heroY: 300,
+        heroVx: 300,
+        heroVy: -240,
+        viewCenterX: 400,
+        viewCenterY: 300,
+        viewWidth: 800,
+        viewHeight: 600,
+        scrollX: 120 + i * 5,
+        scrollY: 0
+      });
+    }
+    const vec = controller.getVector();
+    expect(vec.px).toBeGreaterThan(0.15);
+    expect(vec.py).toBeLessThan(-0.08);
+    expect(vec.px).toBeLessThanOrEqual(1);
+    expect(vec.py).toBeGreaterThanOrEqual(-1);
   });
 });

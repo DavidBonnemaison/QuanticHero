@@ -37,8 +37,8 @@ export const LIGHTNESS_FLOOR_PCT = 16;
 export const BLOCK_SHADOW_PAD = {
   left: 16,
   top: 16,
-  right: 32,
-  bottom: 34
+  right: 36,
+  bottom: 38
 } as const;
 
 const MAX_CACHED_TEXTURES_PER_MANAGER = 512;
@@ -189,10 +189,10 @@ export function deriveBevelColors(frontHex: string | number): BevelColors {
   const rightL = clampLightness(Math.max(rawRightL, Math.min(faceL - 2, bottomL + 3)));
 
   return {
-    topLeftChamfer: hslToNumber(h, s, clampLightness(l + 12)),
-    faceTop: hslToNumber(h, s, clampLightness(l + 4)),
+    topLeftChamfer: hslToNumber(h, s, clampLightness(l + 14)),
+    faceTop: hslToNumber(h, s, clampLightness(l + 5)),
     face: l >= LIGHTNESS_FLOOR_PCT && l <= 96 ? baseNum : hslToNumber(h, s, faceL),
-    faceBottom: hslToNumber(h, s, clampLightness(l - 3)),
+    faceBottom: hslToNumber(h, s, clampLightness(l - 4)),
     rightExtrude: hslToNumber(h, s, rightL),
     bottomExtrude: hslToNumber(h, s, bottomL)
   };
@@ -241,7 +241,8 @@ function getOrCreateCanvasContext(
   key: string,
   logicalWidth: number,
   logicalHeight: number,
-  allowOverwrite = false
+  allowOverwrite = false,
+  forceDpr?: number
 ): {
   canvasTex: CanvasLikeTexture;
   ctx: CanvasRenderingContext2D;
@@ -264,7 +265,7 @@ function getOrCreateCanvasContext(
             canvasTex: existingTex,
             ctx: existingCtx,
             alreadyCached: true,
-            dpr: resolveSafeCanvasDpr(logicalWidth, logicalHeight)
+            dpr: forceDpr ?? resolveSafeCanvasDpr(logicalWidth, logicalHeight)
           };
         }
       } else if (typeof scene.textures.remove === 'function') {
@@ -272,7 +273,7 @@ function getOrCreateCanvasContext(
       }
     }
 
-    const dpr = resolveSafeCanvasDpr(logicalWidth, logicalHeight);
+    const dpr = forceDpr ?? resolveSafeCanvasDpr(logicalWidth, logicalHeight);
     const physW = Math.max(1, Math.ceil(logicalWidth * dpr));
     const physH = Math.max(1, Math.ceil(logicalHeight * dpr));
     const canvasTex = scene.textures.createCanvas(
@@ -318,58 +319,58 @@ export function drawViewportAoToContext(
   const ih = drawBorderOnly ? Math.max(1, arenaH - t * 2) : height;
   const pad = Math.max(0, overscanPx);
 
-  // Top internal AO vignette (32 px + overscan bleeding behind top frame, 0.14 -> 0)
-  const topDepth = Math.min(32, ih);
+  // Top internal AO vignette (42 px + overscan bleeding behind top frame, 0.19 -> 0)
+  const topDepth = Math.min(42, ih);
   const topGrad = ctx.createLinearGradient(ix, iy, ix, iy + topDepth);
-  topGrad.addColorStop(0, shadowColorRgba(0.14));
+  topGrad.addColorStop(0, shadowColorRgba(0.19));
   topGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = topGrad;
   ctx.fillRect(ix - pad, iy, iw + pad * 2, topDepth);
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.14);
+    ctx.fillStyle = shadowColorRgba(0.19);
     ctx.fillRect(ix - pad, iy - pad, iw + pad * 2, pad);
   }
 
-  // Left internal AO vignette (32 px + overscan bleeding behind left frame, 0.14 -> 0)
-  const leftDepth = Math.min(32, iw);
+  // Left internal AO vignette (42 px + overscan bleeding behind left frame, 0.19 -> 0)
+  const leftDepth = Math.min(42, iw);
   const leftGrad = ctx.createLinearGradient(ix, iy, ix + leftDepth, iy);
-  leftGrad.addColorStop(0, shadowColorRgba(0.14));
+  leftGrad.addColorStop(0, shadowColorRgba(0.19));
   leftGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = leftGrad;
   ctx.fillRect(ix, iy - pad, leftDepth, ih + pad * 2);
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.14);
+    ctx.fillStyle = shadowColorRgba(0.19);
     ctx.fillRect(ix - pad, iy - pad, pad, ih + pad * 2);
   }
 
-  // Bottom AO vignette (12 px + overscan, 0.05 -> 0)
-  const bottomDepth = Math.min(12, ih);
+  // Bottom AO vignette (16 px + overscan, 0.06 -> 0)
+  const bottomDepth = Math.min(16, ih);
   const bottomGrad = ctx.createLinearGradient(ix, iy + ih, ix, iy + ih - bottomDepth);
-  bottomGrad.addColorStop(0, shadowColorRgba(0.05));
+  bottomGrad.addColorStop(0, shadowColorRgba(0.06));
   bottomGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = bottomGrad;
   ctx.fillRect(ix - pad, iy + ih - bottomDepth, iw + pad * 2, bottomDepth);
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.05);
+    ctx.fillStyle = shadowColorRgba(0.06);
     ctx.fillRect(ix - pad, iy + ih, iw + pad * 2, pad);
   }
 
-  // Right AO vignette (12 px + overscan, 0.05 -> 0)
-  const rightDepth = Math.min(12, iw);
+  // Right AO vignette (16 px + overscan, 0.06 -> 0)
+  const rightDepth = Math.min(16, iw);
   const rightGrad = ctx.createLinearGradient(ix + iw, iy, ix + iw - rightDepth, iy);
-  rightGrad.addColorStop(0, shadowColorRgba(0.05));
+  rightGrad.addColorStop(0, shadowColorRgba(0.06));
   rightGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = rightGrad;
   ctx.fillRect(ix + iw - rightDepth, iy - pad, rightDepth, ih + pad * 2);
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.05);
+    ctx.fillStyle = shadowColorRgba(0.06);
     ctx.fillRect(ix + iw, iy - pad, pad, ih + pad * 2);
   }
 
-  // 1 px bottom/right inner highlight catching 315° light
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
-  ctx.fillRect(ix - pad, iy + ih - 1, iw + pad * 2, 1);
-  ctx.fillRect(ix + iw - 1, iy - pad, 1, ih + pad * 2);
+  // 1.5 px bottom/right inner highlight catching 315° light
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.fillRect(ix - pad, iy + ih - 1.5, iw + pad * 2, 1.5);
+  ctx.fillRect(ix + iw - 1.5, iy - pad, 1.5, ih + pad * 2);
 }
 
 /**
@@ -657,8 +658,8 @@ export function createExtrudedBlockTexture(
 ): CachedBlockTexture | null {
   const w = Math.max(1, Math.round(opts.width));
   const h = Math.max(1, Math.round(opts.height));
-  const ext = Math.max(0, Math.round(opts.depthPx ?? 9));
-  const chamfer = Math.min(opts.chamferSize ?? 2.5, w * 0.35, h * 0.35);
+  const ext = Math.max(0, Math.round(opts.depthPx ?? 12));
+  const chamfer = Math.min(opts.chamferSize ?? 3, w * 0.35, h * 0.35);
   const frontNorm = numberToHex(hexToNumber(opts.frontHex));
   const sides = opts.wallKickSides ?? 'both';
   const matter = opts.matterState ?? 'solid';
@@ -899,21 +900,21 @@ export function createBlockShadowTexture(
   scene: Phaser.Scene,
   width: number,
   height: number,
-  depthPx = 9,
-  blurPx = 10
+  depthPx = 12,
+  blurPx = 14
 ): CachedBlockTexture | null {
   const w = Math.max(4, Math.round(width));
   const h = Math.max(4, Math.round(height));
   const ext = Math.max(0, Math.round(depthPx));
   const safeBlur = Math.max(2, Math.round(blurPx));
-  const pad = Math.max(12, safeBlur + 4);
+  const pad = Math.max(20, safeBlur + 14);
   const padLeft = pad;
   const padTop = pad;
   const logicalWidth = w + ext + pad * 2;
   const logicalHeight = h + ext + pad * 2;
   const key = `maq_shad_${w}_${h}_${ext}_${safeBlur}`;
 
-  const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
+  const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight, false, 1);
   if (!created) return null;
   if (created.alreadyCached) {
     return { key, padLeft, padTop, logicalWidth, logicalHeight };
@@ -924,12 +925,17 @@ export function createBlockShadowTexture(
   const y0 = padTop;
 
   if (typeof ctx.beginPath === 'function') {
+    const useOffCanvasCaster = typeof ctx.translate === 'function';
+    const off = useOffCanvasCaster ? Math.max(512, logicalWidth + logicalHeight + 128) : 0;
     ctx.save?.();
-    ctx.shadowColor = SHADOW_COLOR_STR;
+    if (useOffCanvasCaster) {
+      ctx.translate?.(off, 0);
+    }
+    ctx.shadowColor = shadowColorRgba(0.24);
     ctx.shadowBlur = safeBlur;
-    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetX = -off;
     ctx.shadowOffsetY = 0;
-    ctx.fillStyle = 'rgba(38, 42, 54, 0.16)';
+    ctx.fillStyle = useOffCanvasCaster ? '#262a36' : shadowColorRgba(0.22);
     fillPathPoly(ctx, [
       [x0, y0],
       [x0 + w, y0],
@@ -949,6 +955,58 @@ export function createBlockShadowTexture(
 }
 
 /**
+ * Pre-renders a soft blurred circular drop shadow disc onto a dpr=1 CanvasTexture
+ * via an opaque off-canvas caster so Hero H4's distant shadow blends smoothly onto Z0/Z1.
+ */
+export function createSoftShadowDiscTexture(
+  scene: Phaser.Scene,
+  radiusPx = 20,
+  blurPx = 10
+): CachedBlockTexture | null {
+  const r = Math.max(4, Math.round(radiusPx));
+  const safeBlur = Math.max(2, Math.round(blurPx));
+  const pad = Math.max(16, safeBlur + 10);
+  const logicalWidth = (r + pad) * 2;
+  const logicalHeight = logicalWidth;
+  const key = `maq_soft_disc_${r}_${safeBlur}`;
+
+  const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight, false, 1);
+  if (!created) return null;
+  if (created.alreadyCached) {
+    return { key, padLeft: pad, padTop: pad, logicalWidth, logicalHeight };
+  }
+
+  const { canvasTex, ctx } = created;
+  const cx = logicalWidth / 2;
+  const cy = logicalHeight / 2;
+
+  if (typeof ctx.beginPath === 'function' && typeof ctx.arc === 'function') {
+    const useOffCanvasCaster = typeof ctx.translate === 'function';
+    const off = useOffCanvasCaster ? Math.max(512, logicalWidth + logicalHeight + 128) : 0;
+    ctx.save?.();
+    if (useOffCanvasCaster) {
+      ctx.translate?.(off, 0);
+    }
+    ctx.shadowColor = shadowColorRgba(0.16);
+    ctx.shadowBlur = safeBlur;
+    ctx.shadowOffsetX = -off;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = useOffCanvasCaster ? '#262a36' : shadowColorRgba(0.16);
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.closePath?.();
+    ctx.fill?.();
+    ctx.restore?.();
+  } else {
+    ctx.fillStyle = shadowColorRgba(0.16);
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+
+  canvasTex.refresh?.();
+  return { key, padLeft: pad, padTop: pad, logicalWidth, logicalHeight };
+}
+
+/**
  * Pre-renders a breakable cracked tile assembly onto a cached CanvasTexture
  * with soft drop shadow, 1.5 px seams, and ochre #D9A13B perimeter rim.
  */
@@ -961,7 +1019,7 @@ export function createCrackedBlockTexture(
 ): CachedBlockTexture | null {
   const w = Math.max(12, Math.round(width));
   const h = Math.max(8, Math.round(height));
-  const ext = 7;
+  const ext = 9;
   const frontNorm = numberToHex(hexToNumber(frontHex));
   const padLeft = castShadow ? BLOCK_SHADOW_PAD.left : 6;
   const padTop = castShadow ? BLOCK_SHADOW_PAD.top : 6;
