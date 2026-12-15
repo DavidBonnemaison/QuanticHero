@@ -156,18 +156,19 @@ describe('HudController', () => {
     hud.createHUD();
     expect(ctx.hudContainer).not.toBeNull();
     expect(ctx.pauseButtonLabel?.text).toBe('≡');
+    expect(ctx.pauseButtonBg?.x).toBe(767);
     expect(ctx.levelIdentifierText?.text).toBe('H · Z=1');
     expect(ctx.objectiveIconsText?.text).toBe('○ ☆ ◇');
     expect(ctx.phaseIndicatorText).toBeNull();
     expect(ctx.dilationIndicatorText).toBeNull();
-    expect(ctx.timerText.x).toBe(790);
+    expect(ctx.timerText.x).toBe(158);
     expect(ctx.timerText.text).toBe('00.00s');
 
-    // Bottom-left 52x52 full restart button with alpha 0.45
-    expect(ctx.thumbRestartBg?.x).toBe(38);
-    expect(ctx.thumbRestartBg?.y).toBe(562);
-    expect(ctx.thumbRestartBg?.alpha).toBe(0.45);
-    expect(ctx.thumbRestartLabel?.alpha).toBe(0.45);
+    // Bottom-left 45° dock restart button with crisp dark slate icon over #F6F3EC card
+    expect(ctx.thumbRestartBg?.x).toBe(32);
+    expect(ctx.thumbRestartBg?.y).toBe(546);
+    expect(ctx.thumbRestartBg?.alpha).toBe(0);
+    expect(ctx.thumbRestartLabel?.alpha).toBe(1);
 
     // Dirty-checked timer updates only when string or color changes
     ctx.dilatedElapsedMs = 1230;
@@ -181,13 +182,13 @@ describe('HudController', () => {
 
     // Reposition on resize
     hud.repositionOnResize(1280, 800);
-    expect(ctx.levelIdentifierText?.x).toBe(640);
-    expect(ctx.timerText.x).toBe(1270);
-    expect(ctx.splitDeltaText?.x).toBe(1270);
-    expect(ctx.thumbRestartBg?.x).toBe(38);
-    expect(ctx.thumbRestartBg?.y).toBe(762);
-    expect(ctx.quantumActionBtnBg?.x).toBe(1236);
-    expect(ctx.quantumActionBtnBg?.y).toBe(756);
+    expect(ctx.levelIdentifierText?.x).toBe(18);
+    expect(ctx.timerText.x).toBe(158);
+    expect(ctx.splitDeltaText?.x).toBe(1219);
+    expect(ctx.thumbRestartBg?.x).toBe(32);
+    expect(ctx.thumbRestartBg?.y).toBe(746);
+    expect(ctx.quantumActionBtnBg?.x).toBe(1248);
+    expect(ctx.quantumActionBtnBg?.y).toBe(746);
   });
 
   it('syncHudTransform compensates for camera zoom including pauseModalOverlay', () => {
@@ -304,7 +305,7 @@ describe('HudController', () => {
     hud.updateTimerAndIndicators();
     expect(ctx.coherenceTierText?.visible).toBe(true);
     expect(ctx.coherenceTierText?.text).toBe('HYPER');
-    expect(ctx.coherenceTierText?.setColor).toHaveBeenCalledWith('#fbbf24');
+    expect(ctx.coherenceTierText?.setColor).toHaveBeenCalledWith('#D9A13B');
     // Section 3.4: Recessed bottom Flow groove; ZERO purple #c084fc or side-edge left/right vertical bars
     expect(ctx.coherenceBarGraphics?.fillStyle).not.toHaveBeenCalledWith(
       0xc084fc,
@@ -317,12 +318,7 @@ describe('HudController', () => {
       expect.any(Number)
     );
     expect(ctx.coherenceBarGraphics?.fillStyle).toHaveBeenCalledWith(0xd9a13b, expect.any(Number));
-    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(
-      expect.any(Number),
-      582,
-      expect.any(Number),
-      4
-    );
+    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(18, 585, expect.any(Number), 7);
 
     // With reducedEffects enabled, HYPER badge does not pulse scale
     useGameStore.setState({ reducedEffects: true });
@@ -417,8 +413,8 @@ describe('HudController', () => {
     expect(ctx.quantumActionBtnZone?.visible).toBe(true);
 
     hud.repositionOnResize(390, 844);
-    expect(ctx.quantumActionBtnBg?.x).toBe(346);
-    expect(ctx.quantumActionBtnBg?.y).toBe(800);
+    expect(ctx.quantumActionBtnBg?.x).toBe(358);
+    expect(ctx.quantumActionBtnBg?.y).toBe(790);
 
     const zone = ctx.quantumActionBtnZone as unknown as {
       listeners: Map<string, Array<() => void>>;
@@ -508,27 +504,35 @@ describe('HudController', () => {
     shareSpy.mockRestore();
   });
 
-  it('lays out 390x844 minimal top bar with [≡], center identifier/icons, and right chrono without overlap', () => {
+  it('lays out 390x844 Maquette Épurée ivory top HUD card with eyebrow/element, chrono + 3 chips, and right [≡] without overlap', () => {
     const ctx = makeHudContext();
     ctx.cameras.main.width = 390;
     ctx.cameras.main.height = 844;
     const hud = new HudController(ctx);
     hud.createHUD();
 
-    // Left [≡] occupies [0, 44]
-    expect(ctx.pauseButtonBg?.x).toBe(22);
-    // Center identifier at 195
-    expect(ctx.levelIdentifierText?.x).toBe(195);
-    expect(ctx.objectiveIconsText?.x).toBe(195);
-    // Right chrono right-aligned at 380
-    expect(ctx.timerText.x).toBe(380);
-    expect(ctx.splitDeltaText?.x).toBe(380);
-    // All stay cleanly inside the 44px top bar
-    expect(ctx.levelIdentifierText?.y).toBeLessThan(44);
-    expect(ctx.objectiveIconsText?.y).toBeLessThan(44);
-    expect(ctx.timerText.y).toBeLessThan(44);
-    expect(ctx.splitDeltaText?.y).toBeLessThan(44);
-    expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0x0b0f19, 1);
+    // Right slate [≡] button at (357, 30)
+    expect(ctx.pauseButtonBg?.x).toBe(357);
+    // Left eyebrow & element column at x=18
+    expect(ctx.hudEyebrowText?.x).toBe(18);
+    expect(ctx.levelIdentifierText?.x).toBe(18);
+    // Center chrono at x=118 and strictly increasing non-overlapping objective chips inside [118, 329]
+    expect(ctx.timerText.x).toBe(118);
+    expect(ctx.splitDeltaText?.x).toBe(329);
+    const clearX = ctx.objectiveClearText?.x ?? -1;
+    const goldX = ctx.objectiveGoldText?.x ?? -1;
+    const chalX = ctx.objectiveChallengeText?.x ?? -1;
+    expect(clearX).toBeGreaterThan(118);
+    expect(goldX).toBeGreaterThan(clearX);
+    expect(chalX).toBeGreaterThan(goldX);
+    expect(chalX).toBeLessThan(329);
+    // All stay cleanly inside the 60px top cream bar
+    expect(ctx.hudEyebrowText?.y).toBeLessThan(60);
+    expect(ctx.levelIdentifierText?.y).toBeLessThan(60);
+    expect(ctx.timerText.y).toBeLessThan(60);
+    expect(ctx.splitDeltaText?.y).toBeLessThan(60);
+    expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0xece7dc, 1);
+    expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0xf6f3ec, 1);
   });
 
   it('attaches toasts and level titles to hudContainer and destroys them via clearActiveOverlays before tween killAll', () => {

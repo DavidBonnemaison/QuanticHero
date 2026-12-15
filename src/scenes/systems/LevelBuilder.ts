@@ -7,7 +7,7 @@ import { PHYSICS } from '../../physics/constants';
 import { useGameStore } from '../../store';
 import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
-import { HUD_TOP_BAR_HEIGHT } from './HudController';
+import { HUD_BOTTOM_FRAME_HEIGHT, HUD_TOP_BAR_HEIGHT } from './HudController';
 import { clearActiveOverlays } from './HudOverlayRenderer';
 import { createViewportAoTexture, drawViewportFrame, hexToNumber } from './MaquetteRenderer';
 import {
@@ -182,7 +182,8 @@ export class LevelBuilder {
     }
 
     // Permanent scrollFactor 0 internal AO vignette covering 100% of arena + 12 px diorama overscan
-    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os12`;
+    const bottomFrame = ctx.acceleratorMode ? 12 : HUD_BOTTOM_FRAME_HEIGHT;
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_b${bottomFrame}_os12`;
     const createdAoKey = createViewportAoTexture(
       ctx as unknown as Phaser.Scene,
       aoKey,
@@ -190,7 +191,8 @@ export class LevelBuilder {
       camH,
       12,
       topOffset,
-      12
+      12,
+      bottomFrame
     );
     if (createdAoKey && typeof ctx.add.image === 'function') {
       const aoImg = ctx.add.image(-12, -12, createdAoKey);
@@ -206,7 +208,7 @@ export class LevelBuilder {
       frameGfx.setScrollFactor?.(0);
       frameGfx.setDepth?.(90);
       if (typeof frameGfx.fillRect === 'function' && typeof frameGfx.lineBetween === 'function') {
-        drawViewportFrame(frameGfx, camW, camH, 12, topOffset);
+        drawViewportFrame(frameGfx, camW, camH, 12, topOffset, bottomFrame);
       }
       ctx.viewportFrameGraphics = frameGfx;
     }

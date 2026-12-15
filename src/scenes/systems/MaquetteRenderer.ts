@@ -308,69 +308,87 @@ export function drawViewportAoToContext(
   frameThickness = 12,
   topOffset = 0,
   drawBorderOnly = true,
-  overscanPx = 0
+  overscanPx = 0,
+  bottomFrameThickness = frameThickness
 ): void {
   const safeTop = Math.max(0, Math.min(height - 16, topOffset));
   const arenaH = Math.max(16, height - safeTop);
   const t = Math.max(4, Math.min(frameThickness, Math.min(width, arenaH) * 0.25));
+  const bt = Math.max(0, Math.min(bottomFrameThickness, arenaH * 0.3));
   const ix = drawBorderOnly ? overscanPx + t : 0;
   const iy = drawBorderOnly ? overscanPx + safeTop + t : 0;
   const iw = drawBorderOnly ? Math.max(1, width - t * 2) : width;
-  const ih = drawBorderOnly ? Math.max(1, arenaH - t * 2) : height;
+  const ih = drawBorderOnly ? Math.max(1, arenaH - t - bt) : height;
   const pad = Math.max(0, overscanPx);
 
-  // Top internal AO vignette (42 px + overscan bleeding behind top frame, 0.19 -> 0)
-  const topDepth = Math.min(42, ih);
+  // Top internal AO vignette — stage 1 broad studio falloff (56 px, 0.17 -> 0) + stage 2 tight ledge (14 px, 0.22 -> 0)
+  const topDepth = Math.min(56, ih);
   const topGrad = ctx.createLinearGradient(ix, iy, ix, iy + topDepth);
-  topGrad.addColorStop(0, shadowColorRgba(0.19));
+  topGrad.addColorStop(0, shadowColorRgba(0.17));
   topGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = topGrad;
   ctx.fillRect(ix - pad, iy, iw + pad * 2, topDepth);
+
+  const topInner = Math.min(14, ih);
+  const topInnerGrad = ctx.createLinearGradient(ix, iy, ix, iy + topInner);
+  topInnerGrad.addColorStop(0, shadowColorRgba(0.22));
+  topInnerGrad.addColorStop(1, shadowColorRgba(0));
+  ctx.fillStyle = topInnerGrad;
+  ctx.fillRect(ix - pad, iy, iw + pad * 2, topInner);
+
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.19);
+    ctx.fillStyle = shadowColorRgba(0.24);
     ctx.fillRect(ix - pad, iy - pad, iw + pad * 2, pad);
   }
 
-  // Left internal AO vignette (42 px + overscan bleeding behind left frame, 0.19 -> 0)
-  const leftDepth = Math.min(42, iw);
+  // Left internal AO vignette — stage 1 broad studio falloff (56 px, 0.17 -> 0) + stage 2 tight ledge (14 px, 0.22 -> 0)
+  const leftDepth = Math.min(56, iw);
   const leftGrad = ctx.createLinearGradient(ix, iy, ix + leftDepth, iy);
-  leftGrad.addColorStop(0, shadowColorRgba(0.19));
+  leftGrad.addColorStop(0, shadowColorRgba(0.17));
   leftGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = leftGrad;
   ctx.fillRect(ix, iy - pad, leftDepth, ih + pad * 2);
+
+  const leftInner = Math.min(14, iw);
+  const leftInnerGrad = ctx.createLinearGradient(ix, iy, ix + leftInner, iy);
+  leftInnerGrad.addColorStop(0, shadowColorRgba(0.22));
+  leftInnerGrad.addColorStop(1, shadowColorRgba(0));
+  ctx.fillStyle = leftInnerGrad;
+  ctx.fillRect(ix, iy - pad, leftInner, ih + pad * 2);
+
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.19);
+    ctx.fillStyle = shadowColorRgba(0.24);
     ctx.fillRect(ix - pad, iy - pad, pad, ih + pad * 2);
   }
 
-  // Bottom AO vignette (16 px + overscan, 0.06 -> 0)
-  const bottomDepth = Math.min(16, ih);
+  // Bottom AO vignette (20 px + overscan, 0.07 -> 0)
+  const bottomDepth = Math.min(20, ih);
   const bottomGrad = ctx.createLinearGradient(ix, iy + ih, ix, iy + ih - bottomDepth);
-  bottomGrad.addColorStop(0, shadowColorRgba(0.06));
+  bottomGrad.addColorStop(0, shadowColorRgba(0.07));
   bottomGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = bottomGrad;
   ctx.fillRect(ix - pad, iy + ih - bottomDepth, iw + pad * 2, bottomDepth);
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.06);
+    ctx.fillStyle = shadowColorRgba(0.07);
     ctx.fillRect(ix - pad, iy + ih, iw + pad * 2, pad);
   }
 
-  // Right AO vignette (16 px + overscan, 0.06 -> 0)
-  const rightDepth = Math.min(16, iw);
+  // Right AO vignette (20 px + overscan, 0.07 -> 0)
+  const rightDepth = Math.min(20, iw);
   const rightGrad = ctx.createLinearGradient(ix + iw, iy, ix + iw - rightDepth, iy);
-  rightGrad.addColorStop(0, shadowColorRgba(0.06));
+  rightGrad.addColorStop(0, shadowColorRgba(0.07));
   rightGrad.addColorStop(1, shadowColorRgba(0));
   ctx.fillStyle = rightGrad;
   ctx.fillRect(ix + iw - rightDepth, iy - pad, rightDepth, ih + pad * 2);
   if (pad > 0) {
-    ctx.fillStyle = shadowColorRgba(0.06);
+    ctx.fillStyle = shadowColorRgba(0.07);
     ctx.fillRect(ix + iw, iy - pad, pad, ih + pad * 2);
   }
 
-  // 1.5 px bottom/right inner highlight catching 315° light
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-  ctx.fillRect(ix - pad, iy + ih - 1.5, iw + pad * 2, 1.5);
-  ctx.fillRect(ix + iw - 1.5, iy - pad, 1.5, ih + pad * 2);
+  // 2 px bottom/right luminous inner catch-light catching 315° light
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+  ctx.fillRect(ix - pad, iy + ih - 2, iw + pad * 2, 2);
+  ctx.fillRect(ix + iw - 2, iy - pad, 2, ih + pad * 2);
 }
 
 /**
@@ -429,7 +447,8 @@ export function createViewportAoTexture(
   height: number,
   frameThickness = 12,
   topOffset = 0,
-  overscanPx = 0
+  overscanPx = 0,
+  bottomFrameThickness = frameThickness
 ): string | null {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
@@ -457,7 +476,7 @@ export function createViewportAoTexture(
     if (!ctx) return null;
 
     ctx.clearRect?.(0, 0, cw, ch);
-    drawViewportAoToContext(ctx, w, h, frameThickness, topOffset, true, pad);
+    drawViewportAoToContext(ctx, w, h, frameThickness, topOffset, true, pad, bottomFrameThickness);
     canvasTex.refresh?.();
     return key;
   } catch {
@@ -473,13 +492,15 @@ export function drawViewportFrame(
   width: number,
   height: number,
   frameThickness = 12,
-  topOffset = 0
+  topOffset = 0,
+  bottomFrameThickness?: number
 ): void {
   const safeTop = Math.max(0, Math.min(height - 16, topOffset));
   const arenaH = Math.max(16, height - safeTop);
   const t = Math.max(4, Math.min(frameThickness, Math.min(width, arenaH) * 0.25));
+  const bt = Math.max(4, Math.min(bottomFrameThickness ?? t, arenaH * 0.25));
   const innerW = Math.max(0, width - t * 2);
-  const innerH = Math.max(0, arenaH - t * 2);
+  const innerH = Math.max(0, arenaH - t - bt);
 
   graphics.setDepth?.(90);
   graphics.setScrollFactor?.(0);
@@ -487,25 +508,30 @@ export function drawViewportFrame(
   // Outer maquette frame bars
   graphics.fillStyle(MAQUETTE_FRAME_HEX, 1);
   graphics.fillRect(0, safeTop, width, t);
-  graphics.fillRect(0, safeTop + arenaH - t, width, t);
+  graphics.fillRect(0, safeTop + arenaH - bt, width, bt);
   graphics.fillRect(0, safeTop + t, t, innerH);
   graphics.fillRect(width - t, safeTop + t, t, innerH);
 
-  // Subtle 315° inset bevel along the recessed opening
-  graphics.fillStyle(SHADOW_TINT, 0.16);
-  graphics.fillRect(t, safeTop + t, innerW, Math.min(2, innerH));
-  graphics.fillRect(t, safeTop + t, Math.min(2, innerW), innerH);
+  // Recessed 5 px top & left 3D inner wall ledge inside shadowbox opening
+  graphics.fillStyle(0xc6c0b4, 0.55);
+  graphics.fillRect(t, safeTop + t, innerW, Math.min(4, innerH));
+  graphics.fillRect(t, safeTop + t, Math.min(4, innerW), innerH);
 
-  graphics.fillStyle(0xffffff, 0.72);
-  graphics.fillRect(t, safeTop + arenaH - t - 1.5, innerW, 1.5);
-  graphics.fillRect(width - t - 1.5, safeTop + t, 1.5, innerH);
+  graphics.fillStyle(SHADOW_TINT, 0.28);
+  graphics.fillRect(t, safeTop + t, innerW, Math.min(1.5, innerH));
+  graphics.fillRect(t, safeTop + t, Math.min(1.5, innerW), innerH);
+
+  // Crisp 2 px white catch-light bevel along bottom & right inner edges
+  graphics.fillStyle(0xffffff, 0.88);
+  graphics.fillRect(t, safeTop + arenaH - bt - 2, innerW, 2);
+  graphics.fillRect(width - t - 2, safeTop + t, 2, innerH);
 
   // Crisp miter corner seams & rim hairline
   graphics.lineStyle(1, 0xd4cec2, 0.85);
   graphics.lineBetween(0, safeTop, t, safeTop + t);
   graphics.lineBetween(width, safeTop, width - t, safeTop + t);
-  graphics.lineBetween(0, safeTop + arenaH, t, safeTop + arenaH - t);
-  graphics.lineBetween(width, safeTop + arenaH, width - t, safeTop + arenaH - t);
+  graphics.lineBetween(0, safeTop + arenaH, t, safeTop + arenaH - bt);
+  graphics.lineBetween(width, safeTop + arenaH, width - t, safeTop + arenaH - bt);
   graphics.strokeRect?.(t, safeTop + t, innerW, innerH);
 }
 
@@ -730,6 +756,27 @@ export function createExtrudedBlockTexture(
       [x0 + w + ext, y0 + h + ext],
       [x0 + ext, y0 + h + ext]
     ]);
+
+    if (
+      typeof ctx.beginPath === 'function' &&
+      typeof ctx.moveTo === 'function' &&
+      typeof ctx.stroke === 'function'
+    ) {
+      ctx.save?.();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(x0 + w, y0);
+      ctx.lineTo(x0 + w + ext, y0 + ext);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(x0 + w, y0 + h);
+      ctx.lineTo(x0 + w + ext, y0 + h + ext);
+      ctx.stroke();
+      ctx.restore?.();
+    }
   }
 
   // 3. Smooth matte front face with 315° linear gradient (+4% L -> -3% L)
@@ -788,36 +835,36 @@ export function createExtrudedBlockTexture(
       const rx = x0 + r.x;
       const ry = y0 + r.y;
 
-      // Wrap matte cyan inlay across the 3D right extrusion face when bounceable on the right side
-      // (top/bottom 6-8 px caps remain dark family carrier color)
+      // Recessed shaded teal strip inside dark structural right extrusion (dark slate stays on carrier & caps)
       if (r.side === 'right' && ext > 0 && typeof ctx.beginPath === 'function') {
+        const inlayExt = Math.max(3, ext - 4);
         ctx.save?.();
-        ctx.shadowColor = 'rgba(82, 196, 214, 0.18)';
-        ctx.shadowBlur = 6;
-        ctx.shadowOffsetX = 3;
+        ctx.shadowColor = 'rgba(82, 196, 214, 0.14)';
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetX = 2;
         ctx.shadowOffsetY = 0;
-        ctx.fillStyle = '#3AA4B8';
+        ctx.fillStyle = '#2B8496';
         fillPathPoly(ctx, [
           [x0 + w, ry],
-          [x0 + w + ext, ry + ext],
-          [x0 + w + ext, ry + r.height + ext],
+          [x0 + w + inlayExt, ry + inlayExt],
+          [x0 + w + inlayExt, ry + r.height + inlayExt],
           [x0 + w, ry + r.height]
         ]);
         ctx.restore?.();
 
         if (typeof ctx.moveTo === 'function' && typeof ctx.stroke === 'function') {
-          ctx.strokeStyle = '#8AE0EC';
+          ctx.strokeStyle = '#6CCEE0';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(x0 + w, ry);
-          ctx.lineTo(x0 + w + ext, ry + ext);
+          ctx.lineTo(x0 + w + inlayExt, ry + inlayExt);
           ctx.stroke();
 
-          ctx.strokeStyle = '#2D8596';
+          ctx.strokeStyle = '#1E6373';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(x0 + w, ry + r.height);
-          ctx.lineTo(x0 + w + ext, ry + r.height + ext);
+          ctx.lineTo(x0 + w + inlayExt, ry + r.height + inlayExt);
           ctx.stroke();
         }
       }
@@ -901,18 +948,23 @@ export function createBlockShadowTexture(
   width: number,
   height: number,
   depthPx = 12,
-  blurPx = 14
+  blurPx = 18
 ): CachedBlockTexture | null {
   const w = Math.max(4, Math.round(width));
   const h = Math.max(4, Math.round(height));
   const ext = Math.max(0, Math.round(depthPx));
   const safeBlur = Math.max(2, Math.round(blurPx));
-  const pad = Math.max(20, safeBlur + 14);
-  const padLeft = pad;
-  const padTop = pad;
-  const logicalWidth = w + ext + pad * 2;
-  const logicalHeight = h + ext + pad * 2;
-  const key = `maq_shad_${w}_${h}_${ext}_${safeBlur}`;
+  const farDx = 14;
+  const farDy = 18;
+  const farBlur = Math.max(18, safeBlur + 6);
+  const nearBlur = Math.max(8, Math.round(safeBlur * 0.65));
+  const padLeft = Math.max(20, safeBlur + 8);
+  const padTop = Math.max(20, safeBlur + 8);
+  const padRight = Math.max(48, farDx + farBlur + 14);
+  const padBottom = Math.max(52, farDy + farBlur + 14);
+  const logicalWidth = w + ext + padLeft + padRight;
+  const logicalHeight = h + ext + padTop + padBottom;
+  const key = `maq_shad2_${w}_${h}_${ext}_${safeBlur}`;
 
   const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight, false, 1);
   if (!created) return null;
@@ -927,12 +979,34 @@ export function createBlockShadowTexture(
   if (typeof ctx.beginPath === 'function') {
     const useOffCanvasCaster = typeof ctx.translate === 'function';
     const off = useOffCanvasCaster ? Math.max(512, logicalWidth + logicalHeight + 128) : 0;
+
+    // Pass 1: Long ambient diagonal cast shadow
+    ctx.save?.();
+    if (useOffCanvasCaster) {
+      ctx.translate?.(off, 0);
+    }
+    ctx.shadowColor = shadowColorRgba(0.19);
+    ctx.shadowBlur = farBlur;
+    ctx.shadowOffsetX = -off;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = useOffCanvasCaster ? '#262a36' : shadowColorRgba(0.16);
+    fillPathPoly(ctx, [
+      [x0 + farDx, y0 + farDy],
+      [x0 + w + farDx, y0 + farDy],
+      [x0 + w + ext + farDx, y0 + ext + farDy],
+      [x0 + w + ext + farDx, y0 + h + ext + farDy],
+      [x0 + ext + farDx, y0 + h + ext + farDy],
+      [x0 + farDx, y0 + h + farDy]
+    ]);
+    ctx.restore?.();
+
+    // Pass 2: Tighter extrusion penumbra right under the block bevel
     ctx.save?.();
     if (useOffCanvasCaster) {
       ctx.translate?.(off, 0);
     }
     ctx.shadowColor = shadowColorRgba(0.24);
-    ctx.shadowBlur = safeBlur;
+    ctx.shadowBlur = nearBlur;
     ctx.shadowOffsetX = -off;
     ctx.shadowOffsetY = 0;
     ctx.fillStyle = useOffCanvasCaster ? '#262a36' : shadowColorRgba(0.22);
@@ -960,8 +1034,8 @@ export function createBlockShadowTexture(
  */
 export function createSoftShadowDiscTexture(
   scene: Phaser.Scene,
-  radiusPx = 20,
-  blurPx = 10
+  radiusPx = 18,
+  blurPx = 11
 ): CachedBlockTexture | null {
   const r = Math.max(4, Math.round(radiusPx));
   const safeBlur = Math.max(2, Math.round(blurPx));
@@ -987,18 +1061,18 @@ export function createSoftShadowDiscTexture(
     if (useOffCanvasCaster) {
       ctx.translate?.(off, 0);
     }
-    ctx.shadowColor = shadowColorRgba(0.16);
+    ctx.shadowColor = shadowColorRgba(0.22);
     ctx.shadowBlur = safeBlur;
     ctx.shadowOffsetX = -off;
     ctx.shadowOffsetY = 0;
-    ctx.fillStyle = useOffCanvasCaster ? '#262a36' : shadowColorRgba(0.16);
+    ctx.fillStyle = useOffCanvasCaster ? '#262a36' : shadowColorRgba(0.22);
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.closePath?.();
     ctx.fill?.();
     ctx.restore?.();
   } else {
-    ctx.fillStyle = shadowColorRgba(0.16);
+    ctx.fillStyle = shadowColorRgba(0.22);
     ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
   }
 
@@ -1133,34 +1207,56 @@ export function createRecessedCavityTexture(
   ctx.fillStyle = cavNorm;
   ctx.fillRect(0, 0, w, h);
 
-  // Soft clipped top-left inset AO shadow
-  ctx.save?.();
-  if (typeof ctx.beginPath === 'function' && typeof ctx.clip === 'function') {
-    ctx.beginPath();
-    ctx.rect?.(0, 0, w, h);
-    ctx.clip();
-    ctx.shadowColor = SHADOW_COLOR_STR;
-    ctx.shadowBlur = 5;
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 3;
-    ctx.strokeStyle = 'rgba(38, 42, 54, 0.25)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect?.(-1.5, -1.5, w + 3, h + 3);
+  // Deep directional carved recess shading (top/left inner shadows + bottom/right light bounce)
+  if (typeof ctx.createLinearGradient === 'function') {
+    const topDepth = Math.min(16, Math.max(10, Math.round(h * 0.52)));
+    const topGrad = ctx.createLinearGradient(0, 0, 0, topDepth);
+    topGrad.addColorStop(0, shadowColorRgba(0.32));
+    topGrad.addColorStop(0.45, shadowColorRgba(0.11));
+    topGrad.addColorStop(1, shadowColorRgba(0));
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(0, 0, w, topDepth);
+
+    const leftDepth = Math.min(16, Math.max(10, Math.round(w * 0.22)));
+    const leftGrad = ctx.createLinearGradient(0, 0, leftDepth, 0);
+    leftGrad.addColorStop(0, shadowColorRgba(0.28));
+    leftGrad.addColorStop(0.45, shadowColorRgba(0.09));
+    leftGrad.addColorStop(1, shadowColorRgba(0));
+    ctx.fillStyle = leftGrad;
+    ctx.fillRect(0, 0, leftDepth, h);
+
+    const bounceBottom = Math.min(4, h);
+    const botGrad = ctx.createLinearGradient(0, h, 0, h - bounceBottom);
+    botGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+    botGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = botGrad;
+    ctx.fillRect(0, h - bounceBottom, w, bounceBottom);
+
+    const bounceRight = Math.min(4, w);
+    const rightGrad = ctx.createLinearGradient(w, 0, w - bounceRight, 0);
+    rightGrad.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+    rightGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = rightGrad;
+    ctx.fillRect(w - bounceRight, 0, bounceRight, h);
   } else {
     ctx.fillStyle = shadowColorRgba(0.16);
     ctx.fillRect(0, 0, w, Math.min(3, h));
     ctx.fillRect(0, 0, Math.min(2.5, w), h);
   }
-  ctx.restore?.();
 
-  // Bottom/right 1 px bright rim catching 315° light
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.fillRect(0, h - 1, w, 1);
-  ctx.fillRect(w - 1, 0, 1, h);
+  // Crisp 2.5 px recessed wall thickness lip + 1 px top/left crevice
+  ctx.fillStyle = shadowColorRgba(0.24);
+  ctx.fillRect(0, 0, w, Math.min(2.5, h));
+  ctx.fillRect(0, 0, Math.min(2.5, w), h);
 
-  ctx.fillStyle = shadowColorRgba(0.2);
+  ctx.fillStyle = shadowColorRgba(0.34);
   ctx.fillRect(0, 0, w, 1);
   ctx.fillRect(0, 0, 1, h);
+
+  // Crisp 2 px bright white bottom/right catch-light bevel catching 315° light
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+  ctx.fillRect(0, Math.max(0, h - 2), w, Math.min(2, h));
+  ctx.fillRect(Math.max(0, w - 2), 0, Math.min(2, w), h);
 
   canvasTex.refresh?.();
   return { key, padLeft: 0, padTop: 0, logicalWidth: w, logicalHeight: h };

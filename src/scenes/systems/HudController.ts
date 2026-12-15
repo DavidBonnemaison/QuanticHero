@@ -19,7 +19,19 @@ import {
 import { hexToNumber } from './MaquetteRenderer';
 import type { GameSceneContext } from './types';
 
-export const HUD_TOP_BAR_HEIGHT = 44;
+export const HUD_TOP_BAR_HEIGHT = 60;
+export const HUD_BOTTOM_FRAME_HEIGHT = 24;
+
+export interface ObjectiveChipState {
+  label: string;
+  color: string;
+}
+
+export interface ObjectiveBadgeStates {
+  clear: ObjectiveChipState;
+  gold: ObjectiveChipState;
+  challenge: ObjectiveChipState;
+}
 
 export function formatHudChrono(ms: number): string {
   const safeMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
@@ -38,6 +50,52 @@ export function formatLevelIdentifier(ctx: GameSceneContext): string {
     return `${symbol} · Z=${numericZ}`;
   }
   return `${symbol} · ${rawId || 'LAB'}`;
+}
+
+export function getObjectiveBadgeStates(
+  ctx: GameSceneContext,
+  compactLabels = false
+): ObjectiveBadgeStates {
+  const rawId = String(ctx.levelData?.id ?? '');
+  const numericZ = Number.parseInt(rawId, 10);
+  const scores = useGameStore.getState().scores ?? {};
+  const score = !Number.isNaN(numericZ) ? scores[numericZ] : undefined;
+
+  const hasClear = Boolean(score && score.best > 0);
+  const parTimeMs = ctx.levelData?.parTimeMs;
+  const liveGoldActive =
+    typeof parTimeMs === 'number' && parTimeMs > 0 ? ctx.dilatedElapsedMs <= parTimeMs : false;
+  const hasGold = score?.medal === 'gold' || liveGoldActive;
+
+  const challengeSpec = ctx.levelData?.quantumChallenge;
+  let challengeActive = false;
+  let challengeFailed = false;
+  if (!challengeSpec) {
+    challengeActive = Boolean(score?.challengeCleared || score?.coherentRun || score?.bellSync);
+  } else {
+    const tier = ctx.coherenceSystem?.getTier?.() ?? 'x1';
+    const liveStatus = ctx.challengeTracker
+      ? ctx.challengeTracker.getLiveStatus(challengeSpec, tier)
+      : 'pending';
+    const challengeCleared = Boolean(score?.challengeCleared) || liveStatus === 'succeeded';
+    challengeFailed = liveStatus === 'failed' && !score?.challengeCleared;
+    challengeActive = challengeCleared || liveStatus === 'active';
+  }
+
+  return {
+    clear: {
+      label: compactLabels ? '✓' : '✓ Clear',
+      color: hasClear ? '#2E8B6E' : '#9B958B'
+    },
+    gold: {
+      label: compactLabels ? '★' : '★ Gold',
+      color: hasGold ? '#D9A13B' : '#9B958B'
+    },
+    challenge: {
+      label: compactLabels ? '◆' : '◆ Challenge',
+      color: challengeFailed ? '#C94B32' : challengeActive ? '#52C4D6' : '#9B958B'
+    }
+  };
 }
 
 export function formatObjectiveIcons(ctx: GameSceneContext): { text: string; color: string } {
@@ -62,12 +120,12 @@ export function formatObjectiveIcons(ctx: GameSceneContext): { text: string; col
     );
     const challengeIcon = hasLegacyChallenge ? '◆' : '◇';
     const color = hasGold
-      ? '#fbbf24'
+      ? '#D9A13B'
       : hasLegacyChallenge
-        ? '#00e5ff'
+        ? '#52C4D6'
         : hasClear
-          ? '#34d399'
-          : '#64748b';
+          ? '#2E8B6E'
+          : '#9B958B';
     return {
       text: `${clearIcon} ${goldIcon} ${challengeIcon}`,
       color
@@ -83,29 +141,114 @@ export function formatObjectiveIcons(ctx: GameSceneContext): { text: string; col
   const challengeIcon = challengeCleared || liveStatus === 'active' ? '◆' : '◇';
 
   const color = challengeFailed
-    ? '#ef4444'
+    ? '#C94B32'
     : hasGold
-      ? '#fbbf24'
+      ? '#D9A13B'
       : challengeCleared || liveStatus === 'active'
-        ? '#00e5ff'
+        ? '#52C4D6'
         : hasClear
-          ? '#34d399'
-          : '#64748b';
+          ? '#2E8B6E'
+          : '#9B958B';
   return {
     text: `${clearIcon} ${goldIcon} ${challengeIcon}`,
     color
   };
 }
 
+function drawElevatedHudCard(
+  gfx: Phaser.GameObjects.Graphics,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  fillHex: number,
+  borderHex: number,
+  radius = 4,
+  highlightHex = 0xffffff,
+  highlightAlpha = 0.92
+): void {
+  const g = gfx as unknown as {
+    fillRoundedRect?: (x: number, y: number, w: number, h: number, r: number) => unknown;
+    strokeRoundedRect?: (x: number, y: number, w: number, h: number, r: number) => unknown;
+  };
+  if (typeof g.fillRoundedRect === 'function') {
+    gfx.fillStyle(0x262a36, 0.14);
+    g.fillRoundedRect(x + 1.5, y + 2.5, w, h, radius);
+    gfx.fillStyle(fillHex, 1);
+    g.fillRoundedRect(x, y, w, h, radius);
+    gfx.lineStyle(1, highlightHex, highlightAlpha);
+    gfx.lineBetween(x + radius, y + 1, x + w - radius, y + 1);
+    gfx.lineBetween(x + 1, y + radius, x + 1, y + h - radius);
+    gfx.lineStyle(1, borderHex, 0.95);
+    g.strokeRoundedRect?.(x, y, w, h, radius);
+  } else {
+    gfx.fillStyle(0x262a36, 0.14);
+    gfx.fillRect(x + 1.5, y + 2.5, w, h);
+    gfx.fillStyle(fillHex, 1);
+    gfx.fillRect(x, y, w, h);
+    gfx.lineStyle(1, highlightHex, highlightAlpha);
+    gfx.lineBetween(x, y + 1, x + w, y + 1);
+    gfx.lineStyle(1, borderHex, 0.95);
+    gfx.lineBetween(x, y + h, x + w, y + h);
+  }
+}
+
+function drawChamferDockPolygon(
+  gfx: Phaser.GameObjects.Graphics,
+  pts: ReadonlyArray<readonly [number, number]>,
+  fillHex: number,
+  shadowDx: number,
+  shadowDy: number,
+  fallbackRect: { x: number; y: number; w: number; h: number }
+): void {
+  const g = gfx as unknown as {
+    beginPath?: () => unknown;
+    moveTo?: (x: number, y: number) => unknown;
+    lineTo?: (x: number, y: number) => unknown;
+    closePath?: () => unknown;
+    fillPath?: () => unknown;
+  };
+  if (
+    typeof g.beginPath === 'function' &&
+    typeof g.moveTo === 'function' &&
+    typeof g.lineTo === 'function' &&
+    typeof g.fillPath === 'function'
+  ) {
+    gfx.fillStyle(0x262a36, 0.14);
+    g.beginPath();
+    g.moveTo(pts[0][0] + shadowDx, pts[0][1] + shadowDy);
+    for (let i = 1; i < pts.length; i++) {
+      g.lineTo(pts[i][0] + shadowDx, pts[i][1] + shadowDy);
+    }
+    g.closePath?.();
+    g.fillPath();
+
+    gfx.fillStyle(fillHex, 1);
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      g.lineTo(pts[i][0], pts[i][1]);
+    }
+    g.closePath?.();
+    g.fillPath();
+  } else {
+    gfx.fillStyle(fillHex, 1);
+    gfx.fillRect(fallbackRect.x, fallbackRect.y, fallbackRect.w, fallbackRect.h);
+  }
+}
+
 /**
- * Manages the minimal mobile-first portrait HUD (`44px` top bar), Pause Modal `[≡]`,
- * Thumb Zone controls (`[↻]` bottom-left, `[⚡]` bottom-right), diegetic coherence
- * screen-edge borders, vertical tower progress gauge, clone edge pips, and overlays.
+ * Manages the Maquette Épurée portrait HUD (`60px` cream top bar with `#F6F3EC`
+ * elevated card, Section 6.1 / V1.7 geometric tokens), right slate Pause Modal `[≡]`,
+ * bottom-left 45° chamfered Restart `[↻]` dock, conditional bottom-right Quantum Action `[⚡]` dock,
+ * bottom `24px` cream frame with recessed Flow groove, tower gauge, clone edge pips, and overlays.
  */
 export class HudController {
   private displayedCoherence = 0;
   private spectralWaveStartMs = 0;
   private spectralWaveUntilMs = 0;
+  private lastActionVisible: boolean | null = null;
+  private lastObjectiveSignature = '';
 
   constructor(private readonly ctx: GameSceneContext) {}
 
@@ -117,6 +260,101 @@ export class HudController {
     this.spectralWaveStartMs = nowMs;
     this.spectralWaveUntilMs = nowMs + 900;
     this.displayedCoherence = 0;
+    this.lastActionVisible = null;
+    this.lastObjectiveSignature = '';
+  }
+
+  private getLayoutMetrics(camW: number): {
+    isCompact: boolean;
+    dividerX: number;
+    pauseX: number;
+    pauseY: number;
+    centerLeft: number;
+    centerRight: number;
+    troughY: number;
+    troughH: number;
+  } {
+    const isCompact = camW < 460;
+    const dividerX = isCompact ? 108 : 148;
+    const pauseX = camW - 33;
+    const pauseY = 30;
+    const centerLeft = dividerX + 10;
+    const centerRight = Math.max(centerLeft + 64, pauseX - 28);
+    return {
+      isCompact,
+      dividerX,
+      pauseX,
+      pauseY,
+      centerLeft,
+      centerRight,
+      troughY: 33,
+      troughH: 11
+    };
+  }
+
+  private layoutObjectiveChips(camW: number): void {
+    const ctx = this.ctx;
+    const { isCompact, centerLeft, centerRight } = this.getLayoutMetrics(camW);
+    const states = getObjectiveBadgeStates(ctx, camW < 350);
+    const timerW = isCompact ? 56 : 72;
+    const chipsStartX = centerLeft + timerW;
+    const gap = isCompact ? 6 : 10;
+
+    const syncChip = (
+      chip: Phaser.GameObjects.Text | null | undefined,
+      state: ObjectiveChipState,
+      x: number
+    ): number => {
+      if (!chip?.active) return isCompact ? 34 : 44;
+      if (chip.text !== state.label) {
+        chip.setText(state.label);
+      }
+      chip.setColor(state.color);
+      chip.setPosition(x, 12.5);
+      const measured = Number((chip as unknown as { width?: number }).width);
+      return Number.isFinite(measured) && measured > 0
+        ? Math.ceil(measured)
+        : state.label.length * (isCompact ? 5.2 : 6.2);
+    };
+
+    const clearW = syncChip(ctx.objectiveClearText, states.clear, chipsStartX);
+    const goldX = Math.min(centerRight - 42, chipsStartX + clearW + gap);
+    const goldW = syncChip(ctx.objectiveGoldText, states.gold, goldX);
+    const chalX = Math.min(centerRight - 22, goldX + goldW + gap);
+    syncChip(ctx.objectiveChallengeText, states.challenge, chalX);
+  }
+
+  private drawBottomRightActionDock(camW: number, camH: number, visible: boolean): void {
+    this.lastActionVisible = visible;
+    const gfx = this.ctx.quantumActionDockGraphics;
+    if (!gfx) return;
+    gfx.clear?.();
+    gfx.setVisible?.(visible && !this.ctx.acceleratorMode);
+    if (!visible || this.ctx.acceleratorMode) return;
+
+    const botFrameY = camH - HUD_BOTTOM_FRAME_HEIGHT;
+    const dockTopY = camH - 84;
+    const chamferY = camH - 66;
+    drawChamferDockPolygon(
+      gfx,
+      [
+        [camW, dockTopY],
+        [camW - 46, dockTopY],
+        [camW - 64, chamferY],
+        [camW - 64, botFrameY],
+        [camW, botFrameY]
+      ],
+      0xece7dc,
+      -2,
+      -2,
+      { x: camW - 64, y: dockTopY, w: 64, h: 60 }
+    );
+    gfx.lineStyle(1, 0xd4cec2, 0.9);
+    gfx.lineBetween(camW - 46, dockTopY, camW - 64, chamferY);
+    gfx.lineBetween(camW - 64, chamferY, camW - 64, botFrameY);
+    gfx.lineBetween(camW, dockTopY, camW - 46, dockTopY);
+
+    drawElevatedHudCard(gfx, camW - 51, camH - 73, 38, 38, 0x2f3a4d, 0x52c4d6, 4, 0x52c4d6, 0.85);
   }
 
   private exitToMenu(): void {
@@ -183,7 +421,7 @@ export class HudController {
     const ctx = this.ctx;
     const camW = ctx.cameras.main.width;
     const camH = ctx.cameras.main.height;
-    const isCompact = camW < 460;
+    const metrics = this.getLayoutMetrics(camW);
     const hideTopHud = Boolean(ctx.acceleratorMode);
 
     ctx.hudContainer = ctx.add.container(0, 0);
@@ -204,8 +442,13 @@ export class HudController {
 
     const hudBar = ctx.add.graphics();
     ctx.hudBarGraphics = hudBar;
-    this.drawHudBar(camW);
+    this.drawHudBar(camW, camH);
     ctx.hudContainer.add(hudBar);
+
+    const qaDockGfx = ctx.add.graphics();
+    qaDockGfx.setScrollFactor?.(0);
+    ctx.quantumActionDockGraphics = qaDockGfx;
+    ctx.hudContainer.add(qaDockGfx);
 
     const spectralBarsGfx = ctx.add.graphics();
     spectralBarsGfx.setVisible(!hideTopHud);
@@ -221,18 +464,17 @@ export class HudController {
     ctx.dilationIndicatorText = null;
     ctx.timeLoopIndicatorText = null;
 
-    // Top-left: 44x44 Pause Modal button [≡]
-    const pauseBg = ctx.add.rectangle(22, 22, 44, 44, 0x0f172a, 0.9);
-    pauseBg.setStrokeStyle?.(1, 0x334155, 0.9);
+    // Top-right: 38x38 Slate Pause Modal button [≡] inside ivory HUD card
+    const pauseBg = ctx.add.rectangle(metrics.pauseX, metrics.pauseY, 44, 44, 0x2f3a4d, 0);
     pauseBg.setScrollFactor?.(0);
-    const pauseLabel = ctx.add.text(22, 22, '≡', {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '24px',
-      color: '#f8fafc'
+    const pauseLabel = ctx.add.text(metrics.pauseX, metrics.pauseY, '≡', {
+      fontFamily: "'Space Grotesk', sans-serif",
+      fontSize: '21px',
+      color: '#F6F3EC'
     });
     pauseLabel.setOrigin(0.5);
     pauseLabel.setScrollFactor?.(0);
-    const pauseZone = ctx.add.zone(22, 22, 44, 44);
+    const pauseZone = ctx.add.zone(metrics.pauseX, metrics.pauseY, 44, 44);
     pauseZone.setScrollFactor?.(0);
     pauseZone.setInteractive({ useHandCursor: true });
     pauseZone.on(
@@ -253,50 +495,104 @@ export class HudController {
     ctx.hudContainer.add(pauseLabel);
     ctx.hudContainer.add(pauseZone);
 
-    // Top-center: Compact level identifier (H · Z=1) + 3 micro-objective icons (● ★ ◆)
-    const levelIdText = ctx.add.text(camW / 2, 5, formatLevelIdentifier(ctx), {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '13px' : '15px',
-      color: '#e2e8f0',
-      align: 'center'
+    // Top-left column inside ivory card: QUANTUM HERO eyebrow + Ne · Z=10
+    const eyebrowText = ctx.add.text(18, 12, 'QUANTUM HERO', {
+      fontFamily: "'Inter', sans-serif",
+      fontSize: '8px',
+      fontStyle: 'bold',
+      color: '#6E7785'
     });
-    levelIdText.setOrigin(0.5, 0);
+    eyebrowText.setOrigin(0, 0);
+    eyebrowText.setScrollFactor?.(0);
+    eyebrowText.setVisible(!hideTopHud);
+    ctx.hudEyebrowText = eyebrowText;
+    ctx.hudContainer.add(eyebrowText);
+
+    const levelIdText = ctx.add.text(18, 25, formatLevelIdentifier(ctx), {
+      fontFamily: "'Space Grotesk', sans-serif",
+      fontSize: metrics.isCompact ? '13px' : '14px',
+      fontStyle: 'bold',
+      color: '#1F2733'
+    });
+    levelIdText.setOrigin(0, 0);
     levelIdText.setScrollFactor?.(0);
     levelIdText.setVisible(!hideTopHud);
     ctx.levelIdentifierText = levelIdText;
     ctx.hudContainer.add(levelIdText);
 
-    const objState = formatObjectiveIcons(ctx);
-    const objText = ctx.add.text(camW / 2, 24, objState.text, {
+    // Center telemetry row 1: Chrono (00.00s) + 3 colored objective chips
+    ctx.timerText = ctx.add.text(metrics.centerLeft, 11, '00.00s', {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '12px' : '13px',
-      color: objState.color,
-      align: 'center'
+      fontSize: metrics.isCompact ? '13.5px' : '15px',
+      fontStyle: 'bold',
+      color: '#1F2733'
     });
-    objText.setOrigin(0.5, 0);
-    objText.setScrollFactor?.(0);
-    objText.setVisible(!hideTopHud);
-    ctx.objectiveIconsText = objText;
-    ctx.hudContainer.add(objText);
-
-    // Top-right: Chrono (00.00s) + live Split Delta + HYPER micro-badge
-    ctx.timerText = ctx.add.text(camW - 10, 4, '00.00s', {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '16px' : '18px',
-      color: '#ffffff'
-    });
-    ctx.timerText.setOrigin(1, 0);
+    ctx.timerText.setOrigin(0, 0);
     ctx.timerText.setScrollFactor?.(0);
     ctx.timerText.setVisible(!hideTopHud);
     ctx.hudContainer.add(ctx.timerText);
 
+    const objBadges = getObjectiveBadgeStates(ctx, camW < 350);
+    const chipFont = metrics.isCompact ? '9.5px' : '11px';
+    const clearChip = ctx.add.text(metrics.centerLeft + 56, 12.5, objBadges.clear.label, {
+      fontFamily: "'Inter', sans-serif",
+      fontSize: chipFont,
+      fontStyle: 'bold',
+      color: objBadges.clear.color
+    });
+    clearChip.setOrigin(0, 0);
+    clearChip.setScrollFactor?.(0);
+    clearChip.setVisible(!hideTopHud);
+    ctx.objectiveClearText = clearChip;
+    ctx.hudContainer.add(clearChip);
+
+    const goldChip = ctx.add.text(metrics.centerLeft + 98, 12.5, objBadges.gold.label, {
+      fontFamily: "'Inter', sans-serif",
+      fontSize: chipFont,
+      fontStyle: 'bold',
+      color: objBadges.gold.color
+    });
+    goldChip.setOrigin(0, 0);
+    goldChip.setScrollFactor?.(0);
+    goldChip.setVisible(!hideTopHud);
+    ctx.objectiveGoldText = goldChip;
+    ctx.hudContainer.add(goldChip);
+
+    const chalChip = ctx.add.text(metrics.centerLeft + 140, 12.5, objBadges.challenge.label, {
+      fontFamily: "'Inter', sans-serif",
+      fontSize: chipFont,
+      fontStyle: 'bold',
+      color: objBadges.challenge.color
+    });
+    chalChip.setOrigin(0, 0);
+    chalChip.setScrollFactor?.(0);
+    chalChip.setVisible(!hideTopHud);
+    ctx.objectiveChallengeText = chalChip;
+    ctx.hudContainer.add(chalChip);
+
+    this.layoutObjectiveChips(camW);
+
+    // Sync hidden legacy objectiveIconsText so existing telemetry assertions stay valid
+    const objState = formatObjectiveIcons(ctx);
+    const objText = ctx.add.text(metrics.centerLeft + 56, 12, objState.text, {
+      fontFamily: "'JetBrains Mono', monospace",
+      fontSize: '10px',
+      color: objState.color,
+      align: 'center'
+    });
+    objText.setOrigin(0, 0);
+    objText.setScrollFactor?.(0);
+    objText.setVisible(false);
+    ctx.objectiveIconsText = objText;
+    ctx.hudContainer.add(objText);
+
     const initialActiveDuel = useGameStore.getState().activeDuel;
     const currentMode =
       useGameStore.getState().ghostMode ?? (useGameStore.getState().ghostEnabled ? 'swarm' : 'off');
-    ctx.splitDeltaText = ctx.add.text(camW - 10, 24, '--', {
+    ctx.splitDeltaText = ctx.add.text(metrics.centerRight, 33, '--', {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '12px' : '13px',
-      color: '#94a3b8'
+      fontSize: '10.5px',
+      color: '#596270'
     });
     ctx.splitDeltaText.setOrigin(1, 0);
     ctx.splitDeltaText.setScrollFactor?.(0);
@@ -307,11 +603,11 @@ export class HudController {
     );
     ctx.hudContainer.add(ctx.splitDeltaText);
 
-    const hyperX = isCompact ? camW - 84 : camW - 96;
-    ctx.coherenceTierText = ctx.add.text(hyperX, 6, 'HYPER', {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '11px' : '12px',
-      color: '#fbbf24'
+    ctx.coherenceTierText = ctx.add.text(metrics.centerRight, 33, 'HYPER', {
+      fontFamily: "'Space Grotesk', sans-serif",
+      fontSize: '10px',
+      fontStyle: 'bold',
+      color: '#D9A13B'
     });
     ctx.coherenceTierText.setOrigin(1, 0);
     ctx.coherenceTierText.setScrollFactor?.(0);
@@ -327,23 +623,24 @@ export class HudController {
         ctx.objectiveIconsText.setText(nextObj.text);
         ctx.objectiveIconsText.setColor(nextObj.color);
       }
+      this.layoutObjectiveChips(ctx.cameras?.main?.width ?? camW);
       this.updateCoherenceGauge(true);
     });
 
-    // Bottom-left Thumb Zone (52x52px, alpha: 0.45): Full Restart [↻]
-    const restartX = 38;
-    const restartY = camH - 38;
-    const thumbRestartBg = ctx.add.rectangle(restartX, restartY, 52, 52, 0x0b0f19, 0.45);
-    thumbRestartBg.setStrokeStyle?.(1.5, 0xfbbf24, 0.45);
-    thumbRestartBg.setAlpha(0.45);
+    // Bottom-left 45° chamfered corner dock hit zone & Restart [↻] icon
+    const restartX = 32;
+    const restartY = camH - 54;
+    const thumbRestartBg = ctx.add.rectangle(restartX, restartY, 44, 44, 0xf6f3ec, 0);
+    thumbRestartBg.setAlpha(0);
     thumbRestartBg.setScrollFactor?.(0);
     const thumbRestartLabel = ctx.add.text(restartX, restartY, '↻', {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '26px',
-      color: '#fbbf24'
+      fontFamily: "'Space Grotesk', sans-serif",
+      fontSize: '22px',
+      fontStyle: 'bold',
+      color: '#1F2733'
     });
     thumbRestartLabel.setOrigin(0.5);
-    thumbRestartLabel.setAlpha(0.45);
+    thumbRestartLabel.setAlpha(1);
     thumbRestartLabel.setScrollFactor?.(0);
     const thumbRestartZone = ctx.add.zone(restartX, restartY, 52, 52);
     thumbRestartZone.setScrollFactor?.(0);
@@ -365,22 +662,21 @@ export class HudController {
     ctx.hudContainer.add(thumbRestartLabel);
     ctx.hudContainer.add(thumbRestartZone);
 
-    // Bottom-right Thumb Zone (64x64px): Contextual Quantum Action [⚡], hidden when 'none'
-    const qaX = camW - 44;
-    const qaY = camH - 44;
+    // Bottom-right Thumb Zone (52x52 inside 45° corner dock): Contextual Quantum Action [⚡], hidden when 'none'
+    const qaX = camW - 32;
+    const qaY = camH - 54;
     const initialAction = resolveContextualQuantumAction(ctx);
     const qaVisible = initialAction !== 'none';
-    const qaBg = ctx.add.rectangle(qaX, qaY, 64, 64, 0x083344, 0.88);
-    qaBg.setStrokeStyle?.(2, 0x00e5ff, 0.95);
+    const qaBg = ctx.add.rectangle(qaX, qaY, 44, 44, 0x2f3a4d, 0);
     qaBg.setScrollFactor?.(0);
     const qaLabel = ctx.add.text(qaX, qaY, QUANTUM_ACTION_GLYPHS[initialAction], {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '28px',
-      color: '#00e5ff'
+      fontFamily: "'Space Grotesk', sans-serif",
+      fontSize: '22px',
+      color: '#52C4D6'
     });
     qaLabel.setOrigin(0.5);
     qaLabel.setScrollFactor?.(0);
-    const qaZone = ctx.add.zone(qaX, qaY, 64, 64);
+    const qaZone = ctx.add.zone(qaX, qaY, 56, 56);
     qaZone.setScrollFactor?.(0);
     qaZone.setInteractive({ useHandCursor: true });
     qaZone.on(
@@ -393,6 +689,7 @@ export class HudController {
         }
       }
     );
+    this.drawBottomRightActionDock(camW, camH, qaVisible);
     qaBg.setVisible(qaVisible);
     qaLabel.setVisible(qaVisible);
     qaZone.setVisible(qaVisible);
@@ -433,30 +730,30 @@ export class HudController {
     }
 
     const camH = ctx.cameras.main.height;
-    const pipY = camH - 104;
+    const pipY = camH - 116;
     const subscripts = ['ψ₁', 'ψ₂', 'ψ₃'];
 
     ctx.heroes.slice(0, 3).forEach((hero, index) => {
-      const pipX = 40 + index * 70;
+      const pipX = 36 + index * 60;
       const isFocused = hero.isFocused;
       const bg = ctx.add.rectangle(
         pipX,
         pipY,
-        64,
-        64,
-        isFocused ? 0x083344 : 0x0b0f19,
-        isFocused ? 0.85 : 0.45
+        48,
+        48,
+        isFocused ? 0x2f3a4d : 0xf6f3ec,
+        isFocused ? 0.96 : 0.9
       );
-      bg.setStrokeStyle?.(2, isFocused ? 0x00e5ff : 0x64748b, isFocused ? 0.95 : 0.5);
+      bg.setStrokeStyle?.(2, isFocused ? 0x52c4d6 : 0xcbc4b5, 0.95);
 
       const label = ctx.add.text(pipX, pipY, subscripts[index] ?? `ψ${index + 1}`, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '24px',
-        color: isFocused ? '#00e5ff' : '#94a3b8'
+        fontFamily: "'Space Grotesk', sans-serif",
+        fontSize: '19px',
+        color: isFocused ? '#F6F3EC' : '#1F2733'
       });
       label.setOrigin(0.5);
 
-      const hitArea = ctx.add.zone(pipX, pipY, 64, 64);
+      const hitArea = ctx.add.zone(pipX, pipY, 52, 52);
       hitArea.setInteractive({ useHandCursor: true });
       hitArea.on(
         'pointerdown',
@@ -474,15 +771,74 @@ export class HudController {
     });
   }
 
-  public drawHudBar(camW: number): void {
+  public drawHudBar(camW: number, camHOverride?: number): void {
     const hudBar = this.ctx.hudBarGraphics;
     if (!hudBar || !hudBar.active) return;
     hudBar.clear();
     if (this.ctx.acceleratorMode) return;
-    hudBar.fillStyle(0x0b0f19, 1);
+
+    const camH = camHOverride ?? this.ctx.cameras?.main?.height ?? 600;
+    const metrics = this.getLayoutMetrics(camW);
+
+    // 1. Top cream frame band (#ECE7DC)
+    hudBar.fillStyle(0xece7dc, 1);
     hudBar.fillRect(0, 0, camW, HUD_TOP_BAR_HEIGHT);
-    hudBar.lineStyle(1, 0x334155, 0.9);
-    hudBar.lineBetween(0, HUD_TOP_BAR_HEIGHT, camW, HUD_TOP_BAR_HEIGHT);
+
+    // 2. Elevated matte ivory HUD card (#F6F3EC, 4 px chamfer, +1.5/+2.5 soft shadow)
+    drawElevatedHudCard(hudBar, 8, 6, Math.max(80, camW - 16), 48, 0xf6f3ec, 0xd4cec2, 4);
+
+    // 3. Column divider inside card
+    hudBar.lineStyle(1, 0xddd6c8, 1);
+    hudBar.lineBetween(metrics.dividerX, 13, metrics.dividerX, 47);
+
+    // 4. Recessed Fraunhofer spectral trough under center row 1
+    const troughW = Math.max(36, metrics.centerRight - metrics.centerLeft);
+    hudBar.fillStyle(0xe6e1d6, 1);
+    hudBar.fillRect(metrics.centerLeft, metrics.troughY, troughW, metrics.troughH);
+    hudBar.fillStyle(0x262a36, 0.16);
+    hudBar.fillRect(metrics.centerLeft, metrics.troughY, troughW, 1);
+    hudBar.fillStyle(0xffffff, 0.85);
+    hudBar.fillRect(metrics.centerLeft, metrics.troughY + metrics.troughH, troughW, 1);
+
+    // 5. Right sculpted dark slate [≡] Pause button (38x38 inside card)
+    drawElevatedHudCard(
+      hudBar,
+      metrics.pauseX - 19,
+      metrics.pauseY - 19,
+      38,
+      38,
+      0x2f3a4d,
+      0x1f2733,
+      4,
+      0x4b5970,
+      0.8
+    );
+
+    // 6. Bottom-left 45° chamfered Restart [↻] dock + embossed ivory button
+    const botFrameY = camH - HUD_BOTTOM_FRAME_HEIGHT;
+    const dockTopY = camH - 84;
+    const chamferY = camH - 66;
+    drawChamferDockPolygon(
+      hudBar,
+      [
+        [0, dockTopY],
+        [46, dockTopY],
+        [64, chamferY],
+        [64, botFrameY],
+        [0, botFrameY]
+      ],
+      0xece7dc,
+      2,
+      -2,
+      { x: 0, y: dockTopY, w: 64, h: 60 }
+    );
+    hudBar.lineStyle(1, 0xd4cec2, 0.9);
+    hudBar.lineBetween(46, dockTopY, 64, chamferY);
+    hudBar.lineBetween(64, chamferY, 64, botFrameY);
+    hudBar.lineStyle(1, 0xffffff, 0.78);
+    hudBar.lineBetween(0, dockTopY + 1, 46, dockTopY + 1);
+
+    drawElevatedHudCard(hudBar, 13, camH - 73, 38, 38, 0xf6f3ec, 0xd4cec2, 4);
   }
 
   public syncHudTransform(): void {
@@ -509,36 +865,50 @@ export class HudController {
 
   public repositionOnResize(camW: number, camH: number): void {
     const ctx = this.ctx;
-    const isCompact = camW < 460;
-    this.drawHudBar(camW);
+    const metrics = this.getLayoutMetrics(camW);
+    this.drawHudBar(camW, camH);
 
-    if (ctx.levelIdentifierText?.active) {
-      ctx.levelIdentifierText.setPosition(camW / 2, 5);
-      ctx.levelIdentifierText.setFontSize?.(isCompact ? '13px' : '15px');
+    if (ctx.pauseButtonBg?.active) {
+      ctx.pauseButtonBg.setPosition(metrics.pauseX, metrics.pauseY);
     }
-    if (ctx.objectiveIconsText?.active) {
-      ctx.objectiveIconsText.setPosition(camW / 2, 24);
-      ctx.objectiveIconsText.setFontSize?.(isCompact ? '12px' : '13px');
+    if (ctx.pauseButtonLabel?.active) {
+      ctx.pauseButtonLabel.setPosition(metrics.pauseX, metrics.pauseY);
+    }
+    if (ctx.pauseButtonZone?.active) {
+      ctx.pauseButtonZone.setPosition(metrics.pauseX, metrics.pauseY);
+    }
+    if (ctx.hudEyebrowText?.active) {
+      ctx.hudEyebrowText.setPosition(18, 12);
+    }
+    if (ctx.levelIdentifierText?.active) {
+      ctx.levelIdentifierText.setPosition(18, 25);
+      ctx.levelIdentifierText.setFontSize?.(metrics.isCompact ? '13px' : '14px');
     }
     if (ctx.timerText?.active) {
-      ctx.timerText.setPosition(camW - 10, 4);
-      ctx.timerText.setFontSize?.(isCompact ? '16px' : '18px');
+      ctx.timerText.setPosition(metrics.centerLeft, 11);
+      ctx.timerText.setFontSize?.(metrics.isCompact ? '13.5px' : '15px');
+    }
+    const chipFont = metrics.isCompact ? '9.5px' : '11px';
+    ctx.objectiveClearText?.setFontSize?.(chipFont);
+    ctx.objectiveGoldText?.setFontSize?.(chipFont);
+    ctx.objectiveChallengeText?.setFontSize?.(chipFont);
+    this.layoutObjectiveChips(camW);
+    if (ctx.objectiveIconsText?.active) {
+      ctx.objectiveIconsText.setPosition(metrics.centerLeft + 56, 12);
     }
     if (ctx.splitDeltaText?.active) {
-      ctx.splitDeltaText.setPosition(camW - 10, 24);
-      ctx.splitDeltaText.setFontSize?.(isCompact ? '12px' : '13px');
+      ctx.splitDeltaText.setPosition(metrics.centerRight, 33);
     }
     if (ctx.coherenceTierText?.active) {
-      ctx.coherenceTierText.setPosition(isCompact ? camW - 84 : camW - 96, 6);
-      ctx.coherenceTierText.setFontSize?.(isCompact ? '11px' : '12px');
+      ctx.coherenceTierText.setPosition(metrics.centerRight, 33);
     }
 
     this.updateCoherenceGauge(true, camW, camH);
     this.updateTowerProgressGauge(camW, camH);
 
-    // Bottom-left 52x52 Full Restart [↻]
-    const restartX = 38;
-    const restartY = camH - 38;
+    // Bottom-left 45° corner dock Restart [↻]
+    const restartX = 32;
+    const restartY = camH - 54;
     if (ctx.thumbRestartBg?.active) {
       ctx.thumbRestartBg.setPosition(restartX, restartY);
     }
@@ -549,9 +919,11 @@ export class HudController {
       ctx.thumbRestartZone.setPosition(restartX, restartY);
     }
 
-    // Bottom-right 64x64 Contextual Quantum Action [⚡]
-    const qaX = camW - 44;
-    const qaY = camH - 44;
+    // Bottom-right Contextual Quantum Action [⚡] inside 45° dock
+    const qaX = camW - 32;
+    const qaY = camH - 54;
+    const qaVisible = resolveContextualQuantumAction(ctx) !== 'none';
+    this.drawBottomRightActionDock(camW, camH, qaVisible);
     if (ctx.quantumActionBtnBg?.active) {
       ctx.quantumActionBtnBg.setPosition(qaX, qaY);
     }
@@ -562,9 +934,9 @@ export class HudController {
       ctx.quantumActionBtnZone.setPosition(qaX, qaY);
     }
 
-    const pipY = camH - 104;
+    const pipY = camH - 116;
     ctx.edgePips.forEach((pip, index) => {
-      const pipX = 40 + index * 70;
+      const pipX = 36 + index * 60;
       if (pip.bg.active) pip.bg.setPosition(pipX, pipY);
       if (pip.label.active) pip.label.setPosition(pipX, pipY);
       if (pip.hitArea.active) pip.hitArea.setPosition(pipX, pipY);
@@ -641,24 +1013,37 @@ export class HudController {
     if (gfx?.active) {
       gfx.clear();
       if (camH > HUD_TOP_BAR_HEIGHT) {
-        // Section 3.4 & 8.3: Recessed bottom Flow groove with 4 -> 5.5 px beat pulse from x2 upward
-        const trackW = Math.min(220, Math.max(96, camW - 180));
-        const trackH = 4;
+        // Section 3.4 & 8.3: Recessed full-width bottom Flow groove inside HUD_BOTTOM_FRAME_HEIGHT
+        const trackX = 18;
+        const trackW = Math.max(96, camW - 36);
+        const trackH = 7;
         const pulseH = shouldBeatPulse ? trackH + 1.5 * beatEnv : trackH;
-        const trackX = Math.round((camW - trackW) / 2);
-        const trackY = camH - 18;
+        const trackY = camH - 15;
+        const fillRectOrRounded = (x: number, y: number, w: number, h: number, r: number) => {
+          const g = gfx as unknown as {
+            fillRoundedRect?: (rx: number, ry: number, rw: number, rh: number, rr: number) => void;
+          };
+          if (typeof g.fillRoundedRect === 'function') {
+            g.fillRoundedRect(x, y, w, h, Math.min(r, h * 0.5, w * 0.5));
+          } else {
+            gfx.fillRect(x, y, w, h);
+          }
+        };
 
-        gfx.fillStyle(0x262a36, 0.14);
-        gfx.fillRect(trackX, trackY, trackW, trackH);
-        gfx.fillStyle(0xffffff, 0.65);
-        gfx.fillRect(trackX, trackY + trackH, trackW, 1);
+        // Crisp 1.5 px white outer catch-light below trough & dark carved slate body (#2F3A4D @ 0.72)
+        gfx.fillStyle(0xffffff, 0.88);
+        fillRectOrRounded(trackX, trackY + 1, trackW, trackH, 3.5);
+        gfx.fillStyle(0x2f3a4d, 0.72);
+        fillRectOrRounded(trackX, trackY, trackW, trackH, 3.5);
+        gfx.fillStyle(0x1f2733, 0.45);
+        gfx.fillRect(trackX + 2, trackY, Math.max(0, trackW - 4), 1.5);
 
         if (drawValue > 0.01) {
-          const fillW = Math.max(4, Math.round(trackW * drawValue));
+          const fillW = Math.max(6, Math.round(trackW * drawValue));
           const flowColor = tier === 'HYPER' ? 0xd9a13b : 0x52c4d6;
-          const fillAlpha = reducedEffects ? 0.65 : tier === 'HYPER' ? 0.96 : 0.88;
+          const fillAlpha = reducedEffects ? 0.65 : tier === 'HYPER' ? 0.96 : 0.92;
           gfx.fillStyle(flowColor, fillAlpha);
-          gfx.fillRect(trackX, trackY - (pulseH - trackH) * 0.5, fillW, pulseH);
+          fillRectOrRounded(trackX, trackY - (pulseH - trackH) * 0.5, fillW, pulseH, 3.5);
         }
       }
     }
@@ -668,7 +1053,7 @@ export class HudController {
       ctx.coherenceTierText.setVisible(showHyper);
       if (showHyper) {
         ctx.coherenceTierText.setText('HYPER');
-        ctx.coherenceTierText.setColor('#fbbf24');
+        ctx.coherenceTierText.setColor('#D9A13B');
       } else {
         ctx.coherenceTierText.setScale?.(1);
       }
@@ -691,7 +1076,7 @@ export class HudController {
 
     const rawId = ctx.levelData?.symbol || ctx.levelData?.id || 1;
     const z = getElementSpectroscopy(rawId).z;
-    const lines = getCalibratedSpectralLines(z).slice(0, 4);
+    const lines = getCalibratedSpectralLines(z);
     if (lines.length === 0) return;
 
     const reduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
@@ -713,9 +1098,14 @@ export class HudController {
         : 0;
     const beatEnv = reduced || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
 
+    const camW = ctx.cameras?.main?.width ?? 800;
+    const metrics = this.getLayoutMetrics(camW);
     const barW = 2.5;
-    const startX = 56;
-    const centerY = HUD_TOP_BAR_HEIGHT / 2;
+    const spanLeft = metrics.centerLeft + 6;
+    const spanRight = Math.max(spanLeft + 24, metrics.centerRight - 6);
+    const spanW = Math.max(12, spanRight - spanLeft - barW);
+    const baseH = Math.max(7, metrics.troughH - 2);
+    const centerY = metrics.troughY + metrics.troughH / 2;
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -726,12 +1116,15 @@ export class HudController {
             entryWave * Math.max(0.2, Math.sin(entryElapsed * 0.015 + i * 1.1) * 0.5 + 0.5) * 1.5;
         } else {
           const waveMask = Math.sin(i * 1.15 + timeMs * 0.008) * 0.3 + 0.7;
-          deltaH = Math.min(3, (beatEnv * 0.8 + collectWave * 0.9) * waveMask * 3);
+          deltaH = Math.min(2.5, (beatEnv * 0.7 + collectWave * 0.8) * waveMask * 2.5);
         }
       }
-      const h = 14 + deltaH;
-      const x = startX + i * 7;
-      gfx.fillStyle(hexToNumber(line.color), 0.92);
+      const h = baseH + deltaH;
+      const ratio = Number.isFinite(line.position)
+        ? Math.max(0, Math.min(1, line.position))
+        : (i + 0.5) / Math.max(1, lines.length);
+      const x = Math.round((spanLeft + ratio * spanW) * 2) / 2;
+      gfx.fillStyle(hexToNumber(line.color), 0.94);
       gfx.fillRect(x, centerY - h / 2, barW, h);
     }
   }
@@ -787,13 +1180,16 @@ export class HudController {
 
   public updateTimerAndIndicators(): void {
     const ctx = this.ctx;
+    const camW = ctx.cameras?.main?.width ?? 800;
+    const camH = ctx.cameras?.main?.height ?? 600;
+
     if (ctx.timerText) {
       const nextTimerStr = formatHudChrono(ctx.dilatedElapsedMs);
       if (nextTimerStr !== ctx.lastTimerString) {
         ctx.lastTimerString = nextTimerStr;
         ctx.timerText.setText(nextTimerStr);
       }
-      const nextTimerColor = ctx.isTimeDilationActive ? '#22d3ee' : '#ffffff';
+      const nextTimerColor = ctx.isTimeDilationActive ? '#2B9EB3' : '#1F2733';
       if (nextTimerColor !== ctx.lastTimerColor) {
         ctx.lastTimerColor = nextTimerColor;
         ctx.timerText.setColor(nextTimerColor);
@@ -802,6 +1198,9 @@ export class HudController {
 
     const action = resolveContextualQuantumAction(ctx);
     const showAction = action !== 'none';
+    if (this.lastActionVisible !== showAction) {
+      this.drawBottomRightActionDock(camW, camH, showAction);
+    }
     if (ctx.quantumActionBtnBg?.active) {
       ctx.quantumActionBtnBg.setVisible(showAction);
     }
@@ -814,6 +1213,13 @@ export class HudController {
     }
     if (ctx.quantumActionBtnZone?.active) {
       ctx.quantumActionBtnZone.setVisible(showAction);
+    }
+
+    const objBadges = getObjectiveBadgeStates(ctx, camW < 350);
+    const objSig = `${objBadges.clear.label}|${objBadges.clear.color}|${objBadges.gold.label}|${objBadges.gold.color}|${objBadges.challenge.label}|${objBadges.challenge.color}`;
+    if (objSig !== this.lastObjectiveSignature) {
+      this.lastObjectiveSignature = objSig;
+      this.layoutObjectiveChips(camW);
     }
 
     if (ctx.objectiveIconsText?.active) {

@@ -1061,28 +1061,28 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     expect(scene.cameras.main.width).toBe(1280);
     expect(scene.cameras.main.height).toBe(800);
 
-    // Top-right HUD anchored to new width inside 44px bar
-    expect((scene as any).timerText.x).toBe(1270);
-    expect((scene as any).timerText.y).toBe(4);
-    expect((scene as any).splitDeltaText.x).toBe(1270);
-    expect((scene as any).splitDeltaText.y).toBe(24);
+    // Top HUD card anchored cleanly inside 60px top frame
+    expect((scene as any).timerText.x).toBe(158);
+    expect((scene as any).timerText.y).toBe(11);
+    expect((scene as any).splitDeltaText.x).toBe(1219);
+    expect((scene as any).splitDeltaText.y).toBe(33);
 
-    // Bottom-left 52x52 quick restart button anchored to bottom-left corner
-    expect((scene as any).thumbRestartBg.x).toBe(38);
-    expect((scene as any).thumbRestartBg.y).toBe(762);
-    expect((scene as any).thumbRestartLabel.x).toBe(38);
-    expect((scene as any).thumbRestartLabel.y).toBe(762);
-    expect((scene as any).thumbRestartZone.x).toBe(38);
-    expect((scene as any).thumbRestartZone.y).toBe(762);
+    // Bottom-left 45° chamfered dock Restart button anchored at (32, camH - 54)
+    expect((scene as any).thumbRestartBg.x).toBe(32);
+    expect((scene as any).thumbRestartBg.y).toBe(746);
+    expect((scene as any).thumbRestartLabel.x).toBe(32);
+    expect((scene as any).thumbRestartLabel.y).toBe(746);
+    expect((scene as any).thumbRestartZone.x).toBe(32);
+    expect((scene as any).thumbRestartZone.y).toBe(746);
 
     // BohrBackgroundRenderer re-centered without artifacts
     expect(scene.bohrBackground?.getCenter()).toEqual({ x: 640, y: 400 });
 
     // Rotating to mobile portrait 390x844 repositions cleanly again
     (scene as any).scale.emit('resize', { width: 390, height: 844 });
-    expect((scene as any).timerText.x).toBe(380);
-    expect((scene as any).thumbRestartBg.x).toBe(38);
-    expect((scene as any).thumbRestartBg.y).toBe(806);
+    expect((scene as any).timerText.x).toBe(118);
+    expect((scene as any).thumbRestartBg.x).toBe(32);
+    expect((scene as any).thumbRestartBg.y).toBe(790);
     expect(scene.bohrBackground?.getCenter()).toEqual({ x: 195, y: 422 });
   });
 

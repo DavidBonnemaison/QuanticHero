@@ -224,12 +224,13 @@ describe('MaquetteRenderer', () => {
 
     const key = createArenaBackdropTexture(canvasScene, 'bg-s', 390, 844, '#F3EFE6');
     expect(key).toBe('bg-s');
-    expect(mockCtx.createLinearGradient).toHaveBeenCalledTimes(4);
+    expect(mockCtx.createLinearGradient).toHaveBeenCalledTimes(6);
     expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 0, 390, 844);
-    expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 842.5, 390, 1.5);
-    expect(mockCtx.fillRect).toHaveBeenCalledWith(388.5, 0, 1.5, 844);
-    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.19)')).toBe(true);
-    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.06)')).toBe(true);
+    expect(mockCtx.fillRect).toHaveBeenCalledWith(0, 842, 390, 2);
+    expect(mockCtx.fillRect).toHaveBeenCalledWith(388, 0, 2, 844);
+    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.22)')).toBe(true);
+    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.17)')).toBe(true);
+    expect(stops.some(([, c]) => c === 'rgba(38, 42, 54, 0.07)')).toBe(true);
     expect(mockCanvasTex.refresh).toHaveBeenCalledTimes(1);
   });
 

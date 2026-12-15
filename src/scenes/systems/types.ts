@@ -313,11 +313,16 @@ export interface GameSceneContext {
   pauseButtonLabel?: Phaser.GameObjects.Text | null;
   pauseButtonZone?: Phaser.GameObjects.Zone | null;
   levelIdentifierText?: Phaser.GameObjects.Text | null;
+  hudEyebrowText?: Phaser.GameObjects.Text | null;
   objectiveIconsText?: Phaser.GameObjects.Text | null;
+  objectiveClearText?: Phaser.GameObjects.Text | null;
+  objectiveGoldText?: Phaser.GameObjects.Text | null;
+  objectiveChallengeText?: Phaser.GameObjects.Text | null;
   towerProgressGraphics?: Phaser.GameObjects.Graphics | null;
   thumbRestartBg: Phaser.GameObjects.Rectangle | null;
   thumbRestartLabel: Phaser.GameObjects.Text | null;
   thumbRestartZone: Phaser.GameObjects.Zone | null;
+  quantumActionDockGraphics?: Phaser.GameObjects.Graphics | null;
   quantumActionBtnBg?: Phaser.GameObjects.Rectangle | null;
   quantumActionBtnLabel?: Phaser.GameObjects.Text | null;
   quantumActionBtnZone?: Phaser.GameObjects.Zone | null;

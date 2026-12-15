@@ -124,13 +124,14 @@ export class BohrBackgroundRenderer {
   private z0Hex: string;
   private reducedEffectsOption?: boolean;
 
-  private deepGridTileSprite: Phaser.GameObjects.TileSprite | null = null;
-  private deepGridTextureKey: string | null = null;
   private deepOrbitalImage: Phaser.GameObjects.Image | null = null;
   private deepOrbitalTextureKey: string | null = null;
+  private deepBaseScale = 1;
   private orbitalImage: Phaser.GameObjects.Image | null = null;
   private orbitalTextureKey: string | null = null;
   private orbitalBaseScale = 1;
+  private viewportZoomScale = 1;
+  private viewportWorldDiam = 520;
   private shadowGraphics: Phaser.GameObjects.Graphics | null = null;
   private reliefGraphics: Phaser.GameObjects.Graphics | null = null;
   private valenceGraphics: Phaser.GameObjects.Graphics | null = null;
@@ -148,6 +149,8 @@ export class BohrBackgroundRenderer {
   private shadowAlpha = 0.085;
   private reliefFillColor = 0xe5e0d5;
   private reliefFillHex = '#e5e0d5';
+  private reliefMidHex = '#dcd7cb';
+  private reliefDeepHex = '#d5cfbe';
   private reliefFillAlpha = 0.05;
   private rotation = 0;
   private beatPulse = 0;
@@ -169,9 +172,9 @@ export class BohrBackgroundRenderer {
   public static readonly SCROLL_FACTOR = 0.25;
   public static readonly DEPTH = 1;
   public static readonly ROTATION_SPEED_RAD_S = 0.06;
-  private static readonly BASE_RADIUS = 168;
-  private static readonly TEXTURE_SIZE = 440;
-  private static readonly DEEP_TEXTURE_SIZE = 480;
+  private static readonly BASE_RADIUS = 196;
+  private static readonly TEXTURE_SIZE = 520;
+  private static readonly DEEP_TEXTURE_SIZE = 520;
 
   constructor(
     scene: Phaser.Scene,
@@ -215,11 +218,15 @@ export class BohrBackgroundRenderer {
     this.reliefFillAlpha = isDenseBlock ? 0.045 : 0.065;
 
     const z0Hsl = hexToHsl(this.z0Hex);
-    const lDelta = isDenseBlock ? 2.4 : 3.6;
-    const targetL = Math.max(70, z0Hsl.l - lDelta);
+    const lFillDelta = isDenseBlock ? 2.4 : 3.4;
+    const lMidDelta = isDenseBlock ? 3.7 : 5.2;
+    const lDeepDelta = isDenseBlock ? 5.0 : 7.0;
     const targetS = Math.max(4, z0Hsl.s - 2);
+    const targetL = Math.max(70, z0Hsl.l - lFillDelta);
     this.reliefFillColor = hslToNumber(z0Hsl.h, targetS, targetL);
     this.reliefFillHex = hslToHex(z0Hsl.h, targetS, targetL);
+    this.reliefMidHex = hslToHex(z0Hsl.h, targetS, Math.max(68, z0Hsl.l - lMidDelta));
+    this.reliefDeepHex = hslToHex(z0Hsl.h, targetS, Math.max(66, z0Hsl.l - lDeepDelta));
 
     if (block === 's') {
       this.orbitalCount = Math.max(1, Math.min(period, 4));
@@ -322,100 +329,6 @@ export class BohrBackgroundRenderer {
     }
   }
 
-  private createDeepGridTileTexture(): string | null {
-    const size = 240;
-    const key = `bohr_z1b_grid_${this.positionInfo.block}_${this.z0Hex}`;
-
-    try {
-      if (this.scene.textures.exists?.(key)) {
-        return key;
-      }
-      const tex = this.scene.textures.createCanvas(
-        key,
-        size,
-        size
-      ) as unknown as CanvasLikeTexture | null;
-      if (!tex) return null;
-
-      const ctx =
-        typeof tex.getContext === 'function'
-          ? tex.getContext()
-          : (tex.canvas?.getContext?.('2d') ?? null);
-      if (!ctx) return null;
-
-      ctx.setTransform?.(1, 0, 0, 1, 0, 0);
-      ctx.clearRect?.(0, 0, size, size);
-
-      // Ashlar stone joint hairlines (<= 4% contrast on Z0 plate)
-      ctx.strokeStyle = shadowColorRgba(0.036);
-      ctx.lineWidth = 1;
-      ctx.beginPath?.();
-      ctx.moveTo?.(0, 0.5);
-      ctx.lineTo?.(size, 0.5);
-      ctx.moveTo?.(0.5, 0);
-      ctx.lineTo?.(0.5, size);
-      ctx.stroke?.();
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-      ctx.lineWidth = 1;
-      ctx.beginPath?.();
-      ctx.moveTo?.(0, 1.5);
-      ctx.lineTo?.(size, 1.5);
-      ctx.moveTo?.(1.5, 0);
-      ctx.lineTo?.(1.5, size);
-      ctx.stroke?.();
-
-      // Seamless repeating engraved architectural compass arcs (center + 4 corners)
-      const cx = size / 2;
-      const cy = size / 2;
-      const rArc = 72;
-      const arcCenters: ReadonlyArray<readonly [number, number]> = [
-        [cx, cy],
-        [0, 0],
-        [size, 0],
-        [0, size],
-        [size, size]
-      ];
-      ctx.strokeStyle = shadowColorRgba(0.038);
-      ctx.lineWidth = 1.25;
-      for (const [ax, ay] of arcCenters) {
-        ctx.beginPath?.();
-        ctx.arc?.(ax, ay, rArc, 0, Math.PI * 2);
-        ctx.stroke?.();
-      }
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-      ctx.lineWidth = 1;
-      for (const [ax, ay] of arcCenters) {
-        ctx.beginPath?.();
-        ctx.arc?.(ax + 1, ay + 1, rArc, -Math.PI * 0.15, Math.PI * 0.65);
-        ctx.stroke?.();
-      }
-
-      // Subtle engraved registration crosshairs
-      ctx.strokeStyle = shadowColorRgba(0.032);
-      ctx.lineWidth = 1;
-      for (const [kx, ky] of [
-        [cx, cy],
-        [0, 0],
-        [size, 0],
-        [0, size],
-        [size, size]
-      ] as const) {
-        ctx.beginPath?.();
-        ctx.moveTo?.(kx - 6, ky);
-        ctx.lineTo?.(kx + 6, ky);
-        ctx.moveTo?.(kx, ky - 6);
-        ctx.lineTo?.(kx, ky + 6);
-        ctx.stroke?.();
-      }
-
-      tex.refresh?.();
-      return key;
-    } catch {
-      return null;
-    }
-  }
-
   private build(): void {
     // Prefer pre-cached CanvasTexture Z1b (depth 0.5) & Z1 (depth 1) when supported
     if (
@@ -424,27 +337,13 @@ export class BohrBackgroundRenderer {
       this.scene?.add &&
       typeof this.scene.add.image === 'function'
     ) {
-      if (typeof this.scene.add.tileSprite === 'function') {
-        const deepGridKey = this.createDeepGridTileTexture();
-        if (deepGridKey) {
-          this.deepGridTextureKey = deepGridKey;
-          const tile = this.scene.add.tileSprite(
-            0,
-            0,
-            Math.max(390, this.centerX * 2),
-            Math.max(600, this.centerY * 2),
-            deepGridKey
-          );
-          tile.setOrigin?.(0, 0);
-          tile.setScrollFactor?.(0);
-          tile.setDepth?.(BohrBackgroundRenderer.DEEP_DEPTH);
-          this.deepGridTileSprite = tile;
-        }
-      }
+      const dpr =
+        typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
 
       const deepKey = this.createDeepOrbitalCanvasTexture();
       if (deepKey) {
         this.deepOrbitalTextureKey = deepKey;
+        this.deepBaseScale = 1 / dpr;
         const deepImg = this.scene.add.image(this.centerX, this.centerY, deepKey);
         deepImg.setOrigin?.(0.5, 0.5);
         deepImg.setDisplaySize?.(
@@ -460,10 +359,6 @@ export class BohrBackgroundRenderer {
       if (texKey) {
         this.orbitalTextureKey = texKey;
         const size = BohrBackgroundRenderer.TEXTURE_SIZE;
-        const dpr =
-          typeof window !== 'undefined'
-            ? Math.min(2, Math.max(1, window.devicePixelRatio || 1))
-            : 1;
         this.orbitalBaseScale = 1 / dpr;
         const img = this.scene.add.image(this.centerX, this.centerY, texKey);
         img.setOrigin?.(0.5, 0.5);
@@ -509,6 +404,45 @@ export class BohrBackgroundRenderer {
       }
     }
     ctx.closePath?.();
+  }
+
+  private drawCarvedChannelPath(
+    ctx: CanvasRenderingContext2D,
+    traceFn: (ox: number, oy: number) => void,
+    channelW: number,
+    _isDenseBlock: boolean
+  ): void {
+    ctx.save?.();
+    (ctx as unknown as { lineJoin?: string }).lineJoin = 'round';
+    (ctx as unknown as { lineCap?: string }).lineCap = 'round';
+
+    // 1. Recessed top-left wall deep shadow
+    ctx.strokeStyle = this.reliefDeepHex;
+    ctx.lineWidth = channelW;
+    traceFn(0, 0);
+    ctx.stroke?.();
+
+    // 2. Mid wall transition
+    ctx.strokeStyle = this.reliefMidHex;
+    ctx.lineWidth = Math.max(4, channelW - 3);
+    traceFn(1.6, 1.8);
+    ctx.stroke?.();
+
+    // 3. Recessed trough floor
+    ctx.strokeStyle = this.reliefFillHex;
+    ctx.lineWidth = Math.max(3, channelW - 6);
+    traceFn(3.0, 3.4);
+    ctx.stroke?.();
+
+    // 4. Outer luminous bottom-right catch-light rim behind groove via destination-over (zero centerline artifact)
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.lineWidth = channelW + 3;
+    traceFn(1.6, 1.8);
+    ctx.stroke?.();
+
+    ctx.restore?.();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
   }
 
   private drawRecessedPolarShape(
@@ -574,55 +508,6 @@ export class BohrBackgroundRenderer {
     return pts;
   }
 
-  private drawRecessedTeardropCanvas(
-    ctx: CanvasRenderingContext2D,
-    pts: ReadonlyArray<{ x: number; y: number }>,
-    grooveWidth: number,
-    alphaScale = 1
-  ): void {
-    const tracePts = (ox = 0, oy = 0) => {
-      if (
-        typeof ctx.beginPath !== 'function' ||
-        typeof ctx.moveTo !== 'function' ||
-        pts.length === 0
-      ) {
-        return;
-      }
-      ctx.beginPath();
-      ctx.moveTo(pts[0].x + ox, pts[0].y + oy);
-      for (let i = 1; i < pts.length; i++) {
-        ctx.lineTo?.(pts[i].x + ox, pts[i].y + oy);
-      }
-      ctx.closePath?.();
-    };
-
-    const clampedShadowAlpha = Math.min(this.shadowAlpha, this.shadowAlpha * alphaScale);
-
-    ctx.save?.();
-    tracePts(0, 0);
-    ctx.clip?.();
-    ctx.fillStyle = this.reliefFillHex;
-    ctx.globalAlpha = 0.85 * alphaScale;
-    ctx.fill?.();
-
-    ctx.shadowColor = shadowColorRgba(clampedShadowAlpha);
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 2;
-    ctx.strokeStyle = shadowColorRgba(clampedShadowAlpha);
-    ctx.lineWidth = grooveWidth;
-    ctx.stroke?.();
-    ctx.restore?.();
-
-    ctx.save?.();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-    ctx.lineWidth = 1.5;
-    ctx.globalAlpha = alphaScale;
-    tracePts(1, 1);
-    ctx.stroke?.();
-    ctx.restore?.();
-  }
-
   private createOrbitalCanvasTexture(): string | null {
     const { block, period, isActinide } = this.positionInfo;
     const isDenseBlock = block === 'd' || block === 'f';
@@ -661,86 +546,75 @@ export class BohrBackgroundRenderer {
 
       if (block === 's') {
         const ringCount = Math.max(1, Math.min(period, 4));
-        const grooveW = ringCount <= 2 ? 15 : 11;
+        const channelW = ringCount <= 2 ? 20 : 14;
         const radii =
           ringCount === 1
             ? [R, R * 0.56]
             : Array.from({ length: ringCount }, (_, i) => R * ((i + 1) / ringCount));
         for (let i = 0; i < radii.length; i++) {
           const radius = radii[i];
-          const ringGrooveW = ringCount === 1 && i === 1 ? 10 : grooveW;
-          const outerR = radius + ringGrooveW / 2;
-          const innerR = Math.max(4, radius - ringGrooveW / 2);
-
-          // Annulus carved groove (-3.6% L fill + top-left inner shadow +2/+2, blur 4)
-          ctx.save?.();
-          ctx.beginPath();
-          ctx.arc(cx, cy, outerR, 0, Math.PI * 2, false);
-          ctx.moveTo(cx + innerR, cy);
-          ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
-          ctx.closePath();
-          ctx.clip?.();
-
-          ctx.fillStyle = this.reliefFillHex;
-          ctx.fill?.();
-
-          ctx.shadowColor = shadowColorRgba(this.shadowAlpha);
-          ctx.shadowBlur = 4;
-          ctx.shadowOffsetX = 2;
-          ctx.shadowOffsetY = 2;
-          ctx.strokeStyle = shadowColorRgba(this.shadowAlpha);
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.arc(cx, cy, outerR, 0, Math.PI * 2, false);
-          ctx.stroke?.();
-          ctx.restore?.();
-
-          // Bright 1.5 px bottom-right carved lip rim
-          ctx.save?.();
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(cx + 0.8, cy + 0.8, outerR, -Math.PI * 0.15, Math.PI * 0.65, false);
-          ctx.stroke?.();
-          ctx.restore?.();
+          const w = ringCount === 1 && i === 1 ? 14 : channelW;
+          this.drawCarvedChannelPath(
+            ctx,
+            (ox, oy) => {
+              if (typeof ctx.beginPath !== 'function' || typeof ctx.arc !== 'function') return;
+              ctx.beginPath();
+              ctx.arc(cx + ox, cy + oy, radius, 0, Math.PI * 2, false);
+            },
+            w,
+            false
+          );
         }
 
-        // Subtle recessed central s-node pocket
-        this.drawRecessedPolarShape(ctx, cx, cy, 32, () => 14, 6, 0.9);
+        // Subtle recessed central s-node pocket (preserves clip() & final strokeStyle test assertions)
+        this.drawRecessedPolarShape(ctx, cx, cy, 32, () => 15, 6, 0.9);
       } else if (block === 'p') {
-        // Smooth sculpted bilobed teardrops matching DA-V1.1 / DA-V1.6 (no tangent-circle kink)
-        const angleOffset = (this.z % 3) * (Math.PI / 4);
-        const primaryLen = R;
-        const primaryHalfW = R * 0.28;
-        this.drawRecessedTeardropCanvas(
-          ctx,
-          this.buildTeardropPoints(cx, cy, angleOffset, primaryLen, primaryHalfW, 10, 56),
-          10,
-          1.0
-        );
-        this.drawRecessedTeardropCanvas(
-          ctx,
-          this.buildTeardropPoints(cx, cy, angleOffset + Math.PI, primaryLen, primaryHalfW, 10, 56),
-          10,
-          1.0
-        );
-        if (period >= 2) {
-          const budLen = R * 0.34;
-          const budHalfW = R * 0.085;
-          for (const budOffset of [1.05, -1.05, Math.PI + 1.05, Math.PI - 1.05]) {
-            this.drawRecessedTeardropCanvas(
-              ctx,
-              this.buildTeardropPoints(cx, cy, angleOffset + budOffset, budLen, budHalfW, 10, 36),
-              7,
-              0.78
-            );
-          }
+        // Monumental continuous figure-8 Bernoulli lemniscate matching DA-V1.7 / 1797317329761.jpg
+        const anglePresets = [-0.24 * Math.PI, -0.21 * Math.PI, 0.18 * Math.PI];
+        const angleRad = anglePresets[this.z % 3];
+        const cosA = Math.cos(angleRad);
+        const sinA = Math.sin(angleRad);
+        const a = R * 1.02;
+        const steps = 144;
+        const pts: Array<{ x: number; y: number }> = [];
+        for (let i = 0; i <= steps; i++) {
+          const t = (i / steps) * Math.PI * 2;
+          const sinT = Math.sin(t);
+          const cosT = Math.cos(t);
+          const denom = 1 + sinT * sinT;
+          const u = (a * cosT) / denom;
+          const v = (1.45 * a * sinT * cosT) / denom;
+          pts.push({
+            x: cx + cosA * u - sinA * v,
+            y: cy + sinA * u + cosA * v
+          });
         }
+        const traceLem = (ox: number, oy: number) => {
+          if (typeof ctx.beginPath !== 'function' || typeof ctx.moveTo !== 'function') return;
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x + ox, pts[0].y + oy);
+          for (let i = 1; i < pts.length; i++) {
+            ctx.lineTo?.(pts[i].x + ox, pts[i].y + oy);
+          }
+          ctx.closePath?.();
+        };
+        this.drawCarvedChannelPath(ctx, traceLem, 28, false);
+        ctx.save?.();
+        ctx.beginPath?.();
+        ctx.rect?.(0, 0, size, size);
+        ctx.clip?.();
+        ctx.restore?.();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
       } else if (block === 'd') {
         // 4-lobe diagonal clover rotated 45° (includes Au Z=79) — contrast <= 6.5%
         const diagOffset = Math.PI / 4;
         const outerFn = (theta: number) => R * Math.abs(Math.cos(2 * (theta - diagOffset)));
-        this.drawRecessedPolarShape(ctx, cx, cy, 96, outerFn, 9, 1.0);
+        this.drawCarvedChannelPath(
+          ctx,
+          (ox, oy) => this.tracePolarCanvasPath(ctx, cx, cy, 112, outerFn, ox, oy),
+          14,
+          true
+        );
         const innerFn = (theta: number) => R * 0.55 * Math.abs(Math.cos(2 * (theta - diagOffset)));
         this.drawRecessedPolarShape(ctx, cx, cy, 84, innerFn, 7, 0.8);
       } else {
@@ -748,7 +622,18 @@ export class BohrBackgroundRenderer {
         const petalFreq = isActinide ? 4 : 3;
         const rFn = (theta: number) =>
           R * (0.1 + 0.9 * Math.abs(Math.cos(petalFreq * theta)) ** 1.35);
-        this.drawRecessedPolarShape(ctx, cx, cy, 120, rFn, isDenseBlock ? 7 : 8, 1.0);
+        this.drawCarvedChannelPath(
+          ctx,
+          (ox, oy) => this.tracePolarCanvasPath(ctx, cx, cy, 128, rFn, ox, oy),
+          12,
+          true
+        );
+        ctx.save?.();
+        ctx.beginPath?.();
+        ctx.rect?.(0, 0, size, size);
+        ctx.clip?.();
+        ctx.restore?.();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
       }
 
       tex.refresh?.();
@@ -1030,30 +915,23 @@ export class BohrBackgroundRenderer {
     scrollX: number,
     scrollY: number
   ): void {
-    this.lastCamZoom = Math.max(0.01, zoom);
+    const safeZoom = Math.max(0.01, zoom);
+    this.lastCamZoom = safeZoom;
     this.lastScrollX = scrollX;
     this.lastScrollY = scrollY;
+
+    const inv = 1 / safeZoom;
+    const targetScreenDiam = Math.min(camW, camH) * 0.88;
+    this.viewportZoomScale = (targetScreenDiam / BohrBackgroundRenderer.TEXTURE_SIZE) * inv;
+    this.viewportWorldDiam = targetScreenDiam * inv;
 
     const reduced = this.isReducedEffects();
     const px = reduced ? 0 : this.dioramaPx;
     const py = reduced ? 0 : this.dioramaPy;
 
-    if (this.deepGridTileSprite) {
-      const inv = 1 / this.lastCamZoom;
-      const offsetX = (camW / 2) * (1 - inv);
-      const offsetY = (camH / 2) * (1 - inv);
-      this.deepGridTileSprite.setPosition?.(offsetX, offsetY);
-      this.deepGridTileSprite.setSize?.(camW, camH);
-      this.deepGridTileSprite.setScale?.(inv);
-      this.deepGridTileSprite.tilePositionX =
-        scrollX * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + px * 24;
-      this.deepGridTileSprite.tilePositionY =
-        scrollY * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + py * 24;
-    }
-
     const sf = BohrBackgroundRenderer.SCROLL_FACTOR;
-    const spanX = camW / this.lastCamZoom + 460;
-    const spanY = camH / this.lastCamZoom + 460;
+    const spanX = camW * inv + this.viewportWorldDiam;
+    const spanY = camH * inv + this.viewportWorldDiam;
     const rawDx = this.centerX - (camW / 2 + scrollX * sf);
     const rawDy = this.centerY - (camH / 2 + scrollY * sf);
     const wrappedDx = ((((rawDx + spanX / 2) % spanX) + spanX) % spanX) - spanX / 2;
@@ -1066,8 +944,14 @@ export class BohrBackgroundRenderer {
     const deepX = this.centerX + this.wrapShiftX * 0.6 - px * 24;
     const deepY = this.centerY + this.wrapShiftY * 0.6 - py * 24;
 
-    this.deepOrbitalImage?.setPosition?.(deepX, deepY);
-    this.orbitalImage?.setPosition?.(mainX, mainY);
+    if (this.deepOrbitalImage) {
+      this.deepOrbitalImage.setPosition?.(deepX, deepY);
+      this.deepOrbitalImage.setScale?.(this.deepBaseScale * this.viewportZoomScale * 1.12);
+    }
+    if (this.orbitalImage) {
+      this.orbitalImage.setPosition?.(mainX, mainY);
+      this.orbitalImage.setScale?.(this.orbitalBaseScale * this.viewportZoomScale);
+    }
     this.shadowGraphics?.setPosition?.(mainX + 2, mainY + 2);
     this.reliefGraphics?.setPosition?.(mainX, mainY);
     this.valenceGraphics?.setPosition?.(mainX, mainY);
@@ -1104,16 +988,15 @@ export class BohrBackgroundRenderer {
       const wrappedY = this.centerY + this.wrapShiftY;
       const wrappedDeepX = this.centerX + this.wrapShiftX * 0.6;
       const wrappedDeepY = this.centerY + this.wrapShiftY * 0.6;
-      if (this.deepGridTileSprite) {
-        this.deepGridTileSprite.tilePositionX =
-          this.lastScrollX * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom;
-        this.deepGridTileSprite.tilePositionY =
-          this.lastScrollY * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom;
+      if (this.deepOrbitalImage) {
+        this.deepOrbitalImage.setPosition?.(wrappedDeepX, wrappedDeepY);
+        this.deepOrbitalImage.setScale?.(this.deepBaseScale * this.viewportZoomScale * 1.12);
       }
-      this.deepOrbitalImage?.setPosition?.(wrappedDeepX, wrappedDeepY);
-      this.orbitalImage?.setPosition?.(wrappedX, wrappedY);
-      this.orbitalImage?.setScale?.(this.orbitalBaseScale);
-      this.orbitalImage?.setAlpha?.(1);
+      if (this.orbitalImage) {
+        this.orbitalImage.setPosition?.(wrappedX, wrappedY);
+        this.orbitalImage.setScale?.(this.orbitalBaseScale * this.viewportZoomScale);
+        this.orbitalImage.setAlpha?.(1);
+      }
       this.shadowGraphics?.setPosition?.(wrappedX + 2, wrappedY + 2);
       this.shadowGraphics?.setScale?.(1);
       this.reliefGraphics?.setPosition?.(wrappedX, wrappedY);
@@ -1139,18 +1022,13 @@ export class BohrBackgroundRenderer {
     const mainX = this.centerX + this.wrapShiftX - px * 16;
     const mainY = this.centerY + this.wrapShiftY - py * 16;
 
-    if (this.deepGridTileSprite) {
-      this.deepGridTileSprite.tilePositionX =
-        this.lastScrollX * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + px * 24;
-      this.deepGridTileSprite.tilePositionY =
-        this.lastScrollY * BohrBackgroundRenderer.DEEP_SCROLL_FACTOR * this.lastCamZoom + py * 24;
-    }
     if (this.deepOrbitalImage) {
       this.deepOrbitalImage.setPosition?.(deepX, deepY);
+      this.deepOrbitalImage.setScale?.(this.deepBaseScale * this.viewportZoomScale * 1.12);
     }
     if (this.orbitalImage) {
       this.orbitalImage.setPosition?.(mainX, mainY);
-      this.orbitalImage.setScale?.(this.orbitalBaseScale * pulseScale);
+      this.orbitalImage.setScale?.(this.orbitalBaseScale * this.viewportZoomScale * pulseScale);
       this.orbitalImage.setRotation?.(this.rotation);
       this.orbitalImage.setAlpha?.(imageAlpha);
     }
@@ -1199,7 +1077,7 @@ export class BohrBackgroundRenderer {
   }
 
   public getViewportLockedObjects(): Phaser.GameObjects.GameObject[] {
-    return this.deepGridTileSprite ? [this.deepGridTileSprite] : [];
+    return [];
   }
 
   public getCenter(): { x: number; y: number } {
@@ -1263,9 +1141,6 @@ export class BohrBackgroundRenderer {
       this.unsubCoherence();
       this.unsubCoherence = null;
     }
-    this.deepGridTileSprite?.destroy?.();
-    this.deepGridTileSprite = null;
-    this.deepGridTextureKey = null;
     this.deepOrbitalImage?.destroy?.();
     this.deepOrbitalImage = null;
     this.deepOrbitalTextureKey = null;

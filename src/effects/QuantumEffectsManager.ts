@@ -51,9 +51,9 @@ interface HeroTrailState {
 }
 
 export class QuantumEffectsManager {
-  private static readonly TRAIL_DOT_SPACING_PX = 14;
-  private static readonly MAX_TRAIL_DOTS = 18;
-  private static readonly TRAIL_DOT_MAX_AGE_MS = 520;
+  private static readonly TRAIL_DOT_SPACING_PX = 12;
+  private static readonly MAX_TRAIL_DOTS = 22;
+  private static readonly TRAIL_DOT_MAX_AGE_MS = 650;
   private static readonly TRAIL_TELEPORT_RESET_PX = 160;
 
   private scene: Phaser.Scene;
@@ -327,15 +327,17 @@ export class QuantumEffectsManager {
       }
 
       const dotCount = trail.dots.length;
-      for (let i = 0; i < dotCount; i++) {
-        const dot = trail.dots[i];
-        const recency = dotCount > 1 ? (i + 1) / dotCount : 1;
-        const life = Math.max(0, 1 - dot.ageMs / QuantumEffectsManager.TRAIL_DOT_MAX_AGE_MS);
-        const radius = 1.0 + 1.5 * recency;
-        const alpha = 0.65 * recency * life;
-        if (alpha > 0.02) {
-          this.graphics.fillStyle(0x6b7685, alpha);
-          this.graphics.fillCircle(dot.x, dot.y, radius);
+      for (let i = 1; i < dotCount; i++) {
+        const prev = trail.dots[i - 1];
+        const curr = trail.dots[i];
+        const recency = i / Math.max(1, dotCount - 1);
+        const life = Math.max(0, 1 - curr.ageMs / QuantumEffectsManager.TRAIL_DOT_MAX_AGE_MS);
+        const alpha = 0.72 * recency * life;
+        if (alpha > 0.03) {
+          this.graphics.lineStyle(1.6, 0x6b7685, alpha);
+          const midX = prev.x + (curr.x - prev.x) * 0.5;
+          const midY = prev.y + (curr.y - prev.y) * 0.5;
+          this.graphics.lineBetween(prev.x, prev.y, midX, midY);
         }
       }
 

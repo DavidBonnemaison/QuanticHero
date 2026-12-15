@@ -496,14 +496,14 @@ export function buildPlatforms(ctx: GameSceneContext): void {
             width,
             height,
             isCracked ? 9 : 12,
-            matterState === 'plasma' ? 11 : 14
+            matterState === 'plasma' ? 14 : 18
           );
           if (shadowTex) {
             z25PadLeft = shadowTex.padLeft;
             z25PadTop = shadowTex.padTop;
             const shadowImg = ctx.add.image(
-              p.x + 6 * initialExtrude - z25PadLeft,
-              p.y + 8 * initialExtrude - z25PadTop,
+              p.x + 3 * initialExtrude - z25PadLeft,
+              p.y + 4 * initialExtrude - z25PadTop,
               shadowTex.key
             );
             shadowImg.setOrigin?.(0, 0);
@@ -966,12 +966,12 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
             g.width,
             g.height,
             12,
-            14
+            18
           );
           if (shadowTex) {
             z25PadLeft = shadowTex.padLeft;
             z25PadTop = shadowTex.padTop;
-            const sImg = ctx.add.image(g.x + 6 - z25PadLeft, g.y + 8 - z25PadTop, shadowTex.key);
+            const sImg = ctx.add.image(g.x + 3 - z25PadLeft, g.y + 4 - z25PadTop, shadowTex.key);
             sImg.setOrigin?.(0, 0);
             sImg.setDisplaySize?.(shadowTex.logicalWidth, shadowTex.logicalHeight);
             sImg.setDepth?.(9);

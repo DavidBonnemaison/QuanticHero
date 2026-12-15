@@ -491,34 +491,18 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       renderer.destroy();
     });
 
-    it('creates tiled Z1b architectural slab, wraps Z1 cleanly in follow mode, and avoids CanvasTexture redraws on syncCameraViewport()', () => {
+    it('applies monumental zoom-compensated Z1/Z1b scaling, lemniscate p-orbital, follow-mode wrapping, and zero redraws on syncCameraViewport()', () => {
       const createdTextures: Array<{
         key: string;
         clearRect: ReturnType<typeof vi.fn>;
         refresh: ReturnType<typeof vi.fn>;
       }> = [];
-      const createdTileSprites: Array<{
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-        scaleX: number;
-        scaleY: number;
-        tilePositionX: number;
-        tilePositionY: number;
-        key: string;
-        setOrigin: ReturnType<typeof vi.fn>;
-        setScrollFactor: ReturnType<typeof vi.fn>;
-        setDepth: ReturnType<typeof vi.fn>;
-        setPosition: ReturnType<typeof vi.fn>;
-        setSize: ReturnType<typeof vi.fn>;
-        setScale: ReturnType<typeof vi.fn>;
-        destroy: ReturnType<typeof vi.fn>;
-      }> = [];
       const createdImages: Array<{
         key: string;
         x: number;
         y: number;
+        scaleX: number;
+        scaleY: number;
         setOrigin: ReturnType<typeof vi.fn>;
         setDisplaySize: ReturnType<typeof vi.fn>;
         setScrollFactor: ReturnType<typeof vi.fn>;
@@ -546,6 +530,7 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
             lineTo: vi.fn(),
             closePath: vi.fn(),
             arc: vi.fn(),
+            rect: vi.fn(),
             clip: vi.fn(),
             fill: vi.fn(),
             stroke: vi.fn(),
@@ -575,50 +560,22 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
           })
         },
         add: {
-          tileSprite: vi.fn((x: number, y: number, w: number, h: number, key: string) => {
-            const tile = {
-              x,
-              y,
-              width: w,
-              height: h,
-              scaleX: 1,
-              scaleY: 1,
-              tilePositionX: 0,
-              tilePositionY: 0,
-              key,
-              setOrigin: vi.fn().mockReturnThis(),
-              setScrollFactor: vi.fn().mockReturnThis(),
-              setDepth: vi.fn().mockReturnThis(),
-              setPosition: vi.fn(function (this: typeof tile, nx: number, ny: number) {
-                this.x = nx;
-                this.y = ny;
-                return this;
-              }),
-              setSize: vi.fn(function (this: typeof tile, nw: number, nh: number) {
-                this.width = nw;
-                this.height = nh;
-                return this;
-              }),
-              setScale: vi.fn(function (this: typeof tile, sx: number, sy?: number) {
-                this.scaleX = sx;
-                this.scaleY = sy ?? sx;
-                return this;
-              }),
-              destroy: vi.fn()
-            };
-            createdTileSprites.push(tile);
-            return tile;
-          }),
           image: vi.fn((x: number, y: number, key: string) => {
             const img = {
               key,
               x,
               y,
+              scaleX: 1,
+              scaleY: 1,
               setOrigin: vi.fn().mockReturnThis(),
               setDisplaySize: vi.fn().mockReturnThis(),
               setScrollFactor: vi.fn().mockReturnThis(),
               setDepth: vi.fn().mockReturnThis(),
-              setScale: vi.fn().mockReturnThis(),
+              setScale: vi.fn(function (this: typeof img, sx: number, sy?: number) {
+                this.scaleX = sx;
+                this.scaleY = sy ?? sx;
+                return this;
+              }),
               setRotation: vi.fn().mockReturnThis(),
               setPosition: vi.fn(function (this: typeof img, nx: number, ny: number) {
                 this.x = nx;
@@ -637,33 +594,29 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
 
       const renderer = new BohrBackgroundRenderer(
         canvasScene as unknown as Phaser.Scene,
-        1,
+        10,
         195,
         422
       );
-      expect(createdTileSprites).toHaveLength(1);
-      expect(createdTileSprites[0].key).toContain('bohr_z1b_grid_s_');
-      expect(createdTileSprites[0].setDepth).toHaveBeenCalledWith(0.5);
-      expect(createdTileSprites[0].setScrollFactor).toHaveBeenCalledWith(0);
-      expect(renderer.getViewportLockedObjects()).toEqual([createdTileSprites[0]]);
+      expect(renderer.getOrbitalTextureKey()).toContain('bohr_z1_p_p2');
+      expect(renderer.getViewportLockedObjects()).toEqual([]);
 
       const clearCounts = createdTextures.map((t) => t.clearRect.mock.calls.length);
       const refreshCounts = createdTextures.map((t) => t.refresh.mock.calls.length);
 
-      renderer.update(16, 16, false, 0.5, -0.25);
       renderer.syncCameraViewport(390, 844, 0.5735, 1100, 0);
-
-      expect(createdTileSprites[0].setSize).toHaveBeenCalledWith(390, 844);
-      expect(createdTileSprites[0].tilePositionX).toBeCloseTo(1100 * 0.15 * 0.5735 + 0.5 * 24, 3);
-      expect(createdTileSprites[0].tilePositionY).toBeCloseTo(-0.25 * 24, 3);
+      renderer.update(16, 16, false, 0.5, -0.25);
 
       const mainImg = createdImages.find((img) => img.key === renderer.getOrbitalTextureKey());
+      const deepImg = createdImages.find((img) => img.key === renderer.getDeepOrbitalTextureKey());
+      const expectedZoomScale = (390 * 0.88) / 520 / 0.5735;
+      expect(mainImg?.scaleX).toBeGreaterThan(expectedZoomScale * 0.99);
+      expect(deepImg?.scaleX).toBeGreaterThan(expectedZoomScale);
       expect(mainImg?.x).not.toBe(195);
       expect(createdTextures.map((t) => t.clearRect.mock.calls.length)).toEqual(clearCounts);
       expect(createdTextures.map((t) => t.refresh.mock.calls.length)).toEqual(refreshCounts);
 
       renderer.destroy();
-      expect(createdTileSprites[0].destroy).toHaveBeenCalledTimes(1);
     });
   });
 });

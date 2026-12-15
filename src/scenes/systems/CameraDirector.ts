@@ -8,7 +8,7 @@ import { gameEvents } from '../../tools/gameEvents';
 import type { RoomCameraMode } from '../../types';
 import type Hero from '../Hero';
 import type { HudController } from './HudController';
-import { HUD_TOP_BAR_HEIGHT } from './HudController';
+import { HUD_BOTTOM_FRAME_HEIGHT, HUD_TOP_BAR_HEIGHT } from './HudController';
 import {
   IVORY_CARD_HEX,
   PLUM_BETA_HEX,
@@ -652,7 +652,8 @@ export class CameraDirector {
       bgGfx.fillRect(0, 0, camW, camH);
     }
 
-    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_os12`;
+    const bottomFrame = ctx.acceleratorMode ? 12 : HUD_BOTTOM_FRAME_HEIGHT;
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_b${bottomFrame}_os12`;
     const updatedAoKey = createViewportAoTexture(
       ctx as unknown as Phaser.Scene,
       aoKey,
@@ -660,7 +661,8 @@ export class CameraDirector {
       camH,
       12,
       topOffset,
-      12
+      12,
+      bottomFrame
     );
     if (updatedAoKey) {
       if (ctx.viewportAoOverlay?.active) {
@@ -683,7 +685,7 @@ export class CameraDirector {
       typeof ctx.viewportFrameGraphics.fillRect === 'function'
     ) {
       ctx.viewportFrameGraphics.clear();
-      drawViewportFrame(ctx.viewportFrameGraphics, camW, camH, 12, topOffset);
+      drawViewportFrame(ctx.viewportFrameGraphics, camW, camH, 12, topOffset, bottomFrame);
     }
     ctx.syncHudTransform?.();
   }

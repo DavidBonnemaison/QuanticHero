@@ -1371,7 +1371,7 @@ export function drawNucleusHeroShape(
   }
 
   // Double dynamic shadow (Section 8.6):
-  // (1) Far shadow projected onto Z0/Z1 plate (+14 - px*5, +18 - py*5, scale 1.15, alpha 0.10)
+  // (1) Far shadow projected onto Z0/Z1 plate (+11 - px*4.5, +16 - py*4.5, scale 1.15, alpha 0.10)
   // (2) Tight proximity contact shadow (< 28 px -> alpha 0..0.24)
   const wallDir = state.wallSlideDir ?? 0;
   if (!isGhost) {
@@ -1379,7 +1379,7 @@ export function drawNucleusHeroShape(
       const px = reducedEffects ? 0 : (state.dioramaPx ?? 0);
       const py = reducedEffects ? 0 : (state.dioramaPy ?? 0);
       g.fillStyle(0x262a36, 0.1 * state.alpha);
-      g.fillCircle(cx + 14 - px * 5, cy + 18 - py * 5, R * 1.15);
+      g.fillCircle(cx + 11 - px * 4.5, cy + 16 - py * 4.5, R * 1.15);
     }
 
     if (state.contactShadow !== undefined) {
@@ -2165,12 +2165,12 @@ export class HeroRenderer {
       if (options.skin === 'nucleus') {
         const farPx = options.reducedEffects ? 0 : (options.dioramaPx ?? 0);
         const farPy = options.reducedEffects ? 0 : (options.dioramaPy ?? 0);
-        const farDx = 14 - farPx * 5;
-        const farDy = 18 - farPy * 5;
+        const farDx = 11 - farPx * 4.5;
+        const farDy = 16 - farPy * 4.5;
         const maxS = Math.max(state.scaleX, state.scaleY) * (state.superScale ?? 1);
         const discTex =
           typeof this.sceneRef?.add?.image === 'function'
-            ? createSoftShadowDiscTexture(this.sceneRef, 20, 10)
+            ? createSoftShadowDiscTexture(this.sceneRef, 18, 11)
             : null;
         if (discTex && typeof this.sceneRef?.add?.image === 'function') {
           let sp = this.farShadowSprites[farShadowSpriteIdx];

@@ -252,15 +252,15 @@ export class DioramaDepthController {
 
   public getZ25ShadowOffset(): { dx: number; dy: number } {
     return {
-      dx: 9 - this.px * 4,
-      dy: 12 - this.py * 4
+      dx: 6 - this.px * 4,
+      dy: 8 - this.py * 4
     };
   }
 
   public getHeroFarShadowOffset(): { dx: number; dy: number } {
     return {
-      dx: 14 - this.px * 5,
-      dy: 18 - this.py * 5
+      dx: 11 - this.px * 4.5,
+      dy: 16 - this.py * 4.5
     };
   }
 

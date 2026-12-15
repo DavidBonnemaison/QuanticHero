@@ -172,7 +172,7 @@ describe('QuantumEffectsManager', () => {
     qe.destroy();
   });
 
-  it('renders 14px distance-driven #6B7685 dotted trail, resets on teleport, and respects FX:LO reduced mode', () => {
+  it('renders 12px distance-driven #6B7685 dashed trail, resets on teleport, and respects FX:LO reduced mode', () => {
     const qe = new QuantumEffectsManager(mockScene);
     const movingHero = {
       active: true,
@@ -183,27 +183,27 @@ describe('QuantumEffectsManager', () => {
     } as unknown as Hero;
 
     qe.update(1000, 16.6, [movingHero], undefined, false, 0);
-    expect(mockGraphics.fillCircle).not.toHaveBeenCalled();
+    expect(mockGraphics.lineBetween).not.toHaveBeenCalled();
 
-    // Travel 30px -> emits 2 breadcrumb dots spaced every 14px
-    movingHero.x = 230;
+    // Travel 38px -> emits 3 points spaced every 12px (2 dashed segments)
+    movingHero.x = 238;
     qe.update(1016, 16.6, [movingHero], undefined, false, 0.9);
-    expect(mockGraphics.fillStyle).toHaveBeenCalledWith(0x6b7685, expect.any(Number));
-    expect(mockGraphics.fillCircle).toHaveBeenCalledTimes(2);
+    expect(mockGraphics.lineStyle).toHaveBeenCalledWith(1.6, 0x6b7685, expect.any(Number));
+    expect(mockGraphics.lineBetween).toHaveBeenCalledTimes(2);
 
-    // Teleport (> 160px) resets trail buffer cleanly without adding stray dots
-    mockGraphics.fillCircle.mockClear();
+    // Teleport (> 160px) resets trail buffer cleanly without adding stray segments
+    mockGraphics.lineBetween.mockClear();
     movingHero.x = 500;
     qe.update(1032, 16.6, [movingHero], undefined, false, 0.9);
-    expect(mockGraphics.fillCircle).not.toHaveBeenCalled();
+    expect(mockGraphics.lineBetween).not.toHaveBeenCalled();
 
-    // FX:LO omits breadcrumb dots and keeps minimal motion ring only
-    mockGraphics.fillCircle.mockClear();
+    // FX:LO omits trail dashes and keeps minimal motion ring only
+    mockGraphics.lineBetween.mockClear();
     mockGraphics.strokeCircle.mockClear();
     useGameStore.getState().setReducedEffects(true);
-    movingHero.x = 530;
+    movingHero.x = 538;
     qe.update(1048, 16.6, [movingHero], undefined, false, 0.9);
-    expect(mockGraphics.fillCircle).not.toHaveBeenCalled();
+    expect(mockGraphics.lineBetween).not.toHaveBeenCalled();
     expect(mockGraphics.strokeCircle).toHaveBeenCalled();
 
     qe.destroy();

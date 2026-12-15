@@ -53,12 +53,12 @@ describe('DioramaDepthController', () => {
       dy: -controller.getVector().py * 16
     });
     expect(controller.getZ25ShadowOffset()).toEqual({
-      dx: 9 - controller.getVector().px * 4,
-      dy: 12 - controller.getVector().py * 4
+      dx: 6 - controller.getVector().px * 4,
+      dy: 8 - controller.getVector().py * 4
     });
     expect(controller.getHeroFarShadowOffset()).toEqual({
-      dx: 14 - controller.getVector().px * 5,
-      dy: 18 - controller.getVector().py * 5
+      dx: 11 - controller.getVector().px * 4.5,
+      dy: 16 - controller.getVector().py * 4.5
     });
 
     const azimuth = controller.getLightAzimuthDeg(600, 0, false);
