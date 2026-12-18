@@ -23,6 +23,7 @@ import {
   drawCrackedTileBlock,
   drawExtrudedBlock,
   drawRecessedCavity,
+  drawStudioBackdrop,
   drawTwoFacetSpikes,
   drawViewportFrame,
   easeOutCubic,
@@ -272,7 +273,7 @@ describe('MaquetteRenderer', () => {
       extrude: 1,
       phase: 'magenta'
     });
-    expect(gPhaseB.fillStyle).toHaveBeenCalledWith(WALL_KICK_SHADOW, 1);
+    expect(gPhaseB.fillStyle).toHaveBeenCalledWith(0xe8a8e6, 1);
 
     const gWall = makeMockGraphics();
     drawExtrudedBlock(gWall as unknown as Phaser.GameObjects.Graphics, {
@@ -289,12 +290,49 @@ describe('MaquetteRenderer', () => {
     expect(gWall.fillStyle).toHaveBeenCalledWith(WALL_KICK_EDGE, 0.95);
   });
 
-  it('renders recessed Z2 cavities, 2-facet terracotta spikes, and geometric cracked tiles', () => {
+  it('renders recessed Z2 cavities with phase brackets, studio backdrop bands, 2-facet terracotta spikes, and geometric cracked tiles', () => {
+    const gBg = makeMockGraphics();
+    drawStudioBackdrop(
+      gBg as unknown as Phaser.GameObjects.Graphics,
+      800,
+      600,
+      '#EFE0DC',
+      '#EADAD6',
+      '#DFCDC8'
+    );
+    expect(gBg.fillStyle).toHaveBeenCalledWith(0xefe0dc, 1);
+    expect(gBg.fillStyle).toHaveBeenCalledWith(0xeadad6, 1);
+    expect(gBg.fillStyle).toHaveBeenCalledWith(0xdfcdc8, 1);
+
     const gCav = makeMockGraphics();
     drawRecessedCavity(gCav as unknown as Phaser.GameObjects.Graphics, 50, 80, 100, 20, '#D9E5E8');
     expect(gCav.fillStyle).toHaveBeenCalledWith(0xd9e5e8, 0.94);
     expect(gCav.fillStyle).toHaveBeenCalledWith(SHADOW_TINT, 0.16);
     expect(gCav.lineStyle).toHaveBeenCalledWith(1, 0xffffff, 0.72);
+
+    const gCavCyan = makeMockGraphics();
+    drawRecessedCavity(
+      gCavCyan as unknown as Phaser.GameObjects.Graphics,
+      50,
+      80,
+      100,
+      20,
+      '#BEE5EE',
+      'cyan'
+    );
+    expect(gCavCyan.fillStyle).toHaveBeenCalledWith(0x1c8ea6, 0.42);
+
+    const gCavMagenta = makeMockGraphics();
+    drawRecessedCavity(
+      gCavMagenta as unknown as Phaser.GameObjects.Graphics,
+      50,
+      80,
+      100,
+      20,
+      '#E5C8E8',
+      'magenta'
+    );
+    expect(gCavMagenta.fillStyle).toHaveBeenCalledWith(0x9a3d94, 0.42);
 
     for (const orientation of ['up', 'down', 'left', 'right'] as const) {
       const gSpike = makeMockGraphics();

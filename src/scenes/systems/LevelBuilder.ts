@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { soundManager } from '../../audio/SoundManager';
-import { getBlockBackground, getElementSpectroscopy } from '../../data/spectroscopy';
+import { getElementAtmospherePalette, getElementSpectroscopy } from '../../data/spectroscopy';
+import { AmbientMotionLayer } from '../../effects/AmbientMotionLayer';
 import { BohrBackgroundRenderer } from '../../effects/BohrBackgroundRenderer';
 import { QuantumEffectsManager } from '../../effects/QuantumEffectsManager';
 import { PHYSICS } from '../../physics/constants';
@@ -9,7 +10,12 @@ import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
 import { HUD_BOTTOM_FRAME_HEIGHT, HUD_TOP_BAR_HEIGHT } from './HudController';
 import { clearActiveOverlays } from './HudOverlayRenderer';
-import { createViewportAoTexture, drawViewportFrame, hexToNumber } from './MaquetteRenderer';
+import {
+  createViewportAoTexture,
+  drawStudioBackdrop,
+  drawViewportFrame,
+  hexToNumber
+} from './MaquetteRenderer';
 import {
   buildParticles,
   buildPlatforms,
@@ -148,6 +154,7 @@ export class LevelBuilder {
     ctx.viewportFrameGraphics = null;
     ctx.betaPipFrameGraphics = null;
     ctx.heroRenderer = null;
+    ctx.ambientMotionLayer = null;
     if (ctx.unsubJump) {
       ctx.unsubJump();
       ctx.unsubJump = null;
@@ -155,7 +162,8 @@ export class LevelBuilder {
 
     // 1. Physics, Bounds, Seamless Z0 Backdrop, Viewport AO & Z4 Outer Maquette Frame
     const atomicNumber = this.getCurrentAtomicNumber();
-    const z0Hex = getBlockBackground(atomicNumber);
+    const atmosphere = getElementAtmospherePalette(atomicNumber);
+    const z0Hex = atmosphere.z0Hex;
     const camW = ctx.cameras.main?.width || 800;
     const camH = ctx.cameras.main?.height || 600;
     const topOffset = ctx.acceleratorMode ? 0 : HUD_TOP_BAR_HEIGHT;
@@ -169,14 +177,20 @@ export class LevelBuilder {
     ctx.cameras.main.setZoom(1);
     ctx.cameras.main.followOffset.set(0, 0);
 
-    // Viewport-locked Z0 surface with zero world-height horizon seams (Section 3.4)
+    // Viewport-locked sunlit studio wash Z0 surface with zero world-height seams (Section 3.4)
     if (typeof ctx.add.graphics === 'function') {
       const bgGfx = ctx.add.graphics();
       bgGfx.setDepth?.(0);
       bgGfx.setScrollFactor?.(0);
       if (typeof bgGfx.fillStyle === 'function' && typeof bgGfx.fillRect === 'function') {
-        bgGfx.fillStyle(hexToNumber(z0Hex), 1);
-        bgGfx.fillRect(0, 0, camW, camH);
+        drawStudioBackdrop(
+          bgGfx,
+          camW,
+          camH,
+          atmosphere.z0GradientTopHex,
+          atmosphere.z0Hex,
+          atmosphere.z0GradientBotHex
+        );
       }
       ctx.arenaBackdrop = bgGfx;
     }
@@ -248,6 +262,7 @@ export class LevelBuilder {
 
     // 8. Quantum Visual Effects & Graphics Layers
     ctx.quantumEffects = new QuantumEffectsManager(ctx as unknown as Phaser.Scene);
+    ctx.quantumEffects.setElementAccentColors(atmosphere.accentSpectralHexes.map(hexToNumber));
     ctx.heroRenderer = new HeroRenderer(ctx as unknown as Phaser.Scene);
     if (typeof ctx.add.graphics === 'function') {
       ctx.z2CavityParallaxGraphics = ctx.add.graphics();
@@ -370,6 +385,9 @@ export class LevelBuilder {
 
     ctx.quantumEffects?.destroy();
     ctx.quantumEffects = null;
+
+    ctx.ambientMotionLayer?.destroy();
+    ctx.ambientMotionLayer = null;
 
     ctx.bohrBackground?.destroy();
     ctx.bohrBackground = null;
@@ -577,8 +595,17 @@ export class LevelBuilder {
   public createMolecules(): void {
     const ctx = this.ctx;
     const z = this.getCurrentAtomicNumber();
-    const viewW = ctx.cameras.main?.width || 800;
-    const viewH = ctx.cameras.main?.height || 600;
+    const cam = ctx.cameras?.main;
+    const viewW = cam?.width || 800;
+    const viewH = cam?.height || 600;
+    ctx.ambientMotionLayer = new AmbientMotionLayer(ctx as unknown as Phaser.Scene, z);
+    ctx.ambientMotionLayer.update(0, 0, {
+      scrollX: cam?.scrollX ?? 0,
+      scrollY: cam?.scrollY ?? 0,
+      width: viewW,
+      height: viewH,
+      zoom: cam?.zoom ?? 1
+    });
     ctx.bohrBackground = new BohrBackgroundRenderer(
       ctx as unknown as Phaser.Scene,
       z,

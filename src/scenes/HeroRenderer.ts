@@ -1658,6 +1658,22 @@ export function drawNucleusHeroShape(
   }
 
   if (primaryInBack) {
+    if (!reducedEffects) {
+      drawEllipticalOrbitArc(
+        g,
+        cx,
+        cy,
+        orbitRx,
+        orbitRy,
+        orbTilt,
+        orbAngle - 0.7,
+        orbAngle,
+        2.2 * superScale,
+        electronColor,
+        0.38 * state.alpha,
+        8
+      );
+    }
     drawValenceElectron(
       g,
       primaryOrbPt.x,
@@ -1669,6 +1685,15 @@ export function drawNucleusHeroShape(
     );
   }
 
+  // Subtle living outer breathing halo ring (0.22-0.34 alpha tinted cyan/orchid/gold, BlendModes.NORMAL)
+  if (!isGhost && !reducedEffects) {
+    const breathPhase = 0.5 + 0.5 * Math.sin(timeMs * 0.0045);
+    const outerHaloColor = state.isHyperCoherent ? 0xd9a13b : state.isPhaseB ? 0xd67ce0 : 0x52c4d6;
+    const outerHaloAlpha = (0.22 + breathPhase * 0.12) * state.alpha;
+    g.lineStyle(1.4, outerHaloColor, outerHaloAlpha);
+    g.strokeCircle(cx, cy, R * (1.22 + breathPhase * 0.06));
+  }
+
   // Hyper-Coherence inner matte cyan/ochre core revealed between separated facets (1-2 px gap)
   const facetSep = state.isHyperCoherent ? 1.6 / Math.max(1, R) : 0;
   if (state.isHyperCoherent) {
@@ -1676,6 +1701,30 @@ export function drawNucleusHeroShape(
     g.fillCircle(cx, cy, R * 0.84);
     g.lineStyle(1.8, 0xd9a13b, 0.88 * state.alpha);
     g.strokeCircle(cx, cy, R * 0.62);
+  }
+
+  // Crisp 2 px luminous #F6F3EC ivory silhouette outline tracing H4 octagon perimeter
+  if (!isGhost) {
+    const silhouetteVerts = [
+      [-0.42, -1],
+      [0.42, -1],
+      [1, -0.42],
+      [1, 0.42],
+      [0.42, 1],
+      [-0.42, 1],
+      [-1, 0.42],
+      [-1, -0.42]
+    ].map(([px, py]) => toWorld(px * (1 + facetSep * 0.5), py * (1 + facetSep * 0.5)));
+    if (silhouetteVerts.length > 0) {
+      g.lineStyle(2.2, 0xf6f3ec, 0.92 * state.alpha);
+      g.beginPath();
+      g.moveTo(silhouetteVerts[0].x, silhouetteVerts[0].y);
+      for (let i = 1; i < silhouetteVerts.length; i++) {
+        g.lineTo(silhouetteVerts[i].x, silhouetteVerts[i].y);
+      }
+      g.closePath?.();
+      g.strokePath();
+    }
   }
 
   // 8-Facet 2.5D Polyhedron with living 315° (+/-10 deg) shading, local matte bounce, and crisp seams
@@ -1720,7 +1769,7 @@ export function drawNucleusHeroShape(
     }
   }
 
-  // Flush recessed equatorial groove (~0.22 * R tall)
+  // Flush recessed equatorial groove (~0.22 * R tall): bright cyan Phase-A / orchid #D67CE0 Phase-B
   const gTilt = clamp(-vy / 2800, -0.07, 0.07);
   const groovePts = [
     toWorld(-0.985, -0.11 - gTilt),
@@ -1730,7 +1779,8 @@ export function drawNucleusHeroShape(
     toWorld(0, 0.11),
     toWorld(-0.985, 0.11 - gTilt)
   ];
-  drawClosedPolygon(g, groovePts, grooveColor, state.alpha);
+  const grooveDrawColor = state.isPhaseB ? 0xd67ce0 : grooveColor;
+  drawClosedPolygon(g, groovePts, grooveDrawColor, state.alpha);
   // Subtle recessed inner shadow along upper lip of groove
   const grooveShadowLeft = toWorld(-0.94, -0.09 - gTilt);
   const grooveShadowRight = toWorld(0.94, -0.09 + gTilt);
@@ -1871,6 +1921,22 @@ export function drawNucleusHeroShape(
   );
 
   if (!primaryInBack) {
+    if (!reducedEffects) {
+      drawEllipticalOrbitArc(
+        g,
+        cx,
+        cy,
+        orbitRx,
+        orbitRy,
+        orbTilt,
+        orbAngle - 0.7,
+        orbAngle,
+        2.2 * superScale,
+        electronColor,
+        0.42 * state.alpha,
+        8
+      );
+    }
     drawValenceElectron(
       g,
       primaryOrbPt.x,

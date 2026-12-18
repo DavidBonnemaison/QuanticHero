@@ -341,7 +341,7 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       renderer.destroy();
     });
 
-    it('pulses on bgm:beat, rotates slowly at 0.06 rad/s, and respects reducedEffects', () => {
+    it('pulses on bgm:beat, rotates at 0.16 rad/s with counter-rotating Z1b, and respects reducedEffects', () => {
       const mockScene = createMockScene();
       const renderer = new BohrBackgroundRenderer(
         mockScene as unknown as Phaser.Scene,
@@ -357,13 +357,16 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       renderer.update(100, 50, false);
       expect(renderer.getBeatPulse()).toBeLessThan(1);
       expect(renderer.getBeatPulse()).toBeGreaterThan(0);
-      expect(renderer.getRotation()).toBeCloseTo(0.06 * 0.05, 5);
+      expect(renderer.getRotation()).toBeCloseTo(0.16 * 0.05, 5);
+      expect(renderer.getDeepRotation()).toBeLessThan(0);
       expect(mockScene.createdGraphics[0].scaleX).toBeGreaterThan(1);
 
-      // When reducedEffects is true, rotation pauses and scale locks to 1
+      // When reducedEffects is true, rotation and counter-rotation pause and scale locks to 1
       const rotBefore = renderer.getRotation();
+      const deepRotBefore = renderer.getDeepRotation();
       renderer.update(150, 50, true);
       expect(renderer.getRotation()).toBe(rotBefore);
+      expect(renderer.getDeepRotation()).toBe(deepRotBefore);
       expect(mockScene.createdGraphics[0].scaleX).toBe(1);
 
       renderer.destroy();
@@ -617,6 +620,39 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       expect(createdTextures.map((t) => t.refresh.mock.calls.length)).toEqual(refreshCounts);
 
       renderer.destroy();
+    });
+
+    it('orbits spectral ground-state electrons across multiple shells in update() and freezes cleanly under reducedEffects', () => {
+      const mockSceneNe = createMockScene();
+      const rendererNe = new BohrBackgroundRenderer(
+        mockSceneNe as unknown as Phaser.Scene,
+        10,
+        400,
+        300
+      );
+      const mockSceneAu = createMockScene();
+      const rendererAu = new BohrBackgroundRenderer(
+        mockSceneAu as unknown as Phaser.Scene,
+        79,
+        400,
+        300
+      );
+
+      expect(rendererNe.getGroundElectronCount()).toBeGreaterThan(0);
+      expect(rendererAu.getGroundElectronCount()).toBeGreaterThan(0);
+      expect(rendererNe.getSpectralColors().length).toBeGreaterThan(0);
+
+      const anglesBefore = rendererNe.getGroundElectronAngles();
+      rendererNe.update(16, 50, false);
+      const anglesAfter = rendererNe.getGroundElectronAngles();
+      expect(anglesAfter).not.toEqual(anglesBefore);
+
+      // Freeze when reducedEffects is active
+      rendererNe.update(66, 50, true);
+      expect(rendererNe.getGroundElectronAngles()).toEqual(anglesAfter);
+
+      rendererNe.destroy();
+      rendererAu.destroy();
     });
   });
 });

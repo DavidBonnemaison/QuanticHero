@@ -65,6 +65,7 @@ export class QuantumEffectsManager {
   private heroTrails = new Map<Hero, HeroTrailState>();
   private maxParticles = 24;
   private reducedParticles = 6;
+  private elementAccentColors: number[] = [];
 
   private isReducedEffects = false;
   private isAutoThrottleActive = false;
@@ -101,7 +102,10 @@ export class QuantumEffectsManager {
 
   private initVortexParticles(): void {
     this.vortexParticles = [];
-    const colors = [0x52c4d6, 0x7e4e88, 0xd9a13b, 0x2f3a4d, 0x6b7685];
+    const colors =
+      this.elementAccentColors.length > 0
+        ? [...this.elementAccentColors, 0x52c4d6, 0xd9a13b, 0x2f3a4d]
+        : [0x52c4d6, 0x7e4e88, 0xd9a13b, 0x2f3a4d, 0x6b7685];
 
     for (let i = 0; i < this.maxParticles; i++) {
       this.vortexParticles.push({
@@ -111,9 +115,14 @@ export class QuantumEffectsManager {
         angularSpeed: Phaser.Math.FloatBetween(0.025, 0.055),
         size: Phaser.Math.FloatBetween(1.4, 2.2),
         color: colors[i % colors.length],
-        alpha: Phaser.Math.FloatBetween(0.28, 0.55)
+        alpha: Phaser.Math.FloatBetween(0.32, 0.62)
       });
     }
+  }
+
+  public setElementAccentColors(colors: number[]): void {
+    this.elementAccentColors = colors.filter((c) => Number.isFinite(c));
+    this.initVortexParticles();
   }
 
   public getIsReduced(): boolean {
@@ -365,7 +374,25 @@ export class QuantumEffectsManager {
         this.graphics.strokeCircle(hero.x, hero.y, 24);
       }
 
-      // 4. Clean matte architectural motion contour
+      // 4. Clean matte architectural motion contour + expanding de Broglie phase waves
+      if (speed > 90) {
+        const waveAccent = this.elementAccentColors[0] ?? 0x52c4d6;
+        const invSpeed = 1 / speed;
+        const nVx = vx * invSpeed;
+        const nVy = vy * invSpeed;
+        for (let w = 0; w < 2; w++) {
+          const wavePhase = (((time * 0.0024 + w * 0.5) % 1) + 1) % 1;
+          const waveRadius = 13 + wavePhase * 15;
+          const waveAlpha = (1 - wavePhase) * 0.28;
+          this.graphics.lineStyle(1.3, waveAccent, waveAlpha);
+          this.graphics.strokeCircle(
+            hero.x - nVx * (6 + wavePhase * 16),
+            hero.y - nVy * (6 + wavePhase * 16),
+            waveRadius
+          );
+        }
+      }
+
       if (speed >= 20) {
         const ringColor = hero.isFocused ? 0x52c4d6 : 0x7e4e88;
         const alpha = Math.min(0.28, 0.14 + (speed / 350) * 0.14);
@@ -376,7 +403,7 @@ export class QuantumEffectsManager {
   }
 
   /**
-   * Render clean matte geometric rings & inward orbital specks around Portal
+   * Render clean matte geometric rings, beacon ripple & inward orbital vortex particles around Portal
    */
   private renderSpacetimeDistortion(
     time: number,
@@ -386,16 +413,21 @@ export class QuantumEffectsManager {
   ): void {
     const portalCenterX = portal.x;
     const portalCenterY = portal.y;
+    const accentPalette = this.elementAccentColors;
 
-    // 1. Concentric matte orbital ellipses
-    const distortionRings = isReduced ? 1 : 3;
+    // 1. Concentric matte orbital ellipses tinted by spectroscopic accents
+    const distortionRings = isReduced ? 1 : 4;
     for (let r = 0; r < distortionRings; r++) {
-      const angleOffset = time * 0.0014 * (r % 2 === 0 ? 1 : -1) + r * 1.2;
-      const ringRadius = 24 + r * 14 + Math.sin(time * 0.0025 + r) * 2;
-      const ringAlpha = (0.28 - r * 0.06) * (isReduced ? 0.65 : 1);
-      const ringColor = r % 2 === 0 ? 0x52c4d6 : 0x7e4e88;
+      const angleOffset = time * 0.0016 * (r % 2 === 0 ? 1 : -1) + r * 1.15;
+      const ringRadius = 22 + r * 11 + Math.sin(time * 0.0028 + r) * 2.2;
+      const ringAlpha = (0.34 - r * 0.055) * (isReduced ? 0.65 : 1);
+      const fallbackColor = r % 2 === 0 ? 0x52c4d6 : 0xd9a13b;
+      const ringColor =
+        accentPalette.length > 0 && r % 2 === 0
+          ? accentPalette[(r >> 1) % accentPalette.length]
+          : fallbackColor;
 
-      this.graphics.lineStyle(1.25, ringColor, ringAlpha);
+      this.graphics.lineStyle(1.35, ringColor, ringAlpha);
       this.graphics.strokeEllipse(
         portalCenterX,
         portalCenterY,
@@ -406,34 +438,60 @@ export class QuantumEffectsManager {
       if (!isReduced) {
         const spiralX = portalCenterX + Math.cos(angleOffset) * (ringRadius * 0.675);
         const spiralY = portalCenterY + Math.sin(angleOffset) * (ringRadius * 0.425);
-        this.graphics.fillStyle(0xd9a13b, ringAlpha * 1.15);
-        this.graphics.fillCircle(spiralX, spiralY, 1.8);
+        const nodeColor =
+          accentPalette.length > 0 ? accentPalette[r % accentPalette.length] : 0xd9a13b;
+        this.graphics.fillStyle(nodeColor, Math.min(0.85, ringAlpha * 1.45));
+        this.graphics.fillCircle(spiralX, spiralY, 2.0);
       }
     }
 
-    // 2. Subtle matte inward specks
-    const activeCount = isReduced ? this.reducedParticles : Math.min(this.maxParticles, 14);
+    // 2. Continuous expanding matte beacon ripple every 1.3 s (BlendModes.NORMAL)
+    if (!isReduced) {
+      const rippleT = (((time % 1300) + 1300) % 1300) / 1300;
+      const rippleRadius = 18 + rippleT * 52;
+      const rippleAlpha = (1 - rippleT) * 0.42;
+      const beaconColor = accentPalette[0] ?? 0x52c4d6;
+      this.graphics.lineStyle(1.6, beaconColor, rippleAlpha);
+      this.graphics.strokeCircle(portalCenterX, portalCenterY, rippleRadius);
+    }
+
+    // 3. Inward-spiraling vortex particles with directional tail streaks
+    const activeCount = isReduced ? this.reducedParticles : this.maxParticles;
     const stepMultiplier = Math.min(delta / 16.6, 2.5);
 
     for (let i = 0; i < activeCount; i++) {
       const p = this.vortexParticles[i];
+      if (!p) continue;
       const radialAccel = 1 + 20 / (p.radius + 6);
-      p.radius -= p.speed * stepMultiplier * radialAccel;
+      const radStep = p.speed * stepMultiplier * radialAccel;
+      p.radius -= radStep;
       const angularAccel = 1 + 14 / (p.radius + 5);
-      p.angle += p.angularSpeed * stepMultiplier * angularAccel;
+      const angStep = p.angularSpeed * stepMultiplier * angularAccel;
+      p.angle += angStep;
 
+      let wrapped = false;
       if (p.radius < 8) {
         p.radius = Phaser.Math.FloatBetween(58, 78);
         p.angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+        wrapped = true;
       }
 
       const px = portalCenterX + Math.cos(p.angle) * p.radius;
       const py = portalCenterY + Math.sin(p.angle) * (p.radius * 0.68);
       const proximity = Math.min(1, 1 - p.radius / 80);
-      const currentAlpha = p.alpha * (0.25 + proximity * 0.45);
+      const currentAlpha = p.alpha * (0.28 + proximity * 0.5);
+
+      if (!isReduced && !wrapped && typeof this.graphics.lineBetween === 'function') {
+        const tailAngle = p.angle - Math.max(0.09, angStep * 2.6);
+        const tailRadius = Math.min(78, p.radius + Math.max(3, radStep * 2.8));
+        const tailX = portalCenterX + Math.cos(tailAngle) * tailRadius;
+        const tailY = portalCenterY + Math.sin(tailAngle) * (tailRadius * 0.68);
+        this.graphics.lineStyle(Math.max(1, p.size * 0.72), p.color, currentAlpha * 0.75);
+        this.graphics.lineBetween(tailX, tailY, px, py);
+      }
 
       this.graphics.fillStyle(p.color, currentAlpha);
-      this.graphics.fillCircle(px, py, Math.min(2.2, p.size));
+      this.graphics.fillCircle(px, py, Math.min(2.3, p.size));
     }
   }
 

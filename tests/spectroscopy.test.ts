@@ -17,6 +17,7 @@ import {
   getBlockBackground,
   getCalibratedSpectralLines,
   getChemicalFamily,
+  getElementAtmospherePalette,
   getElementSpectroscopy,
   getPeriodicPosition,
   getSpectralLineColors,
@@ -578,5 +579,48 @@ describe('DA V1 Wave 2A: Visual Palettes, Z0 Block Backgrounds & Calibrated Spec
     }
     expect(getCalibratedSpectralLines(79).some((l) => Math.abs(l.nm - 583.7) < 0.2)).toBe(true);
     expect(getCalibratedSpectralLines(10).some((l) => Math.abs(l.nm - 585.2) < 0.2)).toBe(true);
+  });
+
+  it('builds high-contrast spectroscopic ElementAtmospherePalette for all Z = 1..118 without danger-red collisions', () => {
+    const distinctZ0 = new Set<string>();
+    const distinctPrimary = new Set<string>();
+
+    for (let z = 1; z <= 118; z++) {
+      const pal = getElementAtmospherePalette(z);
+      expect(pal.z0Hex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(pal.z0GradientTopHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(pal.z0GradientBotHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(pal.primaryBlockHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(pal.secondaryBlockHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(pal.cavityHex).toMatch(/^#[0-9A-F]{6}$/i);
+      expect(pal.accentSpectralHexes.length).toBeGreaterThanOrEqual(2);
+
+      // WCAG AA+ high legibility between solid blocks and element Z0 wash
+      expect(wcagContrast(pal.primaryBlockHex, pal.z0Hex)).toBeGreaterThanOrEqual(5.5);
+      expect(pal.primaryBlockHex).not.toBe(pal.secondaryBlockHex);
+      expect(pal.secondaryBlockHex).not.toBe(pal.cavityHex);
+
+      // Never collide with danger spike red (#C94B32)
+      expect(pal.z0Hex.toUpperCase()).not.toBe('#C94B32');
+      expect(pal.primaryBlockHex.toUpperCase()).not.toBe('#C94B32');
+      expect(pal.secondaryBlockHex.toUpperCase()).not.toBe('#C94B32');
+
+      distinctZ0.add(pal.z0Hex);
+      distinctPrimary.add(pal.primaryBlockHex);
+    }
+
+    expect(distinctZ0.size).toBeGreaterThanOrEqual(20);
+    expect(distinctPrimary.size).toBeGreaterThanOrEqual(15);
+
+    // Key elements must show genuinely distinct Z0 atmospheres
+    expect(
+      new Set([
+        getElementAtmospherePalette(1).z0Hex,
+        getElementAtmospherePalette(2).z0Hex,
+        getElementAtmospherePalette(3).z0Hex,
+        getElementAtmospherePalette(10).z0Hex,
+        getElementAtmospherePalette(16).z0Hex
+      ]).size
+    ).toBeGreaterThanOrEqual(4);
   });
 });

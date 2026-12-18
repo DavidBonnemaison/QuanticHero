@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
-import { getBlockBackground, getElementSpectroscopy } from '../../data/spectroscopy';
+import { getElementAtmospherePalette, getElementSpectroscopy } from '../../data/spectroscopy';
 import { getStrings } from '../../i18n/strings';
 import { computeLookAheadOffset } from '../../physics/stepHeroPhysics';
 import { useGameStore } from '../../store';
@@ -15,8 +15,8 @@ import {
   SHADOW_TINT,
   WALL_KICK_FACE,
   createViewportAoTexture,
-  drawViewportFrame,
-  hexToNumber
+  drawStudioBackdrop,
+  drawViewportFrame
 } from './MaquetteRenderer';
 import type { GameSceneContext } from './types';
 
@@ -226,7 +226,7 @@ export class CameraDirector {
       const pipCam = ctx.cameras.add(pipX, pipY, pipW, pipH);
       pipCam.setZoom?.(CameraDirector.BETA_PIP_ZOOM);
       const z = getElementSpectroscopy(ctx.levelData?.symbol || ctx.levelData?.id || 1).z;
-      pipCam.setBackgroundColor?.(getBlockBackground(z));
+      pipCam.setBackgroundColor?.(getElementAtmospherePalette(z).z0Hex);
       if (ctx.levelData) {
         pipCam.setBounds?.(0, 0, ctx.levelData.width, ctx.levelData.height);
       }
@@ -636,7 +636,7 @@ export class CameraDirector {
 
     const topOffset = ctx.acceleratorMode ? 0 : HUD_TOP_BAR_HEIGHT;
     const z = getElementSpectroscopy(ctx.levelData?.symbol || ctx.levelData?.id || 1).z;
-    const z0Hex = getBlockBackground(z);
+    const atmosphere = getElementAtmospherePalette(z);
     const bgGfx = ctx.arenaBackdrop as
       | (Phaser.GameObjects.Graphics & { scrollFactorX?: number })
       | null
@@ -648,8 +648,14 @@ export class CameraDirector {
       typeof bgGfx.fillRect === 'function'
     ) {
       bgGfx.clear();
-      bgGfx.fillStyle?.(hexToNumber(z0Hex), 1);
-      bgGfx.fillRect(0, 0, camW, camH);
+      drawStudioBackdrop(
+        bgGfx,
+        camW,
+        camH,
+        atmosphere.z0GradientTopHex,
+        atmosphere.z0Hex,
+        atmosphere.z0GradientBotHex
+      );
     }
 
     const bottomFrame = ctx.acceleratorMode ? 12 : HUD_BOTTOM_FRAME_HEIGHT;

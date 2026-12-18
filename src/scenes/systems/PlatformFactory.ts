@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { getElementSpectroscopy, getVisualPalette } from '../../data/spectroscopy';
+import { getElementAtmospherePalette, getElementSpectroscopy } from '../../data/spectroscopy';
 import { getStrings } from '../../i18n/strings';
 import {
   type DecayPlatformState,
@@ -239,7 +239,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
 
   const atomicRaw =
     ctx.levelData?.symbol || ctx.levelData?.id || useGameStore.getState().currentLevel || 1;
-  const palette = getVisualPalette(getElementSpectroscopy(atomicRaw).z);
+  const atmosphere = getElementAtmospherePalette(getElementSpectroscopy(atomicRaw).z);
   ctx.maquettePlatforms = [];
   if (typeof ctx.add.graphics === 'function') {
     const z2Gfx = ctx.add.graphics();
@@ -248,7 +248,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
     ctx.worldPlatformsZ2Graphics = z2Gfx;
 
     const z3Gfx = ctx.add.graphics();
-    z3Gfx.setDepth?.(10);
+    z3Gfx.setDepth?.(11);
     z3Gfx.setScrollFactor?.(1);
     ctx.worldPlatformsZ3Graphics = z3Gfx;
 
@@ -276,19 +276,29 @@ export function buildPlatforms(ctx: GameSceneContext): void {
       p.x <= 24 ||
       p.x + width >= ctx.levelData.width - 24;
 
-    let frontHex = isMajorBoundary || platIdx % 2 === 0 ? palette.primary : palette.secondary;
+    let frontHex =
+      isMajorBoundary || platIdx % 2 === 0
+        ? atmosphere.primaryBlockHex
+        : atmosphere.secondaryBlockHex;
+    let cavityHex = atmosphere.cavityHex;
     if (isWall) {
-      frontHex = palette.primary;
+      frontHex = atmosphere.primaryBlockHex;
     } else if (isEphemeral) {
-      frontHex = '#C9A449';
-    } else if (p.phase) {
-      frontHex = palette.primary;
-    } else if (hasDecay || isCracked) {
-      frontHex = palette.secondary;
+      frontHex = '#C99A2E';
+    } else if (p.phase === 'cyan') {
+      frontHex = '#1C8EA6';
+      cavityHex = '#BEE5EE';
+    } else if (p.phase === 'magenta') {
+      frontHex = '#9A3D94';
+      cavityHex = '#E5C8E8';
+    } else if (hasDecay) {
+      frontHex = '#A86F43';
+    } else if (isCracked) {
+      frontHex = '#B89162';
     } else if (matterState === 'cryo') {
-      frontHex = '#D7E7EE';
+      frontHex = '#5EB6D9';
     } else if (matterState === 'plasma') {
-      frontHex = '#D9A13B';
+      frontHex = '#E68A1E';
     }
 
     const wallKickSides = isWall
@@ -454,7 +464,8 @@ export function buildPlatforms(ctx: GameSceneContext): void {
             ctx as unknown as Phaser.Scene,
             width,
             height,
-            palette.cavity
+            cavityHex,
+            p.phase
           );
           if (cavTex) {
             const cavImg = ctx.add.image(p.x, p.y, cavTex.key);
@@ -539,7 +550,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
           height,
           baseCenterY: p.y + height / 2,
           frontHex,
-          cavityHex: palette.cavity,
+          cavityHex,
           matterState,
           isWallKick: isWall,
           wallKickSides,
@@ -575,7 +586,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
         height,
         baseCenterY: p.y + height / 2,
         frontHex,
-        cavityHex: palette.cavity,
+        cavityHex,
         matterState,
         isWallKick: isWall,
         wallKickSides,
@@ -698,7 +709,9 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
 
   const atomicRaw =
     ctx.levelData?.symbol || ctx.levelData?.id || useGameStore.getState().currentLevel || 1;
-  const plinthHex = getVisualPalette(getElementSpectroscopy(atomicRaw).z).secondary;
+  const plinthHex = getElementAtmospherePalette(
+    getElementSpectroscopy(atomicRaw).z
+  ).secondaryBlockHex;
 
   const createSpikePlinth = (
     sx: number,

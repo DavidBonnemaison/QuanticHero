@@ -535,6 +535,52 @@ export function drawViewportFrame(
   graphics.strokeRect?.(t, safeTop + t, innerW, innerH);
 }
 
+/**
+ * Draws a subtle 315° sunlit studio wash across the Z0 backdrop using the element's
+ * calibrated top/mid/bottom spectral tints (zero per-frame redraws).
+ */
+export function drawStudioBackdrop(
+  graphics: Phaser.GameObjects.Graphics,
+  width: number,
+  height: number,
+  topHex: string | number,
+  midHex: string | number,
+  botHex: string | number
+): void {
+  const w = Math.max(1, width);
+  const h = Math.max(1, height);
+  const midNum = hexToNumber(midHex);
+  graphics.fillStyle?.(midNum, 1);
+  graphics.fillRect?.(0, 0, w, h);
+
+  const bands = 14;
+  const bandH = Math.ceil(h / bands) + 1;
+  const topHsl = hexToHsl(topHex);
+  const midHsl = hexToHsl(midHex);
+  const botHsl = hexToHsl(botHex);
+  const lerpHue = (h1: number, h2: number, t: number) => {
+    const diff = ((h2 - h1 + 540) % 360) - 180;
+    return (h1 + diff * t + 360) % 360;
+  };
+  for (let i = 0; i < bands; i++) {
+    const t = i / Math.max(1, bands - 1);
+    const segColor =
+      t < 0.5
+        ? hslToNumber(
+            lerpHue(topHsl.h, midHsl.h, t * 2),
+            topHsl.s + (midHsl.s - topHsl.s) * (t * 2),
+            topHsl.l + (midHsl.l - topHsl.l) * (t * 2)
+          )
+        : hslToNumber(
+            lerpHue(midHsl.h, botHsl.h, (t - 0.5) * 2),
+            midHsl.s + (botHsl.s - midHsl.s) * ((t - 0.5) * 2),
+            midHsl.l + (botHsl.l - midHsl.l) * ((t - 0.5) * 2)
+          );
+    graphics.fillStyle?.(segColor, 1);
+    graphics.fillRect?.(0, Math.floor((i * h) / bands), w, bandH);
+  }
+}
+
 export type WallKickSides = 'left' | 'right' | 'both';
 
 export interface WallKickInlayRect {
@@ -639,24 +685,25 @@ function getEffectiveBlockColors(
   bottomExtrudeHex: string;
 } {
   if (matterState === 'plasma') {
+    const bevel = deriveBevelColors('#E68A1E');
     return {
-      bevel: deriveBevelColors('#D9A13B'),
-      faceTopHex: '#E3B14D',
-      faceMidHex: '#D9A13B',
-      faceBotHex: '#C9922F',
-      chamferHex: '#ECC26B',
-      rightExtrudeHex: '#C28D28',
-      bottomExtrudeHex: '#B07D20'
+      bevel,
+      faceTopHex: '#F5A43B',
+      faceMidHex: '#E68A1E',
+      faceBotHex: '#CC7614',
+      chamferHex: '#FFD166',
+      rightExtrudeHex: numberToHex(bevel.rightExtrude),
+      bottomExtrudeHex: numberToHex(bevel.bottomExtrude)
     };
   }
   if (matterState === 'cryo') {
-    const bevel = deriveBevelColors('#D7E7EE');
+    const bevel = deriveBevelColors('#5EB6D9');
     return {
       bevel,
-      faceTopHex: '#E6F1F5',
-      faceMidHex: '#D7E7EE',
-      faceBotHex: '#C4D9E2',
-      chamferHex: '#FFFFFF',
+      faceTopHex: '#8ED3ED',
+      faceMidHex: '#5EB6D9',
+      faceBotHex: '#4397BA',
+      chamferHex: '#EDF9FF',
       rightExtrudeHex: numberToHex(bevel.rightExtrude),
       bottomExtrudeHex: numberToHex(bevel.bottomExtrude)
     };
@@ -805,14 +852,43 @@ export function createExtrudedBlockTexture(
 
   // 5. Matter & functional inlays
   if (matter === 'plasma') {
-    ctx.fillStyle = '#ECC26B';
-    ctx.fillRect(x0 + 1, y0 + 1, Math.max(2, w - 2), Math.min(2.5, h * 0.25));
+    ctx.fillStyle = '#FFD166';
+    ctx.fillRect(x0 + 1, y0 + 1, Math.max(2, w - 2), Math.min(3, h * 0.28));
+    if (typeof ctx.beginPath === 'function' && typeof ctx.stroke === 'function') {
+      ctx.save?.();
+      ctx.strokeStyle = 'rgba(255, 240, 200, 0.45)';
+      ctx.lineWidth = 1.4;
+      const chevStep = 24;
+      const cy = y0 + h * 0.56;
+      for (let cx = x0 + 14; cx <= x0 + w - 12; cx += chevStep) {
+        ctx.beginPath();
+        ctx.moveTo(cx - 5, cy + 2.5);
+        ctx.lineTo(cx, cy - 2.5);
+        ctx.lineTo(cx + 5, cy + 2.5);
+        ctx.stroke();
+      }
+      ctx.restore?.();
+    }
   } else if (matter === 'cryo') {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
-    ctx.fillRect(x0 + 1, y0 + 1, Math.max(2, w - 2), 1.5);
-    ctx.fillRect(x0 + 1, y0 + 1, 1.5, Math.max(2, h - 2));
-    ctx.fillStyle = 'rgba(163, 188, 200, 0.70)';
-    ctx.fillRect(x0 + 6, y0 + 5, Math.min(18, Math.max(4, w - 12)), 1);
+    if (typeof ctx.beginPath === 'function' && typeof ctx.rect === 'function') {
+      ctx.save?.();
+      ctx.beginPath();
+      ctx.rect(x0, y0, w, h);
+      ctx.clip?.();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+      for (let sx = -h; sx < w + h; sx += 26) {
+        fillPathPoly(ctx, [
+          [x0 + sx, y0 + h],
+          [x0 + sx + 8, y0 + h],
+          [x0 + sx + 8 + h * 0.85, y0],
+          [x0 + sx + h * 0.85, y0]
+        ]);
+      }
+      ctx.restore?.();
+    }
+    ctx.fillStyle = '#EDF9FF';
+    ctx.fillRect(x0 + 1, y0 + 1, Math.max(2, w - 2), 2);
+    ctx.fillRect(x0 + 1, y0 + 1, 2, Math.max(2, h - 2));
   }
 
   if (opts.hasDecay) {
@@ -898,20 +974,24 @@ export function createExtrudedBlockTexture(
     }
   } else if (opts.phase === 'cyan') {
     const barW = Math.max(2, w - 4);
-    const barH = Math.min(2.5, Math.max(1.5, h * 0.2));
-    ctx.fillStyle = '#52C4D6';
-    ctx.fillRect(x0 + 2, y0 + 2, barW, barH);
-    ctx.fillStyle = 'rgba(138, 224, 236, 0.85)';
-    ctx.fillRect(x0 + 2, y0 + 2, barW, 1);
+    const barH = Math.min(3, Math.max(2, h * 0.22));
+    ctx.fillStyle = '#8AE0EC';
+    ctx.fillRect(x0 + 2, y0 + 1.5, barW, barH);
+    const notchW = Math.min(14, Math.max(4, w * 0.18));
+    ctx.fillStyle = '#D4F7FC';
+    ctx.fillRect(x0 + (w - notchW) * 0.5, y0 + 1.5, notchW, Math.max(1.5, barH * 0.6));
   } else if (opts.phase === 'magenta') {
     const innerW = Math.max(6, w - 6);
-    const barH = Math.min(2.5, Math.max(1.5, h * 0.2));
-    const notchW = Math.min(4, innerW * 0.16);
+    const barH = Math.min(3, Math.max(2, h * 0.22));
+    const notchW = Math.min(5, innerW * 0.16);
     const segW = Math.max(2, (innerW - notchW * 2) / 3);
-    ctx.fillStyle = '#379CB0';
-    ctx.fillRect(x0 + 3, y0 + 2, segW, barH);
-    ctx.fillRect(x0 + 3 + segW + notchW, y0 + 2, segW, barH);
-    ctx.fillRect(x0 + 3 + (segW + notchW) * 2, y0 + 2, segW, barH);
+    ctx.fillStyle = '#E8A8E6';
+    ctx.fillRect(x0 + 3, y0 + 1.5, segW, barH);
+    ctx.fillRect(x0 + 3 + segW + notchW, y0 + 1.5, segW, barH);
+    ctx.fillRect(x0 + 3 + (segW + notchW) * 2, y0 + 1.5, segW, barH);
+    ctx.fillStyle = '#F5D6F4';
+    ctx.fillRect(x0 + 3 + segW * 0.35, y0 + Math.min(h - 3, 6), 3, 2);
+    ctx.fillRect(x0 + 3 + (segW + notchW) * 2 + segW * 0.5, y0 + Math.min(h - 3, 6), 3, 2);
   }
 
   if (opts.isGate && typeof ctx.beginPath === 'function') {
@@ -1190,12 +1270,13 @@ export function createRecessedCavityTexture(
   scene: Phaser.Scene,
   width: number,
   height: number,
-  cavityHex: string | number
+  cavityHex: string | number,
+  phase?: 'cyan' | 'magenta'
 ): CachedBlockTexture | null {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
   const cavNorm = numberToHex(hexToNumber(cavityHex));
-  const key = `maq_cav_${w}_${h}_${cavNorm}`;
+  const key = `maq_cav_${w}_${h}_${cavNorm}_${phase ?? 'none'}`;
 
   const created = getOrCreateCanvasContext(scene, key, w, h);
   if (!created) return null;
@@ -1252,6 +1333,33 @@ export function createRecessedCavityTexture(
   ctx.fillStyle = shadowColorRgba(0.34);
   ctx.fillRect(0, 0, w, 1);
   ctx.fillRect(0, 0, 1, h);
+
+  // Subtle geometric phase corner brackets & dashed centerline so inactive Z2 cavities read instantly
+  if (phase) {
+    const bracketColor = phase === 'cyan' ? 'rgba(28, 142, 166, 0.42)' : 'rgba(154, 61, 148, 0.42)';
+    const arm = Math.min(7, w * 0.2, h * 0.38);
+    if (arm >= 2.5) {
+      ctx.fillStyle = bracketColor;
+      const pad = 3.5;
+      // Top-left & top-right brackets
+      ctx.fillRect(pad, pad, arm, 1.5);
+      ctx.fillRect(pad, pad, 1.5, arm);
+      ctx.fillRect(w - pad - arm, pad, arm, 1.5);
+      ctx.fillRect(w - pad - 1.5, pad, 1.5, arm);
+      // Bottom-left & bottom-right brackets
+      ctx.fillRect(pad, h - pad - 1.5, arm, 1.5);
+      ctx.fillRect(pad, h - pad - arm, 1.5, arm);
+      ctx.fillRect(w - pad - arm, h - pad - 1.5, arm, 1.5);
+      ctx.fillRect(w - pad - 1.5, h - pad - arm, 1.5, arm);
+    }
+    if (w >= 26) {
+      ctx.fillStyle = bracketColor;
+      const midY = h * 0.5 - 0.75;
+      for (let dx = 10; dx < w - 12; dx += 14) {
+        ctx.fillRect(dx, midY, Math.min(7, w - 10 - dx), 1.5);
+      }
+    }
+  }
 
   // Crisp 2 px bright white bottom/right catch-light bevel catching 315° light
   ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
@@ -1363,12 +1471,12 @@ export function drawExtrudedBlock(
     graphics.fillStyle(WALL_KICK_EDGE, 0.85);
     graphics.fillRect(bx + 2, by + 2, barW, 1);
   } else if (opts.phase === 'magenta') {
-    // Phase-B double-notch top inlay in slate-cyan #379CB0
+    // Phase-B double-notch top inlay in sculptural orchid #E8A8E6
     const innerW = Math.max(6, w - 6);
     const barH = Math.min(2.5, Math.max(1.5, h * 0.2));
     const notchW = Math.min(4, innerW * 0.16);
     const segW = Math.max(2, (innerW - notchW * 2) / 3);
-    graphics.fillStyle(WALL_KICK_SHADOW, 1);
+    graphics.fillStyle(0xe8a8e6, 1);
     graphics.fillRect(bx + 3, by + 2, segW, barH);
     graphics.fillRect(bx + 3 + segW + notchW, by + 2, segW, barH);
     graphics.fillRect(bx + 3 + (segW + notchW) * 2, by + 2, segW, barH);
@@ -1384,7 +1492,8 @@ export function drawRecessedCavity(
   y: number,
   width: number,
   height: number,
-  cavityHex: string | number
+  cavityHex: string | number,
+  phase?: 'cyan' | 'magenta'
 ): void {
   const w = Math.max(1, width);
   const h = Math.max(1, height);
@@ -1404,6 +1513,23 @@ export function drawRecessedCavity(
   }
   if (w > 2.5) {
     graphics.fillRect(x + 2.5, y + 3, Math.min(2, w - 2.5), Math.max(0, h - 3));
+  }
+
+  if (phase) {
+    const markerColor = phase === 'cyan' ? 0x1c8ea6 : 0x9a3d94;
+    const arm = Math.min(7, w * 0.2, h * 0.38);
+    if (arm >= 2.5) {
+      graphics.fillStyle(markerColor, 0.42);
+      const pad = 3.5;
+      graphics.fillRect(x + pad, y + pad, arm, 1.5);
+      graphics.fillRect(x + pad, y + pad, 1.5, arm);
+      graphics.fillRect(x + w - pad - arm, y + pad, arm, 1.5);
+      graphics.fillRect(x + w - pad - 1.5, y + pad, 1.5, arm);
+      graphics.fillRect(x + pad, y + h - pad - 1.5, arm, 1.5);
+      graphics.fillRect(x + pad, y + h - pad - arm, 1.5, arm);
+      graphics.fillRect(x + w - pad - arm, y + h - pad - 1.5, arm, 1.5);
+      graphics.fillRect(x + w - pad - 1.5, y + h - pad - arm, 1.5, arm);
+    }
   }
 
   // Bottom-right 1 px bright rim catching 315° light

@@ -1899,3 +1899,174 @@ export function getCalibratedSpectralLines(z: number): SpectralLine[] {
     color: calibrateWavelengthColor(nm)
   }));
 }
+
+export interface ElementAtmospherePalette {
+  z: number;
+  family: VisualChemicalFamily;
+  block: PeriodicBlock;
+  z0Hex: string;
+  z0GradientTopHex: string;
+  z0GradientBotHex: string;
+  primaryBlockHex: string;
+  secondaryBlockHex: string;
+  cavityHex: string;
+  dominantAccentHex: string;
+  accentSpectralHexes: string[];
+}
+
+function rgbTupleToHex(r: number, g: number, b: number): string {
+  const clampByte = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  const toHex = (c: number) => clampByte(c).toString(16).padStart(2, '0').toUpperCase();
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function hslTupleToHex(h: number, s: number, l: number): string {
+  const [r, g, b] = hslPercentToRgb(h, s, l);
+  return rgbTupleToHex(r, g, b);
+}
+
+function contrastBetweenRgb(
+  a: readonly [number, number, number],
+  b: readonly [number, number, number]
+): number {
+  const la = relativeLuminance(a[0], a[1], a[2]);
+  const lb = relativeLuminance(b[0], b[1], b[2]);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function avoidInvariantPaletteCollisions(
+  hex: string,
+  fallbackHue: number,
+  sat: number,
+  light: number
+): string {
+  const forbidden = new Set(['#C94B32', '#52C4D6', '#D9A13B']);
+  if (!forbidden.has(hex.toUpperCase())) return hex;
+  return hslTupleToHex((fallbackHue + 17) % 360, sat, light);
+}
+
+const atmosphereCache = new Map<number, ElementAtmospherePalette>();
+
+/**
+ * Computes an unmistakable per-element spectroscopic studio palette while preserving
+ * high readability, bright 2.5D ceramic volumes, and invariant semantic hues (#C94B32/#52C4D6/#D9A13B).
+ */
+export function getElementAtmospherePalette(z: number): ElementAtmospherePalette {
+  const clampedZ = Math.max(1, Math.min(118, Math.round(z)));
+  const cached = atmosphereCache.get(clampedZ);
+  if (cached) return cached;
+
+  const el = getElementSpectroscopy(clampedZ);
+  const pos = getPeriodicPosition(clampedZ);
+  const family = getVisualChemicalFamily(clampedZ);
+  const spectralLines = getCalibratedSpectralLines(clampedZ);
+  const accentSpectralHexes = spectralLines.map((l) => l.color);
+
+  const rawAnti = el.antiHue;
+  const ar = Number.parseInt(rawAnti.slice(1, 3), 16);
+  const ag = Number.parseInt(rawAnti.slice(3, 5), 16);
+  const ab = Number.parseInt(rawAnti.slice(5, 7), 16);
+  const [antiH, antiS] = rgbToHslPercent(ar, ag, ab);
+
+  let specHue = antiH;
+  if (antiS < 14) {
+    const firstHex = spectralLines[0]?.color;
+    if (firstHex) {
+      const fr = Number.parseInt(firstHex.slice(1, 3), 16);
+      const fg = Number.parseInt(firstHex.slice(3, 5), 16);
+      const fb = Number.parseInt(firstHex.slice(5, 7), 16);
+      specHue = rgbToHslPercent(fr, fg, fb)[0];
+    } else {
+      specHue = (clampedZ * 47) % 360;
+    }
+  }
+
+  // Softly tinted architectural studio Z0 backdrop driven by true spectroscopic hue
+  const z0MicroShift = ((clampedZ % 5) - 2) * 5;
+  const z0Hue = (specHue + z0MicroShift + 360) % 360;
+  const z0Sat = 22 + ((clampedZ * 5) % 13); // [22, 34]%
+  const z0Light = 86 + (clampedZ % 4); // [86, 89]%
+  const z0Rgb = hslPercentToRgb(z0Hue, z0Sat, z0Light);
+  const z0Hex = rgbTupleToHex(z0Rgb[0], z0Rgb[1], z0Rgb[2]);
+  const z0GradientTopHex = hslTupleToHex(
+    z0Hue,
+    Math.max(18, z0Sat - 4),
+    Math.min(93.5, z0Light + 2.8)
+  );
+  const z0GradientBotHex = hslTupleToHex(
+    z0Hue,
+    Math.min(38, z0Sat + 4),
+    Math.max(81, z0Light - 3.6)
+  );
+
+  // Rich mineral ceramic primary block (rotates out of danger red-orange range [345..28])
+  const primHue = specHue >= 345 || specHue <= 28 ? (specHue + 215) % 360 : specHue;
+  const primSat = 32 + ((clampedZ * 7) % 17); // [32, 48]%
+  let primLight = 24 + (clampedZ % 7); // [24, 30]%
+  let primRgb = hslPercentToRgb(primHue, primSat, primLight);
+  while (contrastBetweenRgb(z0Rgb, primRgb) < 5.6 && primLight > 18) {
+    primLight = Math.max(18, primLight - 1);
+    primRgb = hslPercentToRgb(primHue, primSat, primLight);
+  }
+  const primaryBlockHex = avoidInvariantPaletteCollisions(
+    rgbTupleToHex(primRgb[0], primRgb[1], primRgb[2]),
+    primHue,
+    primSat,
+    primLight
+  );
+
+  // Medium-tone stone ceramic secondary block (>= 20% L darker than Z0, never washes out)
+  let secHue = (primHue + 34 + (clampedZ % 3) * 10) % 360;
+  if (secHue >= 345 || secHue <= 24) {
+    secHue = (secHue + 44) % 360;
+  }
+  const secSat = 23 + ((clampedZ * 3) % 13); // [23, 35]%
+  const secLight = Math.min(65, Math.max(58, z0Light - 24 - (clampedZ % 3)));
+  const secondaryBlockHex = avoidInvariantPaletteCollisions(
+    hslTupleToHex(secHue, secSat, secLight),
+    secHue,
+    secSat,
+    secLight
+  );
+
+  // Recessed Z2 pocket tint (8% darker than Z0, slightly cooler shift)
+  const cavHue = (z0Hue + 12) % 360;
+  const cavSat = Math.min(40, z0Sat + 6);
+  const cavLight = Math.max(74, z0Light - 8);
+  const cavityHex = avoidInvariantPaletteCollisions(
+    hslTupleToHex(cavHue, cavSat, cavLight),
+    cavHue,
+    cavSat,
+    cavLight
+  );
+
+  // Dominant spectral accent line (prefer calibrated non-danger emission line)
+  const nonDangerLine = spectralLines.find((line) => {
+    const lr = Number.parseInt(line.color.slice(1, 3), 16);
+    const lg = Number.parseInt(line.color.slice(3, 5), 16);
+    const lb = Number.parseInt(line.color.slice(5, 7), 16);
+    const lh = rgbToHslPercent(lr, lg, lb)[0];
+    return lh > 26 && lh < 340;
+  });
+  const dominantAccentHex = (
+    nonDangerLine?.color ??
+    spectralLines[0]?.color ??
+    '#2B9EB3'
+  ).toUpperCase();
+
+  const palette: ElementAtmospherePalette = {
+    z: clampedZ,
+    family,
+    block: pos.block,
+    z0Hex,
+    z0GradientTopHex,
+    z0GradientBotHex,
+    primaryBlockHex,
+    secondaryBlockHex,
+    cavityHex,
+    dominantAccentHex,
+    accentSpectralHexes
+  };
+  atmosphereCache.set(clampedZ, palette);
+  return palette;
+}

@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { soundManager } from '../audio/SoundManager';
+import { getElementAtmospherePalette } from '../data/spectroscopy';
 import { useGameStore } from '../store';
 import { gameEvents } from '../tools/gameEvents';
 import type { LevelData } from '../types';
@@ -1365,7 +1366,9 @@ describe('GameScene Wave 2B: Maquette Épurée v2.1 Z0-Z4, 110ms Extrusion & Mat
     };
     scene.create();
 
-    expect(scene.cameras.main.setBackgroundColor).toHaveBeenCalledWith('#ECEFF2');
+    expect(scene.cameras.main.setBackgroundColor).toHaveBeenCalledWith(
+      getElementAtmospherePalette(10).z0Hex
+    );
     expect(scene.arenaBackdrop).not.toBeNull();
     expect(scene.viewportFrameGraphics).not.toBeNull();
     expect(scene.viewportFrameGraphics?.depth).toBe(90);

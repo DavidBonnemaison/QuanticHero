@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { getStrings } from '../../i18n/strings';
 import { PHYSICS } from '../../physics/constants';
 import {
@@ -194,12 +195,14 @@ export class MatterAndFieldController {
     const ctx = this.ctx;
     const dt = delta / 1000;
 
+    const isReduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
+
     const mg = ctx.matterGraphics;
     if (mg && typeof mg.clear === 'function') {
       mg.clear();
       if (typeof mg.fillRect === 'function' && ctx.gasPlatforms.length > 0) {
         const indigo = hexToNumber(INDIGO_LAB_HEX);
-        const scrollOffset = (time * 0.04) % 26;
+        const scrollOffset = isReduced ? 0 : (time * 0.04) % 26;
         for (const gp of ctx.gasPlatforms) {
           if (!gp.active) continue;
           const gw = gp.width || 120;
@@ -234,6 +237,30 @@ export class MatterAndFieldController {
               mg.lineBetween?.(centerX, y, centerX + chevHalfW, y + 6);
             }
           }
+
+          // Staggered vertical mist streaks & drifting upward wind specks
+          if (!isReduced && gh > 24) {
+            mg.lineStyle(1.15, indigo, 0.28);
+            const colOffsets = [0.22, 0.5, 0.78];
+            const travelSpan = Math.max(12, gh - 22);
+            for (let c = 0; c < colOffsets.length; c++) {
+              const sx = gx + gw * colOffsets[c];
+              const streakProgress = (((time * 0.00045 + c * 0.34) % 1) + 1) % 1;
+              const streakLen = 14 + (c % 2) * 6;
+              const botY = gy + gh - 6 - streakProgress * travelSpan;
+              const topY = Math.max(gy + 4, botY - streakLen);
+              mg.lineBetween?.(sx, botY, sx, topY);
+            }
+
+            mg.fillStyle(indigo, 0.48);
+            for (let s = 0; s < 6; s++) {
+              const speckProgress = (((time * 0.00052 + s * 0.17) % 1) + 1) % 1;
+              const sx =
+                gx + gw * (0.14 + ((s * 0.15) % 0.72)) + Math.sin(time * 0.003 + s * 1.9) * 3;
+              const sy = gy + gh - 5 - speckProgress * Math.max(10, gh - 10);
+              mg.fillCircle?.(sx, sy, 1.5);
+            }
+          }
         }
       }
     }
@@ -241,10 +268,78 @@ export class MatterAndFieldController {
     for (let i = 0; i < ctx.liquidPlatforms.length; i++) {
       const lp = ctx.liquidPlatforms[i];
       if (lp.rect.active) {
-        const bobOffset = Math.sin(time * 0.004 + i) * 1.5;
+        const bobOffset = isReduced ? 0 : Math.sin(time * 0.004 + i) * 1.5;
         lp.rect.y = lp.startY + bobOffset;
         if (lp.waveGfx?.active) {
-          lp.waveGfx.y = bobOffset;
+          if (typeof lp.waveGfx.clear === 'function' && typeof lp.waveGfx.fillRect === 'function') {
+            lp.waveGfx.y = 0;
+            const lw = lp.rect.width || 120;
+            const lh = lp.rect.height || 60;
+            const lx = lp.rect.x - lw / 2;
+            const ly = lp.rect.y - lh / 2;
+            const wg = lp.waveGfx;
+            wg.clear();
+            wg.fillStyle?.(0x2b7a9b, 0.34);
+            wg.fillRect(lx, ly, lw, lh);
+            wg.lineStyle?.(1.5, 0x2b7a9b, 0.9);
+            wg.strokeRect?.(lx, ly, lw, lh);
+
+            const wavePhase = isReduced ? 0 : time * 0.005 + i * 1.4;
+            const waveAmp = 2.6;
+            const stepX = Math.max(4, Math.min(8, lw / 12));
+            if (
+              typeof wg.beginPath === 'function' &&
+              typeof wg.moveTo === 'function' &&
+              typeof wg.lineTo === 'function' &&
+              typeof wg.strokePath === 'function'
+            ) {
+              wg.lineStyle?.(1.8, 0x76cdd9, 0.92);
+              wg.beginPath();
+              for (let x = 0; x <= lw; x += stepX) {
+                const wx = lx + Math.min(lw, x);
+                const wy = ly + Math.sin(wavePhase + x * 0.11) * waveAmp;
+                if (x === 0) wg.moveTo(wx, wy);
+                else wg.lineTo(wx, wy);
+              }
+              wg.strokePath();
+
+              wg.lineStyle?.(1, 0xdcf6fa, 0.75);
+              wg.beginPath();
+              for (let x = 0; x <= lw; x += stepX) {
+                const wx = lx + Math.min(lw, x);
+                const wy = ly - 1 + Math.sin(wavePhase + x * 0.11) * waveAmp;
+                if (x === 0) wg.moveTo(wx, wy);
+                else wg.lineTo(wx, wy);
+              }
+              wg.strokePath();
+            }
+
+            // Secondary interior ripple shimmer
+            wg.lineStyle?.(1, 0x76cdd9, 0.42);
+            const rippleShift = isReduced ? 0 : (time * 0.025 + i * 11) % 24;
+            for (let rx = 8 + rippleShift; rx < lw - 14; rx += 24) {
+              wg.lineBetween?.(lx + rx, ly + 11, lx + Math.min(rx + 14, lw - 6), ly + 11);
+            }
+
+            // 5 deterministic rising translucent bubbles
+            if (!isReduced && lh > 18) {
+              const bubbleCount = 5;
+              const travelH = Math.max(8, lh - 12);
+              for (let b = 0; b < bubbleCount; b++) {
+                const progress = (((time * 0.00038 + b * 0.21 + i * 0.17) % 1) + 1) % 1;
+                const bx =
+                  lx + lw * (0.14 + ((b * 0.19) % 0.74)) + Math.sin(time * 0.004 + b * 2.1 + i) * 3;
+                const by = ly + lh - 6 - progress * travelH;
+                const br = 1.8 + (b % 3) * 0.6;
+                wg.fillStyle?.(0xdcf6fa, 0.42);
+                wg.fillCircle?.(bx, by, br);
+                wg.lineStyle?.(1, 0x76cdd9, 0.72);
+                wg.strokeCircle?.(bx, by, br);
+              }
+            }
+          } else {
+            lp.waveGfx.y = bobOffset;
+          }
         }
       }
     }

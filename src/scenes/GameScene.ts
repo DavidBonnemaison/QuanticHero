@@ -5,6 +5,7 @@ import { getChronoLoopLevelById } from '../data/chronoLoopLevels';
 import { getCachedLevel, preloadLevel } from '../data/levels';
 import { getMoleculeById } from '../data/molecules';
 import { getSchrodingerLevelById } from '../data/schrodingerLevels';
+import type { AmbientMotionLayer } from '../effects/AmbientMotionLayer';
 import type { BohrBackgroundRenderer } from '../effects/BohrBackgroundRenderer';
 import type { QuantumEffectsManager } from '../effects/QuantumEffectsManager';
 import { assembleCampaignLevel, assemblePacedLevel } from '../generator/chunkAssembler';
@@ -147,6 +148,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public ghostButton: Phaser.GameObjects.Text | null = null;
   public movingPlatforms: MovingPlatform[] = [];
   public molecules: MoleculeParticle[] = [];
+  public ambientMotionLayer: AmbientMotionLayer | null = null;
   public bohrBackground: BohrBackgroundRenderer | null = null;
   public muralObjects: Phaser.GameObjects.GameObject[] = [];
   public discoveryBoxObjects: Phaser.GameObjects.GameObject[] = [];

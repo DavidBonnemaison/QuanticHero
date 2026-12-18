@@ -536,6 +536,21 @@ export class QuantumSystems {
     } catch {
       isMuted = false;
     }
+    const mainCam = ctx.cameras?.main;
+    ctx.ambientMotionLayer?.update(
+      time,
+      delta,
+      {
+        scrollX: mainCam?.scrollX ?? 0,
+        scrollY: mainCam?.scrollY ?? 0,
+        width: mainCam?.width || 800,
+        height: mainCam?.height || 600,
+        zoom: mainCam?.zoom ?? 1
+      },
+      dioramaPx,
+      dioramaPy,
+      isReduced
+    );
     ctx.bohrBackground?.update(time, delta, isReduced, dioramaPx, dioramaPy, {
       isMuted,
       ambientBreath: beatPulseTracker.getAmbientBreath()
@@ -601,7 +616,7 @@ export class QuantumSystems {
     // 1. Recessed Z2 cavities (CanvasTexture handles textured cavities; Graphics fallback otherwise)
     for (const pv of ctx.maquettePlatforms ?? []) {
       if ((pv.phase || pv.hasDecay || pv.isEphemeral) && !pv.z2Image?.active) {
-        drawRecessedCavity(z2, pv.x, pv.y, pv.width, pv.height, pv.cavityHex);
+        drawRecessedCavity(z2, pv.x, pv.y, pv.width, pv.height, pv.cavityHex, pv.phase);
       }
     }
 
@@ -663,6 +678,38 @@ export class QuantumSystems {
     }
     if (z2CavGfx && typeof z2CavGfx.clear === 'function') {
       z2CavGfx.clear();
+      if (!isReduced && typeof z2CavGfx.lineBetween === 'function') {
+        for (const mp of ctx.movingPlatforms ?? []) {
+          const startCx = mp.startX;
+          const startCy = mp.startY;
+          const endCx = mp.movesTo.x !== undefined ? mp.movesTo.x + mp.width / 2 : mp.startX;
+          const endCy = mp.movesTo.y !== undefined ? mp.movesTo.y + mp.height / 2 : mp.startY;
+          const dxRail = endCx - startCx;
+          const dyRail = endCy - startCy;
+          const railLen = Math.hypot(dxRail, dyRail);
+          if (railLen <= 8) continue;
+          const ux = dxRail / railLen;
+          const uy = dyRail / railLen;
+          const pxPerp = -uy;
+          const pyPerp = ux;
+          const spacing = 32;
+          const travel = (((timeMs * 0.048) % spacing) + spacing) % spacing;
+          z2CavGfx.lineStyle?.(1.5, 0x5d6778, 0.55);
+          for (let d = travel; d < railLen - 6; d += spacing) {
+            if (d < 6) continue;
+            const cx = startCx + ux * d;
+            const cy = startCy + uy * d;
+            const backX = cx - ux * 4.5;
+            const backY = cy - uy * 4.5;
+            z2CavGfx.lineBetween(cx, cy, backX + pxPerp * 3.5, backY + pyPerp * 3.5);
+            z2CavGfx.lineBetween(cx, cy, backX - pxPerp * 3.5, backY - pyPerp * 3.5);
+          }
+          const anchorR = 4.5 + Math.sin(timeMs * 0.006) * 1.2;
+          z2CavGfx.lineStyle?.(1.25, 0x6f7b8e, 0.5);
+          z2CavGfx.strokeCircle?.(startCx, startCy, anchorR);
+          z2CavGfx.strokeCircle?.(endCx, endCy, anchorR);
+        }
+      }
     }
 
     for (const pv of ctx.maquettePlatforms ?? []) {
@@ -817,6 +864,49 @@ export class QuantumSystems {
         if (pv.matterState === 'plasma') {
           z3.fillStyle(0xecc26b, 0.95);
           z3.fillRect(drawX + dx + 1, gfxY + dy + 1, Math.max(2, drawW - 2), 2.5);
+        }
+      }
+
+      // Live Cryo crystal sheen sweep & floating frost specks (BlendModes.NORMAL)
+      if (pv.matterState === 'cryo' && hasZ3Gfx && z3) {
+        const bx = drawX + dx;
+        const by = drawY + dy + landFlexY;
+        const sweepT = ((((timeMs + bx * 5) % 2600) + 2600) % 2600) / 2600;
+        const glintCenter = bx + 6 + sweepT * Math.max(4, drawW - 12);
+        const gx0 = Math.max(bx + 2, glintCenter - 8);
+        const gx1 = Math.min(bx + drawW - 3, glintCenter + 6);
+        if (gx1 > gx0 + 1) {
+          z3.lineStyle(2, 0xffffff, 0.65);
+          z3.lineBetween(gx0, by + 2, gx1, by + Math.min(6, drawH - 2));
+        }
+        if (!isReduced) {
+          for (let f = 0; f < 2; f++) {
+            const fx = bx + drawW * (0.28 + f * 0.44) + Math.sin(timeMs * 0.002 + f * 2.1 + bx) * 3;
+            const fy = by - 5 - (Math.sin(timeMs * 0.003 + f * 1.7 + bx) + 1) * 0.5 * 5;
+            z3.fillStyle(0xedf9ff, 0.72);
+            z3.fillCircle?.(fx, fy, 1.4);
+          }
+        }
+      }
+
+      // Live Plasma kinetic spring shimmer & upward chevrons (BlendModes.NORMAL)
+      if (pv.matterState === 'plasma' && hasZ3Gfx && z3) {
+        const bx = drawX + dx;
+        const by = drawY + dy + landFlexY;
+        const pulse01 = isReduced ? 0.5 : (Math.sin(timeMs * 0.006 + bx * 0.05) + 1) * 0.5;
+        z3.fillStyle(0xffd166, 0.55 + pulse01 * 0.4);
+        z3.fillRect(bx + 2, by + 1, Math.max(2, drawW - 4), 2.5);
+        if (!isReduced) {
+          const chevCount = drawW >= 60 ? 2 : 1;
+          for (let c = 0; c < chevCount; c++) {
+            const rise = (((timeMs * 0.018 + c * 6 + bx) % 10) + 10) % 10;
+            const cy = by - 2 - rise;
+            const cx = bx + (drawW * (c + 1)) / (chevCount + 1);
+            const alpha = Math.max(0, (1 - rise / 10) * 0.65);
+            z3.lineStyle(1.4, 0xffd166, alpha);
+            z3.lineBetween(cx - 4, cy + 3, cx, cy);
+            z3.lineBetween(cx, cy, cx + 4, cy + 3);
+          }
         }
       }
 
@@ -1003,6 +1093,33 @@ export class QuantumSystems {
         beatPulse,
         ringPhaseRad: this.portalSpinAngle
       });
+    }
+
+    if (
+      ctx.particles &&
+      typeof ctx.particles.getChildren === 'function' &&
+      typeof g.strokeEllipse === 'function'
+    ) {
+      const children = ctx.particles.getChildren() as Phaser.Physics.Arcade.Sprite[];
+      for (let i = 0; i < children.length; i++) {
+        const part = children[i];
+        if (!part?.active || part.visible === false) continue;
+        const idx = (part.getData?.('particleIndex') as number | undefined) ?? i;
+        const spin = reducedEffects ? idx * 0.8 : time * 0.003 + idx * 1.1;
+        const orbW = 18 + Math.cos(spin * 0.7) * 2.5;
+        const orbH = 9 + Math.abs(Math.sin(spin * 0.5)) * 4;
+        g.lineStyle?.(1.15, 0x2f3a4d, 0.36);
+        g.strokeEllipse(part.x, part.y, orbW, orbH);
+        const rx = orbW * 0.5;
+        const ry = orbH * 0.5;
+        for (let b = 0; b < 2; b++) {
+          const theta = spin + b * Math.PI;
+          const bx = part.x + Math.cos(theta) * rx;
+          const by = part.y + Math.sin(theta) * ry;
+          g.fillStyle?.(b === 0 ? 0xf6f3ec : 0xd9a13b, 0.85);
+          g.fillCircle?.(bx, by, 1.6);
+        }
+      }
     }
   }
 

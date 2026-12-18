@@ -286,6 +286,7 @@ export interface GameSceneContext {
   movingPlatforms: MovingPlatform[];
   molecules: MoleculeParticle[];
   bohrBackground: BohrBackgroundRenderer | null;
+  ambientMotionLayer?: import('../../effects/AmbientMotionLayer').AmbientMotionLayer | null;
   muralObjects: Phaser.GameObjects.GameObject[];
   discoveryBoxObjects: Phaser.GameObjects.GameObject[];
   cursors: Phaser.Types.Input.Keyboard.CursorKeys | null;

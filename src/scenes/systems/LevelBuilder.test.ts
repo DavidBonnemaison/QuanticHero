@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getElementAtmospherePalette } from '../../data/spectroscopy';
 import { MobileTouchController } from '../../input/MobileTouchController';
 import { SessionSwarmBuffer } from '../../services/GhostManager';
 import { GhostRecorder } from '../../tools/GhostRecorder';
@@ -337,8 +338,11 @@ describe('LevelBuilder', () => {
 
     builder.buildLevel();
 
-    expect(ctx.cameras.main.setBackgroundColor).toHaveBeenCalledWith('#F3EFE6');
+    expect(ctx.cameras.main.setBackgroundColor).toHaveBeenCalledWith(
+      getElementAtmospherePalette(4).z0Hex
+    );
     expect(ctx.arenaBackdrop).not.toBeNull();
+    expect(ctx.ambientMotionLayer).not.toBeNull();
     expect(ctx.viewportFrameGraphics).not.toBeNull();
     expect(ctx.viewportFrameGraphics?.setDepth).toHaveBeenCalledWith(90);
     expect(ctx.hasPhasePlatforms).toBe(true);
@@ -376,6 +380,7 @@ describe('LevelBuilder', () => {
     expect(ctx.viewportFrameGraphics).toBeNull();
     expect(ctx.worldPlatformsZ2Graphics).toBeNull();
     expect(ctx.worldPlatformsZ3Graphics).toBeNull();
+    expect(ctx.ambientMotionLayer).toBeNull();
     expect(ctx.bohrBackground).toBeNull();
     expect(ctx.destroySwarmGhosts).toHaveBeenCalledTimes(1);
   });
