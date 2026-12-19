@@ -96,10 +96,10 @@ describe('ProceduralTextures', () => {
     expect(spikeG.fillStyle).not.toHaveBeenCalledWith(0xff2a55, expect.anything());
     expect(spikeG.fillStyle).not.toHaveBeenCalledWith(DANGER_FACE, expect.anything());
 
-    // Particle pucks use ivory #F6F3EC & soft rgba(38,42,54,0.18) offset shadow
+    // Particle pucks use crisp white face, dark-ink rim & soft rgba(38,42,54,0.24) offset shadow
     for (const particleG of createdGraphics.slice(2)) {
-      expect(particleG.fillStyle).toHaveBeenCalledWith(IVORY_CARD_HEX, 1);
-      expect(particleG.fillStyle).toHaveBeenCalledWith(SHADOW_TINT, 0.18);
+      expect(particleG.fillStyle).toHaveBeenCalledWith(0xffffff, 1);
+      expect(particleG.fillStyle).toHaveBeenCalledWith(SHADOW_TINT, 0.24);
     }
 
     // Calling again is idempotent and does not regenerate existing textures

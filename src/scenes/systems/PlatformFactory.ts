@@ -473,6 +473,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
             cavImg.setDisplaySize?.(cavTex.logicalWidth, cavTex.logicalHeight);
             cavImg.setDepth?.(6);
             cavImg.setScrollFactor?.(1);
+            cavImg.setVisible?.(!isMoving || initialExtrude < 0.99);
             z2Image = cavImg;
           }
         }
@@ -909,8 +910,9 @@ export function buildParticles(ctx: GameSceneContext): void {
   for (const part of ctx.levelData.particles) {
     const textureKey = PARTICLE_TEXTURE_KEYS[part.type] || PARTICLE_TEXTURE_KEYS.duplicate;
     const sprite = ctx.physics.add.sprite(part.x, part.y, textureKey);
-    // 64x64 procedural glyph scaled to ~24px visual with ~20x20 hitbox parity
-    sprite.setScale(0.38, 0.38);
+    // 64x64 procedural glyph scaled to ~28px visual with ~20x20 hitbox parity (45 * 0.44 = 19.8)
+    sprite.setScale(0.44, 0.44);
+    sprite.setDepth?.(14.5);
     sprite.setData('type', part.type);
     sprite.setData('startX', part.x);
     sprite.setData('startY', part.y);
@@ -922,7 +924,7 @@ export function buildParticles(ctx: GameSceneContext): void {
     const pBody = sprite.body as Phaser.Physics.Arcade.Body;
     pBody.setImmovable(true);
     pBody.setAllowGravity(false);
-    pBody.setSize?.(52, 52);
+    pBody.setSize?.(45, 45);
   }
 }
 

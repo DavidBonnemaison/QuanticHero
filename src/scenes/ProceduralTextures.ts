@@ -269,27 +269,29 @@ function drawParticleBadgeFrame(g: Phaser.GameObjects.Graphics, spec: ParticleVi
   const cx = PARTICLE_TEXTURE_SIZE / 2;
   const cy = PARTICLE_TEXTURE_SIZE / 2;
 
-  // Soft 315° offset drop shadow (rgba(38, 42, 54, 0.18))
-  g.fillStyle(SHADOW_TINT, 0.08);
-  g.fillCircle(cx + 3.5, cy + 4.5, 26);
-  g.fillStyle(SHADOW_TINT, 0.18);
-  g.fillCircle(cx + 2.5, cy + 3.5, 24.5);
+  // Soft 315° offset drop shadow (rgba(38, 42, 54, 0.24))
+  g.fillStyle(SHADOW_TINT, 0.12);
+  g.fillCircle(cx + 3.5, cy + 4.5, 26.5);
+  g.fillStyle(SHADOW_TINT, 0.24);
+  g.fillCircle(cx + 2.5, cy + 3.5, 25);
 
-  // Sculptural matte ivory puck (#F6F3EC)
-  g.fillStyle(IVORY_CARD_HEX, 1);
+  // Crisp pure white puck face for maximum pop on tinted Z0 backdrops
+  g.fillStyle(0xffffff, 1);
   g.fillCircle(cx, cy, 24.5);
 
   // Subtle top-left bevel highlight
   if (typeof g.arc === 'function') {
-    g.lineStyle(1.5, 0xffffff, 0.72);
+    g.lineStyle(1.5, 0xffffff, 0.8);
     g.beginPath();
     g.arc(cx, cy, 21.5, Math.PI * 0.85, Math.PI * 1.65, false);
     g.strokePath();
   }
 
-  // Light-calibrated colored border ring
-  g.lineStyle(3.5, spec.colorInt, 1);
-  g.strokeCircle(cx, cy, 24);
+  // Light-calibrated colored border ring + crisp dark-ink outer rim
+  g.lineStyle(4.2, spec.colorInt, 1);
+  g.strokeCircle(cx, cy, 23.5);
+  g.lineStyle(1.5, INK_PRIMARY_HEX, 0.72);
+  g.strokeCircle(cx, cy, 25.5);
 }
 
 function drawParticleGlyph(g: Phaser.GameObjects.Graphics, spec: ParticleVisualSpec): void {

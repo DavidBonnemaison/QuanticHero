@@ -911,7 +911,7 @@ export class BohrBackgroundRenderer {
         const ry = r * track.aspectY;
         const cosT = Math.cos(track.tiltRad);
         const sinT = Math.sin(track.tiltRad);
-        g.lineStyle?.(1.25 * invZoom, track.color, 0.24 + this.beatPulse * 0.16);
+        g.lineStyle?.(1.0 * invZoom, track.color, 0.13 + this.beatPulse * 0.08);
         g.beginPath?.();
         for (let s = 0; s <= trackSteps; s++) {
           const a = (s / trackSteps) * Math.PI * 2;
@@ -933,14 +933,14 @@ export class BohrBackgroundRenderer {
           (0.22 + (1 - this.beatWaveProgress) * 0.96) *
           orbitScale;
         g.lineStyle?.(
-          1.6 * invZoom,
+          1.4 * invZoom,
           this.spectralColors[0] ?? 0x52c4d6,
-          0.34 * this.beatWaveProgress
+          0.2 * this.beatWaveProgress
         );
         g.strokeCircle?.(0, 0, waveR);
       }
 
-      // 3. Real ground-state electrons orbiting in element spectral colors
+      // 3. Real ground-state electrons orbiting in element spectral colors (subtle background depth)
       for (const el of this.groundElectrons) {
         const r = el.radius * orbitScale;
         const rx = r;
@@ -949,7 +949,7 @@ export class BohrBackgroundRenderer {
         const sinT = Math.sin(el.tiltRad);
         const tailSign = el.angularSpeed >= 0 ? -1 : 1;
 
-        g.lineStyle?.(2.2 * invZoom, el.color, 0.32);
+        g.lineStyle?.(1.6 * invZoom, el.color, 0.16);
         g.beginPath?.();
         const tailSteps = 5;
         for (let s = 0; s <= tailSteps; s++) {
@@ -968,10 +968,10 @@ export class BohrBackgroundRenderer {
         const ly = Math.sin(el.angle) * ry;
         const ex = lx * cosT - ly * sinT;
         const ey = lx * sinT + ly * cosT;
-        g.fillStyle?.(el.color, 0.85);
-        g.fillCircle?.(ex, ey, 3.6 * invZoom);
-        g.fillStyle?.(0xf6f3ec, 0.9);
-        g.fillCircle?.(ex - 0.6 * invZoom, ey - 0.6 * invZoom, 1.3 * invZoom);
+        g.fillStyle?.(el.color, 0.42);
+        g.fillCircle?.(ex, ey, 2.6 * invZoom);
+        g.fillStyle?.(0xf6f3ec, 0.45);
+        g.fillCircle?.(ex - 0.5 * invZoom, ey - 0.5 * invZoom, 1.0 * invZoom);
       }
     }
 
@@ -982,10 +982,10 @@ export class BohrBackgroundRenderer {
       const px = Math.cos(node.angle) * nr;
       const py = Math.sin(node.angle) * nr;
       if (renderLivingOrbits) {
-        g.fillStyle(0xd9a13b, 0.82);
-        g.fillCircle?.(px, py, 5 * invZoom);
-        g.lineStyle(1.4 * invZoom, 0xf6f3ec, 0.92);
-        g.strokeCircle?.(px, py, 5 * invZoom);
+        g.fillStyle(0xd9a13b, 0.55);
+        g.fillCircle?.(px, py, 4.2 * invZoom);
+        g.lineStyle(1.2 * invZoom, 0xf6f3ec, 0.65);
+        g.strokeCircle?.(px, py, 4.2 * invZoom);
       } else {
         g.fillStyle(ENGRAVED_STONE_HEX, 0.28);
         g.fillCircle?.(px, py, 3.5);

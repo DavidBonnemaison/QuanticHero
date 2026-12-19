@@ -151,7 +151,7 @@ export class AmbientMotionLayer {
         vx: flow.vx,
         vy: flow.vy,
         radius: 10 + rng() * 14,
-        alpha: 0.08 + rng() * 0.07,
+        alpha: 0.045 + rng() * 0.04,
         isHollow: i % 3 === 0,
         color: this.spectralColors[i % this.spectralColors.length],
         phase: rng() * Math.PI * 2
@@ -166,8 +166,8 @@ export class AmbientMotionLayer {
         py: rng() * 1200,
         vx: flow.vx,
         vy: flow.vy,
-        radius: 2.5 + rng() * 4.5,
-        alpha: 0.2 + rng() * 0.18,
+        radius: 2.0 + rng() * 3.5,
+        alpha: 0.09 + rng() * 0.09,
         kind: kinds[i % kinds.length],
         color: this.spectralColors[(i * 3) % this.spectralColors.length],
         phase: rng() * Math.PI * 2,
@@ -248,7 +248,7 @@ export class AmbientMotionLayer {
           const amp = (14 + rIdx * 4) * invZoom;
           const speed = 0.55 + rIdx * 0.14;
           const freq = 1.4 + rIdx * 0.35;
-          fg.lineStyle?.((1.6 + rIdx * 0.25) * invZoom, ribbonColor, 0.1 + rIdx * 0.015);
+          fg.lineStyle?.((1.5 + rIdx * 0.2) * invZoom, ribbonColor, 0.055 + rIdx * 0.01);
           fg.beginPath?.();
           for (let s = 0; s <= ribbonSteps; s++) {
             const frac = s / ribbonSteps;

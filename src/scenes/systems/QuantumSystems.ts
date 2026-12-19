@@ -613,9 +613,9 @@ export class QuantumSystems {
     if (!z2 || typeof z2.fillRect !== 'function' || typeof z2.lineBetween !== 'function') return;
     z2.clear();
 
-    // 1. Recessed Z2 cavities (CanvasTexture handles textured cavities; Graphics fallback otherwise)
+    // 1. Recessed Z2 cavities (CanvasTexture handles textured cavities; Graphics fallback otherwise; moving cavities follow rect in renderZ3Dynamic)
     for (const pv of ctx.maquettePlatforms ?? []) {
-      if ((pv.phase || pv.hasDecay || pv.isEphemeral) && !pv.z2Image?.active) {
+      if (!pv.isMoving && (pv.phase || pv.hasDecay || pv.isEphemeral) && !pv.z2Image?.active) {
         drawRecessedCavity(z2, pv.x, pv.y, pv.width, pv.height, pv.cavityHex, pv.phase);
       }
     }
@@ -728,6 +728,40 @@ export class QuantumSystems {
         }
       }
 
+      let isHidden = false;
+      if (pv.isEphemeral && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
+        isHidden = true;
+      } else if (pv.isCracked && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
+        isHidden = true;
+      } else if (pv.hasDecay) {
+        const decayState = pv.rect.getData('decayState') as { collapsed?: boolean } | undefined;
+        if (decayState?.collapsed || pv.rect.visible === false || pv.rect.alpha <= 0.05) {
+          isHidden = true;
+        }
+      } else if (pv.extrude <= 0.01) {
+        isHidden = true;
+      }
+
+      // Sync moving phase/decay/ephemeral cavity dynamically with rect so it never stays pinned at spawn
+      if (pv.isMoving) {
+        const showMovingCavity = isHidden || pv.extrude < 0.99;
+        const movCavX = pv.rect.x - pv.width / 2;
+        const movCavY = pv.rect.y - pv.height / 2;
+        if (pv.z2Image?.active) {
+          pv.z2Image.setPosition?.(movCavX, movCavY);
+          pv.z2Image.setVisible?.(showMovingCavity);
+          pv.z2Image.setAlpha?.(isHidden ? 0.95 : Math.max(0.15, 1 - pv.extrude));
+        } else if (
+          showMovingCavity &&
+          (pv.phase || pv.hasDecay || pv.isEphemeral) &&
+          z2CavGfx &&
+          typeof z2CavGfx.fillRect === 'function' &&
+          typeof z2CavGfx.lineBetween === 'function'
+        ) {
+          drawRecessedCavity(z2CavGfx, movCavX, movCavY, pv.width, pv.height, pv.cavityHex, pv.phase);
+        }
+      }
+
       // Dynamic parallax interior for exposed Z2 Phase-B cavities (-px*2.5, -py*2.5 clipped inside cavity)
       if (
         !isReduced &&
@@ -754,20 +788,6 @@ export class QuantumSystems {
           z2CavGfx.fillStyle(SHADOW_TINT, 0.08 * visibility);
           z2CavGfx.fillRect(innerX0, innerY0, innerW, innerH);
         }
-      }
-
-      let isHidden = false;
-      if (pv.isEphemeral && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
-        isHidden = true;
-      } else if (pv.isCracked && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
-        isHidden = true;
-      } else if (pv.hasDecay) {
-        const decayState = pv.rect.getData('decayState') as { collapsed?: boolean } | undefined;
-        if (decayState?.collapsed || pv.rect.visible === false || pv.rect.alpha <= 0.05) {
-          isHidden = true;
-        }
-      } else if (pv.extrude <= 0.01) {
-        isHidden = true;
       }
 
       if (isHidden) {

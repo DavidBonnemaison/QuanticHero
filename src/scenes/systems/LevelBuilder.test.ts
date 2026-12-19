@@ -434,4 +434,28 @@ describe('LevelBuilder', () => {
       isSpikeSupportedByPlatform({ x: 350, y: 664, width: 32, height: 16 }, 'up', platforms)
     ).toBe(false);
   });
+
+  it('places power-up particle sprites above ambient/Bohr layers with hitbox parity', async () => {
+    const { buildParticles } = await import('./PlatformFactory');
+    const setSizeSpy = vi.fn();
+    const ctx = makeContext({
+      ...baseLevel,
+      particles: [{ type: 'speed', x: 180, y: 260 }]
+    });
+    const origSprite = ctx.physics.add.sprite;
+    ctx.physics.add.sprite = vi.fn((...args: Parameters<typeof origSprite>) => {
+      const sp = origSprite(...args);
+      if (sp.body) {
+        (sp.body as unknown as { setSize: ReturnType<typeof vi.fn> }).setSize = setSizeSpy;
+      }
+      return sp;
+    });
+    buildParticles(ctx);
+
+    const added = (ctx.particles.add as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
+    expect(added).toBeDefined();
+    expect(added.setDepth).toHaveBeenCalledWith(14.5);
+    expect(added.setScale).toHaveBeenCalledWith(0.44, 0.44);
+    expect(setSizeSpy).toHaveBeenCalledWith(45, 45);
+  });
 });
