@@ -1121,7 +1121,14 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
               <span
                 className={styles.previewStatValue}
                 style={{
-                  color: getMedalDisplayInfo(previewEntry.item.medal, locale).color
+                  color:
+                    previewEntry.item.medal === 'gold'
+                      ? '#9E6E18'
+                      : previewEntry.item.medal === 'silver'
+                        ? '#4A5568'
+                        : previewEntry.item.medal === 'bronze'
+                          ? '#9A4D09'
+                          : '#596270'
                 }}
               >
                 {getMedalDisplayInfo(previewEntry.item.medal, locale).shortLabel}

@@ -1,12 +1,13 @@
 import QRCode from 'qrcode';
-import { SPECTROSCOPY_DATABASE } from '../data/spectroscopy';
+import { SPECTROSCOPY_DATABASE, getCalibratedSpectralLines } from '../data/spectroscopy';
 import { type Locale, getStrings } from '../i18n/strings';
 import { type GhostFrame, decompressTrajectory } from '../tools/GhostRecorder';
 import type { CoherenceTier, IsotopeMedal, LevelData } from '../types';
 import { getMedalDisplayInfo } from './MedalService';
 
-export const REPLAY_CARD_WIDTH = 1200;
-export const REPLAY_CARD_HEIGHT = 630;
+/** Portrait 4:5 specimen plate format (Spec DA v2.3 Section 6.3, V1.4b). */
+export const REPLAY_CARD_WIDTH = 1080;
+export const REPLAY_CARD_HEIGHT = 1350;
 
 export interface ReplayCardInput {
   level: LevelData;
@@ -46,66 +47,37 @@ export function formatCardTime(timeMs: number): string {
   return `${mm}:${ss}.${cc}`;
 }
 
-function parseHexColor(
-  hex: string | undefined,
-  fallback: [number, number, number]
-): [number, number, number] {
-  if (!hex) return fallback;
-  const cleaned = hex.trim().replace(/^#/, '');
-  if (cleaned.length === 3) {
-    const r = Number.parseInt(cleaned[0] + cleaned[0], 16);
-    const g = Number.parseInt(cleaned[1] + cleaned[1], 16);
-    const b = Number.parseInt(cleaned[2] + cleaned[2], 16);
-    if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
-      return [r, g, b];
-    }
-  } else if (cleaned.length === 6) {
-    const r = Number.parseInt(cleaned.slice(0, 2), 16);
-    const g = Number.parseInt(cleaned.slice(2, 4), 16);
-    const b = Number.parseInt(cleaned.slice(4, 6), 16);
-    if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
-      return [r, g, b];
-    }
-  }
-  return fallback;
-}
-
-function rgba(rgb: [number, number, number], alpha: number): string {
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
-}
-
-function drawRoundedRectPath(
+function drawChamferRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   width: number,
   height: number,
-  radius: number
+  cut = 6
 ): void {
-  const r = Math.min(radius, width / 2, height / 2);
+  const c = Math.min(cut, width / 4, height / 4);
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + width - r, y);
-  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
-  ctx.lineTo(x + width, y + height - r);
-  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-  ctx.lineTo(x + r, y + height);
-  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.moveTo(x + c, y);
+  ctx.lineTo(x + width - c, y);
+  ctx.lineTo(x + width, y + c);
+  ctx.lineTo(x + width, y + height - c);
+  ctx.lineTo(x + width - c, y + height);
+  ctx.lineTo(x + c, y + height);
+  ctx.lineTo(x, y + height - c);
+  ctx.lineTo(x, y + c);
   ctx.closePath();
 }
 
 function getCoherenceStyle(tier: CoherenceTier): { label: string; color: string; bg: string } {
   switch (tier) {
     case 'HYPER':
-      return { label: '⚡ HYPER', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.16)' };
+      return { label: 'HYPER', color: '#1F2733', bg: '#D9A13B' };
     case 'x3':
-      return { label: '⚡ x3', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.16)' };
+      return { label: 'x3 FLOW', color: '#F6F3EC', bg: '#5D5499' };
     case 'x2':
-      return { label: '⚡ x2', color: '#00ffcc', bg: 'rgba(0, 255, 204, 0.14)' };
+      return { label: 'x2 FLOW', color: '#1F2733', bg: '#52C4D6' };
     default:
-      return { label: 'x1', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' };
+      return { label: 'x1', color: '#596270', bg: '#E3DDD0' };
   }
 }
 
@@ -113,37 +85,37 @@ function getBadgeStyle(badge: string): { color: string; bg: string; border: stri
   const upper = badge.toUpperCase();
   if (upper.includes('VICTORY') || upper.includes('VICTOIRE')) {
     return {
-      color: '#34d399',
-      bg: 'rgba(52, 211, 153, 0.16)',
-      border: 'rgba(52, 211, 153, 0.85)'
+      color: '#F6F3EC',
+      bg: '#2E8B6E',
+      border: '#2F3A4D'
     };
   }
   if (upper.includes('DAILY')) {
     return {
-      color: '#fbbf24',
-      bg: 'rgba(251, 191, 36, 0.16)',
-      border: 'rgba(251, 191, 36, 0.85)'
+      color: '#1F2733',
+      bg: '#D9A13B',
+      border: '#2F3A4D'
     };
   }
   return {
-    color: '#38bdf8',
-    bg: 'rgba(56, 189, 248, 0.16)',
-    border: 'rgba(56, 189, 248, 0.85)'
+    color: '#F6F3EC',
+    bg: '#2F3A4D',
+    border: '#2F3A4D'
   };
 }
 
-function resolveAtomicZLabel(level: LevelData): string {
+function resolveAtomicNumber(level: LevelData): number | null {
   const rawId = String(level.id || '').trim();
   const numericZ = Number(rawId);
-  if (Number.isInteger(numericZ) && numericZ > 0) {
-    return `Z=${numericZ}`;
+  if (Number.isInteger(numericZ) && numericZ >= 1 && numericZ <= 118) {
+    return numericZ;
   }
 
   const symbolClean = (level.symbol || '').trim().toLowerCase();
   if (symbolClean) {
     const bySymbol = SPECTROSCOPY_DATABASE.find((el) => el.symbol.toLowerCase() === symbolClean);
     if (bySymbol) {
-      return `Z=${bySymbol.z}`;
+      return bySymbol.z;
     }
   }
 
@@ -151,395 +123,308 @@ function resolveAtomicZLabel(level: LevelData): string {
   if (atomClean) {
     const byAtom = SPECTROSCOPY_DATABASE.find((el) => el.name.toLowerCase() === atomClean);
     if (byAtom) {
-      return `Z=${byAtom.z}`;
+      return byAtom.z;
     }
   }
 
-  return 'CUSTOM';
+  return null;
 }
 
-function drawBackground(
-  ctx: CanvasRenderingContext2D,
-  hueRgb: [number, number, number],
-  antiRgb: [number, number, number]
-): void {
-  // Base spectral dark gradient
-  if (typeof ctx.createLinearGradient === 'function') {
-    const bgGrad = ctx.createLinearGradient(0, 0, REPLAY_CARD_WIDTH, REPLAY_CARD_HEIGHT);
-    bgGrad.addColorStop(0, '#050814');
-    bgGrad.addColorStop(0.5, rgba(hueRgb, 0.92));
-    bgGrad.addColorStop(1, '#090d1c');
-    ctx.fillStyle = bgGrad;
-  } else {
-    ctx.fillStyle = '#070b1a';
-  }
+function resolveAtomicZLabel(level: LevelData): string {
+  const z = resolveAtomicNumber(level);
+  return z !== null ? `Z=${z}` : 'CUSTOM';
+}
+
+function drawBackground(ctx: CanvasRenderingContext2D): void {
+  // Alabaster museum specimen card background
+  ctx.fillStyle = '#F3EFE6';
   ctx.fillRect(0, 0, REPLAY_CARD_WIDTH, REPLAY_CARD_HEIGHT);
 
-  // Darken overlay to guarantee high contrast regardless of element hue
-  ctx.fillStyle = 'rgba(5, 8, 20, 0.58)';
-  ctx.fillRect(0, 0, REPLAY_CARD_WIDTH, REPLAY_CARD_HEIGHT);
+  // Subtle engraved double architectural border
+  ctx.strokeStyle = '#2F3A4D';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(36, 36, REPLAY_CARD_WIDTH - 72, REPLAY_CARD_HEIGHT - 72);
 
-  // Spectral radial glows
-  if (typeof ctx.createRadialGradient === 'function') {
-    const glowLeft = ctx.createRadialGradient(210, 210, 20, 210, 210, 380);
-    glowLeft.addColorStop(0, rgba(antiRgb, 0.24));
-    glowLeft.addColorStop(1, rgba(antiRgb, 0));
-    ctx.fillStyle = glowLeft;
-    ctx.fillRect(0, 0, REPLAY_CARD_WIDTH, REPLAY_CARD_HEIGHT);
+  ctx.strokeStyle = '#DDD6C8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(50, 50, REPLAY_CARD_WIDTH - 100, REPLAY_CARD_HEIGHT - 100);
 
-    const glowRight = ctx.createRadialGradient(900, 280, 30, 900, 280, 420);
-    glowRight.addColorStop(0, rgba(hueRgb, 0.3));
-    glowRight.addColorStop(1, rgba(hueRgb, 0));
-    ctx.fillStyle = glowRight;
-    ctx.fillRect(0, 0, REPLAY_CARD_WIDTH, REPLAY_CARD_HEIGHT);
-  }
-
-  // Bohr orbital watermark rings
-  const centerX = 215;
-  const centerY = 250;
-  const radii = [125, 195, 275, 360];
+  // Soft engraved orbital watermark centered on the trajectory plate
+  const centerX = REPLAY_CARD_WIDTH / 2;
+  const centerY = 670;
+  const radii = [150, 230, 320, 410];
   ctx.save();
   for (let i = 0; i < radii.length; i++) {
     const r = radii[i];
     ctx.beginPath();
     ctx.arc(centerX, centerY, r, 0, Math.PI * 2);
-    ctx.strokeStyle = rgba(antiRgb, 0.14 - i * 0.022);
-    ctx.lineWidth = i === 0 ? 2 : 1.5;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(38, 42, 54, 0.06)' : 'rgba(255, 255, 255, 0.75)';
+    ctx.lineWidth = 2;
     ctx.stroke();
-
-    // Orbital electron dot
-    const angle = -0.6 + i * 1.35;
-    const ex = centerX + Math.cos(angle) * r;
-    const ey = centerY + Math.sin(angle) * r;
-    ctx.beginPath();
-    ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = rgba(antiRgb, 0.42);
-    ctx.fill();
   }
   ctx.restore();
-
-  // Outer card border frame
-  drawRoundedRectPath(ctx, 18, 18, REPLAY_CARD_WIDTH - 36, REPLAY_CARD_HEIGHT - 36, 18);
-  ctx.strokeStyle = rgba(antiRgb, 0.45);
-  ctx.lineWidth = 2;
-  ctx.stroke();
 }
 
-function drawElementAndMetrics(
-  ctx: CanvasRenderingContext2D,
-  input: ReplayCardInput,
-  hueRgb: [number, number, number],
-  antiRgb: [number, number, number]
-): void {
-  const locale = input.locale ?? 'en';
-  const medalInfo = getMedalDisplayInfo(input.medal, locale);
-  const leftX = 56;
-  let currentY = 56;
+function drawElementPlaque(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {
+  const centerX = REPLAY_CARD_WIDTH / 2;
+  const zLabel = resolveAtomicZLabel(input.level);
+  const zNum = resolveAtomicNumber(input.level);
+  const symbol = input.level.symbol || '?';
+  const atomUpper = (input.level.atom || 'UNKNOWN').toUpperCase();
 
-  // Optional badge pill (DAILY ISOTOPE / DUEL VICTORY / custom)
+  // Top eyebrow header
+  ctx.fillStyle = '#1F2733';
+  ctx.font = 'bold 30px "Space Grotesk", "Inter", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ELEMENT SYNTHESIZED', centerX, 108);
+
   if (input.badge && input.badge.trim().length > 0) {
     const badgeText = input.badge.trim().toUpperCase();
     const style = getBadgeStyle(badgeText);
-    const pillW = Math.min(470, Math.max(190, badgeText.length * 14 + 44));
-    const pillH = 38;
-
-    drawRoundedRectPath(ctx, leftX, currentY, pillW, pillH, 8);
+    const pillW = Math.min(460, Math.max(220, badgeText.length * 16 + 44));
+    const pillH = 42;
+    drawChamferRectPath(ctx, centerX - pillW / 2, 138, pillW, pillH, 5);
     ctx.fillStyle = style.bg;
     ctx.fill();
     ctx.strokeStyle = style.border;
-    ctx.lineWidth = 1.75;
+    ctx.lineWidth = 2;
     ctx.stroke();
 
     ctx.fillStyle = style.color;
     ctx.font = 'bold 20px "JetBrains Mono", monospace';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'left';
-    ctx.fillText(`★ ${badgeText}`, leftX + 16, currentY + pillH / 2 + 1);
-    currentY += pillH + 20;
+    ctx.fillText(badgeText, centerX, 159);
   }
 
-  // Element periodic-table tile
-  const tileSize = 148;
-  drawRoundedRectPath(ctx, leftX, currentY, tileSize, tileSize, 14);
-  ctx.fillStyle = rgba(hueRgb, 0.85);
+  // Raised ivory specimen plaque
+  const plaqueX = 88;
+  const plaqueY = 198;
+  const plaqueW = REPLAY_CARD_WIDTH - 176;
+  const plaqueH = 166;
+
+  // Offset 315° drop shadow
+  ctx.fillStyle = 'rgba(38, 42, 54, 0.14)';
+  ctx.fillRect(plaqueX + 6, plaqueY + 8, plaqueW, plaqueH);
+
+  drawChamferRectPath(ctx, plaqueX, plaqueY, plaqueW, plaqueH, 8);
+  ctx.fillStyle = '#F6F3EC';
   ctx.fill();
-  ctx.strokeStyle = rgba(antiRgb, 0.9);
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  // Atomic number Z
-  const zLabel = resolveAtomicZLabel(input.level);
-  ctx.fillStyle = rgba(antiRgb, 0.95);
-  ctx.font = 'bold 22px "JetBrains Mono", monospace';
-  ctx.textBaseline = 'top';
-  ctx.textAlign = 'left';
-  ctx.fillText(zLabel, leftX + 14, currentY + 12);
-
-  // Element symbol
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 74px "JetBrains Mono", monospace';
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
-  ctx.fillText(input.level.symbol || '?', leftX + tileSize / 2, currentY + tileSize / 2 + 10);
-
-  // Atom name beside the tile
-  const nameX = leftX + tileSize + 24;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = rgba(antiRgb, 0.9);
-  ctx.font = 'bold 18px "JetBrains Mono", monospace';
-  ctx.fillText(
-    locale === 'fr' ? 'ISOTOPE SYNTHÉTISÉ' : 'ELEMENT SYNTHESIZED',
-    nameX,
-    currentY + 18
-  );
-
-  ctx.fillStyle = '#f8fafc';
-  const atomName = (input.level.atom || 'Unknown').toUpperCase();
-  ctx.font =
-    atomName.length > 12
-      ? 'bold 40px "JetBrains Mono", monospace'
-      : 'bold 50px "JetBrains Mono", monospace';
-  ctx.fillText(atomName, nameX, currentY + 46);
-
-  // Medal line under atom name
-  if (medalInfo.medal !== 'none') {
-    ctx.fillStyle = medalInfo.color;
-    ctx.font = 'bold 24px "JetBrains Mono", monospace';
-    ctx.fillText(`${medalInfo.symbol} ${medalInfo.label}`, nameX, currentY + 108);
-  }
-
-  currentY += tileSize + 28;
-
-  // Key metrics row: Time + Jumps + Coherence Tier
-  const metricHeight = 96;
-  const timeBoxW = 228;
-  const jumpsBoxW = 104;
-  const gap = 12;
-
-  // Time box
-  drawRoundedRectPath(ctx, leftX, currentY, timeBoxW, metricHeight, 12);
-  ctx.fillStyle = 'rgba(11, 15, 25, 0.82)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 15px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(locale === 'fr' ? 'TEMPS' : 'TIME', leftX + 14, currentY + 12);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 40px "JetBrains Mono", monospace';
-  ctx.fillText(formatCardTime(input.timeMs), leftX + 14, currentY + 38);
-
-  // Jumps box
-  const jumpsX = leftX + timeBoxW + gap;
-  drawRoundedRectPath(ctx, jumpsX, currentY, jumpsBoxW, metricHeight, 12);
-  ctx.fillStyle = 'rgba(11, 15, 25, 0.82)';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 15px "JetBrains Mono", monospace';
-  ctx.fillText(locale === 'fr' ? 'SAUTS' : 'JUMPS', jumpsX + 12, currentY + 12);
-
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 38px "JetBrains Mono", monospace';
-  ctx.fillText(`${Math.max(0, Math.round(input.jumps))}J`, jumpsX + 12, currentY + 39);
-
-  // Coherence Tier box (optional)
-  if (input.coherenceTier) {
-    const cohX = jumpsX + jumpsBoxW + gap;
-    const cohW = 148;
-    const cohStyle = getCoherenceStyle(input.coherenceTier);
-
-    drawRoundedRectPath(ctx, cohX, currentY, cohW, metricHeight, 12);
-    ctx.fillStyle = cohStyle.bg;
-    ctx.fill();
-    ctx.strokeStyle = cohStyle.color;
-    ctx.lineWidth = 1.75;
-    ctx.stroke();
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 15px "JetBrains Mono", monospace';
-    ctx.fillText(locale === 'fr' ? 'FLUX' : 'FLOW', cohX + 12, currentY + 12);
-
-    ctx.fillStyle = cohStyle.color;
-    ctx.font = 'bold 24px "JetBrains Mono", monospace';
-    ctx.fillText(cohStyle.label, cohX + 12, currentY + 44);
-  }
-}
-
-function drawMinimapAndTrajectory(
-  ctx: CanvasRenderingContext2D,
-  input: ReplayCardInput,
-  antiRgb: [number, number, number]
-): void {
-  const locale = input.locale ?? 'en';
-  const boxX = 584;
-  const boxY = 56;
-  const boxW = 560;
-  const boxH = 442;
-
-  // Panel background
-  drawRoundedRectPath(ctx, boxX, boxY, boxW, boxH, 16);
-  ctx.fillStyle = 'rgba(5, 8, 20, 0.8)';
-  ctx.fill();
-  ctx.strokeStyle = rgba(antiRgb, 0.55);
+  ctx.strokeStyle = '#DDD6C8';
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Header label
-  ctx.fillStyle = rgba(antiRgb, 0.85);
-  ctx.font = 'bold 18px "JetBrains Mono", monospace';
+  // Atomic Z square tile on left
+  ctx.fillStyle = '#2F3A4D';
+  ctx.fillRect(plaqueX + 26, plaqueY + 26, 114, 114);
+  ctx.fillStyle = '#F6F3EC';
+  ctx.font = 'bold 34px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(zLabel, plaqueX + 83, plaqueY + 83);
+
+  // Symbol + atom name
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillText(
-    locale === 'fr' ? 'TRAJECTOIRE QUANTIQUE' : 'QUANTUM TRAJECTORY MAP',
-    boxX + 18,
-    boxY + 14
-  );
+  ctx.fillStyle = '#1F2733';
+  ctx.font = 'bold 74px "Space Grotesk", sans-serif';
+  ctx.fillText(symbol, plaqueX + 170, plaqueY + 72);
 
-  // Decode ghost trajectory safely (handles empty/undefined/corrupt strings)
-  const frames: GhostFrame[] = input.ghostTrajectory
-    ? decompressTrajectory(input.ghostTrajectory)
-    : [];
+  ctx.fillStyle = '#596270';
+  ctx.font = 'bold 26px "Inter", sans-serif';
+  ctx.fillText(atomUpper, plaqueX + 172, plaqueY + 126);
 
-  // Compute world bounds
-  const level = input.level;
-  let minX = 0;
-  let minY = 0;
-  let maxX = level.width > 0 ? level.width : 800;
-  let maxY = level.height > 0 ? level.height : 600;
+  // Calibrated spectral emission ruler bar
+  const rulerX = 88;
+  const rulerY = 398;
+  const rulerW = REPLAY_CARD_WIDTH - 176;
+  const rulerH = 22;
+  ctx.fillStyle = '#E4DFD4';
+  ctx.fillRect(rulerX, rulerY, rulerW, rulerH);
+  ctx.strokeStyle = '#CFC8BA';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(rulerX, rulerY, rulerW, rulerH);
 
-  for (const p of level.platforms ?? []) {
-    minX = Math.min(minX, p.x);
-    minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x + p.width);
-    maxY = Math.max(maxY, p.y + p.height);
+  const lines = getCalibratedSpectralLines(zNum ?? 10);
+  for (const line of lines) {
+    const lx = rulerX + 10 + line.position * (rulerW - 20);
+    ctx.fillStyle = line.color;
+    ctx.fillRect(lx - 2.5, rulerY + 2, 5, rulerH - 4);
   }
-  if (level.player?.position) {
-    minX = Math.min(minX, level.player.position.x);
-    minY = Math.min(minY, level.player.position.y);
-    maxX = Math.max(maxX, level.player.position.x);
-    maxY = Math.max(maxY, level.player.position.y);
-  }
-  if (level.door) {
-    minX = Math.min(minX, level.door.x);
-    minY = Math.min(minY, level.door.y);
-    maxX = Math.max(maxX, level.door.x);
-    maxY = Math.max(maxY, level.door.y);
-  }
-  for (const f of frames) {
-    minX = Math.min(minX, f.x);
-    minY = Math.min(minY, f.y);
-    maxX = Math.max(maxX, f.x);
-    maxY = Math.max(maxY, f.y);
-  }
+}
 
-  const worldW = Math.max(1, maxX - minX);
-  const worldH = Math.max(1, maxY - minY);
+function drawMinimapAndTrajectory(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {
+  const mapX = 88;
+  const mapY = 448;
+  const mapW = REPLAY_CARD_WIDTH - 176;
+  const mapH = 420;
 
-  const innerPadX = 24;
-  const innerPadTop = 44;
-  const innerPadBottom = 24;
-  const availW = boxW - innerPadX * 2;
-  const availH = boxH - innerPadTop - innerPadBottom;
-  const scale = Math.min(availW / worldW, availH / worldH);
-  const offsetX = boxX + innerPadX + (availW - worldW * scale) / 2;
-  const offsetY = boxY + innerPadTop + (availH - worldH * scale) / 2;
+  // Recessed cavity tray (#E4DFD4)
+  ctx.fillStyle = '#E4DFD4';
+  ctx.fillRect(mapX, mapY, mapW, mapH);
+  ctx.fillStyle = 'rgba(38, 42, 54, 0.14)';
+  ctx.fillRect(mapX, mapY, mapW, 6);
+  ctx.fillRect(mapX, mapY, 6, mapH);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(mapX, mapY + mapH);
+  ctx.lineTo(mapX + mapW, mapY + mapH);
+  ctx.lineTo(mapX + mapW, mapY);
+  ctx.stroke();
 
-  const mapX = (wx: number) => offsetX + (wx - minX) * scale;
-  const mapY = (wy: number) => offsetY + (wy - minY) * scale;
+  const levelW = Math.max(1, input.level.width || 800);
+  const levelH = Math.max(1, input.level.height || 600);
+  const pad = 34;
+  const scale = Math.min((mapW - pad * 2) / levelW, (mapH - pad * 2) / levelH);
+  const offX = mapX + (mapW - levelW * scale) / 2;
+  const offY = mapY + (mapH - levelH * scale) / 2;
+  const mx = (wx: number) => offX + wx * scale;
+  const my = (wy: number) => offY + wy * scale;
 
-  // Draw platforms in wireframe/watermark
-  for (const plat of level.platforms ?? []) {
-    const px = mapX(plat.x);
-    const py = mapY(plat.y);
-    const pw = Math.max(2, plat.width * scale);
-    const ph = Math.max(2, plat.height * scale);
-
-    if (plat.phase === 'cyan') {
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.22)';
-      ctx.strokeStyle = 'rgba(0, 229, 255, 0.65)';
-    } else if (plat.phase === 'magenta') {
-      ctx.fillStyle = 'rgba(236, 72, 153, 0.22)';
-      ctx.strokeStyle = 'rgba(236, 72, 153, 0.65)';
-    } else {
-      ctx.fillStyle = rgba(antiRgb, 0.18);
-      ctx.strokeStyle = rgba(antiRgb, 0.5);
-    }
-    ctx.fillRect(px, py, pw, ph);
+  // Platforms
+  for (const p of input.level.platforms ?? []) {
+    ctx.fillStyle = p.phase === 'cyan' ? '#52C4D6' : p.phase === 'magenta' ? '#9A3D94' : '#F6F3EC';
+    ctx.fillRect(mx(p.x), my(p.y), Math.max(6, p.width * scale), Math.max(6, p.height * scale));
+    ctx.strokeStyle = 'rgba(38, 42, 54, 0.2)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(px, py, pw, ph);
+    ctx.strokeRect(mx(p.x), my(p.y), Math.max(6, p.width * scale), Math.max(6, p.height * scale));
   }
 
-  // Draw luminous ghost trajectory curve if available
+  // Exit ring
+  const door = input.level.door;
+  if (door) {
+    const dx = mx(door.x - 48);
+    const dy = my(door.y - 64);
+    ctx.beginPath();
+    ctx.arc(dx, dy, 16, 0, Math.PI * 2);
+    ctx.strokeStyle = '#2F3A4D';
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(dx, dy, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = '#52C4D6';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+  }
+
+  // Ghost trajectory curve — 2 crisp passes (slate core + ochre speed accent)
+  let frames: GhostFrame[] = [];
+  if (input.ghostTrajectory && input.ghostTrajectory.trim().length > 0) {
+    try {
+      frames = decompressTrajectory(input.ghostTrajectory);
+    } catch {
+      frames = [];
+    }
+  }
+
   if (frames.length >= 2) {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Outer glow stroke
     ctx.beginPath();
-    ctx.moveTo(mapX(frames[0].x), mapY(frames[0].y));
+    ctx.moveTo(mx(frames[0].x), my(frames[0].y));
     for (let i = 1; i < frames.length; i++) {
-      ctx.lineTo(mapX(frames[i].x), mapY(frames[i].y));
+      ctx.lineTo(mx(frames[i].x), my(frames[i].y));
     }
-    ctx.strokeStyle = rgba(antiRgb, 0.28);
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#2F3A4D';
+    ctx.lineWidth = 7;
     ctx.stroke();
 
-    // Inner bright core stroke
     ctx.beginPath();
-    ctx.moveTo(mapX(frames[0].x), mapY(frames[0].y));
+    ctx.moveTo(mx(frames[0].x), my(frames[0].y));
     for (let i = 1; i < frames.length; i++) {
-      ctx.lineTo(mapX(frames[i].x), mapY(frames[i].y));
+      ctx.lineTo(mx(frames[i].x), my(frames[i].y));
     }
-    ctx.strokeStyle = '#00ffcc';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#D9A13B';
+    ctx.lineWidth = 3;
     ctx.stroke();
     ctx.restore();
-  } else if (frames.length === 1) {
+  }
+
+  // Start node marker
+  if (input.level.player?.position) {
     ctx.beginPath();
-    ctx.arc(mapX(frames[0].x), mapY(frames[0].y), 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#00ffcc';
+    ctx.arc(
+      mx(input.level.player.position.x),
+      my(input.level.player.position.y),
+      7,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = '#52C4D6';
     ctx.fill();
   }
 
-  // Draw spawn marker
-  if (level.player?.position) {
-    const sx = mapX(level.player.position.x);
-    const sy = mapY(level.player.position.y);
-    ctx.beginPath();
-    ctx.arc(sx, sy, 8, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(52, 211, 153, 0.28)';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#34d399';
-    ctx.fill();
+  ctx.fillStyle = '#596270';
+  ctx.font = 'bold 18px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('RUN TRAJECTORY · SYNTHESIS COMPLETE', mapX + mapW / 2, mapY + mapH - 22);
+}
+
+function drawTelemetry(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {
+  const cardX = 88;
+  const cardY = 898;
+  const cardW = REPLAY_CARD_WIDTH - 176;
+  const cardH = 224;
+
+  ctx.fillStyle = '#F6F3EC';
+  ctx.fillRect(cardX, cardY, cardW, cardH);
+  ctx.strokeStyle = '#DDD6C8';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cardX, cardY, cardW, cardH);
+
+  // Time
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#1F2733';
+  ctx.font = 'bold 64px "JetBrains Mono", monospace';
+  ctx.fillText(formatCardTime(input.timeMs), cardX + 36, cardY + 72);
+
+  ctx.fillStyle = '#596270';
+  ctx.font = 'bold 20px "Inter", sans-serif';
+  ctx.fillText('TIME', cardX + 40, cardY + 118);
+
+  // 3 flat geometric brass stars on right
+  const starCount = input.medal === 'gold' ? 3 : input.medal === 'silver' ? 2 : 1;
+  ctx.textAlign = 'right';
+  ctx.font = '56px "Space Grotesk", sans-serif';
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = i < starCount ? '#D9A13B' : '#CFC8BA';
+    ctx.fillText('★', cardX + cardW - 36 - (2 - i) * 62, cardY + 76);
   }
 
-  // Draw portal/door marker
-  if (level.door) {
-    const dx = mapX(level.door.x);
-    const dy = mapY(level.door.y);
-    ctx.beginPath();
-    ctx.arc(dx, dy, 11, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-    ctx.lineWidth = 2;
+  // Divider
+  ctx.beginPath();
+  ctx.moveTo(cardX + 32, cardY + 146);
+  ctx.lineTo(cardX + cardW - 32, cardY + 146);
+  ctx.strokeStyle = '#DDD6C8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Jumps + optional coherence tier badge
+  const jumpsStr = `${Math.max(0, Math.round(input.jumps))}J`;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1F2733';
+  ctx.font = 'bold 30px "JetBrains Mono", monospace';
+  ctx.fillText(`JUMPS: ${Math.max(0, Math.round(input.jumps))}`, cardX + 36, cardY + 186);
+  ctx.fillStyle = '#596270';
+  ctx.fillText(jumpsStr, cardX + 260, cardY + 186);
+
+  if (input.coherenceTier) {
+    const style = getCoherenceStyle(input.coherenceTier);
+    const badgeW = 170;
+    const badgeH = 38;
+    const bx = cardX + cardW - 36 - badgeW;
+    const by = cardY + 167;
+    drawChamferRectPath(ctx, bx, by, badgeW, badgeH, 4);
+    ctx.fillStyle = style.bg;
+    ctx.fill();
+    ctx.strokeStyle = '#2F3A4D';
+    ctx.lineWidth = 1.5;
     ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(dx, dy, 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fbbf24';
-    ctx.fill();
+    ctx.fillStyle = style.color;
+    ctx.font = 'bold 20px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(style.label, bx + badgeW / 2, by + 19);
   }
 }
 
@@ -550,7 +435,6 @@ function drawQrCodeMiniature(
   y: number,
   size: number
 ): void {
-  // Keep miniature QR scannable & fast
   if (!shareUrl || shareUrl.length > 1800) return;
 
   try {
@@ -558,16 +442,17 @@ function drawQrCodeMiniature(
     const count = qr.modules.size;
     if (count <= 0) return;
 
-    const pad = 4;
+    const pad = 6;
     const inner = size - pad * 2;
     const cell = inner / count;
 
-    // White quiet-zone background
-    drawRoundedRectPath(ctx, x, y, size, size, 6);
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(x, y, size, size);
+    ctx.strokeStyle = '#2F3A4D';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, size, size);
 
-    ctx.fillStyle = '#050814';
+    ctx.fillStyle = '#2F3A4D';
     for (let row = 0; row < count; row++) {
       for (let col = 0; col < count; col++) {
         if (qr.modules.get(row, col)) {
@@ -585,48 +470,33 @@ function drawQrCodeMiniature(
   }
 }
 
-function drawFooter(
-  ctx: CanvasRenderingContext2D,
-  input: ReplayCardInput,
-  antiRgb: [number, number, number]
-): void {
-  const dividerY = 524;
+function drawFooter(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {
+  const dividerY = 1152;
   ctx.beginPath();
-  ctx.moveTo(56, dividerY);
-  ctx.lineTo(REPLAY_CARD_WIDTH - 56, dividerY);
-  ctx.strokeStyle = rgba(antiRgb, 0.3);
-  ctx.lineWidth = 1.5;
+  ctx.moveTo(88, dividerY);
+  ctx.lineTo(REPLAY_CARD_WIDTH - 88, dividerY);
+  ctx.strokeStyle = '#CFC8BA';
+  ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Branding
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 32px "Silkscreen", "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('QUANTUM HERO', 56, 562);
-  const measuredBrandWidth =
-    typeof ctx.measureText === 'function' ? ctx.measureText('QUANTUM HERO').width : 260;
-  const subtitleX = Math.max(260, Math.ceil(56 + measuredBrandWidth + 24));
+  ctx.fillStyle = '#2F3A4D';
+  ctx.font = 'bold 40px "Space Grotesk", sans-serif';
+  ctx.fillText('QUANTUM HERO', 88, 1218);
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '20px "JetBrains Mono", monospace';
-  ctx.fillText('ISOTOPE RECORD CARD', subtitleX, 564);
+  ctx.fillStyle = '#596270';
+  ctx.font = 'bold 20px "JetBrains Mono", monospace';
+  ctx.fillText('ISOTOPE SPECIMEN CARD', 88, 1258);
 
-  // Optional miniature QR code
   if (input.shareUrl) {
-    const qrSize = 72;
-    drawQrCodeMiniature(
-      ctx,
-      input.shareUrl,
-      REPLAY_CARD_WIDTH - 56 - qrSize,
-      dividerY + 12,
-      qrSize
-    );
+    const qrSize = 112;
+    drawQrCodeMiniature(ctx, input.shareUrl, REPLAY_CARD_WIDTH - 88 - qrSize, 1174, qrSize);
   }
 }
 
 /**
- * Renders a 1200×630 Replay Record Card onto an offscreen HTMLCanvasElement.
+ * Renders a 1080×1350 (4:5) light Maquette Épurée Replay Specimen Card onto an offscreen canvas.
  */
 export async function renderReplayCardCanvas(input: ReplayCardInput): Promise<HTMLCanvasElement> {
   const canvas = document.createElement('canvas');
@@ -638,13 +508,11 @@ export async function renderReplayCardCanvas(input: ReplayCardInput): Promise<HT
     throw new Error('Unable to acquire 2D canvas context for replay card');
   }
 
-  const hueRgb = parseHexColor(input.level.hue, [7, 7, 55]);
-  const antiRgb = parseHexColor(input.level.antiHue, [0, 229, 255]);
-
-  drawBackground(ctx, hueRgb, antiRgb);
-  drawElementAndMetrics(ctx, input, hueRgb, antiRgb);
-  drawMinimapAndTrajectory(ctx, input, antiRgb);
-  drawFooter(ctx, input, antiRgb);
+  drawBackground(ctx);
+  drawElementPlaque(ctx, input);
+  drawMinimapAndTrajectory(ctx, input);
+  drawTelemetry(ctx, input);
+  drawFooter(ctx, input);
 
   return canvas;
 }
@@ -663,7 +531,7 @@ function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /**
- * Generates a PNG Blob for the 1200×630 Replay Card.
+ * Generates a PNG Blob for the 1080×1350 Replay Card.
  */
 export async function generateReplayCardBlob(input: ReplayCardInput): Promise<Blob> {
   const canvas = await renderReplayCardCanvas(input);
@@ -708,7 +576,7 @@ export async function generateReplayCardFile(
 }
 
 /**
- * Shares the 1200×630 Replay Card via Web Share API (with files) when supported,
+ * Shares the 1080×1350 Replay Card via Web Share API (with files) when supported,
  * or falls back cleanly to downloading the PNG and copying the share URL to clipboard.
  */
 export async function shareReplayCard(

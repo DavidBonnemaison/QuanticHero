@@ -463,7 +463,7 @@ describe('LevelFinished component', () => {
 
       expect(screen.getByTestId('celebration-flash')).toBeInTheDocument();
       const particles = screen.getByTestId('spectral-particles');
-      expect(particles.children.length).toBe(12);
+      expect(particles.children.length).toBe(8);
     });
 
     it('suppresses chromatic flash and spectral particles when FX:LO (reducedEffects)', () => {

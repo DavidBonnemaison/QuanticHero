@@ -465,8 +465,18 @@ describe('QuantumSystems', () => {
         animToExtrude: 1,
         animElapsedMs: 110,
         z2Image: z2Image as never,
-        z3Image: { active: true, setVisible: vi.fn(), setPosition: vi.fn(), setAlpha: vi.fn() } as never,
-        z25ShadowImage: { active: true, setVisible: vi.fn(), setPosition: vi.fn(), setAlpha: vi.fn() } as never,
+        z3Image: {
+          active: true,
+          setVisible: vi.fn(),
+          setPosition: vi.fn(),
+          setAlpha: vi.fn()
+        } as never,
+        z25ShadowImage: {
+          active: true,
+          setVisible: vi.fn(),
+          setPosition: vi.fn(),
+          setAlpha: vi.fn()
+        } as never,
         wallFlashUntilMs: 0,
         plasmaBounceUntilMs: 0
       }

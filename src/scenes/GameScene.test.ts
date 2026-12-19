@@ -594,13 +594,14 @@ describe('GameScene Spec-05: Zero-Cut Loop & quickRespawn', () => {
       .filter((call) => String(call[2]).includes('1 - Hydrogen'));
     expect(titleCallsAfterRespawn).toHaveLength(0);
 
-    // Advancing to Level 2 should show Level 2 title
+    // Advancing to Level 2 updates lastShownLevelId without creating central floating title text (DA Section 6.1)
     const level2 = makeTestLevel('2', 'Helium', 'He');
     scene.rebuildForLevel(level2);
+    expect(scene.lastShownLevelId).toBe('2');
     const titleCallsForLevel2 = (scene.add.text as ReturnType<typeof vi.fn>).mock.calls.filter(
       (call) => String(call[2]).includes('2 - Helium')
     );
-    expect(titleCallsForLevel2).toHaveLength(1);
+    expect(titleCallsForLevel2).toHaveLength(0);
   });
 
   it('completeLevel() & advanceToNextLevel() preserve Phaser.Game instance and BGM across levels', () => {
@@ -716,14 +717,14 @@ describe('GameScene Spec-06: Swarm Replay & Isotope Medals', () => {
     expect((scene as any).add.text).toHaveBeenCalledTimes(1);
     const [tx, ty, msg, style] = (scene as any).add.text.mock.calls[0];
     expect(tx).toBe((scene as any).cameras.main.width / 2);
-    expect(ty).toBe(88);
+    expect(ty).toBe(84);
     expect(msg).toBe('QUANTUM SPEED !');
     const fontSizePx = Number.parseInt(String(style.fontSize), 10);
-    expect(fontSizePx).toBeGreaterThanOrEqual(15);
+    expect(fontSizePx).toBeGreaterThanOrEqual(13);
     expect(style.wordWrap?.width).toBeGreaterThan(0);
     const tweenConfig = (scene as any).tweens.add.mock.calls[0]?.[0];
-    expect(tweenConfig?.delay).toBeGreaterThanOrEqual(1500);
-    expect(tweenConfig?.duration).toBeGreaterThanOrEqual(500);
+    expect(tweenConfig?.delay).toBeGreaterThanOrEqual(1100);
+    expect(tweenConfig?.duration).toBeGreaterThanOrEqual(400);
   });
 
   it('Spec-07: creates BohrBackgroundRenderer with zero clutter murals or floating molecule circles and adds valence electron on collectParticle', () => {

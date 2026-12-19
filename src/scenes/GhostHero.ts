@@ -58,8 +58,8 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
       this.labelText = scene.add.text(initialFrame.x, initialFrame.y - 24, options.label, {
         fontFamily: "'JetBrains Mono', monospace",
         fontSize: '15px',
-        color: '#fbbf24',
-        stroke: '#050814',
+        color: '#1F2733',
+        stroke: '#F6F3EC',
         strokeThickness: 3,
         align: 'center'
       });

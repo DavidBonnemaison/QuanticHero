@@ -758,7 +758,15 @@ export class QuantumSystems {
           typeof z2CavGfx.fillRect === 'function' &&
           typeof z2CavGfx.lineBetween === 'function'
         ) {
-          drawRecessedCavity(z2CavGfx, movCavX, movCavY, pv.width, pv.height, pv.cavityHex, pv.phase);
+          drawRecessedCavity(
+            z2CavGfx,
+            movCavX,
+            movCavY,
+            pv.width,
+            pv.height,
+            pv.cavityHex,
+            pv.phase
+          );
         }
       }
 

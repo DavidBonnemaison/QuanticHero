@@ -26,6 +26,54 @@ interface BeforeInstallPromptEvent extends Event {
 
 const TOTAL_CAMPAIGN_STARS = TOTAL_PERIODIC_ELEMENTS * 3;
 
+function MiniPeriodicIcon(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 28 18" className={styles.tileMiniIcon} aria-hidden="true">
+      <rect x="1" y="1" width="4" height="4" fill="currentColor" opacity="0.6" />
+      <rect x="23" y="1" width="4" height="4" fill="currentColor" opacity="0.6" />
+      <rect x="1" y="6" width="4" height="4" fill="currentColor" opacity="0.7" />
+      <rect x="6" y="6" width="4" height="4" fill="currentColor" opacity="0.55" />
+      <rect x="11" y="6" width="4" height="4" fill="currentColor" opacity="0.7" />
+      <rect x="17" y="6" width="4" height="4" fill="currentColor" opacity="0.65" />
+      <rect x="23" y="6" width="4" height="4" fill="currentColor" opacity="0.85" />
+      <rect x="1" y="11" width="4" height="4" fill="currentColor" opacity="0.85" />
+      <rect x="6" y="11" width="4" height="4" fill="currentColor" opacity="0.7" />
+      <rect x="11" y="11" width="4" height="4" fill="currentColor" opacity="0.85" />
+      <rect x="17" y="11" width="4" height="4" fill="currentColor" opacity="0.75" />
+      <rect x="23" y="11" width="4" height="4" fill="currentColor" opacity="0.95" />
+    </svg>
+  );
+}
+
+function MiniOrbitIcon(): React.ReactElement {
+  return (
+    <svg viewBox="0 0 28 18" className={styles.tileMiniIcon} aria-hidden="true">
+      <ellipse
+        cx="14"
+        cy="9"
+        rx="11"
+        ry="5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        opacity="0.7"
+      />
+      <ellipse
+        cx="14"
+        cy="9"
+        rx="6"
+        ry="7.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        opacity="0.5"
+      />
+      <circle cx="14" cy="9" r="2.6" fill="currentColor" opacity="0.9" />
+      <circle cx="24" cy="7.5" r="1.6" fill="#52C4D6" />
+    </svg>
+  );
+}
+
 export default function Menu(): React.ReactElement {
   const navigate = useNavigate();
   const currentLevel = useGameStore((state) => state.currentLevel);
@@ -40,8 +88,7 @@ export default function Menu(): React.ReactElement {
   const setSharedLevel = useGameStore((state) => state.setSharedLevel);
   const isMuted = useGameStore((state) => state.isMuted);
   const toggleMute = useGameStore((state) => state.toggleMute);
-  const heroSkin = useGameStore((state) => state.heroSkin ?? 'nucleus');
-  const toggleHeroSkin = useGameStore((state) => state.toggleHeroSkin);
+  const reducedEffects = useGameStore((state) => state.reducedEffects);
   const locale = useGameStore((state) => state.locale ?? 'en');
   const toggleLocale = useGameStore((state) => state.toggleLocale);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -160,183 +207,196 @@ export default function Menu(): React.ReactElement {
   };
 
   return (
-    <div className={styles.menuWrapper} data-testid="menu-root">
-      <QuantumOrbitalBackground />
+    <div
+      className={`${styles.menuWrapper} ${reducedEffects ? styles.reducedMotion : ''}`}
+      data-testid="menu-root"
+    >
+      <div className={styles.maquetteFrame}>
+        <QuantumOrbitalBackground />
 
-      {/* Clean Top Bar: SND, SKIN, EN/FR */}
-      <header className={styles.topControls} data-testid="menu-top-bar">
-        <button
-          type="button"
-          className={styles.soundButton}
-          onClick={handleToggleSound}
-          aria-label={isMuted ? t.menu.unmuteSound : t.menu.muteSound}
-          title={isMuted ? t.menu.unmuteSound : t.menu.muteSound}
-        >
-          {isMuted ? t.menu.soundOff : t.menu.soundOn}
-        </button>
-        <button
-          type="button"
-          className={styles.soundButton}
-          onClick={toggleHeroSkin}
-          aria-label={t.menu.switchSkinLabel}
-          title={t.menu.switchSkinLabel}
-          data-testid="skin-toggle"
-        >
-          {(
-            {
-              nucleus: 'SKIN: H4',
-              pico: 'SKIN: PICO',
-              gameboy: t.menu.skinGameboy,
-              megabit: 'SKIN: MEGABIT',
-              astronaut: 'SKIN: ASTRO',
-              cybercat: 'SKIN: CAT',
-              hazmat: 'SKIN: HAZMAT',
-              samurai: 'SKIN: RONIN',
-              bot: 'SKIN: BOT',
-              wizard: 'SKIN: WIZARD',
-              ninja: 'SKIN: NINJA',
-              neo: t.menu.skinNeo,
-              quantum: t.menu.skinQuantum,
-              classic: t.menu.skinClassic
-            } as Record<string, string>
-          )[heroSkin] ?? 'SKIN: H4'}
-        </button>
-        <button
-          type="button"
-          className={styles.soundButton}
-          onClick={toggleLocale}
-          aria-label={t.menu.switchLanguageLabel}
-          title={t.menu.switchLanguageLabel}
-          data-testid="locale-toggle"
-        >
-          <span className={locale === 'en' ? styles.langActive : styles.langInactive}>EN</span>
-          <span>/</span>
-          <span className={locale === 'fr' ? styles.langActive : styles.langInactive}>FR</span>
-        </button>
-      </header>
-
-      <div className={styles.menuContent}>
-        <h1 className={styles.title}>{t.menu.title}</h1>
-
-        {/* 3-Pillar Vertical Portrait Stack */}
-        <div className={styles.pillarsStack} data-testid="menu-pillars">
-          {/* Pillar 1: Campaign 118 Primary CTA + Global 3-Star Counter (★ X / 354) */}
+        {/* Clean Top Bar: SND (+ 3-bar engraved equalizer) and EN/FR (SKIN moved to Pause modal) */}
+        <header className={styles.topControls} data-testid="menu-top-bar">
           <button
             type="button"
-            className={`${styles.pillarCard} ${styles.campaignPillar}`}
-            onClick={hasProgress ? handleContinue : handleNewGameClick}
-            data-testid="campaign-pillar-button"
+            className={styles.topSwitch}
+            onClick={handleToggleSound}
+            aria-label={isMuted ? t.menu.unmuteSound : t.menu.muteSound}
+            title={isMuted ? t.menu.unmuteSound : t.menu.muteSound}
           >
-            <div className={styles.pillarTopRow}>
-              <span className={styles.pillarEyebrow}>{t.menu.campaignLabel}</span>
-              <span className={styles.starsBadge} data-testid="campaign-stars-counter">
-                {t.menu.starsCounter(totalStars, TOTAL_CAMPAIGN_STARS)}
-              </span>
-            </div>
-            <div className={styles.pillarMainLabel}>
-              {hasProgress ? t.menu.continueCampaign(resumeLevel, resumeSymbol) : t.menu.newGame}
-            </div>
-          </button>
-
-          {/* Pillar 2: Particle Accelerator Express (Promoted to 1st rank) */}
-          <button
-            type="button"
-            className={`${styles.pillarCard} ${styles.acceleratorPillar}`}
-            onClick={handleAccelerator}
-            data-testid="accelerator-pillar-button"
-          >
-            <div className={styles.pillarTopRow}>
-              <span className={styles.acceleratorTitle}>{t.menu.acceleratorPillarTitle}</span>
-              <span className={styles.acceleratorArrow} aria-hidden="true">
-                ►
-              </span>
-            </div>
-            <div className={styles.acceleratorMeta} data-testid="accelerator-best-badge">
-              {acceleratorBest && acceleratorSymbol
-                ? t.menu.acceleratorBestCompact(
-                    acceleratorBest.maxZ,
-                    acceleratorSymbol,
-                    acceleratorRooms
-                  )
-                : t.menu.acceleratorNoRecord}
-            </div>
-          </button>
-
-          {/* Pillar 3: Daily Isotope Card */}
-          <button
-            type="button"
-            className={`${styles.pillarCard} ${styles.dailyCard}`}
-            onClick={handleDailyIsotope}
-            data-testid="daily-isotope-card"
-          >
-            <div className={styles.dailyCardHeader}>
-              <span className={styles.dailyCardTitle}>
-                {t.menu.dailyIsotopeTitle(dailyPreview.symbol, dailyPreview.atom)}
-              </span>
-              {effectiveStreak > 0 && (
-                <span className={styles.dailyStreakBadge} data-testid="daily-streak-badge">
-                  {t.menu.dailyStreak(effectiveStreak)}
-                </span>
-              )}
-            </div>
-            <div className={styles.dailyCardMeta}>
-              {todayDailyEntry ? (
-                <span className={styles.dailyCompletedBadge} data-testid="daily-completed-status">
-                  {t.menu.dailyCompleted} ·{' '}
-                  {t.menu.dailyBestTime(formatScore(todayDailyEntry.bestMs))}
-                </span>
-              ) : (
-                <span className={styles.dailyDifficultyTag}>
-                  #{dailyPreview.z} · {t.menu.dailyDifficulty(dailyPreview.difficulty)}
-                </span>
-              )}
-              <span className={styles.dailyCountdown} data-testid="daily-countdown">
-                {t.menu.dailyNextIn(dailyCountdown.formatted)}
-              </span>
-            </div>
-          </button>
-        </div>
-
-        {/* Compact Secondary Bar: Periodic Table + Quantum Labs */}
-        <div className={styles.secondaryBar} data-testid="menu-secondary-bar">
-          <button
-            type="button"
-            className={styles.secondaryBarButton}
-            onClick={handleGoToLevels}
-            data-testid="periodic-table-button"
-          >
-            {t.menu.periodicTable}
+            <span
+              className={`${styles.equalizer} ${isMuted || reducedEffects ? styles.eqPaused : ''}`}
+              aria-hidden="true"
+            >
+              <span className={styles.eqBar} />
+              <span className={styles.eqBar} />
+              <span className={styles.eqBar} />
+            </span>
+            <span>{isMuted ? t.menu.soundOff : t.menu.soundOn}</span>
           </button>
           <button
             type="button"
-            className={styles.secondaryBarButton}
-            onClick={() => navigate('/modes')}
-            data-testid="quantum-modes-button"
+            className={styles.topSwitch}
+            onClick={toggleLocale}
+            aria-label={t.menu.switchLanguageLabel}
+            title={t.menu.switchLanguageLabel}
+            data-testid="locale-toggle"
           >
-            {t.menu.quantumLabs}
+            <span className={locale === 'en' ? styles.langActive : styles.langInactive}>EN</span>
+            <span className={styles.langDivider}>/</span>
+            <span className={locale === 'fr' ? styles.langActive : styles.langInactive}>FR</span>
           </button>
-        </div>
+        </header>
 
-        {/* Subtle Footer Actions: Reset / Install */}
-        <div className={styles.footerActions}>
-          {hasProgress && (
+        <div className={styles.menuContent}>
+          <div className={styles.titleBlock}>
+            <h1 className={styles.title}>{t.menu.title}</h1>
+          </div>
+
+          {/* 3-Pillar Vertical Stack + 50/50 Bottom Row (V1.3b + Adjustment #1) */}
+          <div className={styles.pillarsStack} data-testid="menu-pillars">
+            {/* 1. Campaign Primary CTA */}
             <button
               type="button"
-              className={styles.footerActionButton}
-              onClick={handleNewGameClick}
+              className={`${styles.pillarCard} ${styles.campaignPillar}`}
+              onClick={hasProgress ? handleContinue : handleNewGameClick}
+              data-testid="campaign-pillar-button"
+              style={{ animationDelay: '0ms' }}
             >
-              {t.menu.newGame}
+              <div className={styles.pillarTopRow}>
+                <span className={styles.pillarEyebrow}>{t.menu.campaignLabel}</span>
+                <span className={styles.starsBadge} data-testid="campaign-stars-counter">
+                  {t.menu.starsCounter(totalStars, TOTAL_CAMPAIGN_STARS)}
+                </span>
+              </div>
+              <div className={styles.pillarMainLabel}>
+                {hasProgress ? t.menu.continueCampaign(resumeLevel, resumeSymbol) : t.menu.newGame}
+              </div>
             </button>
-          )}
-          {installPrompt && (
+
+            {/* 2. Particle Accelerator */}
             <button
               type="button"
-              className={styles.footerActionButton}
-              onClick={handleInstallClick}
+              className={`${styles.pillarCard} ${styles.acceleratorPillar}`}
+              onClick={handleAccelerator}
+              data-testid="accelerator-pillar-button"
+              style={{ animationDelay: '45ms' }}
             >
-              {t.menu.installApp}
+              <div className={styles.pillarTopRow}>
+                <span className={styles.acceleratorTitle}>{t.menu.acceleratorPillarTitle}</span>
+                <span className={styles.acceleratorArrow} aria-hidden="true">
+                  ▸
+                </span>
+              </div>
+              <div className={styles.acceleratorMeta} data-testid="accelerator-best-badge">
+                {acceleratorBest && acceleratorSymbol
+                  ? t.menu.acceleratorBestCompact(
+                      acceleratorBest.maxZ,
+                      acceleratorSymbol,
+                      acceleratorRooms
+                    )
+                  : t.menu.acceleratorNoRecord}
+              </div>
             </button>
-          )}
+
+            {/* 3. Daily Isotope */}
+            <button
+              type="button"
+              className={`${styles.pillarCard} ${styles.dailyCard}`}
+              onClick={handleDailyIsotope}
+              data-testid="daily-isotope-card"
+              style={{ animationDelay: '90ms' }}
+            >
+              <span className={styles.dailyAccentBar} aria-hidden="true" />
+              <div className={styles.dailyCardInner}>
+                <div className={styles.dailyCardHeader}>
+                  <span className={styles.dailyCardTitle}>
+                    {t.menu.dailyIsotopeTitle(dailyPreview.symbol, dailyPreview.atom)}
+                  </span>
+                  {effectiveStreak > 0 && (
+                    <span className={styles.dailyStreakBadge} data-testid="daily-streak-badge">
+                      {t.menu.dailyStreak(effectiveStreak)}
+                    </span>
+                  )}
+                </div>
+                <div className={styles.dailyCardMeta}>
+                  {todayDailyEntry ? (
+                    <span
+                      className={styles.dailyCompletedBadge}
+                      data-testid="daily-completed-status"
+                    >
+                      {t.menu.dailyCompleted} ·{' '}
+                      {t.menu.dailyBestTime(formatScore(todayDailyEntry.bestMs))}
+                    </span>
+                  ) : (
+                    <span className={styles.dailyDifficultyTag}>
+                      #{dailyPreview.z} · {t.menu.dailyDifficulty(dailyPreview.difficulty)}
+                    </span>
+                  )}
+                  <span className={styles.dailyCountdown} data-testid="daily-countdown">
+                    {t.menu.dailyNextIn(dailyCountdown.formatted)}
+                  </span>
+                </div>
+              </div>
+            </button>
+
+            {/* 4. 50/50 Bottom Row: Periodic Table | Quantum Labs */}
+            <div
+              className={styles.secondaryBar}
+              data-testid="menu-secondary-bar"
+              style={{ animationDelay: '135ms' }}
+            >
+              <button
+                type="button"
+                className={styles.secondaryBarButton}
+                onClick={handleGoToLevels}
+                data-testid="periodic-table-button"
+              >
+                <div className={styles.secondaryTopRow}>
+                  <span className={styles.secondaryTitle}>{t.menu.periodicTable}</span>
+                  <MiniPeriodicIcon />
+                </div>
+                <span className={styles.secondarySub}>
+                  {locale === 'fr' ? '118 ÉLÉMENTS' : '118 ELEMENTS'}
+                </span>
+              </button>
+              <button
+                type="button"
+                className={styles.secondaryBarButton}
+                onClick={() => navigate('/modes')}
+                data-testid="quantum-modes-button"
+              >
+                <div className={styles.secondaryTopRow}>
+                  <span className={styles.secondaryTitle}>{t.menu.quantumLabs}</span>
+                  <MiniOrbitIcon />
+                </div>
+                <span className={styles.secondarySub}>
+                  {locale === 'fr' ? '14 LABS' : '14 LABS'}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Conditional Footer Actions */}
+          <div className={styles.footerActions}>
+            {hasProgress && (
+              <button
+                type="button"
+                className={styles.footerActionButton}
+                onClick={handleNewGameClick}
+              >
+                {t.menu.newGame}
+              </button>
+            )}
+            {installPrompt && (
+              <button
+                type="button"
+                className={styles.footerActionButton}
+                onClick={handleInstallClick}
+              >
+                {t.menu.installApp}
+              </button>
+            )}
+          </div>
         </div>
       </div>
 

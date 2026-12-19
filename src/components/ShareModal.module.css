@@ -1,354 +1,256 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(243, 239, 230, 0.82);
+  z-index: 60;
+  background: rgba(243, 239, 230, 0.84);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
-  animation: fadeIn var(--duration-screen) var(--ease-crisp);
+  padding: 16px;
+  box-sizing: border-box;
 }
 
 .modal {
-  background: var(--surface-card);
-  border: 1.5px solid var(--surface-slate);
-  box-shadow: var(--shadow-extrude-md), var(--bevel-highlight);
-  border-radius: var(--radius-chamfer);
-  width: 92%;
-  max-width: 480px;
-  padding: 24px;
-  color: var(--text-primary);
-  font-family: var(--font-ui);
   position: relative;
-  max-height: 90vh;
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  background-color: var(--surface-card);
+  border: 2px solid var(--surface-slate);
+  border-radius: var(--radius-chamfer);
+  box-shadow: var(--bevel-highlight), 6px 8px 20px rgba(38, 42, 54, 0.2);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   box-sizing: border-box;
-  animation: scaleUp var(--duration-screen) var(--ease-crisp);
 }
 
 .closeButton {
   position: absolute;
   top: 12px;
-  right: 14px;
-  background: var(--surface-stone);
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  background-color: var(--surface-stone);
+  color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.22);
   border-radius: var(--radius-tight);
-  box-shadow: var(--shadow-extrude-sm), var(--bevel-highlight);
-  color: var(--text-primary);
-  font-family: var(--font-mono);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  line-height: 1;
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform var(--duration-press) var(--ease-crisp), box-shadow var(--duration-press)
-    var(--ease-crisp), background-color var(--duration-press) var(--ease-crisp), color
-    var(--duration-press) var(--ease-crisp);
-}
-
-.closeButton:hover {
-  background: var(--color-danger);
-  border-color: var(--color-danger-shadow);
-  color: var(--text-on-slate);
-}
-
-.closeButton:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 rgba(38, 42, 54, 0.14);
+  box-shadow: var(--shadow-extrude-sm);
 }
 
 .header {
-  text-align: center;
-  margin-bottom: 16px;
-  padding: 0 40px;
+  padding-right: 36px;
 }
 
 .title {
-  margin: 0;
+  margin: 0 0 4px;
   font-family: var(--font-display);
-  font-size: clamp(19px, 5vw, 23px);
+  font-size: 20px;
   font-weight: 700;
-  color: var(--surface-slate);
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-  overflow-wrap: break-word;
-  text-wrap: balance;
+  color: var(--text-primary);
 }
 
 .subtitle {
-  margin: 6px 0 0;
-  font-size: 13px;
-  font-weight: 500;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
   color: var(--text-secondary);
-  letter-spacing: 0.03em;
 }
 
 .levelInfo {
+  background-color: var(--surface-cavity);
+  border: 1px solid rgba(31, 39, 51, 0.14);
+  border-radius: var(--radius-tight);
+  box-shadow: var(--shadow-inset-cavity);
+  padding: 12px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   align-items: center;
-  gap: 6px;
-  background: var(--bg-alabaster);
-  border: 1px solid rgba(31, 39, 51, 0.14);
-  box-shadow: var(--shadow-inset-cavity);
-  border-radius: var(--radius-chamfer);
-  padding: 12px 14px;
-  margin: 12px 0 16px;
+  text-align: center;
 }
 
 .atomBadge {
   font-family: var(--font-mono);
-  font-size: 18px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: 0.04em;
 }
 
 .authorRecord {
   font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-ochre-shadow);
-  letter-spacing: 0.03em;
 }
 
 .ghostBadge {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--color-cyan-shadow);
-  letter-spacing: 0.02em;
-  text-align: center;
-  text-wrap: balance;
+  background-color: var(--color-ochre);
+  color: var(--text-primary);
+  border: 1px solid #9e6e18;
+  border-radius: var(--radius-tight);
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
 }
 
 .duelTagRow {
   display: flex;
   align-items: center;
+  gap: 8px;
+  width: 100%;
   justify-content: center;
-  gap: 10px;
-  margin-top: 8px;
 }
 
 .duelTagLabel {
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--text-secondary);
-  letter-spacing: 0.04em;
 }
 
 .duelTagInput {
-  width: 150px;
-  background: #ffffff;
-  border: 1.5px solid var(--color-ochre);
-  border-radius: var(--radius-tight);
-  padding: 5px 10px;
+  width: 140px;
+  background-color: var(--surface-card);
   color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 700;
+  border: 1px solid rgba(31, 39, 51, 0.25);
+  border-radius: var(--radius-tight);
+  padding: 5px 8px;
   font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  outline: none;
-  text-align: center;
-}
-
-.duelTagInput:focus {
-  border-color: var(--surface-slate);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .qrContainer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  margin: 14px 0;
+  gap: 8px;
 }
 
 .qrCard {
-  background: #ffffff;
-  padding: 10px;
+  background-color: #ffffff;
+  border: 2px solid var(--surface-slate);
   border-radius: var(--radius-tight);
-  border: 1.5px solid var(--surface-slate);
+  padding: 8px;
   box-shadow: var(--shadow-extrude-sm);
-  display: inline-block;
-  line-height: 0;
-}
-
-.qrImage {
-  display: block;
-  width: 220px;
-  height: 220px;
-  image-rendering: pixelated;
-}
-
-.qrLoading {
-  width: 220px;
-  height: 220px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-secondary);
+  min-width: 180px;
+  min-height: 180px;
+}
+
+.qrImage {
+  width: 180px;
+  height: 180px;
+  display: block;
+}
+
+.qrLoading {
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-secondary);
 }
 
 .qrHint {
-  margin-top: 10px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 10px;
+  font-weight: 600;
   color: var(--text-secondary);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
 }
 
 .urlSection {
-  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .inputGroup {
   display: flex;
   gap: 8px;
-  margin-top: 6px;
 }
 
 .urlInput {
   flex: 1;
-  background: var(--surface-cavity);
-  border: 1px solid rgba(31, 39, 51, 0.22);
+  min-width: 0;
+  background-color: var(--surface-tile);
+  color: var(--text-primary);
+  border: 1px solid rgba(31, 39, 51, 0.2);
   border-radius: var(--radius-tight);
   padding: 8px 10px;
-  color: var(--text-primary);
-  font-size: 13px;
   font-family: var(--font-mono);
-  outline: none;
-}
-
-.urlInput:focus {
-  border-color: var(--color-cyan-shadow);
+  font-size: 11px;
 }
 
 .copyButton {
-  background: var(--surface-slate);
+  background-color: var(--surface-slate);
   color: var(--text-on-slate);
-  border: 1px solid var(--surface-slate);
+  border: 1px solid #1f2733;
   border-radius: var(--radius-tight);
-  box-shadow: var(--shadow-extrude-sm);
-  padding: 6px 14px;
-  font-size: 13px;
+  padding: 8px 12px;
+  font-family: var(--font-display);
+  font-size: 12px;
   font-weight: 700;
-  font-family: var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
-  transition: transform var(--duration-press) var(--ease-crisp), box-shadow var(--duration-press)
-    var(--ease-crisp), background-color var(--duration-press) var(--ease-crisp);
-}
-
-.copyButton:hover {
-  background: var(--color-cyan-shadow);
-  border-color: var(--color-cyan-shadow);
-}
-
-.copyButton:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 rgba(38, 42, 54, 0.14);
+  box-shadow: var(--shadow-extrude-sm);
 }
 
 .toast {
-  background: var(--color-sage);
-  color: var(--text-on-slate);
-  font-size: 13px;
-  font-weight: 700;
-  font-family: var(--font-ui);
-  border-radius: var(--radius-tight);
-  padding: 7px 10px;
   text-align: center;
-  margin-top: 8px;
-  animation: fadeIn var(--duration-phase) var(--ease-crisp);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-sage);
 }
 
 .actions {
   display: flex;
-  gap: 10px;
-  margin-top: 20px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .actionButton {
-  flex: 1;
-  padding: 10px 14px;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 700;
-  font-family: var(--font-ui);
-  cursor: pointer;
-  border: 1px solid rgba(31, 39, 51, 0.24);
   border-radius: var(--radius-tight);
-  box-shadow: var(--shadow-extrude-sm), var(--bevel-highlight);
-  background: var(--surface-stone);
-  color: var(--text-primary);
-  transition: transform var(--duration-press) var(--ease-crisp), box-shadow var(--duration-press)
-    var(--ease-crisp), background-color var(--duration-press) var(--ease-crisp);
-  text-align: center;
+  padding: 9px 14px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-extrude-sm);
+  transition: transform 70ms var(--ease-crisp);
 }
 
 .actionButton:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 rgba(38, 42, 54, 0.14);
-}
-
-.playButton {
-  background: var(--surface-slate);
-  border-color: var(--surface-slate);
-  color: var(--text-on-slate);
-}
-
-.playButton:hover {
-  background: var(--color-sage);
-  border-color: var(--color-sage);
+  transform: translate(1px, 1px);
 }
 
 .cancelButton {
-  background: var(--surface-stone);
-  border-color: rgba(31, 39, 51, 0.24);
+  background-color: var(--surface-stone);
   color: var(--text-primary);
-}
-
-.cancelButton:hover {
-  background: var(--surface-tile);
+  border: 1px solid rgba(31, 39, 51, 0.22);
 }
 
 .nativeShareButton {
-  background: var(--color-ochre);
-  border-color: var(--color-ochre-shadow);
+  background-color: var(--color-ochre);
   color: var(--text-primary);
+  border: 1px solid #9e6e18;
 }
 
-.nativeShareButton:hover {
-  background: #e2af4f;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes scaleUp {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.playButton {
+  background-color: var(--surface-slate);
+  color: var(--text-on-slate);
+  border: 1px solid #1f2733;
 }

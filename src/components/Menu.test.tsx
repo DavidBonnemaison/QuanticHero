@@ -44,9 +44,10 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /quantum hero/i })).toBeInTheDocument();
 
-    // Top bar has exactly SND, SKIN, EN/FR
+    // Top bar has exactly SND and EN/FR (SKIN toggle moved to Pause modal per DA Section 6.2)
     const topBar = screen.getByTestId('menu-top-bar');
-    expect(topBar.querySelectorAll('button')).toHaveLength(3);
+    expect(topBar.querySelectorAll('button')).toHaveLength(2);
+    expect(screen.queryByTestId('skin-toggle')).not.toBeInTheDocument();
 
     // Pillar 1: Campaign New Game + 0 / 354 stars
     const campaignPillar = screen.getByTestId('campaign-pillar-button');
@@ -323,19 +324,10 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     }
   });
 
-  it('toggles hero skin cleanly between nucleus (SKIN: H4) and classic (SKIN: CLASSIC)', () => {
+  it('omits hero skin toggle from Menu (relocated to in-game Pause modal per Section 6.2)', () => {
     useGameStore.setState({ heroSkin: 'nucleus', locale: 'en' });
     renderWithRouter();
 
-    const skinBtn = screen.getByTestId('skin-toggle');
-    expect(skinBtn).toHaveTextContent('SKIN: H4');
-
-    fireEvent.click(skinBtn);
-    expect(useGameStore.getState().heroSkin).toBe('classic');
-    expect(skinBtn).toHaveTextContent('SKIN: CLASSIC');
-
-    fireEvent.click(skinBtn);
-    expect(useGameStore.getState().heroSkin).toBe('nucleus');
-    expect(skinBtn).toHaveTextContent('SKIN: H4');
+    expect(screen.queryByTestId('skin-toggle')).not.toBeInTheDocument();
   });
 });

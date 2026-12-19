@@ -206,19 +206,20 @@ describe('HudController', () => {
     expect(ctx.pauseModalOverlay?.setPosition).toHaveBeenCalledWith(-400, -300);
   });
 
-  it('renders level complete overlay and level title only once per level id', () => {
+  it('renders level complete overlay and tracks level title id once without central floating text', () => {
     const ctx = makeHudContext();
     const hud = new HudController(ctx);
 
     hud.showLevelTitle();
     hud.showLevelTitle();
-    expect(ctx.add.text).toHaveBeenCalledTimes(1);
+    expect(ctx.lastShownLevelId).toBe(ctx.levelData.id);
+    expect(ctx.add.text).not.toHaveBeenCalled();
 
     hud.showLevelCompleteOverlay(2500, 2500, 0, 2, 'gold');
     expect(ctx.levelCompleteOverlay).not.toBeNull();
   });
 
-  it('formats daily level entry title cleanly with responsive fontSize and wordWrap on mobile viewports', () => {
+  it('tracks daily level entry id cleanly without spawning central arena title banner', () => {
     const ctx = makeHudContext();
     ctx.cameras.main.width = 390;
     ctx.cameras.main.height = 844;
@@ -232,16 +233,8 @@ describe('HudController', () => {
     const hud = new HudController(ctx);
     hud.showLevelTitle();
 
-    expect(ctx.add.text).toHaveBeenCalledWith(
-      195,
-      Math.round(844 * 0.28),
-      'DAILY — Nh Nihonium',
-      expect.objectContaining({
-        fontSize: '30px',
-        stroke: '#050814',
-        wordWrap: { width: 358 }
-      })
-    );
+    expect(ctx.lastShownLevelId).toBe('daily:2026-11-21');
+    expect(ctx.add.text).not.toHaveBeenCalled();
   });
 
   it('opens Pause Modal [≡] with all 8 items, freezes physics & timer, consumes pointer, and resumes without drift', () => {
@@ -274,7 +267,7 @@ describe('HudController', () => {
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('HAP:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('FX:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('GHOST'))).toBe(true);
-    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SKN:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SKIN:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('EXIT'))).toBe(true);
 
     // Advance clock 3000ms while paused and resume -> startTime shifts by +3000ms (zero drift)
@@ -447,7 +440,7 @@ describe('HudController', () => {
     const rectResults = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results
       .map((r) => r.value)
       .filter(Boolean);
-    const [backdrop, cardBg] = rectResults;
+    const [backdrop, , cardBg] = rectResults;
     expect(backdrop.setScrollFactor).toHaveBeenCalledWith(0);
     expect(cardBg.setScrollFactor).toHaveBeenCalledWith(0);
     expect(cardBg.setInteractive).toHaveBeenCalled();
@@ -535,7 +528,7 @@ describe('HudController', () => {
     expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0xf6f3ec, 1);
   });
 
-  it('attaches toasts and level titles to hudContainer and destroys them via clearActiveOverlays before tween killAll', () => {
+  it('attaches toasts to hudContainer and destroys them via clearActiveOverlays before tween killAll', () => {
     const ctx = makeHudContext();
     const hud = new HudController(ctx);
     hud.createHUD();
@@ -543,18 +536,20 @@ describe('HudController', () => {
     (ctx.add.text as ReturnType<typeof vi.fn>).mockClear();
     (ctx.add.rectangle as ReturnType<typeof vi.fn>).mockClear();
     hud.showLevelTitle();
-    const titleObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[0]?.value;
-    expect(ctx.hudContainer?.add).toHaveBeenCalledWith(titleObj);
+    expect(ctx.lastShownLevelId).toBe(ctx.levelData.id);
+    expect(ctx.add.text).not.toHaveBeenCalled();
 
     hud.showRetroToast('TUNNELING ! (0 LEFT)');
-    const toastObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[1]?.value;
-    const pillObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    const toastObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    const shadowObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    const pillObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[1]?.value;
+    expect(ctx.hudContainer?.add).toHaveBeenCalledWith(shadowObj);
     expect(ctx.hudContainer?.add).toHaveBeenCalledWith(pillObj);
     expect(ctx.hudContainer?.add).toHaveBeenCalledWith(toastObj);
 
     clearActiveOverlays(ctx);
-    expect(titleObj.destroy).toHaveBeenCalledTimes(1);
     expect(toastObj.destroy).toHaveBeenCalledTimes(1);
+    expect(shadowObj.destroy).toHaveBeenCalledTimes(1);
     expect(pillObj.destroy).toHaveBeenCalledTimes(1);
   });
 });
