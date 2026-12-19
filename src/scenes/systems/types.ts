@@ -15,6 +15,8 @@ import type {
   CollapseConfig,
   IsotopeMedal,
   LevelData,
+  MatterState,
+  Platform,
   PlatformPhase,
   QuantumCheckpoint,
   SuperpositionConfig,
@@ -24,6 +26,7 @@ import type { GhostHero } from '../GhostHero';
 import type Hero from '../Hero';
 import type { HeroRenderer } from '../HeroRenderer';
 import type { JuiceController } from './JuiceController';
+import type { SpikeOrientation, WallKickSides } from './MaquetteRenderer';
 import type { TimeLoopSystem } from './TimeLoopSystem';
 import type { ZeroButtonMechanicsController } from './ZeroButtonMechanicsController';
 
@@ -66,6 +69,12 @@ export interface MoleculeParticle {
 export interface GateEntry {
   rect: Phaser.GameObjects.Rectangle;
   data: Gate;
+  z3Image?: Phaser.GameObjects.Image | null;
+  z3PadLeft?: number;
+  z3PadTop?: number;
+  z25ShadowImage?: Phaser.GameObjects.Image | null;
+  z25PadLeft?: number;
+  z25PadTop?: number;
 }
 
 export interface PressurePlateEntry {
@@ -84,7 +93,46 @@ export interface PhasePlatformEntry {
 export interface PhaseSpikeEntry {
   rect: Phaser.GameObjects.Rectangle;
   gfx: Phaser.GameObjects.Graphics | null;
+  recessedGfx?: Phaser.GameObjects.Graphics | null;
+  plinthImage?: Phaser.GameObjects.Image | null;
   phase: PlatformPhase;
+  orientation?: SpikeOrientation;
+}
+
+export interface MaquettePlatformVisual {
+  rect: Phaser.GameObjects.Rectangle;
+  def: Platform;
+  platIdx: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  baseCenterY: number;
+  frontHex: string;
+  cavityHex: string;
+  matterState: MatterState;
+  isWallKick: boolean;
+  wallKickSides?: WallKickSides;
+  isEphemeral: boolean;
+  isCracked: boolean;
+  hasDecay: boolean;
+  isMoving: boolean;
+  phase?: PlatformPhase;
+  extrude: number;
+  animFromExtrude: number;
+  animToExtrude: number;
+  animElapsedMs: number;
+  wallFlashUntilMs: number;
+  plasmaBounceUntilMs: number;
+  landFlexUntilMs?: number;
+  landFlexDir?: 1 | -1;
+  z2Image?: Phaser.GameObjects.Image | null;
+  z3Image?: Phaser.GameObjects.Image | null;
+  z3PadLeft?: number;
+  z3PadTop?: number;
+  z25ShadowImage?: Phaser.GameObjects.Image | null;
+  z25PadLeft?: number;
+  z25PadTop?: number;
 }
 
 export interface DecayPlatformEntry {
@@ -109,6 +157,11 @@ export interface LiquidPlatformEntry {
 export interface BroglieCrystal {
   rect: Phaser.GameObjects.Rectangle;
   expiresAtMs: number;
+  width?: number;
+  height?: number;
+  image?: Phaser.GameObjects.Image | null;
+  padLeft?: number;
+  padTop?: number;
 }
 
 export interface SuperposedPlatformEntry {
@@ -118,6 +171,7 @@ export interface SuperposedPlatformEntry {
   config: SuperpositionConfig;
   runtime: SuperpositionRuntimeState;
   phaseOffsetMs: number;
+  collapseExtrude?: number;
 }
 
 export interface SuperposedSpikeEntry {
@@ -127,6 +181,8 @@ export interface SuperposedSpikeEntry {
   config: SuperpositionConfig;
   runtime: SuperpositionRuntimeState;
   phaseOffsetMs: number;
+  collapseExtrude?: number;
+  orientation?: SpikeOrientation;
 }
 
 export interface ActiveObserverFlash {
@@ -155,6 +211,7 @@ export interface GameSceneContext {
   readonly scale: Phaser.Scale.ScaleManager;
   readonly game: Phaser.Game;
   readonly scene: Phaser.Scenes.ScenePlugin;
+  readonly textures?: Phaser.Textures.TextureManager;
 
   // Core level state
   levelData: LevelData;
@@ -195,13 +252,29 @@ export interface GameSceneContext {
   hasPhasePlatforms: boolean;
   phasePlatforms: PhasePlatformEntry[];
   phaseSpikes?: PhaseSpikeEntry[];
+  maquettePlatforms?: MaquettePlatformVisual[];
   decayPlatforms: DecayPlatformEntry[];
   collapseTopSpikes: Phaser.GameObjects.Rectangle | null;
   collapseBottomSpikes: Phaser.GameObjects.Rectangle | null;
   collapseConfig?: CollapseConfig;
+  collapseGfx?: Phaser.GameObjects.Graphics | null;
   pauliGraphics: Phaser.GameObjects.Graphics | null;
   spikeGfx: Phaser.GameObjects.Graphics | null;
+  spikePlinthImages?: Phaser.GameObjects.Image[];
   portalGraphics?: Phaser.GameObjects.Graphics | null;
+  worldPlatformsZ2Graphics?: Phaser.GameObjects.Graphics | null;
+  z2CavityParallaxGraphics?: Phaser.GameObjects.Graphics | null;
+  worldPlatformsZ3Graphics?: Phaser.GameObjects.Graphics | null;
+  matterGraphics?: Phaser.GameObjects.Graphics | null;
+  dioramaDepth?: import('./DioramaDepthController').DioramaDepthController;
+  arenaBackdrop?:
+    | Phaser.GameObjects.Image
+    | Phaser.GameObjects.Graphics
+    | Phaser.GameObjects.Rectangle
+    | null;
+  viewportAoOverlay?: Phaser.GameObjects.Image | null;
+  viewportFrameGraphics?: Phaser.GameObjects.Graphics | null;
+  betaPipFrameGraphics?: Phaser.GameObjects.Graphics | null;
   heroRenderer?: HeroRenderer | null;
   unsubJump: (() => void) | null;
   unsubHudStore: (() => void) | null;
@@ -213,6 +286,7 @@ export interface GameSceneContext {
   movingPlatforms: MovingPlatform[];
   molecules: MoleculeParticle[];
   bohrBackground: BohrBackgroundRenderer | null;
+  ambientMotionLayer?: import('../../effects/AmbientMotionLayer').AmbientMotionLayer | null;
   muralObjects: Phaser.GameObjects.GameObject[];
   discoveryBoxObjects: Phaser.GameObjects.GameObject[];
   cursors: Phaser.Types.Input.Keyboard.CursorKeys | null;
@@ -235,15 +309,21 @@ export interface GameSceneContext {
   duelBadgeText: Phaser.GameObjects.Text | null;
   ghostButton: Phaser.GameObjects.Text | null;
   hudBarGraphics: Phaser.GameObjects.Graphics | null;
+  spectralBarsGraphics?: Phaser.GameObjects.Graphics | null;
   pauseButtonBg?: Phaser.GameObjects.Rectangle | null;
   pauseButtonLabel?: Phaser.GameObjects.Text | null;
   pauseButtonZone?: Phaser.GameObjects.Zone | null;
   levelIdentifierText?: Phaser.GameObjects.Text | null;
+  hudEyebrowText?: Phaser.GameObjects.Text | null;
   objectiveIconsText?: Phaser.GameObjects.Text | null;
+  objectiveClearText?: Phaser.GameObjects.Text | null;
+  objectiveGoldText?: Phaser.GameObjects.Text | null;
+  objectiveChallengeText?: Phaser.GameObjects.Text | null;
   towerProgressGraphics?: Phaser.GameObjects.Graphics | null;
   thumbRestartBg: Phaser.GameObjects.Rectangle | null;
   thumbRestartLabel: Phaser.GameObjects.Text | null;
   thumbRestartZone: Phaser.GameObjects.Zone | null;
+  quantumActionDockGraphics?: Phaser.GameObjects.Graphics | null;
   quantumActionBtnBg?: Phaser.GameObjects.Rectangle | null;
   quantumActionBtnLabel?: Phaser.GameObjects.Text | null;
   quantumActionBtnZone?: Phaser.GameObjects.Zone | null;
@@ -383,6 +463,7 @@ export interface GameSceneContext {
     isStatic: boolean
   ): void;
   drawTetherPylons(): void;
+  syncMaquetteVisuals?(timeMs?: number): void;
   triggerIronCoreCollapse(): void;
   triggerSupernovaShockwave(): void;
   renderOganessonConstellation(): void;

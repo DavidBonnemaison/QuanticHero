@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { PHYSICS } from '../physics/constants';
 
 vi.mock('phaser', () => {
   class MockSprite {
@@ -356,11 +357,28 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     useGameStore.setState({ reducedEffects: false });
   });
 
-  it('keeps sprite scaleX/scaleY invariant across jump, downward dive, and high-impact landing squash-stretch', () => {
-    const hero = new Hero(mockScene, 200, 200, true);
+  it('keeps sprite scaleX/scaleY invariant across jump, downward dive, and high-impact landing constant-volume squash-stretch', () => {
+    const circleSpy = vi.fn();
+    const rectSpy = vi.fn((x: number, y: number) => ({
+      x,
+      y,
+      setDepth: vi.fn(),
+      setAngle: vi.fn(),
+      destroy: vi.fn()
+    }));
+    const sceneWithChips = {
+      ...mockScene,
+      add: {
+        ...mockScene.add,
+        rectangle: rectSpy,
+        circle: circleSpy
+      },
+      tweens: { add: vi.fn() }
+    };
+    const hero = new Hero(sceneWithChips, 200, 200, true);
     hero.body.touching.down = true;
 
-    // 1. Jump
+    // 1. Jump -> constant-volume stretch (1.24 / 0.8065 === 1.0)
     hero.updateControl({ up: { isDown: true } } as any, null, {
       left: false,
       right: false,
@@ -368,8 +386,11 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     });
     expect(hero.scaleX).toBe(1);
     expect(hero.scaleY).toBe(1);
-    expect(hero.visualScaleX).toBeCloseTo(0.78, 2);
-    expect(hero.visualScaleY).toBeCloseTo(1.25, 2);
+    expect(hero.squashNormal).toBeCloseTo(1.24, 2);
+    expect(hero.squashTangent).toBeCloseTo(1 / 1.24, 4);
+    expect(hero.squashNormal * hero.squashTangent).toBeCloseTo(1, 6);
+    expect(hero.visualScaleX).toBeCloseTo(1 / 1.24, 2);
+    expect(hero.visualScaleY).toBeCloseTo(1.24, 2);
 
     // 2. Mid-air downward dive + airborne tick to capture lastAirborneVy
     hero.body.touching.down = false;
@@ -381,16 +402,54 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     expect(hero.isDiving).toBe(true);
     expect(hero.body.velocity.y).toBe(720);
 
-    hero.updateControl(null, null, { left: false, right: false, jump: false });
+    hero.updateControl(null, null, { left: false, right: false, jump: false }, 16);
     expect(hero.lastAirborneVy).toBe(720);
 
-    // 3. Impact landing after downward dash: visual squash applies, physics scale stays 1
+    // 3. Impact landing after downward dash: constant-volume floor squash in [0.68, 0.75], physics scale stays 1
     hero.body.touching.down = true;
-    hero.updateControl(null, null, { left: false, right: false, jump: false });
+    hero.updateControl(null, null, { left: false, right: false, jump: false }, 16);
     expect(hero.isDiving).toBe(false);
     expect(hero.scaleX).toBe(1);
     expect(hero.scaleY).toBe(1);
-    expect(hero.visualScaleX).toBeGreaterThan(1.2);
-    expect(hero.visualScaleY).toBeLessThan(0.8);
+    expect(hero.squashNormal).toBeGreaterThanOrEqual(0.68);
+    expect(hero.squashNormal).toBeLessThanOrEqual(0.75);
+    expect(hero.squashNormal * hero.squashTangent).toBeCloseTo(1, 6);
+    expect(hero.visualScaleX).toBeCloseTo(hero.squashTangent, 4);
+    expect(hero.visualScaleY).toBeCloseTo(hero.squashNormal, 4);
+    expect(hero.impactSquintRemainingMs).toBeGreaterThanOrEqual(90);
+    expect(hero.impactSquintRemainingMs).toBeLessThanOrEqual(120);
+    // Impact shards use matte rectangles (zero glowing circles)
+    expect(rectSpy).toHaveBeenCalledTimes(4);
+    expect(circleSpy).not.toHaveBeenCalled();
+  });
+
+  it('recovers elastic squash via damped spring within 120-160 ms, applies wall-slide 0.88 flatten, and preserves 32x40 hitbox', () => {
+    const hero = new Hero(mockScene, 200, 200, true);
+    hero.body.touching.down = true;
+
+    hero.triggerImpactSquash(0, -1, 700);
+    expect(hero.squashNormal).toBeGreaterThanOrEqual(0.68);
+    expect(hero.squashNormal * hero.squashTangent).toBeCloseTo(1, 6);
+
+    // Simulate 160 ms in 16 ms frames
+    for (let i = 0; i < 10; i++) {
+      hero.updateControl(null, null, { left: false, right: false, jump: false }, 16);
+      expect(hero.squashNormal * hero.squashTangent).toBeCloseTo(1, 6);
+    }
+    expect(Math.abs(hero.squashNormal - 1)).toBeLessThan(0.08);
+    expect(hero.impactSquintRemainingMs).toBe(0);
+
+    // Wall-slide flatten (0.88 / (1 / 0.88)) anchored to right wall
+    hero.body.touching.down = false;
+    hero.body.blocked.right = true;
+    hero.body.velocity.y = 140;
+    hero.updateControl(null, null, { left: false, right: true, jump: false }, 16);
+    expect(hero.wallSlideDir).toBe(1);
+    expect(hero.squashNormal).toBeCloseTo(0.88, 2);
+    expect(hero.squashNormal * hero.squashTangent).toBeCloseTo(1, 6);
+
+    // Immutable Arcade Physics hitbox constants (32x40)
+    expect(PHYSICS.HERO_HITBOX_HALF_W).toBe(16);
+    expect(PHYSICS.HERO_HITBOX_HALF_H).toBe(20);
   });
 });

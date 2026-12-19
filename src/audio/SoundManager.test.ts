@@ -82,7 +82,6 @@ describe('SoundManager', () => {
       currentLevel: 1,
       maxLevel: 1,
       scores: {},
-      customLevels: null,
       isMuted: false
     });
     mockCtx = createMockAudioContext();
@@ -692,6 +691,57 @@ describe('SoundManager', () => {
 
       expect(soundManager.getIsBgmPlaying()).toBe(false);
       expect(mockCtx.close).toHaveBeenCalled();
+    });
+  });
+
+  describe('Wave 4 enriched bgm:beat and bgm:geiger signals', () => {
+    it('emits enriched bgm:beat payload and fires bgm:geiger only on Z >= 57 for steps mod 4==1 or mod 7==0', async () => {
+      const { gameEvents } = await import('../tools/gameEvents');
+      const beatPayloads: Array<Record<string, unknown>> = [];
+      const geigerPayloads: Array<{ step: number; atomicNumber: number }> = [];
+      const unsubBeat = gameEvents.on('bgm:beat', (p) => beatPayloads.push(p));
+      const unsubGeiger = gameEvents.on('bgm:geiger', (p) => geigerPayloads.push(p));
+
+      const sm = soundManager as unknown as {
+        scheduleStep: (time: number, step: number, stepDuration: number, bpm?: number) => void;
+      };
+
+      soundManager.setAtomicNumber(18);
+      soundManager.setCoherence(0.9, 'HYPER');
+      soundManager.startBgm();
+      beatPayloads.length = 0;
+      geigerPayloads.length = 0;
+
+      sm.scheduleStep(1.0, 0, 0.125, 128);
+      sm.scheduleStep(1.5, 4, 0.125, 128);
+      expect(beatPayloads[0]).toMatchObject({
+        step: 0,
+        isDownbeat: true,
+        coherenceTier: 'HYPER',
+        chordIndex: 0
+      });
+      expect(beatPayloads[1]).toMatchObject({
+        step: 4,
+        isDownbeat: false,
+        coherenceTier: 'HYPER',
+        chordIndex: expect.any(Number)
+      });
+      expect(geigerPayloads).toHaveLength(0);
+
+      // Z = 92 (Actinide/heavy geigerPulse profile): fires on step 1, 5, 7, 9, ...
+      soundManager.setAtomicNumber(92);
+      sm.scheduleStep(2.0, 0, 0.125, 128);
+      sm.scheduleStep(2.125, 1, 0.125, 128);
+      sm.scheduleStep(2.25, 2, 0.125, 128);
+      sm.scheduleStep(2.875, 7, 0.125, 128);
+      expect(geigerPayloads).toEqual([
+        { step: 0, atomicNumber: 92 },
+        { step: 1, atomicNumber: 92 },
+        { step: 7, atomicNumber: 92 }
+      ]);
+
+      unsubBeat();
+      unsubGeiger();
     });
   });
 });

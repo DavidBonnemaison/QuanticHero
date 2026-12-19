@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: screenEnter var(--transition-screen-ms, 180ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: screenEnter var(--duration-screen, 160ms) var(--ease-crisp) both;
 }
 
 .screenStatic {
@@ -42,7 +42,7 @@
 @keyframes screenEnter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;

@@ -3,6 +3,7 @@ import { CHRONO_LOOP_LEVELS, getChronoLoopLevelById } from '../../data/chronoLoo
 import { PHYSICS } from '../../physics/constants';
 import { getGhostSurfVelocity } from '../../physics/matterStates';
 import { isHeroOnPressurePlate } from '../../physics/stepHeroPhysics';
+import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type { LevelData } from '../../types';
 
@@ -576,6 +577,67 @@ describe('TimeLoopSystem (Spec-01)', () => {
       expect(ctx.pressurePlatesList[1].isPressed).toBe(true);
       expect((g1.rect.body as { enable: boolean }).enable).toBe(false);
       expect((g2.rect.body as { enable: boolean }).enable).toBe(false);
+    });
+
+    it('renders EchoHero as frosted H4 Nucleus shell (0xffffff/0.55 & #8FA4B2 edges) while keeping 32x40 hitbox intact', () => {
+      const level = getRequiredChronoLevel('chrono-2');
+      const { ctx, hero } = makeTimeLoopContext(level);
+      type FullMockGraphics = ReturnType<typeof makeMockGraphics> & {
+        fillStyle: ReturnType<typeof vi.fn>;
+        fillCircle: ReturnType<typeof vi.fn>;
+        moveTo: ReturnType<typeof vi.fn>;
+        lineTo: ReturnType<typeof vi.fn>;
+        closePath: ReturnType<typeof vi.fn>;
+        fillPath: ReturnType<typeof vi.fn>;
+      };
+      const createdGfx: FullMockGraphics[] = [];
+      (ctx.add as unknown as { graphics: ReturnType<typeof vi.fn> }).graphics = vi.fn(() => {
+        const g: FullMockGraphics = {
+          ...makeMockGraphics(),
+          fillStyle: vi.fn(),
+          fillCircle: vi.fn(),
+          moveTo: vi.fn(),
+          lineTo: vi.fn(),
+          closePath: vi.fn(),
+          fillPath: vi.fn()
+        };
+        createdGfx.push(g);
+        return g;
+      });
+
+      useGameStore.setState({ heroSkin: 'nucleus' });
+      const timeLoop = new TimeLoopSystem(ctx);
+      ctx.timeLoopSystem = timeLoop;
+      timeLoop.initForLevel();
+
+      hero.x = 300;
+      hero.y = 400;
+      timeLoop.update(100, 100);
+      timeLoop.triggerLoopRewind(true);
+
+      const echo = timeLoop.getActiveEchoes()[0];
+      expect(echo).toBeDefined();
+      expect(echo.alpha).toBe(0);
+      expect(echo.visible).toBe(true);
+      expect(echo.body?.width).toBe(PHYSICS.HERO_HITBOX_HALF_W * 2);
+      expect(echo.body?.height).toBe(PHYSICS.HERO_HITBOX_HALF_H * 2);
+
+      timeLoop.update(200, 50);
+      const shellGfx = echo.shellGraphics as unknown as (typeof createdGfx)[number];
+      expect(shellGfx).toBeTruthy();
+      expect(shellGfx.fillStyle).toHaveBeenCalledWith(0xffffff, expect.any(Number));
+      expect(shellGfx.lineStyle).toHaveBeenCalledWith(
+        expect.any(Number),
+        0x8fa4b2,
+        expect.any(Number)
+      );
+      expect(shellGfx.fillPath).toHaveBeenCalled();
+
+      // Switching back to classic restores sprite alpha and clears frosted shell
+      useGameStore.setState({ heroSkin: 'classic' });
+      timeLoop.update(250, 50);
+      expect(echo.alpha).toBeGreaterThan(0);
+      expect(shellGfx.clear).toHaveBeenCalled();
     });
   });
 });

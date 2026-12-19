@@ -31,7 +31,6 @@ describe('LevelFinished component', () => {
       scores: {
         1: { last: 15200, best: 15200 }
       },
-      customLevels: null,
       sharedLevel: null
     });
   });
@@ -45,7 +44,6 @@ describe('LevelFinished component', () => {
           <Route path="/game" element={<div>Game Screen</div>} />
           <Route path="/explanation" element={<div>Explanation Screen</div>} />
           <Route path="/levels" element={<div>Levels Screen</div>} />
-          <Route path="/editor" element={<div>Editor Screen</div>} />
         </Routes>
       </MemoryRouter>
     );
@@ -128,7 +126,7 @@ describe('LevelFinished component', () => {
     ).toBeInTheDocument();
   });
 
-  describe('Shared custom level mode', () => {
+  describe('Shared level mode', () => {
     beforeEach(() => {
       useGameStore.setState({
         sharedLevel: mockSharedLevel,
@@ -138,15 +136,16 @@ describe('LevelFinished component', () => {
       });
     });
 
-    it('renders custom level details, speedrun challenge badge, and score from slot 0', () => {
+    it('renders shared level details, speedrun challenge badge, and score from slot 0 without custom Save button', () => {
       renderWithRouter();
 
       expect(screen.getByText(/SPEEDRUN CHALLENGE: Quarkonium/i)).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Quarkonium' })).toBeInTheDocument();
       expect(screen.getAllByText('00:12:40').length).toBe(2);
       expect(screen.queryByRole('button', { name: /éditer ce niveau/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /^share$/i })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^save$/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^share$/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /challenge a friend/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /share card/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /levels/i })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /next/i })).not.toBeInTheDocument();
@@ -160,16 +159,6 @@ describe('LevelFinished component', () => {
       const store = useGameStore.getState();
       expect(store.sharedLevel).toBeNull();
       expect(screen.getByText('Levels Screen')).toBeInTheDocument();
-    });
-
-    it('saves level to custom levels and shows confirmation toast when "Save" is clicked', () => {
-      renderWithRouter();
-
-      fireEvent.click(screen.getByRole('button', { name: /save/i }));
-
-      const store = useGameStore.getState();
-      expect(store.customLevels?.level1.atom).toBe('Quarkonium');
-      expect(screen.getByText('Level saved to your custom levels!')).toBeInTheDocument();
     });
   });
 
@@ -474,7 +463,7 @@ describe('LevelFinished component', () => {
 
       expect(screen.getByTestId('celebration-flash')).toBeInTheDocument();
       const particles = screen.getByTestId('spectral-particles');
-      expect(particles.children.length).toBe(12);
+      expect(particles.children.length).toBe(8);
     });
 
     it('suppresses chromatic flash and spectral particles when FX:LO (reducedEffects)', () => {

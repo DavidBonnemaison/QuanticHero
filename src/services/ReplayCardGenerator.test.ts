@@ -131,7 +131,7 @@ describe('ReplayCardGenerator', () => {
     expect(formatCardTime(-50)).toBe('00:00.00');
   });
 
-  it('renders an exact 1200x630 canvas with Bohr rings, metrics, minimap, ghost curve, and QR code', async () => {
+  it('renders an exact 1080x1350 canvas with Bohr rings, metrics, minimap, ghost curve, and QR code', async () => {
     const start = performance.now();
     const canvas = await renderReplayCardCanvas({
       level: sampleLevel,
@@ -148,8 +148,8 @@ describe('ReplayCardGenerator', () => {
 
     expect(canvas.width).toBe(REPLAY_CARD_WIDTH);
     expect(canvas.height).toBe(REPLAY_CARD_HEIGHT);
-    expect(canvas.width).toBe(1200);
-    expect(canvas.height).toBe(630);
+    expect(canvas.width).toBe(1080);
+    expect(canvas.height).toBe(1350);
     expect(elapsedMs).toBeLessThan(100);
 
     // Core Canvas draw calls
@@ -235,8 +235,8 @@ describe('ReplayCardGenerator', () => {
       medal: 'bronze',
       ghostTrajectory: ''
     });
-    expect(emptyCanvas.width).toBe(1200);
-    expect(emptyCanvas.height).toBe(630);
+    expect(emptyCanvas.width).toBe(1080);
+    expect(emptyCanvas.height).toBe(1350);
     const lineToCountWithoutGhost = mockCtx.lineTo.mock.calls.length;
 
     mockCtx.lineTo.mockClear();
@@ -247,7 +247,7 @@ describe('ReplayCardGenerator', () => {
       medal: 'bronze',
       ghostTrajectory: undefined
     });
-    expect(undefinedCanvas.width).toBe(1200);
+    expect(undefinedCanvas.width).toBe(1080);
     expect(mockCtx.lineTo.mock.calls.length).toBe(lineToCountWithoutGhost);
 
     mockCtx.lineTo.mockClear();

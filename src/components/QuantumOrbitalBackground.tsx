@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
-import { getSpectralLineColors } from '../data/spectroscopy';
+import { getCalibratedSpectralLines } from '../data/spectroscopy';
 import { useGameStore } from '../store';
 
 interface OrbitalParticle {
@@ -13,18 +13,14 @@ interface OrbitalParticle {
   size: number;
 }
 
-interface AmbientPhoton {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  size: number;
-  color: string;
-  phase: number;
-}
+const DEFAULT_SHELL_RATIOS = [0.22, 0.31, 0.4, 0.49];
 
-const DEFAULT_SHELL_RATIOS = [0.16, 0.27, 0.39, 0.52];
-
+/**
+ * Alabaster bas-relief orbital background for Menu (Spec DA v2.3 Section 6.2 & 8.4, V1.3b):
+ * - 4 counter-rotating double-pass engraved rings (0.04–0.08 rad/s)
+ * - 4–6 small matte orbital satellites
+ * - subtle desktop pointer micro-parallax (±6 px max, lerp 0.06), frozen under reducedEffects
+ */
 export const QuantumOrbitalBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reducedEffects = useGameStore((state) => state.reducedEffects);
@@ -42,8 +38,10 @@ export const QuantumOrbitalBackground: React.FC = () => {
     }
     if (!ctx) return;
 
-    const palette = getSpectralLineColors(Math.max(1, Math.min(118, maxLevel || 1)));
-    const safePalette = palette.length > 0 ? palette : ['#00ffcc', '#38bdf8', '#a855f7', '#f472b6'];
+    const z = Math.max(1, Math.min(118, maxLevel || 1));
+    const spectralColors = getCalibratedSpectralLines(z).map((l) => l.color);
+    const safePalette =
+      spectralColors.length > 0 ? spectralColors : ['#52C4D6', '#2F3A4D', '#D9A13B', '#8C877B'];
 
     let width = typeof window !== 'undefined' ? window.innerWidth : 1024;
     let height = typeof window !== 'undefined' ? window.innerHeight : 768;
@@ -59,99 +57,155 @@ export const QuantumOrbitalBackground: React.FC = () => {
 
     syncSize();
 
-    const particles: OrbitalParticle[] = [];
-    const electronsPerRing = reducedEffects ? [1, 2, 2, 2] : [2, 4, 6, 8];
-    electronsPerRing.forEach((count, ringIndex) => {
-      const dir = ringIndex % 2 === 0 ? 1 : -1;
-      const speed = dir * (0.28 / (ringIndex + 1));
-      const color = safePalette[ringIndex % safePalette.length];
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          ringIndex,
-          angle: (i / count) * Math.PI * 2,
-          angularSpeed: speed,
-          radius: DEFAULT_SHELL_RATIOS[ringIndex],
-          color,
-          alpha: 0.65,
-          size: ringIndex === electronsPerRing.length - 1 ? 3.5 : 2.5
-        });
+    // 4 counter-rotating bas-relief rings (0.04–0.08 rad/s) + 6 matte satellites
+    const ringSpeeds = [0.08, -0.06, 0.05, -0.04];
+    const satellites: OrbitalParticle[] = [
+      {
+        ringIndex: 0,
+        angle: 0.4,
+        angularSpeed: ringSpeeds[0] * 1.3,
+        radius: DEFAULT_SHELL_RATIOS[0],
+        color: '#8C877B',
+        alpha: 0.55,
+        size: 4.5
+      },
+      {
+        ringIndex: 1,
+        angle: 2.3,
+        angularSpeed: ringSpeeds[1] * 1.2,
+        radius: DEFAULT_SHELL_RATIOS[1],
+        color: safePalette[0],
+        alpha: 0.36,
+        size: 4
+      },
+      {
+        ringIndex: 1,
+        angle: 5.1,
+        angularSpeed: ringSpeeds[1] * 1.2,
+        radius: DEFAULT_SHELL_RATIOS[1],
+        color: '#8C877B',
+        alpha: 0.45,
+        size: 3.5
+      },
+      {
+        ringIndex: 2,
+        angle: 1.2,
+        angularSpeed: ringSpeeds[2] * 1.1,
+        radius: DEFAULT_SHELL_RATIOS[2],
+        color: '#8C877B',
+        alpha: 0.5,
+        size: 5
+      },
+      {
+        ringIndex: 2,
+        angle: 4.2,
+        angularSpeed: ringSpeeds[2] * 1.1,
+        radius: DEFAULT_SHELL_RATIOS[2],
+        color: safePalette[1 % safePalette.length],
+        alpha: 0.32,
+        size: 3.5
+      },
+      {
+        ringIndex: 3,
+        angle: 3.1,
+        angularSpeed: ringSpeeds[3],
+        radius: DEFAULT_SHELL_RATIOS[3],
+        color: '#8C877B',
+        alpha: 0.42,
+        size: 4
       }
-    });
+    ];
+    const ringAngles = [0, 0.6, 1.4, 2.2];
 
-    const photonCount = reducedEffects ? 6 : 16;
-    const photons: AmbientPhoton[] = Array.from({ length: photonCount }, (_, idx) => ({
-      x: ((idx * 173.3) % 1) * width,
-      y: ((idx * 97.7) % 1) * height,
-      vx: (((idx % 5) - 2) * 8) / 60,
-      vy: ((((idx * 3) % 5) - 2) * 8) / 60,
-      size: 1.5 + (idx % 3) * 1.2,
-      color: safePalette[idx % safePalette.length],
-      phase: idx * 0.85
-    }));
+    let targetPx = 0;
+    let targetPy = 0;
+    let currentPx = 0;
+    let currentPy = 0;
 
-    const drawFrame = (dtSec: number, timeSec: number) => {
+    const handlePointerMove = (e: PointerEvent) => {
+      if (reducedEffects || width <= 0 || height <= 0) return;
+      targetPx = Math.max(-1, Math.min(1, (e.clientX / width - 0.5) * 2)) * 6;
+      targetPy = Math.max(-1, Math.min(1, (e.clientY / height - 0.5) * 2)) * 6;
+    };
+
+    const drawFrame = (dtSec: number) => {
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
 
-      const cx = width / 2;
-      const cy = height / 2;
-      const baseSpan = Math.min(width, height);
+      if (!reducedEffects) {
+        currentPx += (targetPx - currentPx) * 0.06;
+        currentPy += (targetPy - currentPy) * 0.06;
+      } else {
+        currentPx = 0;
+        currentPy = 0;
+      }
 
-      // Nucleus glow
-      const nucleusRadius = Math.max(8, baseSpan * 0.022);
-      ctx.beginPath();
-      ctx.arc(cx, cy, nucleusRadius * 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = safePalette[0];
-      ctx.globalAlpha = 0.12;
-      ctx.fill();
+      const cx = width * 0.5 + currentPx;
+      const cy = height * 0.31 + currentPy;
+      const baseSpan = Math.min(width, height * 0.85);
 
-      ctx.beginPath();
-      ctx.arc(cx, cy, nucleusRadius, 0, Math.PI * 2);
-      ctx.fillStyle = safePalette[0];
-      ctx.globalAlpha = 0.35;
-      ctx.fill();
+      // Subtle double-pass engraved concentric & elliptical bas-relief grooves
+      for (let i = 0; i < DEFAULT_SHELL_RATIOS.length; i++) {
+        if (!reducedEffects) {
+          ringAngles[i] += ringSpeeds[i] * dtSec;
+        }
+        const r = baseSpan * DEFAULT_SHELL_RATIOS[i];
+        const isTilted = i === 0 || i === 2;
+        const aspectY = isTilted ? 0.44 : 1;
 
-      // Concentric orbital rings
-      DEFAULT_SHELL_RATIOS.forEach((ratio, idx) => {
-        const r = baseSpan * ratio;
+        const hasSave = typeof ctx.save === 'function';
+        if (hasSave) ctx.save();
+        ctx.translate?.(cx, cy);
+        if (isTilted) {
+          ctx.rotate?.(ringAngles[i] + (i === 0 ? -0.35 : 0.45));
+        }
+
+        // Top-left recessed groove shadow
         ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = safePalette[idx % safePalette.length];
-        ctx.lineWidth = 1.2;
-        ctx.globalAlpha = 0.16;
+        if (typeof ctx.ellipse === 'function') {
+          ctx.ellipse(0, 0, r, r * aspectY, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+        }
+        ctx.strokeStyle = 'rgba(38, 42, 54, 0.11)';
+        ctx.lineWidth = i === 3 ? 2.6 : 1.8;
         ctx.stroke();
-      });
 
-      // Orbiting spectral electrons
-      for (const p of particles) {
-        p.angle += p.angularSpeed * dtSec;
-        const r = baseSpan * p.radius;
-        const ex = cx + Math.cos(p.angle) * r;
-        const ey = cy + Math.sin(p.angle) * r;
+        // Bottom-right bright catching rim (+1.5/+1.5 px offset)
         ctx.beginPath();
-        ctx.arc(ex, ey, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.alpha;
-        ctx.fill();
+        if (typeof ctx.ellipse === 'function') {
+          ctx.ellipse(1.5, 1.5, r, r * aspectY, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(1.5, 1.5, r, 0, Math.PI * 2);
+        }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        if (hasSave && typeof ctx.restore === 'function') ctx.restore();
       }
 
-      // Subtle drifting spectral particles
-      for (const ph of photons) {
-        ph.x += ph.vx * (dtSec * 60);
-        ph.y += ph.vy * (dtSec * 60);
-        if (ph.x < -10) ph.x = width + 10;
-        else if (ph.x > width + 10) ph.x = -10;
-        if (ph.y < -10) ph.y = height + 10;
-        else if (ph.y > height + 10) ph.y = -10;
+      // Matte embossed satellites on rings
+      for (const s of satellites) {
+        if (!reducedEffects) {
+          s.angle += s.angularSpeed * dtSec;
+        }
+        const r = baseSpan * s.radius;
+        const ex = cx + Math.cos(s.angle) * r;
+        const ey = cy + Math.sin(s.angle) * r;
 
         ctx.beginPath();
-        ctx.arc(ph.x, ph.y, ph.size, 0, Math.PI * 2);
-        ctx.fillStyle = ph.color;
-        ctx.globalAlpha = 0.18 + 0.14 * Math.sin(timeSec * 1.4 + ph.phase);
+        ctx.arc(ex + 1, ey + 1.5, s.size, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(38, 42, 54, 0.12)';
         ctx.fill();
-      }
 
-      ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(ex, ey, s.size, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = s.alpha;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
     };
 
     let rafId: number | null = null;
@@ -160,11 +214,11 @@ export const QuantumOrbitalBackground: React.FC = () => {
     const tick = (now: number) => {
       const dtSec = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 1 / 60;
       lastTime = now;
-      drawFrame(dtSec, now / 1000);
+      drawFrame(dtSec);
       rafId = requestAnimationFrame(tick);
     };
 
-    drawFrame(0, 0);
+    drawFrame(0);
     if (!reducedEffects && typeof requestAnimationFrame !== 'undefined') {
       rafId = requestAnimationFrame(tick);
     }
@@ -172,17 +226,19 @@ export const QuantumOrbitalBackground: React.FC = () => {
     const handleResize = () => {
       syncSize();
       if (reducedEffects) {
-        drawFrame(0, 0);
+        drawFrame(0);
       }
     };
 
     window.addEventListener('resize', handleResize);
+    window.addEventListener('pointermove', handlePointerMove, { passive: true });
 
     return () => {
       if (rafId !== null && typeof cancelAnimationFrame !== 'undefined') {
         cancelAnimationFrame(rafId);
       }
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('pointermove', handlePointerMove);
     };
   }, [reducedEffects, maxLevel]);
 

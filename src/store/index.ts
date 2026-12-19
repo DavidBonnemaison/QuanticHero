@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { getCachedLevel } from '../data/levels';
 import type { Locale } from '../i18n/strings';
 import { computeObjectivesCount } from '../mechanics/quantumChallenges';
 import { getPreviousDateKey } from '../services/DailyIsotopeService';
@@ -40,20 +39,11 @@ export interface PendingDuelShare {
   isRevenge: boolean;
 }
 
-export interface UpdateLevelFieldParams {
-  level: number;
-  type: string;
-  n?: number | string;
-  prop?: string;
-  value: any;
-}
-
 export interface GameStoreState {
   currentLevel: number;
   maxLevel: number;
   maxEntanglementLevel: number;
   scores: Record<number, ScoreItem>;
-  customLevels: Record<string, LevelData> | null;
   isMuted: boolean;
   hapticsEnabled: boolean;
   reducedEffects: boolean;
@@ -114,20 +104,10 @@ export interface GameStoreActions {
   ) => void;
   recordCoherenceResult: (level: number, styleScore: number, coherentRun: boolean) => void;
   saveGhostTrajectory: (level: number, trajectory: string) => void;
-  setLevels: (data: Record<string, LevelData> | null) => void;
-  resetCustomLevel: (id: string) => void;
   setSharedLevel: (level: LevelData | null) => void;
   setActiveDuel: (duel: DuelChallenge | null) => void;
   setLastRun: (run: LastRunSummary | null) => void;
   setPendingDuelShare: (share: PendingDuelShare | null) => void;
-  saveSharedLevelToCustom: (slot?: number) => void;
-  updateLevelField: (params: UpdateLevelFieldParams) => void;
-  addPlatform: (params: { level: number }) => void;
-  deletePlatform: (params: { level: number; n: number | string }) => void;
-  addParticle: (params: { level: number }) => void;
-  deleteParticle: (params: { level: number; n: number | string }) => void;
-  addObserverBeam: (params: { level: number }) => void;
-  deleteObserverBeam: (params: { level: number; n: number | string }) => void;
   toggleMute: () => void;
   setMuted: (muted: boolean) => void;
   toggleHaptics: () => void;
@@ -154,37 +134,6 @@ export interface GameStoreActions {
 
 export type GameStore = GameStoreState & GameStoreActions;
 
-const defaultPlatform = {
-  x: 100,
-  y: 100,
-  width: 200,
-  height: 20
-};
-
-const defaultParticle = {
-  x: 100,
-  y: 100,
-  type: 'duplicate' as const
-};
-
-const defaultObserverBeam = {
-  x: 480,
-  y: 70,
-  sweepAngleDeg: 120,
-  speedDegPerSec: 40,
-  range: 520
-};
-
-export function getEffectiveLevel(
-  id: string | number,
-  customLevels?: Record<string, LevelData> | null
-): LevelData | undefined {
-  const strId = String(id);
-  const key = strId.startsWith('level') ? strId : `level${strId}`;
-  const custom = customLevels !== undefined ? customLevels : useGameStore.getState().customLevels;
-  return custom?.[key] ?? getCachedLevel(key);
-}
-
 const customStorage = {
   getItem: (name: string): string | null => {
     if (typeof window === 'undefined' || !window.localStorage) {
@@ -210,11 +159,6 @@ const customStorage = {
           ? JSON.parse(parsed.score)
           : parsed.score
         : {};
-      const levels = parsed.levels
-        ? typeof parsed.levels === 'string'
-          ? JSON.parse(parsed.levels)
-          : parsed.levels
-        : null;
 
       const migrated = {
         state: {
@@ -222,13 +166,27 @@ const customStorage = {
           maxLevel: game.maxLevel ?? 1,
           maxEntanglementLevel: parsed.state?.maxEntanglementLevel ?? 110,
           scores: score ?? {},
-          customLevels: levels ?? null,
           isMuted: parsed.isMuted ?? false,
           hapticsEnabled: parsed.hapticsEnabled ?? true,
           reducedEffects: parsed.reducedEffects ?? false,
-          heroSkin: (['gameboy', 'neo', 'quantum', 'classic'].includes(parsed.heroSkin)
-            ? parsed.heroSkin
-            : 'gameboy') as HeroSkin,
+          heroSkin: (parsed.heroSkin === 'classic'
+            ? 'classic'
+            : [
+                  'nucleus',
+                  'pico',
+                  'gameboy',
+                  'megabit',
+                  'astronaut',
+                  'cybercat',
+                  'samurai',
+                  'bot',
+                  'wizard',
+                  'ninja',
+                  'neo',
+                  'quantum'
+                ].includes(parsed.heroSkin)
+              ? parsed.heroSkin
+              : 'nucleus') as HeroSkin,
           ghostMode: (parsed.state?.ghostMode ??
             (parsed.state?.ghostEnabled === false ? 'off' : 'swarm')) as GhostMode,
           ghostEnabled:
@@ -262,7 +220,6 @@ export const useGameStore = create<GameStore>()(
       maxLevel: 1,
       maxEntanglementLevel: 110,
       scores: {},
-      customLevels: null,
       sharedLevel: null,
       activeDuel: null,
       lastRun: null,
@@ -270,7 +227,7 @@ export const useGameStore = create<GameStore>()(
       isMuted: false,
       hapticsEnabled: true,
       reducedEffects: false,
-      heroSkin: 'hazmat',
+      heroSkin: 'nucleus',
       ghostMode: 'swarm',
       ghostEnabled: true,
       locale: 'en',
@@ -296,25 +253,9 @@ export const useGameStore = create<GameStore>()(
 
       setHeroSkin: (skin: HeroSkin) => set({ heroSkin: skin }),
       toggleHeroSkin: () =>
-        set((state) => {
-          const order: HeroSkin[] = [
-            'hazmat',
-            'pico',
-            'gameboy',
-            'megabit',
-            'astronaut',
-            'cybercat',
-            'samurai',
-            'bot',
-            'wizard',
-            'ninja',
-            'neo',
-            'quantum',
-            'classic'
-          ];
-          const idx = order.indexOf(state.heroSkin ?? 'hazmat');
-          return { heroSkin: order[(idx + 1) % order.length] };
-        }),
+        set((state) => ({
+          heroSkin: state.heroSkin === 'nucleus' ? 'classic' : 'nucleus'
+        })),
 
       setLocale: (locale: Locale) => set({ locale }),
       toggleLocale: () => set((state) => ({ locale: state.locale === 'en' ? 'fr' : 'en' })),
@@ -771,314 +712,32 @@ export const useGameStore = create<GameStore>()(
           };
         }),
 
-      setLevels: (data: Record<string, LevelData> | null) => set({ customLevels: data }),
-
-      resetCustomLevel: (id: string) =>
-        set((state) => {
-          if (!state.customLevels) return state;
-          const key = id.startsWith('level') ? id : `level${id}`;
-          if (!(key in state.customLevels)) return state;
-          const next = { ...state.customLevels };
-          delete next[key];
-          return {
-            customLevels: Object.keys(next).length > 0 ? next : null
-          };
-        }),
-
       setSharedLevel: (level: LevelData | null) => set({ sharedLevel: level }),
 
       setActiveDuel: (duel: DuelChallenge | null) => set({ activeDuel: duel }),
 
       setLastRun: (run: LastRunSummary | null) => set({ lastRun: run }),
 
-      setPendingDuelShare: (share: PendingDuelShare | null) => set({ pendingDuelShare: share }),
-
-      saveSharedLevelToCustom: (slot = 1) =>
-        set((state) => {
-          if (!state.sharedLevel) return state;
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-          const levelKey = `level${slot}`;
-          customLevels[levelKey] = {
-            ...state.sharedLevel,
-            id: String(slot)
-          };
-          return { customLevels, currentLevel: slot };
-        }),
-
-      updateLevelField: ({ level, type, n, prop, value }: UpdateLevelFieldParams) =>
-        set((state) => {
-          const levelKey = `level${level}`;
-          const sourceLevel = state.customLevels?.[levelKey] ?? getCachedLevel(levelKey);
-          if (!sourceLevel) return state;
-
-          const targetLevel = state.customLevels?.[levelKey]
-            ? sourceLevel
-            : structuredClone(sourceLevel);
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-
-          const updatedLevel = { ...targetLevel };
-
-          switch (type) {
-            case 'platform': {
-              updatedLevel.platforms = targetLevel.platforms.map((p, i) =>
-                i === Number(n) ? { ...p, [prop as string]: Number(value) } : p
-              );
-              break;
-            }
-            case 'particle': {
-              updatedLevel.particles = targetLevel.particles.map((p, i) =>
-                i === Number(n)
-                  ? {
-                      ...p,
-                      [prop as string]: prop === 'type' ? value : Number(value)
-                    }
-                  : p
-              );
-              break;
-            }
-            case 'player': {
-              updatedLevel.player = {
-                ...targetLevel.player,
-                position: {
-                  ...targetLevel.player.position,
-                  [prop as string]: Number(value)
-                }
-              };
-              break;
-            }
-            case 'portal': {
-              updatedLevel.door = {
-                ...targetLevel.door,
-                [prop as string]: Number(value)
-              };
-              break;
-            }
-            case 'width': {
-              updatedLevel.width = Number(value);
-              break;
-            }
-            case 'height': {
-              updatedLevel.height = Number(value);
-              break;
-            }
-            case 'hue': {
-              updatedLevel.hue = value;
-              break;
-            }
-            case 'antiHue': {
-              updatedLevel.antiHue = value;
-              break;
-            }
-            case 'timeLoop': {
-              if (prop === 'enabled') {
-                if (value) {
-                  updatedLevel.timeLoop = targetLevel.timeLoop ?? {
-                    cycleMs: 7000,
-                    maxEchoes: 2
-                  };
-                } else {
-                  updatedLevel.timeLoop = undefined;
-                }
-              } else if (prop === 'cycleMs') {
-                const cycleMs = Math.max(3000, Math.min(15000, Number(value) || 7000));
-                updatedLevel.timeLoop = {
-                  cycleMs,
-                  maxEchoes: targetLevel.timeLoop?.maxEchoes ?? 2
-                };
-              } else if (prop === 'maxEchoes') {
-                const maxEchoes = Math.max(1, Math.min(3, Math.round(Number(value) || 2)));
-                updatedLevel.timeLoop = {
-                  cycleMs: targetLevel.timeLoop?.cycleMs ?? 7000,
-                  maxEchoes
-                };
-              }
-              break;
-            }
-            case 'platformSuperposition': {
-              const targetIdx = Number(n);
-              updatedLevel.platforms = targetLevel.platforms.map((p, i) => {
-                if (i !== targetIdx) return p;
-                if (prop === 'enabled') {
-                  if (value) {
-                    return {
-                      ...p,
-                      superposition: p.superposition ?? {
-                        altX: p.x,
-                        altY: Math.max(40, p.y - 120),
-                        periodMs: 3000,
-                        lockDurationMs: 3000
-                      }
-                    };
-                  }
-                  const { superposition: _removed, ...rest } = p;
-                  return rest;
-                }
-                const current = p.superposition ?? {
-                  altX: p.x,
-                  altY: Math.max(40, p.y - 120),
-                  periodMs: 3000,
-                  lockDurationMs: 3000
-                };
-                return {
-                  ...p,
-                  superposition: {
-                    ...current,
-                    [prop as string]: Number(value)
-                  }
-                };
-              });
-              break;
-            }
-            case 'observerBeam': {
-              const targetIdx = Number(n);
-              const existing = targetLevel.observerBeams ?? [];
-              updatedLevel.observerBeams = existing.map((beam, i) =>
-                i === targetIdx
-                  ? {
-                      ...beam,
-                      [prop as string]: Number(value)
-                    }
-                  : beam
-              );
-              break;
-            }
-            default:
-              return state;
-          }
-
-          customLevels[levelKey] = updatedLevel;
-          return { customLevels };
-        }),
-
-      addPlatform: ({ level }: { level: number }) =>
-        set((state) => {
-          const levelKey = `level${level}`;
-          const sourceLevel = state.customLevels?.[levelKey] ?? getCachedLevel(levelKey);
-          if (!sourceLevel) return state;
-
-          const targetLevel = state.customLevels?.[levelKey]
-            ? sourceLevel
-            : structuredClone(sourceLevel);
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-
-          customLevels[levelKey] = {
-            ...targetLevel,
-            platforms: [...targetLevel.platforms, { ...defaultPlatform }]
-          };
-          return { customLevels };
-        }),
-
-      deletePlatform: ({ level, n }: { level: number; n: number | string }) =>
-        set((state) => {
-          const levelKey = `level${level}`;
-          const sourceLevel = state.customLevels?.[levelKey] ?? getCachedLevel(levelKey);
-          if (!sourceLevel) return state;
-
-          const targetLevel = state.customLevels?.[levelKey]
-            ? sourceLevel
-            : structuredClone(sourceLevel);
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-
-          customLevels[levelKey] = {
-            ...targetLevel,
-            platforms: targetLevel.platforms.filter((_, i) => i !== Number(n))
-          };
-          return { customLevels };
-        }),
-
-      addParticle: ({ level }: { level: number }) =>
-        set((state) => {
-          const levelKey = `level${level}`;
-          const sourceLevel = state.customLevels?.[levelKey] ?? getCachedLevel(levelKey);
-          if (!sourceLevel) return state;
-
-          const targetLevel = state.customLevels?.[levelKey]
-            ? sourceLevel
-            : structuredClone(sourceLevel);
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-
-          customLevels[levelKey] = {
-            ...targetLevel,
-            particles: [...targetLevel.particles, { ...defaultParticle }]
-          };
-          return { customLevels };
-        }),
-
-      deleteParticle: ({ level, n }: { level: number; n: number | string }) =>
-        set((state) => {
-          const levelKey = `level${level}`;
-          const sourceLevel = state.customLevels?.[levelKey] ?? getCachedLevel(levelKey);
-          if (!sourceLevel) return state;
-
-          const targetLevel = state.customLevels?.[levelKey]
-            ? sourceLevel
-            : structuredClone(sourceLevel);
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-
-          customLevels[levelKey] = {
-            ...targetLevel,
-            particles: targetLevel.particles.filter((_, i) => i !== Number(n))
-          };
-          return { customLevels };
-        }),
-
-      addObserverBeam: ({ level }: { level: number }) =>
-        set((state) => {
-          const levelKey = `level${level}`;
-          const sourceLevel = state.customLevels?.[levelKey] ?? getCachedLevel(levelKey);
-          if (!sourceLevel) return state;
-
-          const targetLevel = state.customLevels?.[levelKey]
-            ? sourceLevel
-            : structuredClone(sourceLevel);
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-
-          customLevels[levelKey] = {
-            ...targetLevel,
-            observerBeams: [...(targetLevel.observerBeams ?? []), { ...defaultObserverBeam }]
-          };
-          return { customLevels };
-        }),
-
-      deleteObserverBeam: ({ level, n }: { level: number; n: number | string }) =>
-        set((state) => {
-          const levelKey = `level${level}`;
-          const sourceLevel = state.customLevels?.[levelKey] ?? getCachedLevel(levelKey);
-          if (!sourceLevel) return state;
-
-          const targetLevel = state.customLevels?.[levelKey]
-            ? sourceLevel
-            : structuredClone(sourceLevel);
-          const customLevels = state.customLevels ? { ...state.customLevels } : {};
-          const nextBeams = (targetLevel.observerBeams ?? []).filter((_, i) => i !== Number(n));
-
-          customLevels[levelKey] = {
-            ...targetLevel,
-            observerBeams: nextBeams.length > 0 ? nextBeams : undefined
-          };
-          return { customLevels };
-        })
+      setPendingDuelShare: (share: PendingDuelShare | null) => set({ pendingDuelShare: share })
     }),
     {
       name: 'qtmhro',
-      version: 3,
+      version: 5,
       storage: createJSONStorage(() => customStorage),
       migrate: (persistedState: unknown, version: number) => {
-        const state = (persistedState ?? {}) as Record<string, unknown>;
-        if (version < 2 && state.customLevels && typeof state.customLevels === 'object') {
-          const filtered: Record<string, LevelData> = {};
-          for (const [k, v] of Object.entries(state.customLevels as Record<string, LevelData>)) {
-            const match = /^level(\d+)$/.exec(k);
-            // Keep only user-created/shared custom slots (level >= 1000); drop stale built-in cache
-            if (!match || Number.parseInt(match[1], 10) >= 1000) {
-              filtered[k] = v;
-            }
-          }
-          state.customLevels = Object.keys(filtered).length > 0 ? filtered : null;
-        }
+        let state = { ...((persistedState ?? {}) as Record<string, unknown>) };
         if (version < 3 && (state.ghostMode === undefined || state.ghostMode === 'optimal')) {
           state.ghostMode = 'swarm';
           state.ghostEnabled = true;
+        }
+        if (version < 4) {
+          const { customLevels: _droppedCustomLevels, ...rest } = state;
+          state = rest;
+        }
+        if (version < 5) {
+          if (state.heroSkin === undefined || state.heroSkin === 'hazmat') {
+            state.heroSkin = 'nucleus';
+          }
         }
         return state;
       },
@@ -1087,7 +746,6 @@ export const useGameStore = create<GameStore>()(
         maxLevel: state.maxLevel,
         maxEntanglementLevel: state.maxEntanglementLevel,
         scores: state.scores,
-        customLevels: state.customLevels,
         isMuted: state.isMuted,
         hapticsEnabled: state.hapticsEnabled,
         reducedEffects: state.reducedEffects,

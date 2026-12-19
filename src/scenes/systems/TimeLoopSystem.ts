@@ -6,6 +6,8 @@ import { getGhostSurfVelocity } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type Hero from '../Hero';
+import { drawNucleusGhostShell } from '../HeroRenderer';
+import { BUMPER_FACE, DANGER_FACE, WALL_KICK_FACE } from './MaquetteRenderer';
 import { PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import type { GameSceneContext } from './types';
 
@@ -29,10 +31,11 @@ export const TIME_LOOP_RECORD_HZ = 30;
 export const TIME_LOOP_SAMPLE_INTERVAL_MS = 1000 / TIME_LOOP_RECORD_HZ;
 export const TIME_LOOP_MAX_ECHOES_LIMIT = 3;
 export const ECHO_TINTS: readonly [number, number, number] = [
-  0x00e5ff, // Echo 1: Cyan
-  0xa855f7, // Echo 2: Violet
-  0xfbbf24 // Echo 3: Gold
+  0xf6f3ec, // Echo 1: Frosted Alabaster
+  0xe7e2d7, // Echo 2: Warm Stone
+  0xd9e5e8 // Echo 3: Pale Frost
 ];
+export const ECHO_SLOT_ALPHAS: readonly [number, number, number] = [0.45, 0.28, 0.16];
 
 /**
  * Samples an EchoRecording's frames at `cycleElapsedMs` using binary search + linear interpolation.
@@ -98,7 +101,7 @@ export function canSurfOnEcho(
 
 /**
  * Physically interactive temporal echo of a previous loop iteration.
- * Semi-transparent sprite tinted cyan / violet / gold with a rotating clock aura.
+ * Frosted translucent matte hull with #8FA4B2 ring & subtle dashed cyan clock arc.
  */
 export class EchoHero extends Phaser.Physics.Arcade.Sprite {
   public readonly echoId: number;
@@ -109,10 +112,11 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
   public pauliGraceUntil = 0;
   public upsideDown = 1;
   public auraGraphics: Phaser.GameObjects.Graphics | null = null;
-  private readonly baseAlpha = 0.62;
-  private readonly finishedAlpha = 0.42;
+  public shellGraphics: Phaser.GameObjects.Graphics | null = null;
+  private readonly baseAlpha: number;
+  private readonly finishedAlpha: number;
 
-  constructor(scene: Phaser.Scene, recording: EchoRecording, slotIndex: number) {
+  constructor(scene: Phaser.Scene, recording: EchoRecording, slotIndex: number, recencyIndex = 0) {
     const first = recording.frames[0] ?? {
       t: 0,
       x: 0,
@@ -127,6 +131,9 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
     this.slotIndex = slotIndex;
     this.recording = recording;
     this.tintColor = ECHO_TINTS[slotIndex % ECHO_TINTS.length];
+    const clampedRecency = Math.max(0, Math.min(ECHO_SLOT_ALPHAS.length - 1, recencyIndex));
+    this.baseAlpha = ECHO_SLOT_ALPHAS[clampedRecency];
+    this.finishedAlpha = Number((this.baseAlpha * 0.68).toFixed(2));
     this.isPauliActive = first.isPauliActive;
 
     scene.add?.existing?.(this);
@@ -145,7 +152,7 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    this.setAlpha(this.baseAlpha);
+    const activeSkin = useGameStore.getState().heroSkin ?? 'nucleus';
     this.setTint(this.tintColor);
     this.setDepth(14);
 
@@ -156,6 +163,14 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
     if (typeof scene.add?.graphics === 'function') {
       this.auraGraphics = scene.add.graphics();
       this.auraGraphics.setDepth?.(13);
+      this.shellGraphics = scene.add.graphics();
+      this.shellGraphics.setDepth?.(14);
+    }
+
+    if (activeSkin === 'nucleus' && this.shellGraphics) {
+      this.setAlpha(0);
+    } else {
+      this.setAlpha(this.baseAlpha);
     }
   }
 
@@ -191,7 +206,39 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
     }
 
     const isFinished = this.recording.durationMs > 0 && cycleElapsedMs >= this.recording.durationMs;
-    this.setAlpha(isFinished ? this.finishedAlpha : this.baseAlpha);
+    const effectiveAlpha = isFinished ? this.finishedAlpha : this.baseAlpha;
+    const storeState = useGameStore.getState();
+    const activeSkin = storeState.heroSkin ?? 'nucleus';
+
+    if (activeSkin === 'nucleus' && this.shellGraphics) {
+      this.setAlpha(0);
+      this.shellGraphics.clear();
+      if (
+        typeof this.shellGraphics.fillStyle === 'function' &&
+        typeof this.shellGraphics.moveTo === 'function' &&
+        typeof this.shellGraphics.fillPath === 'function'
+      ) {
+        const isRunning = frame.animState === 'left' || frame.animState === 'right';
+        const facingDir: 1 | -1 = frame.flipX ? -1 : 1;
+        drawNucleusGhostShell(
+          this.shellGraphics,
+          frame.x,
+          frame.y,
+          cycleElapsedMs,
+          'echo',
+          effectiveAlpha,
+          {
+            upsideDown: this.upsideDown === -1 ? -1 : 1,
+            facingDir,
+            leanRad: isRunning ? facingDir * 0.12 * this.upsideDown : 0,
+            reducedEffects: Boolean(storeState.reducedEffects)
+          }
+        );
+      }
+    } else {
+      this.shellGraphics?.clear();
+      this.setAlpha(effectiveAlpha);
+    }
 
     this.drawClockAura(frame.x, frame.y, cycleElapsedMs, cycleMs, isFinished);
   }
@@ -208,22 +255,34 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
     g.clear();
 
     const progress = cycleMs > 0 ? Math.min(1, cycleElapsedMs / cycleMs) : 0;
-    const radius = 24;
-    const alpha = isFinished ? 0.3 : 0.65;
+    const radius = 23;
+    const alpha = isFinished ? 0.35 : 0.78;
 
-    // Outer temporal ring
-    g.lineStyle(2, this.tintColor, alpha);
+    // Frosted matte #8FA4B2 outer ring & clock hand
+    g.lineStyle(1.75, 0x8fa4b2, alpha);
     g.strokeCircle(x, y, radius);
 
-    // Clock hand rotating with cycle progress
     const angle = -Math.PI / 2 + progress * Math.PI * 2;
-    g.lineStyle(1.5, 0xffffff, alpha);
+    g.lineStyle(1.5, 0x8fa4b2, alpha);
     g.lineBetween(x, y, x + Math.cos(angle) * (radius - 5), y + Math.sin(angle) * (radius - 5));
 
-    // Pauli charge halo when echo carries Pauli charge
+    // Subtle cyan dashed arc (#52C4D6 alpha 0.35)
+    if (typeof g.beginPath === 'function' && typeof g.arc === 'function') {
+      g.lineStyle(1.5, WALL_KICK_FACE, 0.35);
+      const dashCount = 6;
+      const segSpan = (Math.PI * 2) / dashCount;
+      for (let d = 0; d < dashCount; d++) {
+        const a0 = angle + d * segSpan;
+        g.beginPath();
+        g.arc(x, y, radius + 4, a0, a0 + segSpan * 0.55, false);
+        g.strokePath();
+      }
+    }
+
+    // Pauli charge halo in ochre #D9A13B
     if (this.isPauliActive) {
-      g.lineStyle(2, 0xf43f5e, 0.8);
-      g.strokeCircle(x, y, radius + 6);
+      g.lineStyle(2, BUMPER_FACE, 0.85);
+      g.strokeCircle(x, y, radius + 7);
     }
   }
 
@@ -235,6 +294,14 @@ export class EchoHero extends Phaser.Physics.Arcade.Sprite {
         // safe
       }
       this.auraGraphics = null;
+    }
+    if (this.shellGraphics) {
+      try {
+        this.shellGraphics.destroy();
+      } catch {
+        // safe
+      }
+      this.shellGraphics = null;
     }
     super.destroy(fromScene);
   }
@@ -260,6 +327,8 @@ export class TimeLoopSystem {
   private echoColliders: Phaser.Physics.Arcade.Collider[] = [];
   private heroGaugeGraphics: Phaser.GameObjects.Graphics | null = null;
   private lastTickBucket = -1;
+  private tickPulseUntilMs = 0;
+  private lastUpdateTimeMs = 0;
   private nextEchoId = 10000;
 
   constructor(private readonly ctx: GameSceneContext) {}
@@ -341,6 +410,7 @@ export class TimeLoopSystem {
       return;
     }
 
+    this.lastUpdateTimeMs = time;
     this.cycleElapsedMs += delta;
 
     // 1. Record focused hero at 30 Hz
@@ -371,12 +441,13 @@ export class TimeLoopSystem {
     this.updateEchoSurfing();
     this.updateTemporalPauliRepulsion(time);
 
-    // 4. Final-second clockwork tick-tock warning
+    // 4. Final-second clockwork tick-tock warning (1 Hz pulse kept even under reducedEffects)
     const remainingMs = this.cycleMs - this.cycleElapsedMs;
     if (remainingMs > 0 && remainingMs <= 1000) {
       const bucket = Math.floor(remainingMs / 250); // 3, 2, 1, 0
       if (bucket !== this.lastTickBucket) {
         this.lastTickBucket = bucket;
+        this.tickPulseUntilMs = time + 180;
         gameEvents.emit('timeloop:tick', { remainingMs });
       }
     }
@@ -433,6 +504,7 @@ export class TimeLoopSystem {
     this.lastSampledCycleMs = Number.NEGATIVE_INFINITY;
     this.currentRecording = [];
     this.lastTickBucket = -1;
+    this.tickPulseUntilMs = 0;
 
     // Reset loop-scoped world state without wiping echoRecordings
     this.resetWorldForNextLoop();
@@ -446,7 +518,7 @@ export class TimeLoopSystem {
       manual
     });
 
-    ctx.cameras?.main?.flash?.(100, 0, 229, 255, false);
+    ctx.cameras?.main?.flash?.(120, 226, 241, 243, false);
   }
 
   /**
@@ -618,17 +690,20 @@ export class TimeLoopSystem {
       }
     }
 
+    ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
     ctx.touchController.reset();
   }
 
   private rebuildEchoInstances(): void {
     this.clearEchoInstances();
     const ctx = this.ctx;
+    const total = this.echoRecordings.length;
 
-    for (let i = 0; i < this.echoRecordings.length; i++) {
+    for (let i = 0; i < total; i++) {
       const rec = this.echoRecordings[i];
       if (rec.frames.length === 0) continue;
-      const echo = new EchoHero(ctx as unknown as Phaser.Scene, rec, i);
+      const recencyIndex = total - 1 - i;
+      const echo = new EchoHero(ctx as unknown as Phaser.Scene, rec, i, recencyIndex);
       echo.updateAt(0, this.cycleMs);
       this.echoHeroes.push(echo);
       this.echoGroup?.add?.(echo);
@@ -676,13 +751,13 @@ export class TimeLoopSystem {
     gameEvents.emit('hero:ghost_surf', { x: hero.x, y: hero.y });
 
     if (ctx.add?.circle && ctx.tweens?.add) {
-      const ring = ctx.add.circle(hero.x, hero.y + 12 * hero.upsideDown, 10, 0x00e5ff, 0.8);
+      const ring = ctx.add.circle(hero.x, hero.y + 12 * hero.upsideDown, 10, WALL_KICK_FACE, 0.45);
       ring.setDepth(22);
       ctx.tweens.add({
         targets: ring,
-        scale: 2.6,
+        scale: 2.3,
         alpha: 0,
-        duration: 220,
+        duration: 210,
         ease: 'Sine.easeOut',
         onComplete: () => ring.destroy()
       });
@@ -779,15 +854,20 @@ export class TimeLoopSystem {
     const radius = 30;
     const startAngle = -Math.PI / 2;
     const endAngle = startAngle + remainingRatio * Math.PI * 2;
-    const color = isUrgent ? 0xf43f5e : 0x00e5ff;
+    const color = isUrgent ? DANGER_FACE : WALL_KICK_FACE;
 
-    // Subtle background track
-    g.lineStyle(2, 0x334155, 0.45);
+    // Alabaster-warm background track (#CFC8BA)
+    g.lineStyle(2, 0xcfc8ba, 0.72);
     g.strokeCircle(hero.x, hero.y, radius);
 
-    // Active countdown arc
+    // Active countdown arc (#52C4D6 -> #C94B32 <= 1000 ms) with 1 Hz 3->4.5 px tick pulse
     if (remainingRatio > 0.01) {
-      g.lineStyle(3, color, isUrgent ? 0.95 : 0.8);
+      const pulseRatio =
+        this.tickPulseUntilMs > this.lastUpdateTimeMs
+          ? Math.max(0, Math.min(1, (this.tickPulseUntilMs - this.lastUpdateTimeMs) / 180))
+          : 0;
+      const lineWidth = 3 + 1.5 * pulseRatio;
+      g.lineStyle(lineWidth, color, isUrgent ? 0.95 : 0.85);
       if (typeof g.beginPath === 'function' && typeof g.arc === 'function') {
         g.beginPath();
         g.arc(hero.x, hero.y, radius, startAngle, endAngle, false);

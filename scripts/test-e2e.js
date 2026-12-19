@@ -109,19 +109,21 @@ async function run() {
 
     await page.waitForSelector('#app', { timeout: 5000 });
 
-    // Verify 3-Pillar Portrait-Ready Retro Arcade Menu (no modern emojis)
+    // Verify 3-Pillar Portrait-Ready Maquette Epurée Menu (no modern emojis, SKIN moved to Pause)
     const menuThemeCheck = await page.evaluate(() => {
       const text = document.body.textContent || '';
       const forbiddenEmojis = ['🔊', '🔇', '📳', '📴', '✨', '⚡', '👻', '📤', '✏️', '📱'];
       const foundEmojis = forbiddenEmojis.filter((emoji) => text.includes(emoji));
       const hasSoundBtn = text.includes('SND:');
       const hasSkinBtn = text.includes('SKIN:');
+      const hasLangSwitch = /EN\s*\/\s*FR/i.test(text);
       const hasAccelerator = /PARTICLE ACCELERATOR/i.test(text);
       const hasDaily = /DAILY ISOTOPE/i.test(text);
       return {
         foundEmojis,
         hasSoundBtn,
         hasSkinBtn,
+        hasLangSwitch,
         hasAccelerator,
         hasDaily
       };
@@ -131,14 +133,15 @@ async function run() {
     }
     if (
       !menuThemeCheck.hasSoundBtn ||
-      !menuThemeCheck.hasSkinBtn ||
+      menuThemeCheck.hasSkinBtn ||
+      !menuThemeCheck.hasLangSwitch ||
       !menuThemeCheck.hasAccelerator ||
       !menuThemeCheck.hasDaily
     ) {
-      throw new Error(`3-pillar retro menu elements missing: ${JSON.stringify(menuThemeCheck)}`);
+      throw new Error(`3-pillar DA v2.3 menu check failed: ${JSON.stringify(menuThemeCheck)}`);
     }
     console.log(
-      '✓ 3-pillar retro arcade menu verified (no modern emojis, SND/SKIN, Campaign, Accelerator, Daily Isotope active)!'
+      '✓ 3-pillar Maquette Épurée menu verified (no modern emojis, SND + EN/FR, no SKIN on /, Campaign, Accelerator, Daily Isotope active)!'
     );
 
     // Zero-Friction Start: click primary Campaign CTA -> direct navigation to /game (bypassing /explanation)
@@ -471,7 +474,7 @@ async function run() {
       `✓ Scene boundary bounce verified (left: vx=${sideBounceResult.leftRecoilPropulsionVx}, right: vx=${sideBounceResult.rightRecoilPropulsionVx}, ceiling: vy=${sideBounceResult.ceilingBounceVy})`
     );
 
-    // REGRESSION TEST: Verify PowerUp text styling (150px right-to-left banner)
+    // REGRESSION TEST: Verify DA v2.3 PowerUp toast inside hudContainer (15px desktop / 13px compact)
     const powerUpResult = await page.evaluate(() => {
       const gs = window.game?.scene?.getScene('Game');
       if (!gs) return null;
@@ -479,20 +482,29 @@ async function run() {
       const dummyParticle = gs.physics.add.sprite(hero.x, hero.y, 'blue');
       dummyParticle.setData('type', 'lowGravity');
       gs.collectParticle(hero, dummyParticle);
-      const texts = gs.children.list.filter((c) => c.type === 'Text');
-      const toast = texts.find((t) => t.text === 'LOW GRAVITY !');
+      const allTexts = [
+        ...(gs.children?.list ?? []),
+        ...(gs.hudContainer?.list ?? [])
+      ].filter((c) => c.type === 'Text');
+      const toast = allTexts.find((t) => t.text === 'LOW GRAVITY !');
       return {
         found: !!toast,
         fontSize: toast?.style?.fontSize,
+        color: toast?.style?.color,
         alpha: toast?.alpha,
-        x: toast?.x
+        x: toast?.x,
+        y: toast?.y
       };
     });
-    if (!powerUpResult || !powerUpResult.found || powerUpResult.fontSize !== '36px') {
+    if (
+      !powerUpResult ||
+      !powerUpResult.found ||
+      (powerUpResult.fontSize !== '15px' && powerUpResult.fontSize !== '13px')
+    ) {
       throw new Error(`PowerUp text invalid: ${JSON.stringify(powerUpResult)}`);
     }
     console.log(
-      `✓ PowerUp toast verified (fontSize=${powerUpResult.fontSize}, startX=${powerUpResult.x}, alpha=${powerUpResult.alpha})`
+      `✓ PowerUp toast verified (fontSize=${powerUpResult.fontSize}, color=${powerUpResult.color}, y=${powerUpResult.y}, alpha=${powerUpResult.alpha})`
     );
 
     // REGRESSION TEST: Verify Zero-Cut quickRespawn (or restart) when hero falls out through the bottom
@@ -727,9 +739,14 @@ async function run() {
       if (levelInfo.platformsCount < 3) {
         throw new Error(`Level ${lvl} has insufficient platforms: ${levelInfo.platformsCount}`);
       }
-      if (levelInfo.width < 1200 || levelInfo.roomCameraMode !== 'follow') {
+      const validModes = ['follow', 'tower', 'fit'];
+      if (
+        !validModes.includes(levelInfo.roomCameraMode) ||
+        levelInfo.width < 480 ||
+        levelInfo.height < 480
+      ) {
         throw new Error(
-          `Level ${lvl} is not in fast horizontal follow format: ${JSON.stringify(levelInfo)}`
+          `Level ${lvl} has invalid format/camera mode: ${JSON.stringify(levelInfo)}`
         );
       }
       if (!levelInfo.hasQuantumChallenge) {
@@ -860,7 +877,23 @@ async function run() {
       throw new Error(`Expected [GHOST: OFF], got: ${ghostBtnText}`);
     }
 
-    // 2. Click -> [GHOST: OPTIMAL]
+    // 2. Click -> [GHOST: SWARM]
+    await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const btn = btns.find((b) => b.textContent?.includes('GHOST:'));
+      btn?.click();
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    ghostBtnText = await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const btn = btns.find((b) => b.textContent?.includes('GHOST:'));
+      return btn ? btn.textContent.trim() : null;
+    });
+    if (ghostBtnText !== '[GHOST: SWARM]') {
+      throw new Error(`Expected [GHOST: SWARM], got: ${ghostBtnText}`);
+    }
+
+    // 3. Click -> [GHOST: OPTIMAL]
     await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll('button'));
       const btn = btns.find((b) => b.textContent?.includes('GHOST:'));
@@ -876,7 +909,7 @@ async function run() {
       throw new Error(`Expected [GHOST: OPTIMAL], got: ${ghostBtnText}`);
     }
 
-    // 3. Click -> [GHOST: BEST]
+    // 4. Click -> [GHOST: BEST]
     await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll('button'));
       const btn = btns.find((b) => b.textContent?.includes('GHOST:'));
@@ -892,7 +925,7 @@ async function run() {
       throw new Error(`Expected [GHOST: BEST], got: ${ghostBtnText}`);
     }
 
-    // 4. Click -> [GHOST: OFF]
+    // 5. Click -> [GHOST: OFF]
     await page.evaluate(() => {
       const btns = Array.from(document.querySelectorAll('button'));
       const btn = btns.find((b) => b.textContent?.includes('GHOST:'));
@@ -908,7 +941,7 @@ async function run() {
       throw new Error(`Expected cycle back to [GHOST: OFF], got: ${ghostBtnText}`);
     }
     console.log(
-      '✓ 3-state ghost toggle verified: [GHOST: OFF] -> [GHOST: OPTIMAL] -> [GHOST: BEST] -> [GHOST: OFF]!'
+      '✓ 4-state ghost toggle verified: [GHOST: OFF] -> [GHOST: SWARM] -> [GHOST: OPTIMAL] -> [GHOST: BEST] -> [GHOST: OFF]!'
     );
     console.log('Verifying Entanglement tab is hidden when maxLevel < 10...');
     await page.evaluate(() => {
@@ -1130,10 +1163,37 @@ async function run() {
     console.log('✓ God Mode (?god=1) verified: all 118 levels unlocked and spikes non-lethal!');
     await page.goto('http://localhost:4173/levels?god=0', { waitUntil: 'domcontentloaded' });
 
-    console.log('Testing /editor route...');
+    console.log('Verifying /editor is removed (no editor UI rendered)...');
     await page.goto('http://localhost:4173/editor', { waitUntil: 'domcontentloaded' });
-    await new Promise((r) => setTimeout(r, 1000));
-    console.log('/editor verified successfully!');
+    await new Promise((r) => setTimeout(r, 600));
+    const editorRemovedCheck = await page.evaluate(() => {
+      const text = (document.body.textContent || '').toUpperCase();
+      return {
+        hasEditorControls:
+          Boolean(document.querySelector('[data-testid="editor-button"]')) ||
+          text.includes('SAVE TO MY LEVELS') ||
+          text.includes('PLATFORM EDITOR')
+      };
+    });
+    if (editorRemovedCheck.hasEditorControls) {
+      throw new Error(`Removed /editor still renders editor UI: ${JSON.stringify(editorRemovedCheck)}`);
+    }
+    console.log('✓ /editor confirmed removed (no editor UI rendered)!');
+
+    console.log('Verifying /modes (Quantum Labs Hub)...');
+    await page.goto('http://localhost:4173/modes', { waitUntil: 'domcontentloaded' });
+    await new Promise((r) => setTimeout(r, 600));
+    const modesCheck = await page.evaluate(() => {
+      const text = (document.body.textContent || '').toUpperCase();
+      return {
+        hasChronoLoop: text.includes('CHRONO-LOOP'),
+        hasSchrodinger: text.includes('SCHRÖDINGER') || text.includes('SCHRODINGER')
+      };
+    });
+    if (!modesCheck.hasChronoLoop || !modesCheck.hasSchrodinger) {
+      throw new Error(`Quantum Labs /modes check failed: ${JSON.stringify(modesCheck)}`);
+    }
+    console.log('✓ /modes Quantum Labs Hub verified (Chrono-Loop + Schrödinger Labs)!');
 
     // =========================================================================
     // SPEC-09: MOBILE PORTRAIT E2E SUITE (390x844, hasTouch: true)

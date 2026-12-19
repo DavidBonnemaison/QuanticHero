@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { getStrings } from '../../i18n/strings';
 import { PHYSICS } from '../../physics/constants';
 import {
@@ -12,8 +13,17 @@ import {
 } from '../../physics/matterStates';
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
+import {
+  INDIGO_LAB_HEX,
+  PLUM_BETA_HEX,
+  SHADOW_TINT,
+  SLATE_DARK_HEX,
+  WALL_KICK_FACE,
+  createExtrudedBlockTexture,
+  hexToNumber
+} from './MaquetteRenderer';
 import { syncBodyAfterTeleport } from './QuantumSystems';
-import type { GameSceneContext } from './types';
+import type { BroglieCrystal, GameSceneContext } from './types';
 
 /**
  * Handles matter states (liquid buoyancy, noble gas updraft),
@@ -21,6 +31,34 @@ import type { GameSceneContext } from './types';
  */
 export class MatterAndFieldController {
   constructor(private readonly ctx: GameSceneContext) {}
+
+  private createCrystalImage(
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): { image: Phaser.GameObjects.Image | null; padLeft: number; padTop: number } {
+    const ctx = this.ctx;
+    if (typeof ctx.add?.image !== 'function') {
+      return { image: null, padLeft: 0, padTop: 0 };
+    }
+    const tex = createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
+      width,
+      height,
+      frontHex: '#76CDD9',
+      depthPx: 6,
+      chamferSize: 2
+    });
+    if (!tex) {
+      return { image: null, padLeft: 0, padTop: 0 };
+    }
+    const img = ctx.add.image(x - width / 2 - tex.padLeft, y - height / 2 - tex.padTop, tex.key);
+    img.setOrigin?.(0, 0);
+    img.setDisplaySize?.(tex.logicalWidth, tex.logicalHeight);
+    img.setDepth?.(12);
+    img.setAlpha?.(0.94);
+    return { image: img, padLeft: tex.padLeft, padTop: tex.padTop };
+  }
 
   public tryCrystallizeBroglieTrail(): boolean {
     const ctx = this.ctx;
@@ -59,12 +97,25 @@ export class MatterAndFieldController {
 
     const expiresAtMs = (ctx.time?.now ?? 0) + PHYSICS.BROGLIE_SCAFFOLD_DURATION_MS;
     for (const seg of segments) {
-      const crystalRect = ctx.add.rectangle(seg.x, seg.y, seg.width, seg.height, 0x00e5ff, 0.85);
-      crystalRect.setStrokeStyle(1.5, 0xffffff, 0.95);
+      const crystalRect = ctx.add.rectangle(seg.x, seg.y, seg.width, seg.height, 0x76cdd9, 0);
       crystalRect.setDepth(16);
       ctx.physics.add.existing(crystalRect, true);
       ctx.platforms.add(crystalRect);
-      ctx.broglieCrystals.push({ rect: crystalRect, expiresAtMs });
+      const { image, padLeft, padTop } = this.createCrystalImage(
+        seg.x,
+        seg.y,
+        seg.width,
+        seg.height
+      );
+      ctx.broglieCrystals.push({
+        rect: crystalRect,
+        expiresAtMs,
+        width: seg.width,
+        height: seg.height,
+        image,
+        padLeft,
+        padTop
+      });
     }
 
     gameEvents.emit('hero:broglie_crystallize', {
@@ -82,14 +133,19 @@ export class MatterAndFieldController {
     if (!ctx.add?.rectangle || !ctx.physics?.add || !ctx.platforms) return;
     const clampedX = Phaser.Math.Clamp(x, 40, Math.max(40, ctx.levelData.width - 40));
     const clampedY = Phaser.Math.Clamp(y, 40, Math.max(40, ctx.levelData.height - 20));
-    const crystalRect = ctx.add.rectangle(clampedX, clampedY, 72, 14, 0x00e5ff, 0.85);
-    crystalRect.setStrokeStyle?.(1.5, 0xffffff, 0.95);
+    const crystalRect = ctx.add.rectangle(clampedX, clampedY, 72, 14, 0x76cdd9, 0);
     crystalRect.setDepth?.(16);
     ctx.physics.add.existing(crystalRect, true);
     ctx.platforms.add(crystalRect);
+    const { image, padLeft, padTop } = this.createCrystalImage(clampedX, clampedY, 72, 14);
     ctx.broglieCrystals.push({
       rect: crystalRect,
-      expiresAtMs: (ctx.time?.now ?? 0) + durationMs
+      expiresAtMs: (ctx.time?.now ?? 0) + durationMs,
+      width: 72,
+      height: 14,
+      image,
+      padLeft,
+      padTop
     });
     gameEvents.emit('hero:broglie_crystallize', {
       count: 1,
@@ -100,14 +156,34 @@ export class MatterAndFieldController {
   public updateBroglieCrystals(time: number): void {
     const ctx = this.ctx;
     if (ctx.broglieCrystals.length === 0) return;
-    const remaining: Array<{ rect: Phaser.GameObjects.Rectangle; expiresAtMs: number }> = [];
+    const remaining: BroglieCrystal[] = [];
+    const mg = ctx.matterGraphics;
+    const canDraw = Boolean(mg && typeof mg.fillRect === 'function');
     for (const item of ctx.broglieCrystals) {
       if (time >= item.expiresAtMs) {
+        item.image?.destroy?.();
         item.rect.destroy();
       } else {
         const timeLeft = item.expiresAtMs - time;
+        const fadeRatio = timeLeft < 500 ? Math.max(0.15, timeLeft / 500) : 1;
         if (timeLeft < 500) {
-          item.rect.setAlpha(Math.max(0.15, (timeLeft / 500) * 0.85));
+          item.rect.setAlpha(fadeRatio * 0.85);
+        }
+        if (item.image?.active) {
+          item.image.setAlpha?.(fadeRatio * 0.94);
+        } else if (canDraw && mg) {
+          const w = item.width ?? item.rect.width ?? 80;
+          const h = item.height ?? item.rect.height ?? 16;
+          const cx = item.rect.x - w / 2;
+          const cy = item.rect.y - h / 2;
+          const alpha = fadeRatio * 0.94;
+          mg.fillStyle(0x76cdd9, alpha);
+          mg.fillRect(cx, cy, w, h);
+          mg.fillStyle(0xaee6ee, alpha);
+          mg.fillRect(cx, cy, w, 2);
+          mg.fillRect(cx, cy, 2, h);
+          mg.fillStyle(0x4aa8b8, alpha);
+          mg.fillRect(cx, cy + h - 2, w, 2);
         }
         remaining.push(item);
       }
@@ -119,13 +195,151 @@ export class MatterAndFieldController {
     const ctx = this.ctx;
     const dt = delta / 1000;
 
+    const isReduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
+
+    const mg = ctx.matterGraphics;
+    if (mg && typeof mg.clear === 'function') {
+      mg.clear();
+      if (typeof mg.fillRect === 'function' && ctx.gasPlatforms.length > 0) {
+        const indigo = hexToNumber(INDIGO_LAB_HEX);
+        const scrollOffset = isReduced ? 0 : (time * 0.04) % 26;
+        for (const gp of ctx.gasPlatforms) {
+          if (!gp.active) continue;
+          const gw = gp.width || 120;
+          const gh = gp.height || 160;
+          const gx = gp.x - gw / 2;
+          const gy = gp.y - gh / 2;
+
+          mg.fillStyle(indigo, 0.14);
+          mg.fillRect(gx, gy, gw, gh);
+
+          mg.lineStyle(1.5, indigo, 0.72);
+          const dash = 8;
+          const step = 14;
+          for (let dy = 0; dy < gh; dy += step) {
+            const yEnd = Math.min(gy + gh, gy + dy + dash);
+            mg.lineBetween?.(gx, gy + dy, gx, yEnd);
+            mg.lineBetween?.(gx + gw, gy + dy, gx + gw, yEnd);
+          }
+          for (let dx = 0; dx < gw; dx += step) {
+            const xEnd = Math.min(gx + gw, gx + dx + dash);
+            mg.lineBetween?.(gx + dx, gy, xEnd, gy);
+            mg.lineBetween?.(gx + dx, gy + gh, xEnd, gy + gh);
+          }
+
+          // Rising updraft chevrons
+          const centerX = gx + gw / 2;
+          const chevHalfW = Math.min(18, Math.max(8, gw * 0.25));
+          mg.lineStyle(1.5, indigo, 0.55);
+          for (let y = gy + gh - scrollOffset; y >= gy + 8; y -= 26) {
+            if (y <= gy + gh - 4) {
+              mg.lineBetween?.(centerX - chevHalfW, y + 6, centerX, y);
+              mg.lineBetween?.(centerX, y, centerX + chevHalfW, y + 6);
+            }
+          }
+
+          // Staggered vertical mist streaks & drifting upward wind specks
+          if (!isReduced && gh > 24) {
+            mg.lineStyle(1.15, indigo, 0.28);
+            const colOffsets = [0.22, 0.5, 0.78];
+            const travelSpan = Math.max(12, gh - 22);
+            for (let c = 0; c < colOffsets.length; c++) {
+              const sx = gx + gw * colOffsets[c];
+              const streakProgress = (((time * 0.00045 + c * 0.34) % 1) + 1) % 1;
+              const streakLen = 14 + (c % 2) * 6;
+              const botY = gy + gh - 6 - streakProgress * travelSpan;
+              const topY = Math.max(gy + 4, botY - streakLen);
+              mg.lineBetween?.(sx, botY, sx, topY);
+            }
+
+            mg.fillStyle(indigo, 0.48);
+            for (let s = 0; s < 6; s++) {
+              const speckProgress = (((time * 0.00052 + s * 0.17) % 1) + 1) % 1;
+              const sx =
+                gx + gw * (0.14 + ((s * 0.15) % 0.72)) + Math.sin(time * 0.003 + s * 1.9) * 3;
+              const sy = gy + gh - 5 - speckProgress * Math.max(10, gh - 10);
+              mg.fillCircle?.(sx, sy, 1.5);
+            }
+          }
+        }
+      }
+    }
+
     for (let i = 0; i < ctx.liquidPlatforms.length; i++) {
       const lp = ctx.liquidPlatforms[i];
       if (lp.rect.active) {
-        const bobOffset = Math.sin(time * 0.004 + i) * 1.5;
+        const bobOffset = isReduced ? 0 : Math.sin(time * 0.004 + i) * 1.5;
         lp.rect.y = lp.startY + bobOffset;
         if (lp.waveGfx?.active) {
-          lp.waveGfx.y = bobOffset;
+          if (typeof lp.waveGfx.clear === 'function' && typeof lp.waveGfx.fillRect === 'function') {
+            lp.waveGfx.y = 0;
+            const lw = lp.rect.width || 120;
+            const lh = lp.rect.height || 60;
+            const lx = lp.rect.x - lw / 2;
+            const ly = lp.rect.y - lh / 2;
+            const wg = lp.waveGfx;
+            wg.clear();
+            wg.fillStyle?.(0x2b7a9b, 0.34);
+            wg.fillRect(lx, ly, lw, lh);
+            wg.lineStyle?.(1.5, 0x2b7a9b, 0.9);
+            wg.strokeRect?.(lx, ly, lw, lh);
+
+            const wavePhase = isReduced ? 0 : time * 0.005 + i * 1.4;
+            const waveAmp = 2.6;
+            const stepX = Math.max(4, Math.min(8, lw / 12));
+            if (
+              typeof wg.beginPath === 'function' &&
+              typeof wg.moveTo === 'function' &&
+              typeof wg.lineTo === 'function' &&
+              typeof wg.strokePath === 'function'
+            ) {
+              wg.lineStyle?.(1.8, 0x76cdd9, 0.92);
+              wg.beginPath();
+              for (let x = 0; x <= lw; x += stepX) {
+                const wx = lx + Math.min(lw, x);
+                const wy = ly + Math.sin(wavePhase + x * 0.11) * waveAmp;
+                if (x === 0) wg.moveTo(wx, wy);
+                else wg.lineTo(wx, wy);
+              }
+              wg.strokePath();
+
+              wg.lineStyle?.(1, 0xdcf6fa, 0.75);
+              wg.beginPath();
+              for (let x = 0; x <= lw; x += stepX) {
+                const wx = lx + Math.min(lw, x);
+                const wy = ly - 1 + Math.sin(wavePhase + x * 0.11) * waveAmp;
+                if (x === 0) wg.moveTo(wx, wy);
+                else wg.lineTo(wx, wy);
+              }
+              wg.strokePath();
+            }
+
+            // Secondary interior ripple shimmer
+            wg.lineStyle?.(1, 0x76cdd9, 0.42);
+            const rippleShift = isReduced ? 0 : (time * 0.025 + i * 11) % 24;
+            for (let rx = 8 + rippleShift; rx < lw - 14; rx += 24) {
+              wg.lineBetween?.(lx + rx, ly + 11, lx + Math.min(rx + 14, lw - 6), ly + 11);
+            }
+
+            // 5 deterministic rising translucent bubbles
+            if (!isReduced && lh > 18) {
+              const bubbleCount = 5;
+              const travelH = Math.max(8, lh - 12);
+              for (let b = 0; b < bubbleCount; b++) {
+                const progress = (((time * 0.00038 + b * 0.21 + i * 0.17) % 1) + 1) % 1;
+                const bx =
+                  lx + lw * (0.14 + ((b * 0.19) % 0.74)) + Math.sin(time * 0.004 + b * 2.1 + i) * 3;
+                const by = ly + lh - 6 - progress * travelH;
+                const br = 1.8 + (b % 3) * 0.6;
+                wg.fillStyle?.(0xdcf6fa, 0.42);
+                wg.fillCircle?.(bx, by, br);
+                wg.lineStyle?.(1, 0x76cdd9, 0.72);
+                wg.strokeCircle?.(bx, by, br);
+              }
+            }
+          } else {
+            lp.waveGfx.y = bobOffset;
+          }
         }
       }
     }
@@ -214,25 +428,45 @@ export class MatterAndFieldController {
     if (ctx.wormholeGraphics) {
       const g = ctx.wormholeGraphics;
       g.clear();
-      const pulse = 0.65 + 0.25 * Math.sin(time * 0.008);
+      const slateDark = hexToNumber(SLATE_DARK_HEX);
+      const pulse = 0.72 + 0.16 * Math.sin(time * 0.005);
+      const r = PHYSICS.WORMHOLE_RADIUS;
       for (const wh of wormholes) {
-        const colorNum = wh.color
-          ? Phaser.Display.Color.HexStringToColor(wh.color).color
-          : 0x22d3ee;
-        g.lineStyle(3, colorNum, pulse);
-        g.strokeCircle(wh.inX, wh.inY, PHYSICS.WORMHOLE_RADIUS);
-        g.fillStyle(colorNum, 0.22);
-        g.fillCircle(wh.inX, wh.inY, PHYSICS.WORMHOLE_RADIUS * 0.65);
+        // Recessed entry (#52C4D6)
+        g.fillStyle(SHADOW_TINT, 0.14);
+        g.fillCircle(wh.inX, wh.inY, r + 2);
+        g.fillStyle(WALL_KICK_FACE, 0.18);
+        g.fillCircle(wh.inX, wh.inY, r);
+        g.lineStyle(2.5, WALL_KICK_FACE, pulse);
+        g.strokeCircle(wh.inX, wh.inY, r);
+        g.lineStyle(1, 0xffffff, 0.55);
+        g.strokeCircle(wh.inX, wh.inY, r * 0.62);
 
-        g.lineStyle(3, 0xe879f9, pulse);
-        g.strokeCircle(wh.outX, wh.outY, PHYSICS.WORMHOLE_RADIUS);
+        // Extruded exit (#7E4E88) with drop shadow + #2F3A4D directional indicator
+        g.fillStyle(SHADOW_TINT, 0.22);
+        g.fillCircle(wh.outX + 3, wh.outY + 4, r);
+        g.fillStyle(PLUM_BETA_HEX, 0.22);
+        g.fillCircle(wh.outX, wh.outY, r);
+        g.lineStyle(2.5, PLUM_BETA_HEX, 0.92);
+        g.strokeCircle(wh.outX, wh.outY, r);
+
         const outRad = (wh.outNormalAngleDeg * Math.PI) / 180;
-        g.lineStyle(2.5, 0xffffff, 0.9);
+        const tipX = wh.outX + Math.cos(outRad) * (r + 10);
+        const tipY = wh.outY + Math.sin(outRad) * (r + 10);
+        g.lineStyle(2.5, slateDark, 0.95);
+        g.lineBetween(wh.outX, wh.outY, tipX, tipY);
+        const headSize = 6;
         g.lineBetween(
-          wh.outX,
-          wh.outY,
-          wh.outX + Math.cos(outRad) * (PHYSICS.WORMHOLE_RADIUS + 10),
-          wh.outY + Math.sin(outRad) * (PHYSICS.WORMHOLE_RADIUS + 10)
+          tipX,
+          tipY,
+          tipX - Math.cos(outRad - 0.55) * headSize,
+          tipY - Math.sin(outRad - 0.55) * headSize
+        );
+        g.lineBetween(
+          tipX,
+          tipY,
+          tipX - Math.cos(outRad + 0.55) * headSize,
+          tipY - Math.sin(outRad + 0.55) * headSize
         );
       }
     }

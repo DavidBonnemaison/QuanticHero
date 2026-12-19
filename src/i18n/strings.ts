@@ -14,9 +14,7 @@ export interface Strings {
     acceleratorNoRecord: string;
     periodicTable: string;
     quantumModes: string;
-    labsAndEditor: string;
-    editorLink: string;
-    levelLab: string;
+    quantumLabs: string;
     newGame: string;
     installApp: string;
     soundOn: string;
@@ -147,11 +145,9 @@ export interface Strings {
     jumpsCount: (count: number) => string;
     menu: string;
     retry: string;
-    save: string;
     share: string;
     levels: string;
     next: string;
-    savedToCustomToast: string;
     shareCard: string;
     cardSharedToast: string;
     cardDownloadedToast: string;
@@ -313,9 +309,7 @@ export const STRINGS: Record<Locale, Strings> = {
       acceleratorNoRecord: 'ENDLESS ROGUELITE · PLAY ►',
       periodicTable: 'Periodic Table',
       quantumModes: 'Quantum Modes',
-      labsAndEditor: 'Labs & Editor',
-      editorLink: 'Level Editor',
-      levelLab: 'Level Lab',
+      quantumLabs: 'Quantum Labs',
       newGame: 'New Game',
       installApp: 'Install App',
       soundOn: 'SND:ON',
@@ -450,11 +444,9 @@ export const STRINGS: Record<Locale, Strings> = {
       jumpsCount: (count) => `${count} ${count === 1 ? 'jump' : 'jumps'}`,
       menu: 'Menu',
       retry: 'Retry',
-      save: 'Save',
       share: 'Share',
       levels: 'Levels',
       next: 'Next',
-      savedToCustomToast: 'Level saved to your custom levels!',
       shareCard: 'Share Card',
       cardSharedToast: 'Replay card shared!',
       cardDownloadedToast: 'Replay card PNG downloaded!',
@@ -631,9 +623,7 @@ export const STRINGS: Record<Locale, Strings> = {
       acceleratorNoRecord: 'ROGUELITE INFINI · JOUER ►',
       periodicTable: 'Tableau Périodique',
       quantumModes: 'Modes Quantiques',
-      labsAndEditor: 'Labs & Éditeur',
-      editorLink: 'Éditeur',
-      levelLab: 'Labo de Niveaux',
+      quantumLabs: 'Labs Quantiques',
       newGame: 'Nouvelle Partie',
       installApp: "Installer l'app",
       soundOn: 'SON:ON',
@@ -769,11 +759,9 @@ export const STRINGS: Record<Locale, Strings> = {
       jumpsCount: (count) => `${count} ${count === 1 ? 'saut' : 'sauts'}`,
       menu: 'Menu',
       retry: 'Rejouer',
-      save: 'Sauvegarder',
       share: 'Partager',
       levels: 'Niveaux',
       next: 'Suivant',
-      savedToCustomToast: 'Niveau sauvegardé dans vos niveaux personnalisés !',
       shareCard: 'Partager la Carte',
       cardSharedToast: 'Carte replay partagée !',
       cardDownloadedToast: 'Carte replay PNG téléchargée !',

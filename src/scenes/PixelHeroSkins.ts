@@ -28,6 +28,7 @@ export const PIXEL_HERO_SKIN_IDS: readonly PixelHeroSkinId[] = [
 ] as const;
 
 export const ALL_HERO_SKINS: readonly HeroSkin[] = [
+  'nucleus',
   'hazmat',
   'pico',
   'gameboy',

@@ -1491,7 +1491,13 @@ export class SoundManager {
     this.updateActiveChordFrequencies(chordIndex);
 
     if (step % 4 === 0) {
-      gameEvents.emit('bgm:beat', { step, bpm });
+      gameEvents.emit('bgm:beat', {
+        step,
+        bpm,
+        isDownbeat: step === 0,
+        coherenceTier: this.coherenceTier,
+        chordIndex
+      });
     }
 
     const tierRank = this.getTierRank(this.coherenceTier);
@@ -1730,6 +1736,9 @@ export class SoundManager {
 
     // 4. Rhythmic Geiger micro-pulsations for radioactive Lanthanides & Actinides (Z >= 57)
     if (profile.geigerPulse && (step % 4 === 1 || step % 7 === 0)) {
+      if (!this.isMuted) {
+        gameEvents.emit('bgm:geiger', { step, atomicNumber: this.atomicNumber });
+      }
       try {
         const geigerOsc = this.ctx.createOscillator();
         const geigerGain = this.ctx.createGain();

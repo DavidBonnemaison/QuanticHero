@@ -10,8 +10,7 @@ describe('Explanation component', () => {
     useGameStore.setState({
       currentLevel: 1,
       maxLevel: 1,
-      scores: {},
-      customLevels: null
+      scores: {}
     });
   });
 

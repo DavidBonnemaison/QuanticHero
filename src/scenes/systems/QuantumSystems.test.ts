@@ -412,4 +412,101 @@ describe('QuantumSystems', () => {
     expect(hero.x).toBe(658);
     expect(hero.y).toBe(2);
   });
+
+  it('hides moving phase cavities while active and moves them with rect when phased out', () => {
+    const ctx = makeQuantumContext();
+    const z2 = {
+      clear: vi.fn(),
+      fillStyle: vi.fn(),
+      fillRect: vi.fn(),
+      lineStyle: vi.fn(),
+      lineBetween: vi.fn(),
+      fillCircle: vi.fn()
+    };
+    const z2Image = {
+      active: true,
+      setPosition: vi.fn(),
+      setVisible: vi.fn(),
+      setAlpha: vi.fn()
+    };
+    const rect = {
+      x: 200,
+      y: 300,
+      visible: true,
+      alpha: 1,
+      scaleX: 1,
+      scaleY: 1,
+      getData: vi.fn(() => undefined)
+    };
+    ctx.movingPlatforms = [];
+    ctx.gatesMap = new Map();
+    ctx.worldPlatformsZ2Graphics = z2 as never;
+    ctx.maquettePlatforms = [
+      {
+        rect: rect as never,
+        def: { x: 140, y: 288, width: 120, height: 24, phase: 'cyan', movesTo: { x: 400 } },
+        platIdx: 0,
+        x: 140,
+        y: 288,
+        width: 120,
+        height: 24,
+        baseCenterY: 300,
+        frontHex: '#1C8EA6',
+        cavityHex: '#BEE5EE',
+        matterState: 'solid',
+        isWallKick: false,
+        isEphemeral: false,
+        isCracked: false,
+        hasDecay: false,
+        isMoving: true,
+        phase: 'cyan',
+        extrude: 1,
+        animFromExtrude: 1,
+        animToExtrude: 1,
+        animElapsedMs: 110,
+        z2Image: z2Image as never,
+        z3Image: {
+          active: true,
+          setVisible: vi.fn(),
+          setPosition: vi.fn(),
+          setAlpha: vi.fn()
+        } as never,
+        z25ShadowImage: {
+          active: true,
+          setVisible: vi.fn(),
+          setPosition: vi.fn(),
+          setAlpha: vi.fn()
+        } as never,
+        wallFlashUntilMs: 0,
+        plasmaBounceUntilMs: 0
+      }
+    ];
+
+    const qs = new QuantumSystems(ctx);
+
+    // 1. Active & extruded: moving cavity must be hidden (never stuck at spawn)
+    rect.x = 320;
+    rect.y = 300;
+    qs.syncMaquetteVisuals(1000, 16);
+    expect(z2Image.setPosition).toHaveBeenLastCalledWith(260, 288);
+    expect(z2Image.setVisible).toHaveBeenLastCalledWith(false);
+
+    // 2. Phased out & moved further: cavity must track the new rect position and become visible
+    const entry = ctx.maquettePlatforms[0];
+    entry.extrude = 0;
+    entry.animFromExtrude = 0;
+    entry.animToExtrude = 0;
+    rect.x = 410;
+    rect.y = 300;
+    qs.syncMaquetteVisuals(1016, 16);
+    expect(z2Image.setPosition).toHaveBeenLastCalledWith(350, 288);
+    expect(z2Image.setVisible).toHaveBeenLastCalledWith(true);
+    expect(z2Image.setAlpha).toHaveBeenLastCalledWith(0.95);
+
+    // 3. Static Z2 fallback must also skip moving platforms
+    entry.z2Image = null;
+    z2.fillRect.mockClear();
+    qs.syncMaquetteVisuals(1032, 0);
+    expect(z2.fillRect).not.toHaveBeenCalled();
+  });
 });

@@ -1,5 +1,16 @@
 import type Phaser from 'phaser';
 import type { ParticleType } from '../types';
+import {
+  BUMPER_FACE,
+  INK_PRIMARY_HEX,
+  IVORY_CARD_HEX,
+  PLUM_BETA_HEX,
+  SHADOW_TINT,
+  SLATE_DARK_HEX,
+  WALL_KICK_EDGE,
+  WALL_KICK_FACE,
+  drawTwoFacetSpikes
+} from './systems/MaquetteRenderer';
 
 export const PORTAL_TEXTURE_KEY = 'portal';
 export const SPIKE_TEXTURE_KEY = 'spike';
@@ -33,36 +44,39 @@ export const PARTICLE_VISUAL_SPECS: Record<ParticleType, ParticleVisualSpec> = {
     textureKey: 'particle-duplicate',
     shapeId: 'double_rings',
     symbol: '◎',
-    colorHex: '#38bdf8',
-    colorInt: 0x38bdf8,
-    accentInt: 0xe0f2fe
+    colorHex: '#2B9EB3',
+    colorInt: 0x2b9eb3,
+    accentInt: INK_PRIMARY_HEX,
+    darkText: true
   },
   speed: {
     type: 'speed',
     textureKey: 'particle-speed',
     shapeId: 'kinetic_chevrons',
     symbol: '>>',
-    colorHex: '#f43f5e',
-    colorInt: 0xf43f5e,
-    accentInt: 0xffe4e6
+    colorHex: '#C86D2D',
+    colorInt: 0xc86d2d,
+    accentInt: INK_PRIMARY_HEX,
+    darkText: true
   },
   lowGravity: {
     type: 'lowGravity',
     textureKey: 'particle-lowGravity',
     shapeId: 'orbital_arrow_up',
     symbol: '↑',
-    colorHex: '#10b981',
-    colorInt: 0x10b981,
-    accentInt: 0xd1fae5
+    colorHex: '#2E8B6E',
+    colorInt: 0x2e8b6e,
+    accentInt: INK_PRIMARY_HEX,
+    darkText: true
   },
   antiGravity: {
     type: 'antiGravity',
     textureKey: 'particle-antiGravity',
     shapeId: 'orbital_arrow_down',
     symbol: '↓',
-    colorHex: '#06b6d4',
-    colorInt: 0x06b6d4,
-    accentInt: 0xcffafe,
+    colorHex: '#2B7A9B',
+    colorInt: 0x2b7a9b,
+    accentInt: INK_PRIMARY_HEX,
     darkText: true
   },
   tunnel: {
@@ -70,9 +84,9 @@ export const PARTICLE_VISUAL_SPECS: Record<ParticleType, ParticleVisualSpec> = {
     textureKey: 'particle-tunnel',
     shapeId: 'wave_barrier',
     symbol: '~|~',
-    colorHex: '#eab308',
-    colorInt: 0xeab308,
-    accentInt: 0xfef9c3,
+    colorHex: '#C28B22',
+    colorInt: 0xc28b22,
+    accentInt: INK_PRIMARY_HEX,
     darkText: true
   },
   pauli: {
@@ -80,27 +94,29 @@ export const PARTICLE_VISUAL_SPECS: Record<ParticleType, ParticleVisualSpec> = {
     textureKey: 'particle-pauli',
     shapeId: 'opposite_spins',
     symbol: '↑↓',
-    colorHex: '#f97316',
-    colorInt: 0xf97316,
-    accentInt: 0xffedd5
+    colorHex: '#B86B28',
+    colorInt: 0xb86b28,
+    accentInt: INK_PRIMARY_HEX,
+    darkText: true
   },
   timeDilation: {
     type: 'timeDilation',
     textureKey: 'particle-timeDilation',
     shapeId: 'relativistic_hourglass',
     symbol: '⌛',
-    colorHex: '#a855f7',
-    colorInt: 0xa855f7,
-    accentInt: 0xf3e8ff
+    colorHex: '#5D5499',
+    colorInt: 0x5d5499,
+    accentInt: INK_PRIMARY_HEX,
+    darkText: true
   },
   condense: {
     type: 'condense',
     textureKey: 'particle-condense',
     shapeId: 'crystallized_sinusoid',
     symbol: '◇',
-    colorHex: '#14b8a6',
-    colorInt: 0x14b8a6,
-    accentInt: 0xccfbf1,
+    colorHex: '#2A8F88',
+    colorInt: 0x2a8f88,
+    accentInt: INK_PRIMARY_HEX,
     darkText: true
   }
 };
@@ -134,88 +150,148 @@ function createOffscreenGraphics(scene: Phaser.Scene): Phaser.GameObjects.Graphi
   return scene.add.graphics();
 }
 
+function createPortalCanvasTexture(scene: Phaser.Scene): boolean {
+  if (!scene?.textures || typeof scene.textures.createCanvas !== 'function') {
+    return false;
+  }
+  try {
+    if (scene.textures.exists(PORTAL_TEXTURE_KEY)) {
+      return true;
+    }
+    const size = PORTAL_TEXTURE_SIZE;
+    const tex = scene.textures.createCanvas(PORTAL_TEXTURE_KEY, size, size) as unknown as {
+      getContext?: () => CanvasRenderingContext2D | null;
+      canvas?: HTMLCanvasElement;
+      refresh?: () => void;
+    } | null;
+    if (!tex) return false;
+    const ctx =
+      typeof tex.getContext === 'function'
+        ? tex.getContext()
+        : (tex.canvas?.getContext?.('2d') ?? null);
+    if (!ctx) return false;
+
+    const cx = size / 2;
+    const cy = size / 2;
+    ctx.clearRect?.(0, 0, size, size);
+
+    // Recessed circular Z2 cavity + top-left inner shadow + bright bottom-right rim (aligned with 0.56 portalSprite scale -> 33.6 px world)
+    ctx.save?.();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(220, 224, 232, 0.85)';
+    ctx.fill();
+    ctx.clip?.();
+    ctx.shadowColor = 'rgba(38, 42, 54, 0.22)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 4;
+    ctx.strokeStyle = 'rgba(38, 42, 54, 0.24)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 60, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore?.();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx + 1, cy + 1, 59, -0.2, Math.PI * 0.65);
+    ctx.stroke();
+
+    // Outer slate ring (#2F3A4D, 53.5 * 0.56 = 30.0 px world)
+    ctx.strokeStyle = '#2F3A4D';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 53.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Inner cyan ring (#52C4D6, 32 * 0.56 = 17.9 px world)
+    ctx.strokeStyle = '#52C4D6';
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Matte #1F2733 central focal core (10.7 * 0.56 = 6.0 px world)
+    ctx.fillStyle = '#1F2733';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10.7, 0, Math.PI * 2);
+    ctx.fill();
+
+    tex.refresh?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function drawPortalTexture(g: Phaser.GameObjects.Graphics): void {
   const cx = PORTAL_TEXTURE_SIZE / 2;
   const cy = PORTAL_TEXTURE_SIZE / 2;
 
-  // Outer luminous accretion halo
-  g.fillStyle(0x38bdf8, 0.16);
-  g.fillCircle(cx, cy, 58);
+  // Engraved recessed cavity bevel (315° light, aligned with 0.56 portalSprite scale)
+  g.fillStyle(SHADOW_TINT, 0.14);
+  g.fillCircle(cx + 1.5, cy + 1.5, 60);
+  g.lineStyle(1.5, 0xffffff, 0.72);
+  g.strokeCircle(cx + 1, cy + 1, 59);
 
-  // Outer rotating accretion ring (segmented arcs for clear rotational cue)
-  g.lineStyle(5, 0x38bdf8, 0.92);
-  g.beginPath();
-  g.arc(cx, cy, 48, 0.15, Math.PI * 0.85, false);
-  g.strokePath();
+  // Outer engraved slate architectural ring (#2F3A4D)
+  g.lineStyle(5, SLATE_DARK_HEX, 0.94);
+  g.strokeCircle(cx, cy, 53.5);
 
-  g.beginPath();
-  g.arc(cx, cy, 48, Math.PI + 0.15, Math.PI * 1.85, false);
-  g.strokePath();
+  // Secondary inner cyan ring (#52C4D6)
+  g.lineStyle(2.8, WALL_KICK_FACE, 0.94);
+  g.strokeCircle(cx, cy, 32);
 
-  // Secondary inner spectral ring
-  g.lineStyle(2.5, 0xe0f2fe, 0.9);
-  g.strokeCircle(cx, cy, 37);
+  // Matte dial markers on outer ring
+  g.fillStyle(IVORY_CARD_HEX, 0.98);
+  g.fillCircle(cx + 53.5, cy, 4);
+  g.fillCircle(cx - 53.5, cy, 4);
+  g.fillStyle(SLATE_DARK_HEX, 0.95);
+  g.fillCircle(cx + 53.5, cy, 1.8);
+  g.fillCircle(cx - 53.5, cy, 1.8);
 
-  // Accent orbital nodes on the accretion ring
-  g.fillStyle(0xffffff, 0.95);
-  g.fillCircle(cx + 48, cy, 4);
-  g.fillCircle(cx - 48, cy, 4);
+  // Matte core (#1F2733) — zero #050814 / #000000
+  g.fillStyle(INK_PRIMARY_HEX, 0.96);
+  g.fillCircle(cx, cy, 10.7);
 
-  // Dark singularity event horizon core
-  g.fillStyle(0x050814, 0.95);
-  g.fillCircle(cx, cy, 28);
-
-  // Crisp inner horizon rim
-  g.lineStyle(2, 0x7dd3fc, 0.85);
-  g.strokeCircle(cx, cy, 28);
-
-  // Central pinpoint gleam
-  g.fillStyle(0xffffff, 0.65);
-  g.fillCircle(cx, cy, 4.5);
+  // Crisp inner bevel rim
+  g.lineStyle(2, WALL_KICK_FACE, 0.95);
+  g.strokeCircle(cx, cy, 10.7);
 }
 
 function drawSpikeTexture(g: Phaser.GameObjects.Graphics): void {
-  const w = SPIKE_TEXTURE_WIDTH;
-  const h = SPIKE_TEXTURE_HEIGHT;
-  const half = w / 2;
-
-  // Base plasma glow strip
-  g.fillStyle(0xff2a55, 0.35);
-  g.fillRect(0, h - 5, w, 5);
-
-  // Two crisp neon plasma teeth
-  for (let i = 0; i < 2; i++) {
-    const x0 = i * half;
-    const xMid = x0 + half / 2;
-    const x1 = x0 + half;
-
-    g.fillStyle(0xff2a55, 0.96);
-    g.fillTriangle(x0 + 1, h - 1, xMid, 2, x1 - 1, h - 1);
-
-    // Bright inner plasma core ridge
-    g.fillStyle(0xfef08a, 0.72);
-    g.fillTriangle(x0 + half * 0.32, h - 2, xMid, 8, x1 - half * 0.32, h - 2);
-
-    g.lineStyle(2, 0xffaa00, 0.98);
-    g.strokeTriangle(x0 + 1, h - 1, xMid, 2, x1 - 1, h - 1);
-  }
+  drawTwoFacetSpikes(g, 0, 0, SPIKE_TEXTURE_WIDTH, SPIKE_TEXTURE_HEIGHT, 'up', 2);
 }
 
 function drawParticleBadgeFrame(g: Phaser.GameObjects.Graphics, spec: ParticleVisualSpec): void {
   const cx = PARTICLE_TEXTURE_SIZE / 2;
   const cy = PARTICLE_TEXTURE_SIZE / 2;
 
-  // Soft outer aura
-  g.fillStyle(spec.colorInt, 0.22);
-  g.fillCircle(cx, cy, 30);
+  // Soft 315° offset drop shadow (rgba(38, 42, 54, 0.24))
+  g.fillStyle(SHADOW_TINT, 0.12);
+  g.fillCircle(cx + 3.5, cy + 4.5, 26.5);
+  g.fillStyle(SHADOW_TINT, 0.24);
+  g.fillCircle(cx + 2.5, cy + 3.5, 25);
 
-  // High-contrast dark backing disc so glyph pops on any level hue
-  g.fillStyle(0x070d1f, 0.9);
-  g.fillCircle(cx, cy, 25);
+  // Crisp pure white puck face for maximum pop on tinted Z0 backdrops
+  g.fillStyle(0xffffff, 1);
+  g.fillCircle(cx, cy, 24.5);
 
-  // Colored outer ring
-  g.lineStyle(3, spec.colorInt, 0.98);
-  g.strokeCircle(cx, cy, 25);
+  // Subtle top-left bevel highlight
+  if (typeof g.arc === 'function') {
+    g.lineStyle(1.5, 0xffffff, 0.8);
+    g.beginPath();
+    g.arc(cx, cy, 21.5, Math.PI * 0.85, Math.PI * 1.65, false);
+    g.strokePath();
+  }
+
+  // Light-calibrated colored border ring + crisp dark-ink outer rim
+  g.lineStyle(4.2, spec.colorInt, 1);
+  g.strokeCircle(cx, cy, 23.5);
+  g.lineStyle(1.5, INK_PRIMARY_HEX, 0.72);
+  g.strokeCircle(cx, cy, 25.5);
 }
 
 function drawParticleGlyph(g: Phaser.GameObjects.Graphics, spec: ParticleVisualSpec): void {
@@ -226,70 +302,73 @@ function drawParticleGlyph(g: Phaser.GameObjects.Graphics, spec: ParticleVisualS
 
   switch (spec.type) {
     case 'duplicate': {
-      // Interlaced double rings
-      g.lineStyle(3.2, 0xffffff, 0.98);
-      g.strokeCircle(cx - 7, cy, 10.5);
-      g.lineStyle(3.2, spec.accentInt, 0.98);
-      g.strokeCircle(cx + 7, cy, 10.5);
-      g.fillStyle(0xffffff, 0.95);
-      g.fillCircle(cx - 7, cy, 2.5);
-      g.fillCircle(cx + 7, cy, 2.5);
+      // Interlaced double rings (◎)
+      g.lineStyle(3.2, spec.colorInt, 0.98);
+      g.strokeCircle(cx - 6.5, cy, 9.5);
+      g.lineStyle(3.2, spec.accentInt, 0.92);
+      g.strokeCircle(cx + 6.5, cy, 9.5);
+      g.fillStyle(spec.colorInt, 1);
+      g.fillCircle(cx - 6.5, cy, 2.5);
+      g.fillStyle(spec.accentInt, 0.95);
+      g.fillCircle(cx + 6.5, cy, 2.5);
       break;
     }
     case 'speed': {
-      // Kinetic chevrons >>
-      g.lineStyle(4, 0xffffff, 0.98);
-      for (const offset of [-7, 5]) {
+      // Kinetic chevrons (>>)
+      g.lineStyle(4, spec.colorInt, 1);
+      for (const offset of [-6.5, 5]) {
         g.beginPath();
-        g.moveTo(cx + offset - 6, cy - 11);
+        g.moveTo(cx + offset - 5.5, cy - 10);
         g.lineTo(cx + offset + 5, cy);
-        g.lineTo(cx + offset - 6, cy + 11);
+        g.lineTo(cx + offset - 5.5, cy + 10);
         g.strokePath();
       }
       break;
     }
     case 'lowGravity': {
-      // Ascending orbital arrow
-      g.lineStyle(3.5, 0xffffff, 0.98);
-      g.lineBetween(cx, cy + 11, cx, cy - 11);
+      // Ascending orbital arrow (↑)
+      g.lineStyle(3.5, spec.colorInt, 1);
+      g.lineBetween(cx, cy + 10, cx, cy - 11);
       g.beginPath();
-      g.moveTo(cx - 9, cy - 3);
+      g.moveTo(cx - 8.5, cy - 3);
       g.lineTo(cx, cy - 12);
-      g.lineTo(cx + 9, cy - 3);
+      g.lineTo(cx + 8.5, cy - 3);
       g.strokePath();
-      // Orbital arc beneath
-      g.lineStyle(2.5, spec.accentInt, 0.9);
-      g.beginPath();
-      g.arc(cx, cy + 16, 13, Math.PI * 1.18, Math.PI * 1.82, false);
-      g.strokePath();
+      if (typeof g.arc === 'function') {
+        g.lineStyle(2.4, spec.accentInt, 0.72);
+        g.beginPath();
+        g.arc(cx, cy + 15, 12, Math.PI * 1.18, Math.PI * 1.82, false);
+        g.strokePath();
+      }
       break;
     }
     case 'antiGravity': {
-      // Inverted orbital arrow
-      g.lineStyle(3.5, 0xffffff, 0.98);
-      g.lineBetween(cx, cy - 11, cx, cy + 11);
+      // Inverted orbital arrow (↓)
+      g.lineStyle(3.5, spec.colorInt, 1);
+      g.lineBetween(cx, cy - 10, cx, cy + 11);
       g.beginPath();
-      g.moveTo(cx - 9, cy + 3);
+      g.moveTo(cx - 8.5, cy + 3);
       g.lineTo(cx, cy + 12);
-      g.lineTo(cx + 9, cy + 3);
+      g.lineTo(cx + 8.5, cy + 3);
       g.strokePath();
-      // Inverted orbital arc above
-      g.lineStyle(2.5, spec.accentInt, 0.9);
-      g.beginPath();
-      g.arc(cx, cy - 16, 13, Math.PI * 0.18, Math.PI * 0.82, false);
-      g.strokePath();
+      if (typeof g.arc === 'function') {
+        g.lineStyle(2.4, spec.accentInt, 0.72);
+        g.beginPath();
+        g.arc(cx, cy - 15, 12, Math.PI * 0.18, Math.PI * 0.82, false);
+        g.strokePath();
+      }
       break;
     }
     case 'tunnel': {
-      // Wave passing through a vertical barrier
-      g.fillStyle(spec.colorInt, 0.95);
-      g.fillRect(cx - 2.5, cy - 15, 5, 30);
-      g.lineStyle(3.2, 0xffffff, 0.98);
+      // Wave passing through a vertical slate barrier (~|~)
+      g.fillStyle(spec.accentInt, 0.88);
+      g.fillRect(cx - 2, cy - 14, 4, 28);
+      g.lineStyle(3.2, spec.colorInt, 1);
       g.beginPath();
       for (let i = 0; i <= 16; i++) {
         const t = i / 16;
-        const px = cx - 16 + t * 32;
-        const py = cy + Math.sin(t * Math.PI * 2) * 8;
+        const px = cx - 15 + t * 30;
+        const py = cy + Math.sin(t * Math.PI * 2) * 7.5;
         if (i === 0) {
           g.moveTo(px, py);
         } else {
@@ -300,72 +379,68 @@ function drawParticleGlyph(g: Phaser.GameObjects.Graphics, spec: ParticleVisualS
       break;
     }
     case 'pauli': {
-      // Opposite spin arrows ↑↓ repelling
-      g.lineStyle(3.2, 0xffffff, 0.98);
-      // Left arrow up (↑)
-      const lx = cx - 8;
-      g.lineBetween(lx, cy + 11, lx, cy - 11);
+      // Opposite spin arrows (↑↓)
+      g.lineStyle(3.2, spec.colorInt, 1);
+      const lx = cx - 7.5;
+      g.lineBetween(lx, cy + 10, lx, cy - 10);
       g.beginPath();
-      g.moveTo(lx - 5, cy - 5);
-      g.lineTo(lx, cy - 11);
-      g.lineTo(lx + 5, cy - 5);
+      g.moveTo(lx - 4.5, cy - 4.5);
+      g.lineTo(lx, cy - 10);
+      g.lineTo(lx + 4.5, cy - 4.5);
       g.strokePath();
-      // Right arrow down (↓)
-      const rx = cx + 8;
-      g.lineBetween(rx, cy - 11, rx, cy + 11);
+
+      const rx = cx + 7.5;
+      g.lineStyle(3.2, spec.accentInt, 0.92);
+      g.lineBetween(rx, cy - 10, rx, cy + 10);
       g.beginPath();
-      g.moveTo(rx - 5, cy + 5);
-      g.lineTo(rx, cy + 11);
-      g.lineTo(rx + 5, cy + 5);
+      g.moveTo(rx - 4.5, cy + 4.5);
+      g.lineTo(rx, cy + 10);
+      g.lineTo(rx + 4.5, cy + 4.5);
       g.strokePath();
-      // Central repulsion spark ticks
-      g.lineStyle(2, spec.accentInt, 0.95);
+
+      g.lineStyle(2, spec.colorInt, 0.85);
       g.lineBetween(cx, cy - 4, cx, cy + 4);
       break;
     }
     case 'timeDilation': {
-      // Relativistic hourglass / clock
-      g.lineStyle(3, 0xffffff, 0.98);
-      // Top & bottom caps
-      g.lineBetween(cx - 11, cy - 13, cx + 11, cy - 13);
-      g.lineBetween(cx - 11, cy + 13, cx + 11, cy + 13);
-      // Hourglass X-frame
+      // Relativistic hourglass (⌛)
+      g.lineStyle(3, spec.colorInt, 1);
+      g.lineBetween(cx - 10, cy - 12, cx + 10, cy - 12);
+      g.lineBetween(cx - 10, cy + 12, cx + 10, cy + 12);
       g.beginPath();
-      g.moveTo(cx - 9, cy - 13);
-      g.lineTo(cx + 9, cy + 13);
-      g.moveTo(cx + 9, cy - 13);
-      g.lineTo(cx - 9, cy + 13);
+      g.moveTo(cx - 8.5, cy - 12);
+      g.lineTo(cx + 8.5, cy + 12);
+      g.moveTo(cx + 8.5, cy - 12);
+      g.lineTo(cx - 8.5, cy + 12);
       g.strokePath();
-      // Relativistic sand core
-      g.fillStyle(spec.accentInt, 0.9);
-      g.fillTriangle(cx - 5, cy + 11, cx, cy + 3, cx + 5, cy + 11);
+      g.fillStyle(spec.accentInt, 0.86);
+      g.fillTriangle(cx - 4.5, cy + 10.5, cx, cy + 2.5, cx + 4.5, cy + 10.5);
       break;
     }
     case 'condense': {
-      // Crystallized sinusoid (faceted diamond peaks)
-      g.lineStyle(3.2, 0xffffff, 0.98);
+      // Crystallized diamond wave (◇)
+      g.lineStyle(3.2, spec.colorInt, 1);
       g.beginPath();
-      g.moveTo(cx - 16, cy);
-      g.lineTo(cx - 8, cy - 10);
+      g.moveTo(cx - 15, cy);
+      g.lineTo(cx - 7.5, cy - 9);
       g.lineTo(cx, cy);
-      g.lineTo(cx + 8, cy + 10);
-      g.lineTo(cx + 16, cy);
+      g.lineTo(cx + 7.5, cy + 9);
+      g.lineTo(cx + 15, cy);
       g.strokePath();
-      // Crystal facet nodes at peaks
-      g.fillStyle(spec.accentInt, 0.98);
-      g.fillCircle(cx - 8, cy - 10, 3);
-      g.fillCircle(cx, cy, 3);
-      g.fillCircle(cx + 8, cy + 10, 3);
+      g.fillStyle(spec.accentInt, 0.94);
+      g.fillCircle(cx - 7.5, cy - 9, 2.8);
+      g.fillCircle(cx, cy, 2.8);
+      g.fillCircle(cx + 7.5, cy + 9, 2.8);
       break;
     }
   }
 }
 
 /**
- * Procedurally generates and registers all vector/canvas textures at startup:
- * - 'portal': multi-layer luminous singularity ring
- * - 'spike': crisp neon/plasma spike
- * - 8 colorblind-accessible particle glyph textures ('particle-<type>')
+ * Procedurally generates and registers all Maquette Épurée startup textures:
+ * - 'portal': engraved slate/cyan concentric cavity with matte #1F2733 core
+ * - 'spike': 2-facet terracotta pyramids on a neutral base
+ * - 8 light-calibrated sculptural ivory particle pucks ('particle-<type>')
  */
 export function generateProceduralTextures(scene: Phaser.Scene): string[] {
   const registered: string[] = [];
@@ -385,7 +460,11 @@ export function generateProceduralTextures(scene: Phaser.Scene): string[] {
     registered.push(key);
   };
 
-  ensureTexture(PORTAL_TEXTURE_KEY, PORTAL_TEXTURE_SIZE, PORTAL_TEXTURE_SIZE, drawPortalTexture);
+  if (!createPortalCanvasTexture(scene)) {
+    ensureTexture(PORTAL_TEXTURE_KEY, PORTAL_TEXTURE_SIZE, PORTAL_TEXTURE_SIZE, drawPortalTexture);
+  } else {
+    registered.push(PORTAL_TEXTURE_KEY);
+  }
   ensureTexture(SPIKE_TEXTURE_KEY, SPIKE_TEXTURE_WIDTH, SPIKE_TEXTURE_HEIGHT, drawSpikeTexture);
 
   for (const type of ALL_PARTICLE_TYPES) {
@@ -403,12 +482,16 @@ export interface PortalSingularityRenderOptions {
   accentColor: number;
   isLocked: boolean;
   reducedEffects: boolean;
+  isBeta?: boolean;
+  beatPulse?: number;
+  ringPhaseRad?: number;
 }
 
 /**
- * Draws the dynamic multi-layer singularity ring around an exit portal.
- * Opens and brightens with spectral accretion arcs when all gates/plates are unlocked,
- * or displays a sealed containment ring when gates remain closed.
+ * Draws the high-contrast architectural concentric exit portal (Section 3.5.5):
+ * - Recessed Z2 circular cavity + outer slate #2F3A4D ring (2.5 px)
+ * - Inner cyan #52C4D6 (or beta plum #7E4E88) ring (2 px)
+ * - Solid matte focal heart #1F2733 (r = 5-6 px)
  */
 export function drawPortalSingularity(
   g: Phaser.GameObjects.Graphics,
@@ -418,63 +501,80 @@ export function drawPortalSingularity(
   options: PortalSingularityRenderOptions
 ): void {
   const t = timeMs * 0.001;
-  const { primaryColor, accentColor, isLocked, reducedEffects } = options;
+  const { primaryColor, isLocked, reducedEffects } = options;
+  const beatPulse = reducedEffects ? 0 : Math.max(-0.15, Math.min(1, options.beatPulse ?? 0));
+  const isBeta = Boolean(
+    options.isBeta || primaryColor === PLUM_BETA_HEX || primaryColor === 0xec4899
+  );
 
-  const ringColor = isLocked ? 0xf59e0b : primaryColor;
-  const pulse = isLocked ? 0.94 + Math.sin(t * 2.5) * 0.04 : 1 + Math.sin(t * 4.2) * 0.08;
-  const outerRadius = (isLocked ? 30 : 36) * pulse;
-  const innerRadius = (isLocked ? 18 : 22) * pulse;
+  const outerRingColor = isLocked ? BUMPER_FACE : SLATE_DARK_HEX;
+  const accentRingColor = isLocked ? BUMPER_FACE : isBeta ? PLUM_BETA_HEX : WALL_KICK_FACE;
+  const pulse = reducedEffects
+    ? 1
+    : isLocked
+      ? 0.96 + Math.sin(t * 2.2) * 0.03
+      : 1 + Math.sin(t * 3.2) * 0.04;
+  const outerRadius = (isLocked ? 28 : 30) * pulse;
+  const innerRadius = (isLocked ? 16 : 18) * pulse;
+  const coreRadius = 6 * pulse * (1 + beatPulse * 0.14);
 
-  // Outer spectral aura (simplified in FX:LO)
+  // Recessed Z2 circular cavity bevel
+  g.fillStyle(SHADOW_TINT, isLocked ? 0.1 : 0.14);
+  g.fillCircle(x + 1.5, y + 1.5, outerRadius + 5);
+  g.lineStyle(1.5, 0xffffff, 0.72);
+  g.strokeCircle(x + 1, y + 1, outerRadius + 4);
+
+  // Full outer slate ring (#2F3A4D, 2.5 px) + animated slate architectural brackets
+  g.lineStyle(2.5, outerRingColor, 0.98);
+  g.strokeCircle(x, y, outerRadius);
+
   if (!reducedEffects) {
-    g.fillStyle(ringColor, isLocked ? 0.08 : 0.16);
-    g.fillCircle(x, y, outerRadius + 10);
-  }
-
-  // Rotating accretion arcs
-  const rotSpeed = isLocked ? 0.65 : 2.1;
-  const rot = t * rotSpeed;
-  g.lineStyle(isLocked ? 2.5 : 3.5, ringColor, isLocked ? 0.72 : 0.95);
-  if (typeof g.arc === 'function') {
-    g.beginPath();
-    g.arc(x, y, outerRadius, rot, rot + Math.PI * 0.72, false);
-    g.strokePath();
-
-    g.beginPath();
-    g.arc(x, y, outerRadius, rot + Math.PI, rot + Math.PI * 1.72, false);
-    g.strokePath();
-  } else {
-    g.strokeCircle?.(x, y, outerRadius);
-  }
-
-  // Counter-rotating inner spectral ring
-  if (!reducedEffects) {
-    const innerRot = -t * (isLocked ? 0.5 : 2.8);
-    g.lineStyle(2, accentColor, isLocked ? 0.4 : 0.88);
+    const rotSpeed = isLocked ? 0.45 : 1.15;
+    const rot =
+      options.ringPhaseRad !== undefined
+        ? options.ringPhaseRad * (isLocked ? 0.45 : 1)
+        : t * rotSpeed;
+    g.lineStyle(3.2, outerRingColor, 0.94);
     if (typeof g.arc === 'function') {
       g.beginPath();
-      g.arc(x, y, innerRadius + 6, innerRot, innerRot + Math.PI * 1.15, false);
+      g.arc(x, y, outerRadius + 3.5, rot, rot + Math.PI * 0.55, false);
       g.strokePath();
-    } else {
-      g.strokeCircle?.(x, y, innerRadius + 6);
+
+      g.beginPath();
+      g.arc(x, y, outerRadius + 3.5, rot + Math.PI, rot + Math.PI * 1.55, false);
+      g.strokePath();
     }
   }
 
-  // Dark singularity core
-  g.fillStyle(0x050814, 0.94);
-  g.fillCircle(x, y, innerRadius * 0.78);
+  // Full inner cyan ring (#52C4D6, 2 px) + animated counter-rotating highlight arc
+  g.lineStyle(
+    2,
+    isLocked ? BUMPER_FACE : accentRingColor,
+    Math.min(1, 0.92 + Math.max(0, beatPulse) * 0.08)
+  );
+  g.strokeCircle(x, y, innerRadius);
+
+  if (!reducedEffects) {
+    const innerRot =
+      options.ringPhaseRad !== undefined
+        ? -options.ringPhaseRad * (isLocked ? 0.35 : 1.4)
+        : -t * (isLocked ? 0.35 : 1.6);
+    g.lineStyle(2, isLocked ? BUMPER_FACE : isBeta ? 0xd896b8 : WALL_KICK_EDGE, 0.85);
+    if (typeof g.arc === 'function') {
+      g.beginPath();
+      g.arc(x, y, innerRadius - 3.5, innerRot, innerRot + Math.PI * 1.1, false);
+      g.strokePath();
+    }
+  }
+
+  // Solid matte focal heart #1F2733 (r = 5-6 px)
+  g.fillStyle(INK_PRIMARY_HEX, 0.96);
+  g.fillCircle(x, y, coreRadius);
 
   if (isLocked) {
-    // Sealed hexagonal containment bars when gates remain closed
-    g.lineStyle(2, 0xef4444, 0.88);
-    g.strokeCircle(x, y, innerRadius * 0.82);
+    g.lineStyle(2, BUMPER_FACE, 0.92);
+    g.strokeCircle(x, y, coreRadius + 4);
     g.lineBetween(x - 10, y - 10, x + 10, y + 10);
     g.lineBetween(x + 10, y - 10, x - 10, y + 10);
-  } else {
-    // Open bright core gleam
-    g.lineStyle(2, accentColor, 0.92);
-    g.strokeCircle(x, y, innerRadius * 0.82);
-    g.fillStyle(0xffffff, 0.85);
-    g.fillCircle(x, y, 4.5 * pulse);
   }
 }

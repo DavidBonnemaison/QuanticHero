@@ -287,4 +287,47 @@ describe('GhostController', () => {
     expect(ctx.ghostHero?.alpha).toBe(0.4);
     expect(gfx.fillPath).not.toHaveBeenCalled();
   });
+
+  it('renders frosted H4 Nucleus shells (#52C4D6 best cyan / #D9A13B optimal ochre) when heroSkin is nucleus', () => {
+    const gfx = {
+      clear: vi.fn(),
+      setDepth: vi.fn(),
+      fillStyle: vi.fn(),
+      lineStyle: vi.fn(),
+      fillCircle: vi.fn(),
+      strokeCircle: vi.fn(),
+      fillTriangle: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fillPath: vi.fn(),
+      strokePath: vi.fn(),
+      destroy: vi.fn()
+    };
+    const ctx = makeGhostContext();
+    (ctx.add as unknown as { graphics: ReturnType<typeof vi.fn> }).graphics = vi.fn(() => gfx);
+    ctx.personalTrajectory = compressTrajectory([
+      { timeMs: 0, x: 100, y: 400, flipX: false, animState: 'idle' },
+      { timeMs: 500, x: 240, y: 360, flipX: false, animState: 'right' }
+    ]);
+    ctx.authorTrajectory = compressTrajectory([
+      { timeMs: 0, x: 100, y: 400, flipX: false, animState: 'idle' },
+      { timeMs: 400, x: 260, y: 350, flipX: false, animState: 'right' }
+    ]);
+
+    useGameStore.setState({ ghostMode: 'best', heroSkin: 'nucleus' });
+    const controller = new GhostController(ctx);
+    controller.applyGhostMode();
+    ctx.ghostHero?.updateReplay(200);
+    expect(ctx.ghostHero?.alpha).toBe(0);
+    expect(gfx.fillStyle).toHaveBeenCalledWith(0x52c4d6, expect.any(Number));
+    expect(gfx.lineStyle).toHaveBeenCalledWith(expect.any(Number), 0x8fa4b2, expect.any(Number));
+
+    gfx.fillStyle.mockClear();
+    useGameStore.setState({ ghostMode: 'optimal', heroSkin: 'nucleus' });
+    controller.applyGhostMode();
+    ctx.ghostHero?.updateReplay(200);
+    expect(gfx.fillStyle).toHaveBeenCalledWith(0xd9a13b, expect.any(Number));
+  });
 });

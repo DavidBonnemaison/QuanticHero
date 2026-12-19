@@ -3,6 +3,7 @@ import { getNextChronoLoopLevel } from '../../data/chronoLoopLevels';
 import { getNarrativeForLevel } from '../../data/cosmicNarrative';
 import { getLevelMetadata } from '../../data/levels';
 import { getNextSchrodingerLevel } from '../../data/schrodingerLevels';
+import { getCalibratedSpectralLines, getElementSpectroscopy } from '../../data/spectroscopy';
 import { getStrings } from '../../i18n/strings';
 import { getQuantumChallengeLabel } from '../../mechanics/quantumChallenges';
 import { getMedalDisplayInfo } from '../../services/MedalService';
@@ -17,14 +18,34 @@ import {
   formatDuelSeconds
 } from '../../tools/levelCodec';
 import type { IsotopeMedal } from '../../types';
+import { hexToNumber } from './MaquetteRenderer';
 import type { GameSceneContext } from './types';
 
 /**
- * Renders HUD overlays: level entry title banner, diegetic retro toasts,
- * and the in-canvas Element Synthesized end-of-level summary overlay.
+ * Renders light Maquette Épurée HUD overlays (V1.4b / V1.7):
+ * - subtle HUD pulse on level entry (zero central floating title)
+ * - elevated #F6F3EC toast banner
+ * - specimen-plate Element Synthesized victory overlay
+ * - alabaster Pause modal with SKIN toggle
  */
 const activeToastMap = new WeakMap<GameSceneContext, { destroy: () => void }>();
 const activeLevelTitleMap = new WeakMap<GameSceneContext, { destroy: () => void }>();
+
+const DISPLAY_FONT = "'Space Grotesk', 'Inter', sans-serif";
+const MONO_FONT = "'JetBrains Mono', ui-monospace, monospace";
+
+const COLOR_ALABASTER = 0xf3efe6;
+const COLOR_CARD = 0xf6f3ec;
+const COLOR_CAVITY = 0xe4dfd4;
+const COLOR_STONE = 0xe3ddd0;
+const COLOR_SLATE = 0x2f3a4d;
+const COLOR_INK = 0x1f2733;
+const COLOR_BORDER_LIGHT = 0xddd6c8;
+const COLOR_SHADOW = 0x262a36;
+const COLOR_CYAN = 0x52c4d6;
+const COLOR_OCHRE = 0xd9a13b;
+const COLOR_SAGE = 0x2e8b6e;
+const COLOR_DANGER = 0xc94b32;
 
 export function clearActiveOverlays(ctx: GameSceneContext): void {
   const prevToast = activeToastMap.get(ctx);
@@ -48,6 +69,10 @@ export function clearActiveOverlays(ctx: GameSceneContext): void {
   }
 }
 
+/**
+ * Section 6.1 & Checklist 8: no central floating title banner in arena.
+ * Triggers a discreet scale pulse on the Top HUD level identifier instead.
+ */
 export function showLevelTitle(ctx: GameSceneContext): void {
   if (ctx.lastShownLevelId === ctx.levelData.id) {
     return;
@@ -64,46 +89,19 @@ export function showLevelTitle(ctx: GameSceneContext): void {
     activeLevelTitleMap.delete(ctx);
   }
 
-  const camW = ctx.cameras.main.width;
-  const camH = ctx.cameras.main.height;
-  const rawId = String(ctx.levelData.id ?? '');
-  const titleText = rawId.startsWith('daily:')
-    ? `DAILY — ${ctx.levelData.symbol} ${ctx.levelData.atom}`
-    : `${ctx.levelData.id} - ${ctx.levelData.atom}`;
-  const titleY = ctx.levelData?.discoveryBox?.enabled
-    ? Math.max(152, Math.round(camH * 0.24))
-    : Math.round(camH * 0.28);
-
-  const title = ctx.add.text(camW / 2, titleY, titleText, {
-    fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-    fontSize: camW < 480 ? '30px' : '46px',
-    color: ctx.levelData.antiHue,
-    stroke: '#050814',
-    strokeThickness: camW < 480 ? 5 : 7,
-    align: 'center',
-    wordWrap: { width: Math.max(240, camW - 32) }
-  });
-  title.setOrigin(0.5);
-  title.setScrollFactor(0);
-  title.setDepth(90);
-  ctx.hudContainer?.add?.(title);
-
-  const cleanup = () => {
-    if (title?.active !== false) title.destroy?.();
-    if (activeLevelTitleMap.get(ctx) === handle) {
-      activeLevelTitleMap.delete(ctx);
-    }
-  };
-  const handle = { destroy: cleanup };
-  activeLevelTitleMap.set(ctx, handle);
-
-  ctx.tweens.add({
-    targets: title,
-    alpha: 0,
-    delay: 1100,
-    duration: 500,
-    onComplete: cleanup
-  });
+  const reduced = Boolean(useGameStore.getState().reducedEffects);
+  const hudLevelObj = (ctx as unknown as { hudLevelText?: Phaser.GameObjects.Text | null })
+    .hudLevelText;
+  if (!reduced && hudLevelObj && ctx.tweens?.add) {
+    ctx.tweens.add({
+      targets: hudLevelObj,
+      scaleX: 1.06,
+      scaleY: 1.06,
+      duration: 90,
+      yoyo: true,
+      ease: 'Sine.easeOut'
+    });
+  }
 }
 
 export function showRetroToast(ctx: GameSceneContext, message: string): void {
@@ -122,59 +120,56 @@ export function showRetroToast(ctx: GameSceneContext, message: string): void {
   const camW = ctx.cameras?.main?.width || 800;
   const isCompact = camW < 480;
   const startX = camW / 2;
-  const startY = 88;
-  const accentHex = ctx.levelData?.antiHue || '#38bdf8';
-  const accentColor = Number.parseInt(accentHex.replace('#', ''), 16) || 0x38bdf8;
+  const startY = isCompact ? 76 : 84;
   const maxTextW = Math.max(180, camW - 56);
 
   const toast = ctx.add.text(startX, startY, message, {
-    fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-    fontSize: isCompact ? '15px' : '36px',
+    fontFamily: MONO_FONT,
+    fontSize: isCompact ? '13px' : '15px',
     fontStyle: 'bold',
-    color: '#ffffff',
-    stroke: '#050814',
-    strokeThickness: isCompact ? 3 : 5,
+    color: '#1F2733',
     align: 'center',
-    wordWrap: { width: isCompact ? maxTextW : maxTextW * 1.45 }
+    wordWrap: { width: maxTextW }
   });
   toast.setOrigin(0.5);
   toast.setScrollFactor?.(0);
   toast.setAlpha(1);
   toast.setDepth(121);
 
-  if (typeof toast.setScale === 'function') {
-    const targetScale = isCompact ? 1 : 0.65;
-    const fitScale =
-      typeof toast.width === 'number' && toast.width > 0 ? maxTextW / toast.width : 1;
-    const finalScale = Math.min(targetScale, fitScale);
-    if (finalScale < 1) {
-      toast.setScale(finalScale);
-    }
-  }
-
   const measuredW =
     typeof toast.displayWidth === 'number' && toast.displayWidth > 0
       ? toast.displayWidth
       : typeof toast.width === 'number' && toast.width > 0
         ? toast.width
-        : message.length * (isCompact ? 11 : 15);
+        : message.length * (isCompact ? 9 : 11);
   const measuredH =
     typeof toast.displayHeight === 'number' && toast.displayHeight > 0
       ? toast.displayHeight
       : typeof toast.height === 'number' && toast.height > 0
         ? toast.height
-        : 24;
+        : 20;
 
-  const pillWidth = Math.min(camW - 20, Math.max(180, Math.ceil(measuredW + 32)));
-  const pillHeight = Math.max(42, Math.ceil(measuredH + 18));
+  const pillWidth = Math.min(camW - 24, Math.max(180, Math.ceil(measuredW + 30)));
+  const pillHeight = Math.max(36, Math.ceil(measuredH + 14));
+  const pillShadow =
+    typeof ctx.add.rectangle === 'function'
+      ? ctx.add.rectangle(startX + 3, startY + 4, pillWidth, pillHeight, COLOR_SHADOW, 0.16)
+      : null;
+  if (pillShadow) {
+    pillShadow.setOrigin?.(0.5);
+    pillShadow.setScrollFactor?.(0);
+    pillShadow.setDepth?.(119);
+    ctx.hudContainer?.add?.(pillShadow);
+  }
+
   const pill =
     typeof ctx.add.rectangle === 'function'
-      ? ctx.add.rectangle(startX, startY, pillWidth, pillHeight, 0x050814, 0.88)
+      ? ctx.add.rectangle(startX, startY, pillWidth, pillHeight, COLOR_CARD, 0.98)
       : null;
   if (pill) {
     pill.setOrigin?.(0.5);
     pill.setScrollFactor?.(0);
-    pill.setStrokeStyle?.(2, accentColor, 0.95);
+    pill.setStrokeStyle?.(2, COLOR_SLATE, 0.92);
     pill.setDepth?.(120);
     ctx.hudContainer?.add?.(pill);
   }
@@ -183,6 +178,7 @@ export function showRetroToast(ctx: GameSceneContext, message: string): void {
   const cleanup = () => {
     if (toast?.active !== false) toast.destroy?.();
     if (pill && pill.active !== false) pill.destroy?.();
+    if (pillShadow && pillShadow.active !== false) pillShadow.destroy?.();
     if (activeToastMap.get(ctx) === handle) {
       activeToastMap.delete(ctx);
     }
@@ -190,16 +186,74 @@ export function showRetroToast(ctx: GameSceneContext, message: string): void {
   const handle = { destroy: cleanup };
   activeToastMap.set(ctx, handle);
 
-  const targets = pill ? [pill, toast] : [toast];
+  const targets = [pillShadow, pill, toast].filter(Boolean);
   ctx.tweens.add({
     targets,
-    y: startY - 12,
+    y: startY - 8,
     alpha: 0,
-    delay: 1600,
-    duration: 600,
+    delay: 1100,
+    duration: 420,
     ease: 'Cubic.easeOut',
     onComplete: cleanup
   });
+}
+
+function drawChamferedButton(
+  ctx: GameSceneContext,
+  overlay: Phaser.GameObjects.Container,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  label: string,
+  opts: {
+    bg: number;
+    textHex: string;
+    border?: number;
+    fontSize?: string;
+    onClick: (btn: Phaser.GameObjects.Text) => void;
+  }
+): Phaser.GameObjects.Text {
+  type PhaserPointerEvent = { stopPropagation?: () => void } | undefined;
+
+  if (typeof ctx.add.rectangle === 'function') {
+    const shadow = ctx.add.rectangle(x + 2, y + 3, w, h, COLOR_SHADOW, 0.14);
+    shadow.setScrollFactor?.(0);
+    overlay.add(shadow);
+
+    const bgRect = ctx.add.rectangle(x, y, w, h, opts.bg, 1);
+    bgRect.setScrollFactor?.(0);
+    bgRect.setStrokeStyle?.(1.5, opts.border ?? COLOR_SLATE, opts.border ? 0.9 : 0.25);
+    bgRect.setInteractive?.({ useHandCursor: true });
+    bgRect.on?.(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        opts.onClick(btn);
+      }
+    );
+    overlay.add(bgRect);
+  }
+
+  const btn = ctx.add.text(x, y, label, {
+    fontFamily: DISPLAY_FONT,
+    fontSize: opts.fontSize ?? '14px',
+    fontStyle: 'bold',
+    color: opts.textHex,
+    align: 'center',
+    wordWrap: { width: Math.max(80, w - 12) }
+  });
+  btn.setOrigin(0.5);
+  btn.setScrollFactor?.(0);
+  btn.setInteractive({ useHandCursor: true });
+  btn.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
+    ctx.uiPointerConsumed = true;
+    ev?.stopPropagation?.();
+    opts.onClick(btn);
+  });
+  overlay.add(btn);
+  return btn;
 }
 
 export function showLevelCompleteOverlay(
@@ -235,7 +289,7 @@ export function showLevelCompleteOverlay(
 
   type PhaserPointerEvent = { stopPropagation?: () => void } | undefined;
 
-  const backdrop = ctx.add.rectangle(camW / 2, camH / 2, camW, camH, 0x050814, 0.72);
+  const backdrop = ctx.add.rectangle(camW / 2, camH / 2, camW, camH, COLOR_ALABASTER, 0.84);
   backdrop.setScrollFactor?.(0);
   backdrop.setInteractive();
   backdrop.on('pointerdown', () => {
@@ -247,18 +301,30 @@ export function showLevelCompleteOverlay(
   });
   overlay.add(backdrop);
 
-  const cardW = Math.min(620, camW - 36);
-  const isCompact = cardW < 520;
-  const cardH = activeDuel ? (isCompact ? 452 : 384) : isCompact ? 428 : 362;
-  const cardBg = ctx.add.rectangle(camW / 2, camH / 2, cardW, cardH, 0x0b0f19, 0.94);
+  const cardW = Math.min(540, camW - 28);
+  const isCompact = cardW < 460;
+  const cardH = Math.min(camH - 36, activeDuel ? (isCompact ? 480 : 420) : isCompact ? 500 : 440);
+  const cx = camW / 2;
+  const cy = camH / 2;
+
+  const cardShadow = ctx.add.rectangle(cx + 5, cy + 7, cardW, cardH, COLOR_SHADOW, 0.16);
+  cardShadow.setScrollFactor?.(0);
+  overlay.add(cardShadow);
+
+  const cardBg = ctx.add.rectangle(cx, cy, cardW, cardH, COLOR_CARD, 0.99);
   cardBg.setScrollFactor?.(0);
-  cardBg.setStrokeStyle(2, activeDuel ? 0xfbbf24 : 0x00e5ff, 0.9);
+  cardBg.setStrokeStyle?.(2, COLOR_SLATE, 0.92);
   cardBg.setInteractive();
   cardBg.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
     ctx.uiPointerConsumed = true;
     ev?.stopPropagation?.();
   });
   overlay.add(cardBg);
+
+  const innerFrame = ctx.add.rectangle(cx, cy, cardW - 10, cardH - 10, COLOR_CARD, 0);
+  innerFrame.setScrollFactor?.(0);
+  innerFrame.setStrokeStyle?.(1, COLOR_BORDER_LIGHT, 1);
+  overlay.add(innerFrame);
 
   const buildCurrentDuelPayload = () => {
     const latestStore = useGameStore.getState();
@@ -326,16 +392,28 @@ export function showLevelCompleteOverlay(
     const sign = deltaMs < 0 ? '-' : '+';
     const deltaStr = `${sign}${(Math.abs(deltaMs) / 1000).toFixed(2)}s`;
 
+    const verdictBanner = ctx.add.rectangle(
+      cx,
+      cy - cardH / 2 + 44,
+      cardW - 36,
+      44,
+      isVictory ? COLOR_SAGE : COLOR_DANGER,
+      1
+    );
+    verdictBanner.setScrollFactor?.(0);
+    overlay.add(verdictBanner);
+
     const verdictText = ctx.add.text(
-      camW / 2,
-      camH / 2 - (isCompact ? 182 : 148),
+      cx,
+      cy - cardH / 2 + 44,
       isVictory ? t.duel.victoryBadge(deltaStr) : t.duel.defeatBadge(deltaStr),
       {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '30px' : '38px',
-        color: isVictory ? '#34d399' : '#f87171',
+        fontFamily: DISPLAY_FONT,
+        fontSize: isCompact ? '18px' : '22px',
+        fontStyle: 'bold',
+        color: '#F6F3EC',
         align: 'center',
-        wordWrap: { width: cardW - 24 }
+        wordWrap: { width: cardW - 48 }
       }
     );
     verdictText.setOrigin(0.5);
@@ -343,8 +421,8 @@ export function showLevelCompleteOverlay(
     overlay.add(verdictText);
 
     const subtitleText = ctx.add.text(
-      camW / 2,
-      camH / 2 - (isCompact ? 142 : 108),
+      cx,
+      cy - cardH / 2 + 94,
       isVictory
         ? t.duel.youBeat(activeDuel.challengerName, deltaStr)
         : t.duel.rivalTime(
@@ -352,11 +430,12 @@ export function showLevelCompleteOverlay(
             formatDuelSeconds(activeDuel.challengerTimeMs)
           ),
       {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '18px' : '24px',
-        color: '#fbbf24',
+        fontFamily: MONO_FONT,
+        fontSize: isCompact ? '14px' : '16px',
+        fontStyle: 'bold',
+        color: '#1F2733',
         align: 'center',
-        wordWrap: { width: cardW - 24 }
+        wordWrap: { width: cardW - 36 }
       }
     );
     subtitleText.setOrigin(0.5);
@@ -365,174 +444,120 @@ export function showLevelCompleteOverlay(
 
     const medalInfo = getMedalDisplayInfo(medal, locale);
     const statsText = ctx.add.text(
-      camW / 2,
-      camH / 2 - (isCompact ? 102 : 70),
-      `${formatScore(elapsedMs)}  •  ${t.hud.jumps(ctx.jumpCount)}  •  ${medalInfo.symbol} ${medalInfo.shortLabel}`,
+      cx,
+      cy - cardH / 2 + 132,
+      `${formatScore(elapsedMs)}  ·  ${t.hud.jumps(ctx.jumpCount)}  ·  ${medalInfo.symbol} ${medalInfo.shortLabel}`,
       {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '16px' : '21px',
-        color: '#f8fafc',
+        fontFamily: MONO_FONT,
+        fontSize: isCompact ? '13px' : '15px',
+        color: '#596270',
         align: 'center',
-        wordWrap: { width: cardW - 24 }
+        wordWrap: { width: cardW - 36 }
       }
     );
     statsText.setOrigin(0.5);
     statsText.setScrollFactor?.(0);
     overlay.add(statsText);
 
-    const revengeBtn = ctx.add.text(
-      camW / 2,
-      camH / 2 - (isCompact ? 22 : 8),
+    const btnW = Math.min(280, cardW - 48);
+    drawChamferedButton(
+      ctx,
+      overlay,
+      cx,
+      cy + 14,
+      btnW,
+      46,
       isVictory ? `⚔ ${t.duel.sendRevengeLink}` : `⚔ ${t.duel.challengeFriend.toUpperCase()}`,
       {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '22px' : '28px',
-        color: '#050814',
-        backgroundColor: '#fbbf24',
-        padding: { x: 18, y: 10 },
-        wordWrap: { width: cardW - 32 }
+        bg: COLOR_OCHRE,
+        textHex: '#1F2733',
+        border: COLOR_SLATE,
+        fontSize: isCompact ? '13px' : '15px',
+        onClick: () => openDuelShare(isVictory)
       }
     );
-    revengeBtn.setOrigin(0.5);
-    revengeBtn.setScrollFactor?.(0);
-    revengeBtn.setInteractive({ useHandCursor: true });
-    revengeBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        openDuelShare(isVictory);
-      }
-    );
-    overlay.add(revengeBtn);
 
-    const duelShareCardBtn = ctx.add.text(
-      camW / 2,
-      camH / 2 + (isCompact ? 54 : 58),
-      `🖼 ${t.hud.shareCardButton}`,
-      {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '19px' : '21px',
-        color: '#00e5ff',
-        backgroundColor: '#0c233c',
-        padding: { x: 14, y: 6 },
-        wordWrap: { width: cardW - 32 }
-      }
-    );
-    duelShareCardBtn.setOrigin(0.5);
-    duelShareCardBtn.setScrollFactor?.(0);
-    duelShareCardBtn.setInteractive({ useHandCursor: true });
-    duelShareCardBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        triggerShareCard();
-      }
-    );
-    overlay.add(duelShareCardBtn);
+    drawChamferedButton(ctx, overlay, cx, cy + 74, btnW, 42, `↓ ${t.hud.shareCardButton}`, {
+      bg: COLOR_STONE,
+      textHex: '#1F2733',
+      border: COLOR_SLATE,
+      fontSize: '13px',
+      onClick: triggerShareCard
+    });
 
-    const rematchBtn = ctx.add.text(
-      camW / 2 - (isCompact ? 76 : 96),
-      camH / 2 + (isCompact ? 132 : 124),
+    const halfBtnW = Math.floor((btnW - 12) / 2);
+    drawChamferedButton(
+      ctx,
+      overlay,
+      cx - halfBtnW / 2 - 6,
+      cy + 136,
+      halfBtnW,
+      42,
       `↻ ${t.duel.rematch.toUpperCase()}`,
       {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '20px' : '22px',
-        color: '#00ffcc',
-        backgroundColor: '#083344',
-        padding: { x: 12, y: 6 }
-      }
-    );
-    rematchBtn.setOrigin(0.5);
-    rematchBtn.setScrollFactor?.(0);
-    rematchBtn.setInteractive({ useHandCursor: true });
-    rematchBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        useGameStore.getState().setPendingDuelShare(null);
-        if (ctx.levelCompleteOverlay) {
-          ctx.levelCompleteOverlay.destroy();
-          ctx.levelCompleteOverlay = null;
+        bg: COLOR_SLATE,
+        textHex: '#F6F3EC',
+        fontSize: '13px',
+        onClick: () => {
+          useGameStore.getState().setPendingDuelShare(null);
+          if (ctx.levelCompleteOverlay) {
+            ctx.levelCompleteOverlay.destroy();
+            ctx.levelCompleteOverlay = null;
+          }
+          ctx.isLevelCompleted = false;
+          ctx.canAdvanceLevel = false;
+          ctx.quickRespawn();
         }
-        ctx.isLevelCompleted = false;
-        ctx.canAdvanceLevel = false;
-        ctx.quickRespawn();
       }
     );
-    overlay.add(rematchBtn);
 
-    const exitBtn = ctx.add.text(
-      camW / 2 + (isCompact ? 76 : 96),
-      camH / 2 + (isCompact ? 132 : 124),
+    drawChamferedButton(
+      ctx,
+      overlay,
+      cx + halfBtnW / 2 + 6,
+      cy + 136,
+      halfBtnW,
+      42,
       t.hud.levelsButton,
       {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '20px' : '22px',
-        color: '#cbd5e1',
-        backgroundColor: '#1e293b',
-        padding: { x: 12, y: 6 }
-      }
-    );
-    exitBtn.setOrigin(0.5);
-    exitBtn.setScrollFactor?.(0);
-    exitBtn.setInteractive({ useHandCursor: true });
-    exitBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        soundManager.stopBgm();
-        const s = useGameStore.getState();
-        s.setSharedLevel(null);
-        s.setActiveDuel(null);
-        s.setPendingDuelShare(null);
-        try {
-          ctx.game.destroy(true);
-        } catch {
-          // safe
+        bg: COLOR_CARD,
+        textHex: '#1F2733',
+        border: COLOR_SLATE,
+        fontSize: '13px',
+        onClick: () => {
+          soundManager.stopBgm();
+          const s = useGameStore.getState();
+          s.setSharedLevel(null);
+          s.setActiveDuel(null);
+          s.setPendingDuelShare(null);
+          try {
+            ctx.game.destroy(true);
+          } catch {
+            // safe
+          }
+          window.game = null;
+          push('/levels');
         }
-        window.game = null;
-        push('/levels');
       }
     );
-    overlay.add(exitBtn);
   } else {
     const symbol = ctx.levelData.symbol || '?';
     const atom = ctx.levelData.atom || 'Element';
-    const wrapW = Math.max(200, cardW - 32);
-    type StackedItem =
-      | {
-          kind: 'single';
-          obj: Phaser.GameObjects.Text;
-          fallbackH: number;
-          gapAfter: number;
-        }
-      | {
-          kind: 'row';
-          left: Phaser.GameObjects.Text;
-          right: Phaser.GameObjects.Text;
-          fallbackH: number;
-          gapAfter: number;
-        }
-      | {
-          kind: 'map';
-          obj: Phaser.GameObjects.Graphics;
-          fallbackH: number;
-          gapAfter: number;
-        };
-    const stacked: StackedItem[] = [];
+    const wrapW = Math.max(200, cardW - 36);
+    const specInfo = getElementSpectroscopy(symbol || ctx.levelData.id || 1);
+    const zNum = specInfo.z;
+    const spectralLines = getCalibratedSpectralLines(zNum);
+    let cursorY = cy - cardH / 2 + 24;
 
     const headerText = ctx.add.text(
-      camW / 2,
-      camH / 2 - 140,
+      cx,
+      cursorY,
       t.hud.elementSynthesized(symbol, atom.toUpperCase()),
       {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '15px' : '21px',
-        color: '#00e5ff',
+        fontFamily: DISPLAY_FONT,
+        fontSize: isCompact ? '14px' : '17px',
+        fontStyle: 'bold',
+        color: '#1F2733',
         align: 'center',
         wordWrap: { width: wrapW }
       }
@@ -540,8 +565,105 @@ export function showLevelCompleteOverlay(
     headerText.setOrigin(0.5);
     headerText.setScrollFactor?.(0);
     overlay.add(headerText);
-    stacked.push({ kind: 'single', obj: headerText, fallbackH: isCompact ? 34 : 30, gapAfter: 8 });
+    cursorY += isCompact ? 28 : 30;
 
+    // Calibrated spectral bar on recessed track (V1.4b)
+    if (typeof ctx.add.graphics === 'function') {
+      const specGfx = ctx.add.graphics();
+      specGfx.setScrollFactor?.(0);
+      const barW = Math.min(wrapW - 12, 340);
+      const barH = 12;
+      const barX = cx - barW / 2;
+      const barY = cursorY - barH / 2;
+      specGfx.fillStyle(COLOR_CAVITY, 1);
+      specGfx.fillRect(barX, barY, barW, barH);
+      specGfx.lineStyle(1, COLOR_BORDER_LIGHT, 1);
+      specGfx.strokeRect?.(barX, barY, barW, barH);
+      for (const line of spectralLines) {
+        const lx = barX + 4 + line.position * (barW - 8);
+        specGfx.fillStyle(hexToNumber(line.color), 0.96);
+        specGfx.fillRect(lx - 1.5, barY + 1, 3, barH - 2);
+      }
+      overlay.add(specGfx);
+    }
+    cursorY += 18;
+
+    // Recessed trajectory plateau (V1.4b)
+    const mapW = Math.min(wrapW, 420);
+    const mapH = isCompact ? 116 : 128;
+    const mapLeft = Math.round(cx - mapW / 2);
+    const mapTop = Math.round(cursorY);
+    if (typeof ctx.add.graphics === 'function') {
+      const mapGfx = ctx.add.graphics();
+      mapGfx.setScrollFactor?.(0);
+      mapGfx.fillStyle(COLOR_CAVITY, 1);
+      mapGfx.fillRect(mapLeft, mapTop, mapW, mapH);
+      // Inner top-left shadow + bottom-right bright rim
+      mapGfx.fillStyle(COLOR_SHADOW, 0.14);
+      mapGfx.fillRect(mapLeft, mapTop, mapW, 3);
+      mapGfx.fillRect(mapLeft, mapTop, 3, mapH);
+      mapGfx.lineStyle(1, 0xffffff, 0.8);
+      mapGfx.lineBetween?.(mapLeft, mapTop + mapH, mapLeft + mapW, mapTop + mapH);
+      mapGfx.lineBetween?.(mapLeft + mapW, mapTop, mapLeft + mapW, mapTop + mapH);
+
+      const lvlW = Math.max(1, ctx.levelData.width || 800);
+      const lvlH = Math.max(1, ctx.levelData.height || 600);
+      const pad = 12;
+      const scale = Math.min((mapW - pad * 2) / lvlW, (mapH - pad * 2) / lvlH);
+      const offX = mapLeft + (mapW - lvlW * scale) / 2;
+      const offY = mapTop + (mapH - lvlH * scale) / 2;
+      const mx = (wx: number) => offX + wx * scale;
+      const my = (wy: number) => offY + wy * scale;
+
+      for (const p of ctx.levelData.platforms ?? []) {
+        const pColor =
+          p.phase === 'cyan' ? COLOR_CYAN : p.phase === 'magenta' ? 0x9a3d94 : 0xcfc8ba;
+        mapGfx.fillStyle(pColor, 0.72);
+        mapGfx.fillRect(
+          mx(p.x),
+          my(p.y),
+          Math.max(3, p.width * scale),
+          Math.max(2, p.height * scale)
+        );
+      }
+
+      const frames = ctx.ghostRecorder?.getFrames?.() ?? [];
+      if (frames.length >= 2) {
+        // Double stroke: slate core + ochre speed accent (V1.4b)
+        mapGfx.lineStyle(3.2, COLOR_SLATE, 0.95);
+        mapGfx.beginPath();
+        mapGfx.moveTo(mx(frames[0].x), my(frames[0].y));
+        for (let i = 1; i < frames.length; i++) {
+          mapGfx.lineTo(mx(frames[i].x), my(frames[i].y));
+        }
+        mapGfx.strokePath();
+
+        mapGfx.lineStyle(1.4, COLOR_OCHRE, 0.95);
+        mapGfx.beginPath();
+        mapGfx.moveTo(mx(frames[0].x), my(frames[0].y));
+        for (let i = 1; i < frames.length; i++) {
+          mapGfx.lineTo(mx(frames[i].x), my(frames[i].y));
+        }
+        mapGfx.strokePath();
+      }
+
+      const startPos = ctx.levelData.player?.position;
+      if (startPos) {
+        mapGfx.fillStyle(COLOR_CYAN, 1);
+        mapGfx.fillCircle(mx(startPos.x), my(startPos.y), 3.5);
+      }
+      const doorPos = ctx.levelData.door;
+      if (doorPos) {
+        mapGfx.lineStyle(2, COLOR_SLATE, 0.92);
+        mapGfx.strokeCircle(mx(doorPos.x - 48), my(doorPos.y - 64), 6);
+        mapGfx.lineStyle(1.5, COLOR_CYAN, 0.95);
+        mapGfx.strokeCircle(mx(doorPos.x - 48), my(doorPos.y - 64), 3.2);
+      }
+      overlay.add(mapGfx);
+    }
+    cursorY += mapH + 18;
+
+    // Telemetry + 3 flat geometric brass stars (V1.4b)
     let deltaLabel = t.hud.newRecord;
     if (prevBestMs > 0) {
       const diffSec = (elapsedMs - prevBestMs) / 1000;
@@ -549,66 +671,62 @@ export function showLevelCompleteOverlay(
       deltaLabel = `${sign}${Math.abs(diffSec).toFixed(2)}s`;
     }
 
-    const medalInfo = getMedalDisplayInfo(medal, locale);
-    const statsText = ctx.add.text(
-      camW / 2,
-      camH / 2 - 102,
-      `${formatScore(elapsedMs)} · ${t.hud.rec} ${formatScore(bestMs)} · ${deltaLabel}`,
+    const starCount = medal === 'gold' ? 3 : medal === 'silver' ? 2 : 1;
+    const starsStr = `${'★'.repeat(starCount)}${'☆'.repeat(3 - starCount)}`;
+    const timeText = ctx.add.text(
+      cx,
+      cursorY,
+      `${formatScore(elapsedMs)}  ·  ${starsStr}  ·  ${t.hud.jumps(ctx.jumpCount)}`,
       {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '12px' : '16px',
-        color: prevBestMs === 0 || elapsedMs <= prevBestMs ? '#34d399' : '#f8fafc',
+        fontFamily: MONO_FONT,
+        fontSize: isCompact ? '14px' : '16px',
+        fontStyle: 'bold',
+        color: '#1F2733',
         align: 'center',
         wordWrap: { width: wrapW }
       }
     );
-    statsText.setOrigin(0.5);
-    statsText.setScrollFactor?.(0);
-    overlay.add(statsText);
-    stacked.push({ kind: 'single', obj: statsText, fallbackH: isCompact ? 26 : 22, gapAfter: 6 });
+    timeText.setOrigin(0.5);
+    timeText.setScrollFactor?.(0);
+    overlay.add(timeText);
+    cursorY += 22;
+
+    const subStats = ctx.add.text(
+      cx,
+      cursorY,
+      `${t.hud.rec} ${formatScore(bestMs)} · ${deltaLabel}`,
+      {
+        fontFamily: MONO_FONT,
+        fontSize: '12px',
+        color: prevBestMs === 0 || elapsedMs <= prevBestMs ? '#2E8B6E' : '#596270',
+        align: 'center',
+        wordWrap: { width: wrapW }
+      }
+    );
+    subStats.setOrigin(0.5);
+    subStats.setScrollFactor?.(0);
+    overlay.add(subStats);
+    cursorY += 22;
 
     const isCoherentRun = ctx.coherenceSystem?.isCoherentRun?.() ?? false;
     const styleScore = ctx.coherenceSystem?.getStyleScore?.() ?? 0;
-
-    const medalText = ctx.add.text(
-      camW / 2,
-      camH / 2 - 74,
-      `${medalInfo.symbol} ${medalInfo.label.toUpperCase()} · ${t.hud.jumps(ctx.jumpCount)}`,
-      {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '11px' : '14px',
-        color: medalInfo.color,
-        align: 'center',
-        wordWrap: { width: wrapW }
-      }
-    );
-    medalText.setOrigin(0.5);
-    medalText.setScrollFactor?.(0);
-    overlay.add(medalText);
-    stacked.push({
-      kind: 'single',
-      obj: medalText,
-      fallbackH: 20,
-      gapAfter: isCoherentRun ? 6 : 8
-    });
-
     if (isCoherentRun) {
-      const coherentLabel =
-        styleScore > 0 ? `⚡ COHERENT RUN · FLOW ${styleScore}` : '⚡ COHERENT RUN';
-      const coherentBadge = ctx.add.text(camW / 2, camH / 2 - 48, coherentLabel, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '12px' : '15px',
-        color: '#fbbf24',
-        align: 'center',
-        wordWrap: { width: wrapW }
+      const coherentLabel = styleScore > 0 ? `COHERENT RUN · FLOW ${styleScore}` : 'COHERENT RUN';
+      const coherentBadge = ctx.add.text(cx, cursorY, coherentLabel, {
+        fontFamily: MONO_FONT,
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#1F2733',
+        backgroundColor: '#D9A13B',
+        padding: { x: 8, y: 3 }
       });
       coherentBadge.setOrigin(0.5);
       coherentBadge.setScrollFactor?.(0);
       overlay.add(coherentBadge);
-      stacked.push({ kind: 'single', obj: coherentBadge, fallbackH: 20, gapAfter: 8 });
+      cursorY += 24;
     }
 
-    // Spec-04: 3 Objectives (Clear, Gold Medal, and optional localized Quantum Challenge)
+    // Unified 3 objectives (✓ Clear / ★ Gold / ◆ Challenge)
     const numericLevelId = Number(ctx.levelData.id);
     const savedScore =
       Number.isFinite(numericLevelId) && numericLevelId > 0
@@ -622,32 +740,26 @@ export function showLevelCompleteOverlay(
         ? formatScore(ctx.levelData.parTimeMs)
         : undefined;
 
-    const objectiveRows: Array<{ label: string; achieved: boolean; color: string }> = [
+    const objRows: Array<{ label: string; color: string }> = [
+      { label: `✓ ${t.hud.objectiveClear}`, color: '#2E8B6E' },
       {
-        label: `✓ ● ${t.hud.objectiveClear}`,
-        achieved: true,
-        color: '#34d399'
-      },
-      {
-        label: `${isGoldDone ? '✓' : '○'} ★ ${t.hud.objectiveGold(parTimeFormatted)}`,
-        achieved: isGoldDone,
-        color: isGoldDone ? '#fbbf24' : '#94a3b8'
+        label: `★ ${t.hud.objectiveGold(parTimeFormatted)}`,
+        color: isGoldDone ? '#B07D20' : '#8C877B'
       }
     ];
     if (challengeSpec) {
       const challengeLabel = getQuantumChallengeLabel(challengeSpec, locale);
-      objectiveRows.push({
-        label: `${isChallengeDone ? '✓' : '○'} ◆ ${t.hud.objectiveChallengePrefix} ${challengeLabel}`,
-        achieved: isChallengeDone,
-        color: isChallengeDone ? '#00e5ff' : '#94a3b8'
+      objRows.push({
+        label: `◆ ${t.hud.objectiveChallengePrefix} ${challengeLabel}`,
+        color: isChallengeDone ? '#1C8EA6' : '#8C877B'
       });
     }
 
-    objectiveRows.forEach((row, idx) => {
-      const isLastRow = idx === objectiveRows.length - 1;
-      const objText = ctx.add.text(camW / 2, camH / 2 - 20, row.label, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '11px' : '13px',
+    for (const row of objRows) {
+      const objText = ctx.add.text(cx, cursorY, row.label, {
+        fontFamily: MONO_FONT,
+        fontSize: '11px',
+        fontStyle: 'bold',
         color: row.color,
         align: 'center',
         wordWrap: { width: wrapW }
@@ -655,117 +767,64 @@ export function showLevelCompleteOverlay(
       objText.setOrigin(0.5);
       objText.setScrollFactor?.(0);
       overlay.add(objText);
-      if (row.achieved && !store.reducedEffects && ctx.tweens?.add) {
-        objText.setScale?.(0.85);
-        ctx.tweens.add({
-          targets: objText,
-          scale: 1,
-          delay: 120 + idx * 90,
-          duration: 240,
-          ease: 'Back.easeOut'
-        });
-      }
-      stacked.push({
-        kind: 'single',
-        obj: objText,
-        fallbackH: idx === 2 ? 26 : 18,
-        gapAfter: isLastRow ? 10 : 4
-      });
-    });
-
-    const currentLvl = Number(ctx.levelData.id) || 1;
-    const narrativeLines = getNarrativeForLevel(currentLvl).slice(0, 2);
-
-    const narrativeText = ctx.add.text(camW / 2, camH / 2 - 20, narrativeLines.join('\n'), {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: isCompact ? '11px' : '13px',
-      color: '#cbd5e1',
-      align: 'center',
-      wordWrap: { width: wrapW }
-    });
-    narrativeText.setOrigin(0.5);
-    narrativeText.setScrollFactor?.(0);
-    overlay.add(narrativeText);
-    stacked.push({
-      kind: 'single',
-      obj: narrativeText,
-      fallbackH: isCompact ? 42 : 38,
-      gapAfter: 10
-    });
-
-    // Quantum Trajectory Minimap
-    const mapW = Math.max(180, wrapW);
-    const mapH = isCompact ? 64 : 84;
-    let mapGfx: Phaser.GameObjects.Graphics | null = null;
-    if (typeof ctx.add.graphics === 'function') {
-      mapGfx = ctx.add.graphics();
-      mapGfx.setScrollFactor?.(0);
-      overlay.add(mapGfx);
-      stacked.push({
-        kind: 'map',
-        obj: mapGfx,
-        fallbackH: mapH,
-        gapAfter: 10
-      });
+      cursorY += 17;
     }
 
-    const challengeBtn = ctx.add.text(
-      camW / 2,
-      camH / 2 + 98,
+    const currentLvl = Number(ctx.levelData.id) || 1;
+    const narrativeLine = getNarrativeForLevel(currentLvl)[0] ?? '';
+    if (narrativeLine) {
+      const narrativeText = ctx.add.text(cx, cursorY + 4, narrativeLine, {
+        fontFamily: "'Inter', sans-serif",
+        fontSize: '11px',
+        color: '#596270',
+        align: 'center',
+        wordWrap: { width: wrapW }
+      });
+      narrativeText.setOrigin(0.5);
+      narrativeText.setScrollFactor?.(0);
+      overlay.add(narrativeText);
+      cursorY += 24;
+    }
+
+    // Bottom action buttons anchored cleanly inside card
+    const bottomRowY = cy + cardH / 2 - 30;
+    const upperRowY = bottomRowY - 46;
+    const halfW = Math.floor((wrapW - 10) / 2);
+
+    drawChamferedButton(
+      ctx,
+      overlay,
+      cx - halfW / 2 - 5,
+      upperRowY,
+      halfW,
+      36,
       `⚔ ${t.duel.challengeFriend.toUpperCase()}`,
       {
-        fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-        fontSize: isCompact ? '11px' : '14px',
-        color: '#fbbf24',
-        backgroundColor: '#422006',
-        align: 'center',
-        padding: { x: isCompact ? 8 : 12, y: 7 },
-        wordWrap: { width: isCompact ? Math.floor(wrapW * 0.48) : wrapW - 12 }
+        bg: COLOR_OCHRE,
+        textHex: '#1F2733',
+        border: COLOR_SLATE,
+        fontSize: isCompact ? '11px' : '12px',
+        onClick: () => openDuelShare(false)
       }
     );
-    challengeBtn.setOrigin(0.5);
-    challengeBtn.setScrollFactor?.(0);
-    challengeBtn.setInteractive({ useHandCursor: true });
-    challengeBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        openDuelShare(false);
-      }
-    );
-    overlay.add(challengeBtn);
 
-    const shareCardBtn = ctx.add.text(camW / 2, camH / 2 + 146, `🖼 ${t.hud.shareCardButton}`, {
-      fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-      fontSize: isCompact ? '11px' : '14px',
-      color: '#00e5ff',
-      backgroundColor: '#0c233c',
-      align: 'center',
-      padding: { x: isCompact ? 8 : 12, y: 7 },
-      wordWrap: { width: isCompact ? Math.floor(wrapW * 0.48) : wrapW - 12 }
-    });
-    shareCardBtn.setOrigin(0.5);
-    shareCardBtn.setScrollFactor?.(0);
-    shareCardBtn.setInteractive({ useHandCursor: true });
-    shareCardBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        triggerShareCard();
+    drawChamferedButton(
+      ctx,
+      overlay,
+      cx + halfW / 2 + 5,
+      upperRowY,
+      halfW,
+      36,
+      `↓ ${t.hud.shareCardButton}`,
+      {
+        bg: COLOR_CARD,
+        textHex: '#1F2733',
+        border: COLOR_SLATE,
+        fontSize: isCompact ? '11px' : '12px',
+        onClick: triggerShareCard
       }
     );
-    overlay.add(shareCardBtn);
-    stacked.push({
-      kind: 'row',
-      left: challengeBtn,
-      right: shareCardBtn,
-      fallbackH: 34,
-      gapAfter: 12
-    });
 
-    // Ergonomic portrait bottom row: RETRY ↻ (secondary) + NEXT ▸ (primary)
     const rawId = String(ctx.levelData.id ?? '');
     const isChronoLevel = /^chrono-\d+$/i.test(rawId);
     const isSchrodingerLevel = /^schrodinger-\d+$/i.test(rawId);
@@ -775,7 +834,6 @@ export function showLevelCompleteOverlay(
       ? getNextSchrodingerLevel(rawId.toLowerCase())
       : undefined;
     const nextModeEntry = nextChronoEntry ?? nextSchrodingerEntry;
-
     const nextLevelData = nextModeEntry
       ? nextModeEntry.levelData
       : nextLevelNumber !== null
@@ -789,49 +847,36 @@ export function showLevelCompleteOverlay(
         ? t.hud.modesButton
         : t.hud.levelsButton;
 
-    const retryBtn = ctx.add.text(camW / 2, camH / 2 + 180, t.hud.retryButton, {
-      fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-      fontSize: isCompact ? '14px' : '16px',
-      color: '#fbbf24',
-      backgroundColor: '#1e293b',
-      align: 'center',
-      padding: { x: isCompact ? 14 : 18, y: 11 }
-    });
-    retryBtn.setOrigin(0.5);
-    retryBtn.setScrollFactor?.(0);
-    retryBtn.setInteractive({ useHandCursor: true });
-    retryBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
-        if (ctx.levelCompleteOverlay) {
-          ctx.levelCompleteOverlay.destroy();
-          ctx.levelCompleteOverlay = null;
+    drawChamferedButton(
+      ctx,
+      overlay,
+      cx - halfW / 2 - 5,
+      bottomRowY,
+      halfW,
+      40,
+      t.hud.retryButton,
+      {
+        bg: COLOR_STONE,
+        textHex: '#1F2733',
+        border: COLOR_SLATE,
+        fontSize: '13px',
+        onClick: () => {
+          if (ctx.levelCompleteOverlay) {
+            ctx.levelCompleteOverlay.destroy();
+            ctx.levelCompleteOverlay = null;
+          }
+          ctx.isLevelCompleted = false;
+          ctx.canAdvanceLevel = false;
+          ctx.quickRespawn(undefined, { fullRestart: true });
         }
-        ctx.isLevelCompleted = false;
-        ctx.canAdvanceLevel = false;
-        ctx.quickRespawn(undefined, { fullRestart: true });
       }
     );
-    overlay.add(retryBtn);
 
-    const nextBtn = ctx.add.text(camW / 2, camH / 2 + 180, primaryLabel, {
-      fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
-      fontSize: isCompact ? '15px' : '17px',
-      color: '#050814',
-      backgroundColor: '#00e5ff',
-      align: 'center',
-      padding: { x: isCompact ? 18 : 22, y: 11 }
-    });
-    nextBtn.setOrigin(0.5);
-    nextBtn.setScrollFactor?.(0);
-    nextBtn.setInteractive({ useHandCursor: true });
-    nextBtn.on(
-      'pointerdown',
-      (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-        ctx.uiPointerConsumed = true;
-        ev?.stopPropagation?.();
+    drawChamferedButton(ctx, overlay, cx + halfW / 2 + 5, bottomRowY, halfW, 40, primaryLabel, {
+      bg: COLOR_SLATE,
+      textHex: '#F6F3EC',
+      fontSize: '13px',
+      onClick: () => {
         if (nextLevelNumber !== null || nextModeEntry) {
           ctx.advanceToNextLevel();
         } else {
@@ -849,164 +894,31 @@ export function showLevelCompleteOverlay(
           push(isQuantumModeLevel ? '/modes' : '/levels');
         }
       }
-    );
-    overlay.add(nextBtn);
-    stacked.push({
-      kind: 'row',
-      left: retryBtn,
-      right: nextBtn,
-      fallbackH: 44,
-      gapAfter: 0
     });
-
-    // Dynamically position stacked items vertically so nothing overlaps or clips the card border
-    const heights = stacked.map((s) => {
-      if (s.kind === 'row') {
-        const lh =
-          typeof s.left.height === 'number' && s.left.height > 0 ? s.left.height : s.fallbackH;
-        const rh =
-          typeof s.right.height === 'number' && s.right.height > 0 ? s.right.height : s.fallbackH;
-        return Math.max(lh, rh);
-      }
-      if (s.kind === 'single') {
-        return typeof s.obj.height === 'number' && s.obj.height > 0 ? s.obj.height : s.fallbackH;
-      }
-      return s.fallbackH;
-    });
-    const totalContentH = heights.reduce((sum, h, i) => sum + h + stacked[i].gapAfter, 0);
-    const finalCardH = Math.min(camH - 40, Math.max(cardH, Math.ceil(totalContentH + 34)));
-    if (typeof cardBg.setSize === 'function') {
-      cardBg.setSize(cardW, finalCardH);
-    }
-    const rowOffset = Math.max(68, Math.floor(wrapW * 0.25));
-    let cursorY = camH / 2 - totalContentH / 2;
-    let mapCenterY = camH / 2;
-    for (let i = 0; i < stacked.length; i++) {
-      const item = stacked[i];
-      const h = heights[i];
-      const itemCenterY = Math.round(cursorY + h / 2);
-      if (item.kind === 'map') {
-        mapCenterY = itemCenterY;
-      } else if (item.kind === 'row') {
-        item.left.setPosition?.(camW / 2 - rowOffset, itemCenterY);
-        item.right.setPosition?.(camW / 2 + rowOffset, itemCenterY);
-      } else {
-        item.obj.setPosition?.(camW / 2, itemCenterY);
-      }
-      cursorY += h + item.gapAfter;
-    }
-
-    // Draw the Quantum Trajectory Minimap at its resolved vertical slot
-    if (mapGfx) {
-      const left = Math.round(camW / 2 - mapW / 2);
-      const top = Math.round(mapCenterY - mapH / 2);
-      const accentHex = ctx.levelData.antiHue || '#00e5ff';
-      const accentColor = Number.parseInt(accentHex.replace('#', ''), 16) || 0x00e5ff;
-
-      mapGfx.fillStyle(0x050814, 0.92);
-      mapGfx.fillRect(left, top, mapW, mapH);
-      mapGfx.lineStyle(1.5, accentColor, 0.65);
-      mapGfx.strokeRect?.(left, top, mapW, mapH);
-
-      const lvlW = Math.max(1, ctx.levelData.width || 800);
-      const lvlH = Math.max(1, ctx.levelData.height || 600);
-      const pad = 10;
-      const scale = Math.min((mapW - pad * 2) / lvlW, (mapH - pad * 2) / lvlH);
-      const offX = left + (mapW - lvlW * scale) / 2;
-      const offY = top + (mapH - lvlH * scale) / 2;
-      const mx = (wx: number) => offX + wx * scale;
-      const my = (wy: number) => offY + wy * scale;
-
-      // Platforms
-      for (const p of ctx.levelData.platforms ?? []) {
-        const pColor =
-          p.phase === 'cyan' ? 0x00e5ff : p.phase === 'magenta' ? 0xec4899 : accentColor;
-        mapGfx.fillStyle(pColor, 0.45);
-        mapGfx.fillRect(
-          mx(p.x),
-          my(p.y),
-          Math.max(2, p.width * scale),
-          Math.max(1.5, p.height * scale)
-        );
-      }
-
-      // Past-attempt swarm trails (subtle)
-      const attempts = ctx.swarmBuffer?.getAttempts?.() ?? [];
-      for (const att of attempts) {
-        if (att.isVictory || !att.frames || att.frames.length < 2) continue;
-        mapGfx.lineStyle(1, accentColor, 0.22);
-        mapGfx.beginPath();
-        mapGfx.moveTo(mx(att.frames[0].x), my(att.frames[0].y));
-        for (let i = 1; i < att.frames.length; i++) {
-          mapGfx.lineTo(mx(att.frames[i].x), my(att.frames[i].y));
-        }
-        mapGfx.strokePath();
-      }
-
-      // Winning player trajectory (neon glow)
-      const frames = ctx.ghostRecorder?.getFrames?.() ?? [];
-      if (frames.length >= 2) {
-        mapGfx.lineStyle(2.2, accentColor, 0.96);
-        mapGfx.beginPath();
-        mapGfx.moveTo(mx(frames[0].x), my(frames[0].y));
-        for (let i = 1; i < frames.length; i++) {
-          mapGfx.lineTo(mx(frames[i].x), my(frames[i].y));
-        }
-        mapGfx.strokePath();
-      }
-
-      // Start point & exit portal marker
-      const startPos = ctx.levelData.player?.position;
-      if (startPos) {
-        mapGfx.fillStyle(0x38bdf8, 0.95);
-        mapGfx.fillCircle(mx(startPos.x), my(startPos.y), 3);
-      }
-      const doorPos = ctx.levelData.door;
-      if (doorPos) {
-        mapGfx.lineStyle(1.8, 0xfbbf24, 0.95);
-        mapGfx.strokeCircle(mx(doorPos.x - 48), my(doorPos.y - 64), 4.5);
-        mapGfx.fillStyle(0xfbbf24, 0.9);
-        mapGfx.fillCircle(mx(doorPos.x - 48), my(doorPos.y - 64), 2);
-      }
-    }
   }
 
+  // Matte geometric celebratory shards on Gold / PB (zero neon flash, skipped under reducedEffects)
   const isNewPb = prevBestMs === 0 || elapsedMs <= prevBestMs;
   const isGold = medal === 'gold';
-  if ((isNewPb || isGold) && !store.reducedEffects) {
-    if (isGold) {
-      ctx.cameras.main.flash?.(260, 251, 191, 36, false);
-    } else {
-      ctx.cameras.main.flash?.(220, 0, 229, 255, false);
-    }
-    if (ctx.add?.circle && ctx.tweens?.add) {
-      const palette = isGold
-        ? [0xfbbf24, 0xfde047, 0x00e5ff, 0xec4899]
-        : [0x00e5ff, 0x34d399, 0xc084fc, 0xfbbf24];
-      for (let i = 0; i < 10; i++) {
-        const angle = (Math.PI * 2 * i) / 10;
-        const dist = 110 + (i % 3) * 45;
-        const p = ctx.add.circle(
-          camW / 2,
-          camH / 2,
-          4 + (i % 2) * 2,
-          palette[i % palette.length],
-          0.9
-        );
-        p.setScrollFactor?.(0);
-        p.setDepth?.(205);
-        overlay.add(p);
-        ctx.tweens.add({
-          targets: p,
-          x: camW / 2 + Math.cos(angle) * dist,
-          y: camH / 2 + Math.sin(angle) * dist,
-          alpha: 0,
-          scale: 0.25,
-          duration: 620,
-          ease: 'Cubic.easeOut',
-          onComplete: () => p.destroy()
-        });
-      }
+  if ((isNewPb || isGold) && !store.reducedEffects && ctx.add?.circle && ctx.tweens?.add) {
+    const palette = [COLOR_SLATE, COLOR_OCHRE, COLOR_CYAN];
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 * i) / 8;
+      const dist = 100 + (i % 2) * 38;
+      const p = ctx.add.circle(cx, cy, 4, palette[i % palette.length], 0.85);
+      p.setScrollFactor?.(0);
+      p.setDepth?.(205);
+      overlay.add(p);
+      ctx.tweens.add({
+        targets: p,
+        x: cx + Math.cos(angle) * dist,
+        y: cy + Math.sin(angle) * dist,
+        alpha: 0,
+        scale: 0.25,
+        duration: 500,
+        ease: 'Cubic.easeOut',
+        onComplete: () => p.destroy()
+      });
     }
   }
 
@@ -1014,7 +926,7 @@ export function showLevelCompleteOverlay(
     ctx.tweens.add({
       targets: overlay,
       alpha: 1,
-      duration: 280,
+      duration: 220,
       ease: 'Sine.easeOut'
     });
   } else {
@@ -1059,7 +971,7 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   ctx.betaPipCamera?.ignore?.(overlay);
   ctx.pauseModalOverlay = overlay;
 
-  const backdrop = ctx.add.rectangle(camW / 2, camH / 2, camW, camH, 0x050814, 0.78);
+  const backdrop = ctx.add.rectangle(camW / 2, camH / 2, camW, camH, COLOR_ALABASTER, 0.78);
   backdrop.setScrollFactor?.(0);
   backdrop.setInteractive();
   backdrop.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
@@ -1069,13 +981,17 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   overlay.add(backdrop);
 
   const cardW = Math.min(340, camW - 28);
-  const cardH = Math.min(440, camH - 40);
+  const cardH = Math.min(436, camH - 40);
   const cx = camW / 2;
   const cy = camH / 2;
 
-  const cardBg = ctx.add.rectangle(cx, cy, cardW, cardH, 0x0b0f19, 0.96);
+  const cardShadow = ctx.add.rectangle(cx + 4, cy + 6, cardW, cardH, COLOR_SHADOW, 0.16);
+  cardShadow.setScrollFactor?.(0);
+  overlay.add(cardShadow);
+
+  const cardBg = ctx.add.rectangle(cx, cy, cardW, cardH, COLOR_CARD, 0.99);
   cardBg.setScrollFactor?.(0);
-  cardBg.setStrokeStyle?.(2, 0x00e5ff, 0.92);
+  cardBg.setStrokeStyle?.(2, COLOR_SLATE, 0.92);
   cardBg.setInteractive();
   cardBg.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
     ctx.uiPointerConsumed = true;
@@ -1104,111 +1020,130 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   };
   const getSkinLabel = () => {
     const s = getHudStrings().hud;
-    const skin = useGameStore.getState().heroSkin ?? 'hazmat';
+    const skin = useGameStore.getState().heroSkin ?? 'nucleus';
     const labels: Record<string, string> = {
-      pico: 'SKN:PIC',
+      nucleus: 'SKIN: H4',
+      pico: 'SKIN: PICO',
       gameboy: s.skinGameboy,
-      megabit: 'SKN:MEG',
-      astronaut: 'SKN:AST',
-      cybercat: 'SKN:CAT',
-      hazmat: 'SKN:HAZ',
-      samurai: 'SKN:SAM',
-      bot: 'SKN:BOT',
-      wizard: 'SKN:WIZ',
-      ninja: 'SKN:NIN',
+      megabit: 'SKIN: MEGABIT',
+      astronaut: 'SKIN: ASTRO',
+      cybercat: 'SKIN: CAT',
+      hazmat: 'SKIN: HAZMAT',
+      samurai: 'SKIN: RONIN',
+      bot: 'SKIN: BOT',
+      wizard: 'SKIN: WIZARD',
+      ninja: 'SKIN: NINJA',
       neo: s.skinNeo,
       quantum: s.skinQuantum,
       classic: s.skinClassic
     };
-    return labels[skin] ?? 'SKN:HAZ';
+    return labels[skin] ?? 'SKIN: H4';
   };
 
   const locale = useGameStore.getState().locale ?? 'en';
   const titleText = ctx.add.text(cx, cy - cardH / 2 + 34, locale === 'fr' ? 'PAUSE' : 'PAUSED', {
-    fontFamily: "'Silkscreen', 'JetBrains Mono', monospace",
+    fontFamily: DISPLAY_FONT,
     fontSize: '22px',
-    color: '#00e5ff',
+    fontStyle: 'bold',
+    color: '#1F2733',
     align: 'center'
   });
   titleText.setOrigin(0.5);
   titleText.setScrollFactor?.(0);
   overlay.add(titleText);
 
-  const addModalButton = (
-    x: number,
-    y: number,
-    label: string,
-    color: string,
-    bgColor: string,
-    onClick: (btn: Phaser.GameObjects.Text) => void
-  ): Phaser.GameObjects.Text => {
-    const btn = ctx.add.text(x, y, label, {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '15px',
-      color,
-      backgroundColor: bgColor,
-      align: 'center',
-      padding: { x: 14, y: 10 }
-    });
-    btn.setOrigin(0.5);
-    btn.setScrollFactor?.(0);
-    btn.setInteractive({ useHandCursor: true });
-    btn.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
-      ctx.uiPointerConsumed = true;
-      ev?.stopPropagation?.();
-      onClick(btn);
-    });
-    overlay.add(btn);
-    return btn;
-  };
-
   const topY = cy - cardH / 2 + 88;
-  const rowStep = 56;
-  const halfCol = Math.min(78, Math.floor(cardW * 0.24));
+  const rowStep = 54;
+  const fullW = cardW - 44;
+  const colW = Math.floor((fullW - 10) / 2);
+  const colOffset = colW / 2 + 5;
 
-  addModalButton(cx, topY, '▶ RESUME', '#00ffcc', '#083344', () => {
-    callbacks.onResume();
+  drawChamferedButton(ctx, overlay, cx, topY, fullW, 42, '▶ RESUME', {
+    bg: COLOR_SLATE,
+    textHex: '#F6F3EC',
+    fontSize: '15px',
+    onClick: () => callbacks.onResume()
   });
 
-  addModalButton(cx, topY + rowStep, '↻ RESTART', '#fbbf24', '#422006', () => {
-    callbacks.onRestart();
+  drawChamferedButton(ctx, overlay, cx, topY + rowStep, fullW, 40, '↻ RESTART', {
+    bg: COLOR_STONE,
+    textHex: '#1F2733',
+    border: COLOR_SLATE,
+    fontSize: '14px',
+    onClick: () => callbacks.onRestart()
   });
 
-  addModalButton(cx - halfCol, topY + rowStep * 2, getSoundLabel(), '#00ffcc', '#0f172a', (btn) => {
-    useGameStore.getState().toggleMute();
-    btn.setText(getSoundLabel());
+  drawChamferedButton(ctx, overlay, cx - colOffset, topY + rowStep * 2, colW, 38, getSoundLabel(), {
+    bg: 0xe7e2d7,
+    textHex: '#1F2733',
+    border: COLOR_SLATE,
+    fontSize: '12px',
+    onClick: (btn) => {
+      useGameStore.getState().toggleMute();
+      btn.setText(getSoundLabel());
+    }
   });
 
-  addModalButton(
-    cx + halfCol,
+  drawChamferedButton(
+    ctx,
+    overlay,
+    cx + colOffset,
     topY + rowStep * 2,
+    colW,
+    38,
     getHapticLabel(),
-    '#00ffcc',
-    '#0f172a',
-    (btn) => {
-      useGameStore.getState().toggleHaptics();
-      btn.setText(getHapticLabel());
+    {
+      bg: 0xe7e2d7,
+      textHex: '#1F2733',
+      border: COLOR_SLATE,
+      fontSize: '12px',
+      onClick: (btn) => {
+        useGameStore.getState().toggleHaptics();
+        btn.setText(getHapticLabel());
+      }
     }
   );
 
-  addModalButton(cx - halfCol, topY + rowStep * 3, getFxLabel(), '#00ffcc', '#0f172a', (btn) => {
-    useGameStore.getState().toggleReducedEffects();
-    btn.setText(getFxLabel());
+  drawChamferedButton(ctx, overlay, cx - colOffset, topY + rowStep * 3, colW, 38, getFxLabel(), {
+    bg: 0xe7e2d7,
+    textHex: '#1F2733',
+    border: COLOR_SLATE,
+    fontSize: '12px',
+    onClick: (btn) => {
+      useGameStore.getState().toggleReducedEffects();
+      btn.setText(getFxLabel());
+    }
   });
 
-  addModalButton(cx + halfCol, topY + rowStep * 3, getGhostLabel(), '#38bdf8', '#0f172a', (btn) => {
-    const hasBest = Boolean(ctx.personalTrajectory);
-    useGameStore.getState().toggleGhost(hasBest, ctx.swarmBuffer.size > 0);
-    ctx.applyGhostMode();
-    btn.setText(getGhostLabel());
+  drawChamferedButton(ctx, overlay, cx + colOffset, topY + rowStep * 3, colW, 38, getGhostLabel(), {
+    bg: 0xe7e2d7,
+    textHex: '#1F2733',
+    border: COLOR_SLATE,
+    fontSize: '12px',
+    onClick: (btn) => {
+      const hasBest = Boolean(ctx.personalTrajectory);
+      useGameStore.getState().toggleGhost(hasBest, ctx.swarmBuffer.size > 0);
+      ctx.applyGhostMode();
+      btn.setText(getGhostLabel());
+    }
   });
 
-  addModalButton(cx, topY + rowStep * 4, getSkinLabel(), '#38bdf8', '#0f172a', (btn) => {
-    useGameStore.getState().toggleHeroSkin();
-    btn.setText(getSkinLabel());
+  drawChamferedButton(ctx, overlay, cx, topY + rowStep * 4, fullW, 38, getSkinLabel(), {
+    bg: 0xe7e2d7,
+    textHex: '#1F2733',
+    border: COLOR_SLATE,
+    fontSize: '13px',
+    onClick: (btn) => {
+      useGameStore.getState().toggleHeroSkin();
+      btn.setText(getSkinLabel());
+    }
   });
 
-  addModalButton(cx, topY + rowStep * 5, '◄ EXIT', '#f87171', '#3b1118', () => {
-    callbacks.onExit();
+  drawChamferedButton(ctx, overlay, cx, topY + rowStep * 5, fullW, 40, '◄ EXIT', {
+    bg: COLOR_CARD,
+    textHex: '#C94B32',
+    border: COLOR_DANGER,
+    fontSize: '14px',
+    onClick: () => callbacks.onExit()
   });
 }

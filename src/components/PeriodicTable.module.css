@@ -1,481 +1,10 @@
 .wrapper {
   width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  max-width: 1120px;
   display: flex;
   flex-direction: column;
   gap: 12px;
   box-sizing: border-box;
-}
-
-/* Controls Row: Filters + Mobile View Toggle + Zoom */
-.controlsBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.filterGroup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.filterButton {
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: var(--border-subtle);
-  color: var(--text-secondary);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 500;
-  padding: 6px 11px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast), color
-    var(--transition-fast);
-}
-
-.filterButton:hover {
-  background: var(--surface-glass-hover);
-  color: var(--text-primary);
-}
-
-.filterButtonActive {
-  background: rgba(0, 229, 255, 0.16);
-  border-color: var(--accent-cyan);
-  color: var(--text-primary);
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
-}
-
-.filterButtonEntanglement {
-  border-color: rgba(236, 72, 153, 0.55);
-  color: #f9a8d4;
-}
-
-.filterButtonEntanglement:hover {
-  background: rgba(236, 72, 153, 0.2);
-  color: var(--text-primary);
-}
-
-.viewAndZoomGroup {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.viewToggleGroup {
-  display: inline-flex;
-  border: var(--border-subtle);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: var(--surface-glass);
-}
-
-.viewToggleButton {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 6px 10px;
-  cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
-}
-
-.viewToggleButton:hover {
-  background: var(--surface-glass-hover);
-  color: var(--text-primary);
-}
-
-.viewToggleButtonActive {
-  background: rgba(0, 229, 255, 0.2);
-  color: var(--text-primary);
-}
-
-.zoomControls {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.zoomButton {
-  background: var(--surface-glass);
-  border: var(--border-subtle);
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  min-width: 30px;
-  padding: 5px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.zoomButton:hover {
-  background: var(--surface-glass-hover);
-  border-color: var(--border-color-strong);
-}
-
-/* Period Progress Strip */
-.periodProgressStrip {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.periodChip {
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 6px 8px;
-  color: var(--text-secondary);
-  font-family: var(--font-ui);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.periodChip:hover {
-  border-color: var(--border-color-strong);
-  background: var(--surface-glass-hover);
-}
-
-.periodChipActive {
-  border-color: var(--accent-cyan);
-  background: rgba(0, 229, 255, 0.14);
-  color: var(--text-primary);
-}
-
-.periodChipHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.periodChipCounts {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.periodProgressTrack {
-  width: 100%;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 2px;
-  overflow: hidden;
-  position: relative;
-}
-
-.periodProgressFill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-cyan), #818cf8);
-  transition: width 0.25s ease;
-}
-
-.periodProgressGold {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  background: var(--accent-amber);
-  transition: width 0.25s ease;
-}
-
-/* Pan/Zoom Viewport for 18x7 Periodic Table */
-.tableViewport {
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border: var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  padding: 12px;
-  box-sizing: border-box;
-  touch-action: pan-x pan-y;
-  -webkit-overflow-scrolling: touch;
-}
-
-.tableZoomSurface {
-  transform-origin: top left;
-  transition: transform 0.15s ease-out;
-  min-width: 900px;
-}
-
-.periodicGrid {
-  display: grid;
-  grid-template-columns: repeat(18, minmax(0, 1fr));
-  grid-template-rows: repeat(7, minmax(58px, auto)) 12px repeat(2, minmax(58px, auto));
-  gap: 4px;
-  width: 100%;
-}
-
-/* Individual Element Tile */
-.elementTile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 2px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  cursor: pointer;
-  user-select: none;
-  overflow: hidden;
-  transition: transform 0.12s ease, box-shadow 0.15s ease, opacity 0.15s ease, border-color 0.15s
-    ease;
-  box-sizing: border-box;
-  min-height: 58px;
-}
-
-.elementTile:hover,
-.elementTile:focus-visible {
-  transform: scale(1.08);
-  z-index: 10;
-  outline: 2px solid #ffffff;
-  outline-offset: 1px;
-}
-
-.elementTilePreviewed {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
-  z-index: 5;
-}
-
-.elementTilePeriodHighlight {
-  box-shadow: 0 0 0 1px #38bdf8, 0 0 10px rgba(56, 189, 248, 0.35);
-}
-
-.elementTileFilteredOut {
-  opacity: 0.16;
-  filter: saturate(0.25);
-}
-
-.menuItemDisabled {
-  cursor: not-allowed;
-  opacity: 0.28;
-  filter: grayscale(0.75);
-}
-
-.menuItemDisabled:hover {
-  transform: none;
-}
-
-.menuItemSelectedAlchemy {
-  border-color: #c084fc !important;
-  box-shadow: 0 0 16px rgba(192, 132, 252, 0.85) !important;
-  opacity: 1 !important;
-  filter: none !important;
-  z-index: 12;
-}
-
-.alchemyPartnerCandidate {
-  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.85), 0 0 12px rgba(192, 132, 252, 0.45);
-  animation: alchemyCandidatePulse 1.4s ease-in-out infinite alternate;
-}
-
-@keyframes alchemyCandidatePulse {
-  from {
-    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55), 0 0 8px rgba(192, 132, 252, 0.3);
-  }
-  to {
-    box-shadow: 0 0 0 2px rgba(232, 121, 249, 0.9), 0 0 16px rgba(56, 189, 248, 0.65);
-  }
-}
-
-.elementTileDragTarget {
-  transform: scale(1.12);
-  border-color: #38bdf8 !important;
-  box-shadow: 0 0 0 2px #38bdf8, 0 0 22px rgba(56, 189, 248, 0.85) !important;
-  z-index: 15;
-}
-
-.elementTileRejectBounce {
-  animation: alchemyRejectBounce 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97);
-  border-color: #f87171 !important;
-  box-shadow: 0 0 14px rgba(248, 113, 113, 0.65) !important;
-}
-
-@keyframes alchemyRejectBounce {
-  0% {
-    transform: translateX(0) scale(1);
-  }
-  20% {
-    transform: translateX(-6px) scale(0.95);
-  }
-  45% {
-    transform: translateX(6px) scale(1.04);
-  }
-  70% {
-    transform: translateX(-4px) scale(0.98);
-  }
-  100% {
-    transform: translateX(0) scale(1);
-  }
-}
-
-.covalentArcOverlay {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  z-index: 900;
-  overflow: visible;
-}
-
-.covalentArcGlow {
-  fill: none;
-  stroke: url(#covalent-arc-gradient);
-  stroke-width: 8;
-  stroke-linecap: round;
-  opacity: 0.35;
-}
-
-.covalentArcCore {
-  fill: none;
-  stroke: url(#covalent-arc-gradient);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 10 6;
-  animation: covalentArcFlow 0.45s linear infinite;
-}
-
-@keyframes covalentArcFlow {
-  from {
-    stroke-dashoffset: 32;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.medalGold {
-  border-color: #fbbf24 !important;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.25);
-}
-
-.medalSilver {
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 0 8px rgba(226, 232, 240, 0.45), inset 0 0 6px rgba(226, 232, 240, 0.18);
-}
-
-.medalBronze {
-  border-color: #d97706 !important;
-  box-shadow: 0 0 6px rgba(217, 119, 6, 0.4);
-}
-
-.nobleGasTile {
-  box-shadow: inset 0 0 10px rgba(168, 85, 247, 0.22);
-}
-
-.tileZ {
-  position: absolute;
-  top: 2px;
-  left: 4px;
-  font-size: 11px;
-  line-height: 1;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.tileNobleBadge,
-.tileSignatureBadge {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  font-size: 10px;
-  line-height: 1;
-  color: #fde047;
-  text-shadow: 0 0 5px rgba(250, 204, 21, 0.85);
-}
-
-.tileSymbol {
-  font-size: 20px;
-  line-height: 1.05;
-  font-weight: bold;
-  letter-spacing: 0.02em;
-  margin-top: 5px;
-}
-
-.tileName {
-  font-size: 9px;
-  line-height: 1.1;
-  color: rgba(248, 250, 252, 0.82);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 0 2px;
-}
-
-.tileMedalStar {
-  position: absolute;
-  bottom: 1px;
-  right: 3px;
-  font-size: 12px;
-  line-height: 1;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-}
-
-.tileObjectives {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  margin-top: 2px;
-  line-height: 1;
-}
-
-.tileObjectiveDot {
-  font-size: 8px;
-  line-height: 1;
-}
-
-.objectivesRow {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-
-.objectiveIcon {
-  font-size: 13px;
-  line-height: 1;
-}
-
-.objectiveClearDone {
-  color: #38bdf8;
-  text-shadow: 0 0 6px rgba(56, 189, 248, 0.65);
-}
-
-.objectiveGoldDone {
-  color: #fbbf24;
-  text-shadow: 0 0 6px rgba(251, 191, 36, 0.75);
-}
-
-.objectiveChallengeDone {
-  color: #e879f9;
-  text-shadow: 0 0 6px rgba(232, 121, 249, 0.75);
-}
-
-.objectivePending {
-  color: rgba(148, 163, 184, 0.38);
 }
 
 .srOnly {
@@ -490,375 +19,748 @@
   border: 0;
 }
 
-/* Placeholders & Series Labels */
-.seriesPlaceholder {
+/* Segmented Controls Bar */
+.controlsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.filterGroup,
+.viewToggleGroup,
+.zoomControls {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--surface-cavity);
+  border: 1px solid rgba(31, 39, 51, 0.16);
+  border-radius: var(--radius-tight);
+  padding: 2px;
+  gap: 2px;
+  box-shadow: var(--shadow-inset-cavity);
+}
+
+.viewAndZoomGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filterButton,
+.viewToggleButton,
+.zoomButton {
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  border-radius: 2px;
+  padding: 6px 10px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-crisp), color 140ms var(--ease-crisp);
+}
+
+.filterButtonActive,
+.viewToggleButtonActive {
+  background-color: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: var(--bevel-highlight), 1px 2px 0 rgba(38, 42, 54, 0.12);
+}
+
+/* Period Selector Strip (Mobile P1-P7) */
+.periodProgressStrip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 6px;
+}
+
+.periodChip {
+  min-width: 68px;
+  background-color: var(--surface-tile);
+  color: var(--text-primary);
+  border: 1px solid rgba(31, 39, 51, 0.18);
+  border-radius: var(--radius-tight);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: var(--bevel-highlight), var(--shadow-extrude-sm);
+}
+
+.periodChipActive {
+  background-color: var(--surface-slate);
+  color: var(--text-on-slate);
+  border: 2px solid var(--color-cyan);
+}
+
+.periodChipHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.periodChipCounts {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.periodProgressTrack {
+  width: 100%;
+  height: 4px;
+  background-color: rgba(31, 39, 51, 0.14);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.periodChipActive .periodProgressTrack {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.periodProgressFill {
+  height: 100%;
+  background-color: var(--color-sage);
+}
+
+.periodProgressGold {
+  background-color: var(--color-ochre);
+}
+
+/* Mobile Period Focus Cards */
+.periodFocusedContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.periodFocusedHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.periodHeaderStars {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #9e6e18;
+  font-variant-numeric: tabular-nums;
+}
+
+.periodCardsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (min-width: 560px) {
+  .periodCardsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.periodCard {
+  background-color: var(--surface-tile);
+  color: var(--text-primary);
+  border: 1px solid rgba(31, 39, 51, 0.18);
+  border-radius: var(--radius-chamfer);
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  min-height: 54px;
+  box-sizing: border-box;
+  box-shadow: var(--bevel-highlight), var(--shadow-extrude-sm);
+  transition: transform 90ms var(--ease-crisp);
+}
+
+.periodCard:active {
+  transform: translate(1px, 1px);
+}
+
+.periodCardSwatch {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding-top: 4px;
+  box-sizing: border-box;
+  border-radius: var(--radius-tight);
+  background-color: var(--surface-tile) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid rgba(31, 39, 51, 0.22);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px dashed rgba(148, 163, 184, 0.45);
-  border-radius: 5px;
-  background: rgba(30, 41, 59, 0.45);
-  color: #94a3b8;
-  font-size: 11px;
-  text-align: center;
-  padding: 2px;
-  user-select: none;
+  gap: 1px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  position: relative;
+  overflow: hidden;
+}
+
+.periodCardInfo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.periodCardTopLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.periodCardName {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.periodCardMeta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panoramic 18x10 Table Grid */
+.tableViewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background-color: var(--bg-alabaster);
+  border: 1px solid rgba(31, 39, 51, 0.14);
+  border-radius: var(--radius-chamfer);
+  padding: 10px;
+  box-sizing: border-box;
+  box-shadow: var(--shadow-inset-cavity);
+}
+
+.tableZoomSurface {
+  position: relative;
+  transform-origin: top left;
+}
+
+.periodicGrid {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(40px, 1fr));
+  gap: 4px;
+  min-width: 790px;
+}
+
+/* 5 Physical Maquette Tile States (Section 6.4, V1.5) */
+/* State 2 (default Unlocked): flush light stone #E7E2D7 */
+.elementTile {
+  position: relative;
+  min-height: 44px;
+  min-width: 40px;
+  background-color: var(--surface-tile) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid rgba(31, 39, 51, 0.2);
+  border-radius: var(--radius-tight);
+  padding: 3px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: var(--bevel-highlight), 1.5px 2px 0 rgba(38, 42, 54, 0.12);
+  transition: transform 120ms var(--ease-crisp);
+}
+
+.elementTile:hover {
+  transform: translate(-1px, -1px);
+  z-index: 2;
+}
+
+/* State 1 (Locked): recessed cavity */
+.menuItemDisabled {
+  background-color: var(--surface-cavity) !important;
+  color: var(--text-muted-engraved) !important;
+  border: 1px solid rgba(31, 39, 51, 0.1) !important;
+  box-shadow: var(--shadow-inset-cavity) !important;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.menuItemDisabled .periodCardSwatch {
+  background-color: var(--surface-cavity) !important;
+  color: var(--text-muted-engraved) !important;
+  box-shadow: var(--shadow-inset-cavity) !important;
+}
+
+/* State 3 (Cleared Bronze/Silver): extruded 2.5D slate slab #2F3A4D */
+.medalBronze,
+.medalSilver {
+  background-color: var(--surface-slate) !important;
+  color: var(--text-on-slate) !important;
+  border-color: #1f2733 !important;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.16), var(--shadow-extrude-sm) !important;
+}
+
+.medalBronze .periodCardSwatch,
+.medalSilver .periodCardSwatch {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--text-on-slate) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.medalBronze .periodCardName,
+.medalSilver .periodCardName,
+.medalGold .periodCardName {
+  color: var(--text-on-slate);
+}
+
+.medalBronze .periodCardMeta,
+.medalSilver .periodCardMeta,
+.medalGold .periodCardMeta {
+  color: rgba(246, 243, 236, 0.74);
+}
+
+/* State 4 (Mastered Gold): extruded slate slab + flat 4-5 px ochre top band */
+.medalGold {
+  background-color: var(--surface-slate) !important;
+  color: var(--text-on-slate) !important;
+  border-color: #1f2733 !important;
+  border-top: 5px solid var(--color-ochre) !important;
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.16), var(--shadow-extrude-sm) !important;
+}
+
+.medalGold .periodCardSwatch {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--text-on-slate) !important;
+  border-color: rgba(217, 161, 59, 0.45) !important;
+}
+
+/* State 5 (Selected / Active / Previewed): crisp cyan #52C4D6 frame */
+.elementTilePreviewed,
+.menuItemSelectedAlchemy,
+.elementTileDragTarget {
+  outline: 2.5px solid var(--color-cyan) !important;
+  outline-offset: -1px;
+  z-index: 4;
+  animation: tileSelectPop 120ms var(--ease-crisp);
+}
+
+@keyframes tileSelectPop {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.elementTileRejectBounce {
+  animation: rejectShake 220ms var(--ease-crisp);
+}
+
+@keyframes rejectShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+
+.elementTileFilteredOut {
+  opacity: 0.25;
+}
+
+.elementTilePeriodHighlight {
+  outline: 2px solid var(--color-indigo-lab);
+}
+
+.alchemyPartnerCandidate {
+  outline: 2px dashed var(--color-cyan);
+}
+
+.nobleGasTile {
+  box-shadow: var(--bevel-highlight), inset 0 -2px 0 rgba(93, 84, 153, 0.45);
+}
+
+.tileZ {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  opacity: 0.78;
+  line-height: 1;
+}
+
+.tileSymbol {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.tileName {
+  font-family: var(--font-ui);
+  font-size: 6.5px;
+  opacity: 0.7;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tileObjectives {
+  display: inline-flex;
+  gap: 2px;
+  margin-top: 1px;
+}
+
+.tileObjectiveDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  display: inline-block;
+  font-size: 0;
+  line-height: 0;
+  color: transparent;
+}
+
+.tileObjectiveDot.objectivePending {
+  background-color: #cfc8ba;
+}
+
+.tileObjectiveDot.objectiveClearDone {
+  background-color: var(--color-sage);
+}
+
+.tileObjectiveDot.objectiveGoldDone {
+  background-color: var(--color-ochre);
+}
+
+.tileObjectiveDot.objectiveChallengeDone {
+  background-color: var(--color-cyan);
+}
+
+.objectivePending {
+  color: #a9a295;
+}
+
+.objectiveClearDone {
+  color: #2e8b6e;
+}
+
+.objectiveGoldDone {
+  color: #b57e16;
+}
+
+.objectiveChallengeDone {
+  color: #248ea3;
+}
+
+.medalBronze .objectivePending,
+.medalSilver .objectivePending,
+.medalGold .objectivePending {
+  color: rgba(246, 243, 236, 0.35);
+}
+
+.medalBronze .objectiveClearDone,
+.medalSilver .objectiveClearDone,
+.medalGold .objectiveClearDone {
+  color: #5fd3ad;
+}
+
+.medalBronze .objectiveGoldDone,
+.medalSilver .objectiveGoldDone,
+.medalGold .objectiveGoldDone {
+  color: #f2c464;
+}
+
+.medalBronze .objectiveChallengeDone,
+.medalSilver .objectiveChallengeDone,
+.medalGold .objectiveChallengeDone {
+  color: #6ad8ea;
+}
+
+.tileMedalStar {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  font-size: 7px;
+  line-height: 1;
+  color: var(--color-ochre);
+}
+
+.tileSignatureBadge {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  font-size: 7px;
+  line-height: 1;
+  color: var(--color-indigo-lab);
+}
+
+.medalBronze .tileSignatureBadge,
+.medalSilver .tileSignatureBadge,
+.medalGold .tileSignatureBadge {
+  color: #f2c464;
+}
+
+.seriesPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted-engraved);
+  background-color: var(--surface-cavity);
+  border: 1px dashed rgba(31, 39, 51, 0.16);
+  border-radius: var(--radius-tight);
 }
 
 .seriesRowLabel {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: 8px;
-  color: #94a3b8;
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  user-select: none;
-}
-
-/* Period Focused View (Mobile-friendly list/grid) */
-.periodFocusedContainer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-}
-
-.periodFocusedHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #e2e8f0;
-  font-size: 18px;
+  padding-right: 4px;
+  font-family: var(--font-mono);
+  font-size: 9px;
   font-weight: 700;
-  padding: 4px 2px;
+  color: var(--text-secondary);
 }
 
-.periodHeaderStars {
+.covalentArcOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.covalentArcGlow {
+  stroke: rgba(82, 196, 214, 0.35);
+  stroke-width: 6;
+  fill: none;
+}
+
+.covalentArcCore {
+  stroke: var(--color-cyan);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  fill: none;
+}
+
+.emptyFilterState {
+  padding: 20px;
+  text-align: center;
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 14px;
-  color: var(--accent-amber);
+  font-size: 12px;
+  color: var(--text-secondary);
+  background-color: var(--surface-cavity);
+  border-radius: var(--radius-chamfer);
 }
 
-.periodCardsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-  width: 100%;
-}
-
-.periodCard {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  min-height: 64px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(15, 23, 42, 0.85);
-  cursor: pointer;
-  user-select: none;
-  transition: transform 0.12s ease, border-color 0.15s ease;
-  position: relative;
-  box-sizing: border-box;
-  min-width: 0;
-}
-
-.periodCard:hover:not(.menuItemDisabled),
-.periodCard:focus-visible {
-  transform: translateY(-2px);
-  border-color: #38bdf8;
-  outline: none;
-}
-
-.periodCardSwatch {
-  width: 52px;
-  height: 52px;
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.periodCardInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-
-.periodCardTopLine {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.periodCardName {
-  font-size: 17px;
-  font-weight: 600;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.periodCardMeta {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  color: #94a3b8;
-}
-
-/* Preview Panel */
+/* Bottom Detail Preview Panel (Double-Grooved V1.5 Card) */
 .previewPanel {
+  background-color: var(--surface-card);
+  border: 2px solid var(--surface-slate);
+  border-radius: var(--radius-chamfer);
+  box-shadow: inset 0 0 0 3px var(--surface-card), inset 0 0 0 4px #ddd6c8, var(--shadow-extrude-md);
+  padding: 14px;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  border: var(--border-subtle);
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  box-shadow: var(--shadow-glass);
-  box-sizing: border-box;
-  max-width: 100%;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .previewIdentity {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 0;
-  max-width: 100%;
 }
 
 .previewSwatch {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-sm);
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  background-color: var(--surface-slate) !important;
+  color: var(--text-on-slate) !important;
+  border: 2px solid #1f2733;
+  border-radius: var(--radius-tight);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  position: relative;
-  flex-shrink: 0;
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  box-shadow: var(--shadow-extrude-sm);
 }
 
 .previewSwatchZ {
-  position: absolute;
-  top: 4px;
-  left: 6px;
   font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.85);
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 0.8;
 }
 
 .previewSwatchSymbol {
-  font-family: var(--font-mono);
-  font-size: 26px;
+  font-family: var(--font-display);
+  font-size: 24px;
   font-weight: 700;
   line-height: 1;
-  margin-top: 8px;
 }
 
 .previewTitleGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  flex: 1;
   min-width: 0;
 }
 
 .previewTitle {
   margin: 0;
-  font-size: clamp(18px, 4.5vw, 22px);
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
-  line-height: 1.15;
 }
 
 .previewSubtitle {
-  font-size: 13px;
-  color: var(--text-muted);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-
-.previewBadge {
-  display: inline-block;
-  padding: 2px 7px;
-  border-radius: 4px;
+  margin: 4px 0 0;
   font-family: var(--font-mono);
   font-size: 11px;
-  border: var(--border-subtle);
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.previewBadgeSignature {
-  border-color: rgba(250, 204, 21, 0.65);
-  color: #fde047;
-  background: rgba(250, 204, 21, 0.16);
-}
-
-.previewBadgeNoble {
-  border-color: rgba(240, 171, 252, 0.65);
-  color: #f0abfc;
-  background: rgba(168, 85, 247, 0.18);
-}
-
-.previewBadgeEntangled {
-  border-color: rgba(236, 72, 153, 0.65);
-  color: #f9a8d4;
-  background: rgba(236, 72, 153, 0.18);
-}
-
-.previewStats {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
   align-items: center;
-  max-width: 100%;
-}
-
-.previewStatBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.previewStatLabel {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.previewStatValue {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.previewObjectives {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
+  gap: 5px 6px;
+  line-height: 1.3;
 }
 
 .previewMechanics {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  max-width: 100%;
+  gap: 5px;
 }
 
-.mechanicPill {
-  font-size: 13px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(56, 189, 248, 0.14);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: #bae6fd;
+.mechanicPill,
+.previewBadge {
+  background-color: var(--surface-stone);
+  color: var(--text-primary);
+  border: 1px solid rgba(31, 39, 51, 0.16);
+  border-radius: var(--radius-tight);
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.previewBadgeEntangled {
+  background-color: #ece3f2;
+  color: #5b3166;
+  border-color: var(--color-plum);
+}
+
+.previewBadgeNoble {
+  background-color: #d8f1f5;
+  color: #166a7a;
+  border-color: var(--color-cyan);
+}
+
+.previewBadgeSignature {
+  background-color: #f3e4c3;
+  color: #7c5210;
+  border-color: var(--color-ochre);
+}
+
+.previewObjectives,
+.objectivesRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.objectivesRow {
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+
+.objectiveIcon {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.previewStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.previewStatBlock {
+  display: flex;
+  flex-direction: column;
+}
+
+.previewStatLabel {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.previewStatValue {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .previewActionButton {
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  border: 1px solid #38bdf8;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 18px;
+  background-color: var(--surface-slate);
+  color: var(--text-on-slate);
+  border: 1px solid #1f2733;
+  border-radius: var(--radius-tight);
+  padding: 10px 20px;
+  font-family: var(--font-display);
+  font-size: 14px;
   font-weight: 700;
-  padding: 10px 18px;
-  min-height: 48px;
-  border-radius: 6px;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: transform 0.1s, filter 0.15s;
+  box-shadow: var(--shadow-extrude-sm);
+  margin-left: auto;
+  transition: transform 70ms var(--ease-crisp);
 }
 
-.previewActionButton:hover:not(:disabled) {
-  filter: brightness(1.15);
-  transform: scale(1.03);
-}
-
-.previewActionButton:disabled {
-  background: rgba(51, 65, 85, 0.5);
-  border-color: #475569;
-  color: #94a3b8;
-  cursor: not-allowed;
-}
-
-.emptyFilterState {
-  text-align: center;
-  padding: 24px;
-  color: #94a3b8;
-  font-size: 18px;
-}
-
-@media (max-width: 768px) {
-  .periodProgressStrip {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
-  }
-
-  .periodChip {
-    padding: 5px 6px;
-    min-width: 0;
-  }
-
-  .periodChipHeader {
-    font-size: 12px;
-  }
-
-  .periodChipCounts {
-    font-size: 10px;
-  }
-
-  .previewPanel {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .previewActionButton {
-    width: 100%;
-  }
-}
-
-@media (max-width: 480px) {
-  .periodCardsGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .filterButton {
-    font-size: 12px;
-    padding: 6px 9px;
-  }
-
-  .viewToggleButton {
-    font-size: 12px;
-    padding: 6px 9px;
-  }
+.previewActionButton:active {
+  transform: translate(2px, 2px);
 }

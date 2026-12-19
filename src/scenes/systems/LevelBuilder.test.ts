@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getElementAtmospherePalette } from '../../data/spectroscopy';
 import { MobileTouchController } from '../../input/MobileTouchController';
 import { SessionSwarmBuffer } from '../../services/GhostManager';
 import { GhostRecorder } from '../../tools/GhostRecorder';
@@ -246,22 +247,38 @@ function makeContext(levelData: LevelData): GameSceneContext {
     add: {
       existing: vi.fn(),
       rectangle: vi.fn((x: number, y: number) => makeMockObj(x, y)),
-      graphics: vi.fn(() => ({
-        setDepth: vi.fn(),
-        setAlpha: vi.fn(),
-        setBlendMode: vi.fn(),
-        setScrollFactor: vi.fn(),
-        clear: vi.fn(),
-        fillStyle: vi.fn(),
-        lineStyle: vi.fn(),
-        fillCircle: vi.fn(),
-        strokeCircle: vi.fn(),
-        fillTriangle: vi.fn(),
-        strokeTriangle: vi.fn(),
-        strokeRoundedRect: vi.fn(),
-        lineBetween: vi.fn(),
-        destroy: vi.fn()
-      })),
+      graphics: vi.fn(() => {
+        const g = {
+          depth: 0,
+          setDepth: vi.fn(function (this: { depth: number }, d: number) {
+            this.depth = d;
+            return this;
+          }),
+          setAlpha: vi.fn().mockReturnThis(),
+          setBlendMode: vi.fn().mockReturnThis(),
+          setScrollFactor: vi.fn().mockReturnThis(),
+          clear: vi.fn().mockReturnThis(),
+          fillStyle: vi.fn().mockReturnThis(),
+          lineStyle: vi.fn().mockReturnThis(),
+          fillRect: vi.fn().mockReturnThis(),
+          strokeRect: vi.fn().mockReturnThis(),
+          fillCircle: vi.fn().mockReturnThis(),
+          strokeCircle: vi.fn().mockReturnThis(),
+          fillTriangle: vi.fn().mockReturnThis(),
+          strokeTriangle: vi.fn().mockReturnThis(),
+          strokeRoundedRect: vi.fn().mockReturnThis(),
+          lineBetween: vi.fn().mockReturnThis(),
+          beginPath: vi.fn().mockReturnThis(),
+          moveTo: vi.fn().mockReturnThis(),
+          lineTo: vi.fn().mockReturnThis(),
+          strokePath: vi.fn().mockReturnThis(),
+          fillPath: vi.fn().mockReturnThis(),
+          closePath: vi.fn().mockReturnThis(),
+          arc: vi.fn().mockReturnThis(),
+          destroy: vi.fn()
+        };
+        return g;
+      }),
       text: vi.fn((x: number, y: number) => makeMockObj(x, y)),
       circle: vi.fn((x: number, y: number) => makeMockObj(x, y))
     },
@@ -315,12 +332,19 @@ describe('LevelBuilder', () => {
     vi.clearAllMocks();
   });
 
-  it('builds all platform variants, gates, pressure plates, DiscoveryBox, and spawns hero', () => {
+  it('builds Z0 backdrop, Z4 frame, all platform variants, gates, pressure plates, and spawns hero without mural/DiscoveryBox clutter', () => {
     const ctx = makeContext(baseLevel);
     const builder = new LevelBuilder(ctx);
 
     builder.buildLevel();
 
+    expect(ctx.cameras.main.setBackgroundColor).toHaveBeenCalledWith(
+      getElementAtmospherePalette(4).z0Hex
+    );
+    expect(ctx.arenaBackdrop).not.toBeNull();
+    expect(ctx.ambientMotionLayer).not.toBeNull();
+    expect(ctx.viewportFrameGraphics).not.toBeNull();
+    expect(ctx.viewportFrameGraphics?.setDepth).toHaveBeenCalledWith(90);
     expect(ctx.hasPhasePlatforms).toBe(true);
     expect(ctx.phasePlatforms).toHaveLength(1);
     expect(ctx.decayPlatforms).toHaveLength(1);
@@ -329,13 +353,15 @@ describe('LevelBuilder', () => {
     expect(ctx.movingPlatforms).toHaveLength(1);
     expect(ctx.gatesMap.has('g1')).toBe(true);
     expect(ctx.pressurePlatesList).toHaveLength(1);
-    expect(ctx.discoveryBoxObjects).toHaveLength(2);
+    expect(ctx.muralObjects).toHaveLength(0);
+    expect(ctx.molecules).toHaveLength(0);
+    expect(ctx.discoveryBoxObjects).toHaveLength(0);
     expect(ctx.heroes).toHaveLength(1);
     expect(ctx.setupInitialCameraFraming).toHaveBeenCalledTimes(1);
     expect(ctx.createHUD).toHaveBeenCalledTimes(1);
   });
 
-  it('clearLevelObjects resets collections and destroys created objects', () => {
+  it('clearLevelObjects resets collections and destroys created objects including Maquette layers', () => {
     const ctx = makeContext(baseLevel);
     const builder = new LevelBuilder(ctx);
     builder.buildLevel();
@@ -350,11 +376,16 @@ describe('LevelBuilder', () => {
     expect(ctx.decayPlatforms).toHaveLength(0);
     expect(ctx.discoveryBoxObjects).toHaveLength(0);
     expect(ctx.muralObjects).toHaveLength(0);
+    expect(ctx.arenaBackdrop).toBeNull();
+    expect(ctx.viewportFrameGraphics).toBeNull();
+    expect(ctx.worldPlatformsZ2Graphics).toBeNull();
+    expect(ctx.worldPlatformsZ3Graphics).toBeNull();
+    expect(ctx.ambientMotionLayer).toBeNull();
     expect(ctx.bohrBackground).toBeNull();
     expect(ctx.destroySwarmGhosts).toHaveBeenCalledTimes(1);
   });
 
-  it('builds DiscoveryBox after createHUD so hudContainer receives it and clearLevelObjects destroys active overlays', async () => {
+  it('omits DiscoveryBox banners in hudContainer while still destroying active toast overlays on clearLevelObjects', async () => {
     const { showRetroToast } = await import('./HudOverlayRenderer');
     const ctx = makeContext(baseLevel);
     const hudAdd = vi.fn();
@@ -367,10 +398,8 @@ describe('LevelBuilder', () => {
     const builder = new LevelBuilder(ctx);
     builder.buildLevel();
 
-    expect(ctx.discoveryBoxObjects).toHaveLength(2);
-    for (const obj of ctx.discoveryBoxObjects) {
-      expect(hudAdd).toHaveBeenCalledWith(obj);
-    }
+    expect(ctx.discoveryBoxObjects).toHaveLength(0);
+    expect(hudAdd).not.toHaveBeenCalled();
 
     (ctx.add.text as ReturnType<typeof vi.fn>).mockClear();
     (ctx.add.rectangle as ReturnType<typeof vi.fn>).mockClear();
@@ -381,5 +410,52 @@ describe('LevelBuilder', () => {
     builder.clearLevelObjects();
     expect(toastObj.destroy).toHaveBeenCalled();
     expect(pillObj.destroy).toHaveBeenCalled();
+  });
+
+  it('resolves architectural wall-kick faces and identifies orphan spikes needing neutral plinths', async () => {
+    const { isSpikeSupportedByPlatform, resolveWallKickSides } = await import('./PlatformFactory');
+
+    const platforms = [
+      { x: 0, y: 640, width: 600, height: 26 },
+      { x: 6, y: 380, width: 24, height: 286, kind: 'wall' as const },
+      { x: 188, y: 865, width: 22, height: 380, kind: 'wall' as const },
+      { x: 2115, y: 180, width: 24, height: 266, kind: 'wall' as const }
+    ];
+
+    expect(resolveWallKickSides(platforms[1], platforms, 2180)).toBe('right');
+    expect(resolveWallKickSides(platforms[2], platforms, 600)).toBe('both');
+    expect(resolveWallKickSides(platforms[3], platforms, 2180)).toBe('left');
+
+    // Supported floor spike sitting on solid platform vs orphan floating chasm spike
+    expect(
+      isSpikeSupportedByPlatform({ x: 100, y: 622, width: 40, height: 18 }, 'up', platforms)
+    ).toBe(true);
+    expect(
+      isSpikeSupportedByPlatform({ x: 350, y: 664, width: 32, height: 16 }, 'up', platforms)
+    ).toBe(false);
+  });
+
+  it('places power-up particle sprites above ambient/Bohr layers with hitbox parity', async () => {
+    const { buildParticles } = await import('./PlatformFactory');
+    const setSizeSpy = vi.fn();
+    const ctx = makeContext({
+      ...baseLevel,
+      particles: [{ type: 'speed', x: 180, y: 260 }]
+    });
+    const origSprite = ctx.physics.add.sprite;
+    ctx.physics.add.sprite = vi.fn((...args: Parameters<typeof origSprite>) => {
+      const sp = origSprite(...args);
+      if (sp.body) {
+        (sp.body as unknown as { setSize: ReturnType<typeof vi.fn> }).setSize = setSizeSpy;
+      }
+      return sp;
+    });
+    buildParticles(ctx);
+
+    const added = (ctx.particles.add as ReturnType<typeof vi.fn>).mock.calls[0]?.[0];
+    expect(added).toBeDefined();
+    expect(added.setDepth).toHaveBeenCalledWith(14.5);
+    expect(added.setScale).toHaveBeenCalledWith(0.44, 0.44);
+    expect(setSizeSpy).toHaveBeenCalledWith(45, 45);
   });
 });

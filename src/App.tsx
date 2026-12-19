@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import type React from 'react';
+import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styles from './App.module.css';
 import Game from './Game';
@@ -12,12 +13,10 @@ import { getLevelMetadata, loadLevel } from './data/levels';
 import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { setNavigator } from './shims/navigation';
 import { useGameStore } from './store';
-import { decodeDuelFromUrl, decodeLevelFromUrl } from './tools/levelCodec';
+import { decodeDuelFromUrl } from './tools/levelCodec';
 
-const Editor = React.lazy(() => import('./components/Editor'));
-
-const DEFAULT_ATOM_HUE = '#00e5ff';
-const DEFAULT_ATOM_ANTI_HUE = '#ec4899';
+const DEFAULT_ATOM_HUE = '#52C4D6';
+const DEFAULT_ATOM_ANTI_HUE = '#D9A13B';
 
 const AtomThemeSync: React.FC = () => {
   const currentLevel = useGameStore((state) => state.currentLevel);
@@ -72,20 +71,6 @@ const SharedLevelSync: React.FC = () => {
             const suffix = hash.includes('duel=') ? hash : search;
             navigate(`/game${suffix}`, { replace: true });
           }
-          return;
-        }
-      }
-
-      if (hash.includes('custom=') || search.includes('custom=')) {
-        const decoded = decodeLevelFromUrl(hash.includes('custom=') ? hash : search);
-        if (decoded) {
-          const store = useGameStore.getState();
-          store.setActiveDuel(null);
-          store.setSharedLevel(decoded);
-          if (window.location.pathname !== '/game') {
-            const suffix = hash.includes('custom=') ? hash : search;
-            navigate(`/game${suffix}`, { replace: true });
-          }
         }
       }
     };
@@ -119,16 +104,6 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/daily" element={<Game isDaily />} />
         <Route path="/done" element={<LevelFinished />} />
         <Route path="/explanation" element={<Explanation />} />
-        <Route
-          path="/editor"
-          element={
-            <React.Suspense
-              fallback={<div className={styles.loadingFallback}>Loading Editor...</div>}
-            >
-              <Editor />
-            </React.Suspense>
-          }
-        />
         <Route path="*" element={<Menu />} />
       </Routes>
     </div>

@@ -109,7 +109,7 @@ describe('CameraDirector', () => {
     expect(ctx.showRetroToast).toHaveBeenCalledWith('ENTANGLEMENT REVEALED !');
   });
 
-  it('updates viewport, HUD anchoring, Bohr background, and mural on handleResize', () => {
+  it('updates viewport, HUD anchoring, and Bohr background on handleResize', () => {
     const ctx = makeCameraContext();
     const hud = { repositionOnResize: vi.fn() } as unknown as HudController;
     const director = new CameraDirector(ctx, hud);
@@ -120,9 +120,7 @@ describe('CameraDirector', () => {
     expect(ctx.cameras.main.height).toBe(720);
     expect(hud.repositionOnResize).toHaveBeenCalledWith(1280, 720);
     expect(ctx.bohrBackground?.resize).toHaveBeenCalledWith(640, 360);
-    expect(
-      (ctx.muralObjects[0] as unknown as { setPosition: unknown }).setPosition
-    ).toHaveBeenCalled();
+    expect(ctx.syncHudTransform).toHaveBeenCalled();
   });
 
   it('switches focus between non-entangled clones and updates switchCount', () => {

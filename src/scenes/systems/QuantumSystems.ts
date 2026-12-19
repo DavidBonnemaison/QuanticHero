@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { beatPulseTracker, isReducedMotionActive } from '../../audio/BeatPulseTracker';
+import { soundManager } from '../../audio/SoundManager';
 import { getStrings } from '../../i18n/strings';
 import {
   calculateCollapse,
@@ -38,8 +40,31 @@ import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import type { ParticleType, PlatformPhase } from '../../types';
 import Hero from '../Hero';
-import { drawPortalSingularity } from '../ProceduralTextures';
+import { PARTICLE_VISUAL_SPECS, drawPortalSingularity } from '../ProceduralTextures';
 import { EntanglementSystem } from './EntanglementSystem';
+import {
+  BUMPER_FACE,
+  DANGER_EDGE,
+  DANGER_FACE,
+  ENGRAVED_STONE_HEX,
+  INDIGO_LAB_HEX,
+  INK_PRIMARY_HEX,
+  IVORY_CARD_HEX,
+  PHASE_TRANSITION_DURATION_MS,
+  PLUM_BETA_HEX,
+  SAGE_PLATE_HEX,
+  SHADOW_TINT,
+  SLATE_DARK_HEX,
+  WALL_KICK_EDGE,
+  WALL_KICK_FACE,
+  computeWallKickInlayRects,
+  drawCrackedTileBlock,
+  drawExtrudedBlock,
+  drawRecessedCavity,
+  drawTwoFacetSpikes,
+  easeOutCubic,
+  hexToNumber
+} from './MaquetteRenderer';
 import { MatterAndFieldController } from './MatterAndFieldController';
 import { PRESSURE_PLATE_ACTIVE_COLOR, PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
 import { SetPieceController } from './SetPieceController';
@@ -81,6 +106,9 @@ export class QuantumSystems {
   public readonly setPieces: SetPieceController;
   public readonly matterAndFields: MatterAndFieldController;
   private lastWavefunctionElapsedMs = 0;
+  private z2Dirty = true;
+  private lastZ2LevelId: string | null = null;
+  private portalSpinAngle = 0;
 
   constructor(private readonly ctx: GameSceneContext) {
     this.entanglement = new EntanglementSystem(ctx);
@@ -102,6 +130,8 @@ export class QuantumSystems {
       }
     }
     gameEvents.emit('particle:collect', { type });
+    const collectColor = PARTICLE_VISUAL_SPECS[type]?.colorInt ?? WALL_KICK_FACE;
+    ctx.quantumEffects?.spawnCollectWave?.(particle.x, particle.y, collectColor, 34, 160);
 
     const toasts = getStrings(useGameStore.getState().locale ?? 'en').hud.toasts;
     const powerUpNames: Record<ParticleType, string> = toasts.powerUps;
@@ -120,7 +150,6 @@ export class QuantumSystems {
           clonedHero.velocityMultiplier = hero.velocityMultiplier;
           clonedHero.setGravityInverted(ctx.physics.world.gravity.y < 0);
           clonedHero.pauliGraceUntil = ctx.time.now + 500;
-          clonedHero.setTint(0x38bdf8);
           ctx.heroes.push(clonedHero);
           ctx.heroGroup.add(clonedHero);
           ctx.updateEdgePips();
@@ -185,17 +214,18 @@ export class QuantumSystems {
     if (!ctx.hasPhasePlatforms) return;
     ctx.currentPhase = togglePhase(ctx.currentPhase);
     ctx.lastPhaseShiftMs = ctx.time?.now ?? 0;
-    this.applyPhase(ctx.currentPhase);
+    this.applyPhase(ctx.currentPhase, true);
     gameEvents.emit('phase:shift', { phase: ctx.currentPhase });
     if (ctx.phaseIndicatorText?.active) {
       const t = getStrings(useGameStore.getState().locale ?? 'en');
       ctx.phaseIndicatorText.setText(t.hud.phase(ctx.currentPhase));
-      ctx.phaseIndicatorText.setColor(ctx.currentPhase === 'cyan' ? '#00ffff' : '#ec4899');
+      ctx.phaseIndicatorText.setColor(ctx.currentPhase === 'cyan' ? '#52c4d6' : '#7e4e88');
     }
   }
 
-  public applyPhase(phase: PlatformPhase): void {
-    for (const { rect, phase: pPhase } of this.ctx.phasePlatforms) {
+  public applyPhase(phase: PlatformPhase, animate = false): void {
+    const ctx = this.ctx;
+    for (const { rect, phase: pPhase } of ctx.phasePlatforms) {
       const isActive = pPhase === phase;
       rect.setAlpha(isActive ? 1.0 : 0.25);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody | null;
@@ -203,15 +233,38 @@ export class QuantumSystems {
         body.checkCollision.none = !isActive;
       }
     }
-    for (const { rect, gfx, phase: sPhase } of this.ctx.phaseSpikes ?? []) {
+    for (const { rect, gfx, recessedGfx, plinthImage, phase: sPhase } of ctx.phaseSpikes ?? []) {
       const isActive = sPhase === phase;
       rect.setAlpha(isActive ? 0.25 : 0.04);
       gfx?.setAlpha(isActive ? 1.0 : 0.18);
+      gfx?.setVisible?.(isActive);
+      recessedGfx?.setVisible?.(!isActive);
+      plinthImage?.setVisible?.(isActive);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody | null;
       if (body) {
         body.checkCollision.none = !isActive;
         body.enable = isActive;
       }
+    }
+
+    const immediate = !animate || Boolean(ctx.isRespawning);
+    for (const pv of ctx.maquettePlatforms ?? []) {
+      if (!pv.phase) continue;
+      const target = pv.phase === phase ? 1 : 0;
+      if (immediate) {
+        pv.extrude = target;
+        pv.animFromExtrude = target;
+        pv.animToExtrude = target;
+        pv.animElapsedMs = PHASE_TRANSITION_DURATION_MS;
+      } else {
+        pv.animFromExtrude = pv.extrude;
+        pv.animToExtrude = target;
+        pv.animElapsedMs = 0;
+      }
+    }
+    this.z2Dirty = true;
+    if (immediate) {
+      this.syncMaquetteVisuals(ctx.time?.now ?? 0, 0);
     }
   }
 
@@ -281,7 +334,6 @@ export class QuantumSystems {
     lowerClone.velocityMultiplier = focused.velocityMultiplier;
     lowerClone.setGravityInverted(focused.upsideDown === -1);
     lowerClone.pauliGraceUntil = nowMs + 500;
-    lowerClone.setTint(0x38bdf8);
     lowerClone.setVelocity(focused.body.velocity.x * 0.5, lowerVy);
     ctx.heroes.push(lowerClone);
     ctx.heroGroup.add(lowerClone);
@@ -323,19 +375,35 @@ export class QuantumSystems {
     if (ctx.screenWrapGraphics) {
       const g = ctx.screenWrapGraphics;
       g.clear();
-      const pulse = 0.45 + 0.25 * Math.sin(time * 0.006);
+      const pulse = 0.55 + 0.2 * Math.sin(time * 0.005);
+      const indigo = hexToNumber(INDIGO_LAB_HEX);
+      const drawDashedEdge = (x1: number, y1: number, x2: number, y2: number): void => {
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        const dash = 10;
+        const step = 18;
+        if (len <= 0) return;
+        const dx = (x2 - x1) / len;
+        const dy = (y2 - y1) / len;
+        for (let d = 0; d < len; d += step) {
+          const end = Math.min(len, d + dash);
+          g.lineBetween(x1 + dx * d, y1 + dy * d, x1 + dx * end, y1 + dy * end);
+        }
+      };
       if (wrapAxes.horizontal) {
-        g.lineStyle(3, 0xa855f7, pulse);
-        g.lineBetween(1.5, 0, 1.5, h);
-        g.lineBetween(w - 1.5, 0, w - 1.5, h);
-        g.lineStyle(1.5, 0x00e5ff, pulse * 0.9);
-        g.lineBetween(4, 0, 4, h);
-        g.lineBetween(w - 4, 0, w - 4, h);
+        g.lineStyle(2, indigo, pulse);
+        drawDashedEdge(2, 0, 2, h);
+        drawDashedEdge(w - 2, 0, w - 2, h);
+        g.lineStyle(1.5, WALL_KICK_FACE, pulse * 0.85);
+        drawDashedEdge(5, 0, 5, h);
+        drawDashedEdge(w - 5, 0, w - 5, h);
       }
       if (wrapAxes.vertical) {
-        g.lineStyle(3, 0xa855f7, pulse);
-        g.lineBetween(0, 1.5, w, 1.5);
-        g.lineBetween(0, h - 1.5, w, h - 1.5);
+        g.lineStyle(2, indigo, pulse);
+        drawDashedEdge(0, 2, w, 2);
+        drawDashedEdge(0, h - 2, w, h - 2);
+        g.lineStyle(1.5, WALL_KICK_FACE, pulse * 0.85);
+        drawDashedEdge(0, 5, w, 5);
+        drawDashedEdge(0, h - 5, w, h - 5);
       }
     }
 
@@ -356,8 +424,8 @@ export class QuantumSystems {
 
       while (ctx.screenWrapGhosts.length < ghostCoords.length) {
         const ghost = ctx.add.sprite(0, 0, 'hero');
-        ghost.setAlpha(0.55);
-        ghost.setTint(0x22d3ee);
+        ghost.setAlpha(0.45);
+        ghost.setTint(WALL_KICK_FACE);
         ghost.setDepth(18);
         ctx.screenWrapGhosts.push(ghost);
       }
@@ -411,13 +479,13 @@ export class QuantumSystems {
 
     if (ctx.fusionHaloGraphics) {
       ctx.fusionHaloGraphics.clear();
-      const pulse = 0.55 + 0.25 * Math.sin(time * 0.008);
+      const pulse = 0.45 + 0.2 * Math.sin(time * 0.006);
       for (const hero of ctx.heroes) {
         if (hero.active && hero.fusionStack >= 2) {
-          ctx.fusionHaloGraphics.lineStyle(3, 0xfbbf24, pulse);
-          ctx.fusionHaloGraphics.strokeCircle(hero.x, hero.y, 28);
-          ctx.fusionHaloGraphics.lineStyle(1.5, 0x00e5ff, pulse * 0.9);
-          ctx.fusionHaloGraphics.strokeCircle(hero.x, hero.y, 33);
+          ctx.fusionHaloGraphics.lineStyle(2.5, BUMPER_FACE, pulse);
+          ctx.fusionHaloGraphics.strokeCircle(hero.x, hero.y, 26);
+          ctx.fusionHaloGraphics.lineStyle(1.5, WALL_KICK_FACE, pulse * 0.85);
+          ctx.fusionHaloGraphics.strokeCircle(hero.x, hero.y, 31);
         }
       }
     }
@@ -425,26 +493,30 @@ export class QuantumSystems {
     if (ctx.diveTrailGraphics) {
       ctx.diveTrailGraphics.clear();
       const isReduced = useGameStore.getState().reducedEffects;
+      const slateDark = hexToNumber(SLATE_DARK_HEX);
       for (const hero of ctx.heroes) {
         if (hero.active && hero.isDiving) {
-          const trailLen = isReduced ? 28 : 48;
+          const trailLen = isReduced ? 24 : 42;
           const tailY = hero.y - trailLen * hero.upsideDown;
-          ctx.diveTrailGraphics.lineStyle(isReduced ? 2 : 4, 0x00e5ff, 0.75);
+          ctx.diveTrailGraphics.lineStyle(isReduced ? 2 : 3, WALL_KICK_FACE, 0.55);
           ctx.diveTrailGraphics.beginPath();
           ctx.diveTrailGraphics.moveTo(hero.x, hero.y);
           ctx.diveTrailGraphics.lineTo(hero.x, tailY);
           ctx.diveTrailGraphics.strokePath();
           if (!isReduced) {
-            ctx.diveTrailGraphics.lineStyle(1.5, 0xffffff, 0.85);
+            ctx.diveTrailGraphics.lineStyle(1.5, slateDark, 0.45);
             ctx.diveTrailGraphics.beginPath();
-            ctx.diveTrailGraphics.moveTo(hero.x, hero.y);
-            ctx.diveTrailGraphics.lineTo(hero.x, hero.y - 26 * hero.upsideDown);
+            ctx.diveTrailGraphics.moveTo(hero.x - 4, hero.y);
+            ctx.diveTrailGraphics.lineTo(hero.x - 4, hero.y - 24 * hero.upsideDown);
+            ctx.diveTrailGraphics.moveTo(hero.x + 4, hero.y);
+            ctx.diveTrailGraphics.lineTo(hero.x + 4, hero.y - 24 * hero.upsideDown);
             ctx.diveTrailGraphics.strokePath();
           }
         }
       }
     }
 
+    this.updateParticleLevitation(time);
     this.updateCoherenceParticleMagnetism(delta);
     this.updatePressurePlatesAndGates();
     this.updateTunneling();
@@ -454,8 +526,35 @@ export class QuantumSystems {
     this.updateWavefunctionCollapse(time, delta, elapsedMs);
     this.updateMovingPlatforms(timeDilationFactor);
     this.updatePortalVisuals(time, delta);
+    this.syncMaquetteVisuals(time, delta);
 
-    ctx.bohrBackground?.update(time, delta);
+    const { px: dioramaPx, py: dioramaPy } = ctx.dioramaDepth?.getVector?.() ?? { px: 0, py: 0 };
+    const isReduced = isReducedMotionActive();
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+    const mainCam = ctx.cameras?.main;
+    ctx.ambientMotionLayer?.update(
+      time,
+      delta,
+      {
+        scrollX: mainCam?.scrollX ?? 0,
+        scrollY: mainCam?.scrollY ?? 0,
+        width: mainCam?.width || 800,
+        height: mainCam?.height || 600,
+        zoom: mainCam?.zoom ?? 1
+      },
+      dioramaPx,
+      dioramaPy,
+      isReduced
+    );
+    ctx.bohrBackground?.update(time, delta, isReduced, dioramaPx, dioramaPy, {
+      isMuted,
+      ambientBreath: beatPulseTracker.getAmbientBreath()
+    });
     for (const mol of ctx.molecules) {
       mol.circle.x += mol.vx;
       mol.circle.y += mol.vy;
@@ -466,9 +565,493 @@ export class QuantumSystems {
     }
   }
 
+  private updateParticleLevitation(timeMs: number): void {
+    const ctx = this.ctx;
+    if (!ctx.particles || typeof ctx.particles.getChildren !== 'function') return;
+    const reduced = isReducedMotionActive();
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+    const effectiveBpm =
+      isMuted || !soundManager.getIsBgmPlaying() ? 120 : soundManager.getCurrentBpm();
+    const phase = timeMs * 0.001 * (effectiveBpm / 120) * Math.PI * 2;
+    const children = ctx.particles.getChildren() as Phaser.Physics.Arcade.Sprite[];
+    for (let i = 0; i < children.length; i++) {
+      const part = children[i];
+      if (!part?.active || part.visible === false) continue;
+      if (part.getData?.('magnetPulled') === true) continue;
+      const startY = (part.getData?.('startY') as number | undefined) ?? part.y;
+      const idx = (part.getData?.('particleIndex') as number | undefined) ?? i;
+      const nextY = reduced ? startY : startY + Math.sin(phase + idx * 0.9) * 4;
+      part.y = nextY;
+      const body = part.body as Phaser.Physics.Arcade.Body | undefined;
+      if (body && 'y' in body) {
+        body.y = nextY - (body.height || 0) / 2;
+      }
+    }
+  }
+
+  public syncMaquetteVisuals(timeMs = this.ctx.time?.now ?? 0, deltaMs = 0): void {
+    const ctx = this.ctx;
+    if (deltaMs === 0 || this.lastZ2LevelId !== ctx.levelData?.id) {
+      this.z2Dirty = true;
+    }
+    if (this.z2Dirty) {
+      this.renderZ2Static();
+      this.z2Dirty = false;
+      this.lastZ2LevelId = ctx.levelData?.id ?? null;
+    }
+    this.renderZ3Dynamic(timeMs, deltaMs);
+  }
+
+  private renderZ2Static(): void {
+    const ctx = this.ctx;
+    const z2 = ctx.worldPlatformsZ2Graphics;
+    if (!z2 || typeof z2.fillRect !== 'function' || typeof z2.lineBetween !== 'function') return;
+    z2.clear();
+
+    // 1. Recessed Z2 cavities (CanvasTexture handles textured cavities; Graphics fallback otherwise; moving cavities follow rect in renderZ3Dynamic)
+    for (const pv of ctx.maquettePlatforms ?? []) {
+      if (!pv.isMoving && (pv.phase || pv.hasDecay || pv.isEphemeral) && !pv.z2Image?.active) {
+        drawRecessedCavity(z2, pv.x, pv.y, pv.width, pv.height, pv.cavityHex, pv.phase);
+      }
+    }
+
+    // 2. Engraved 2 px rails for moving platforms
+    for (const mp of ctx.movingPlatforms) {
+      const startCx = mp.startX;
+      const startCy = mp.startY;
+      const endCx = mp.movesTo.x !== undefined ? mp.movesTo.x + mp.width / 2 : mp.startX;
+      const endCy = mp.movesTo.y !== undefined ? mp.movesTo.y + mp.height / 2 : mp.startY;
+      z2.lineStyle(2, 0xb8b3a7, 0.9);
+      z2.lineBetween(startCx, startCy, endCx, endCy);
+      z2.fillStyle(hexToNumber(ENGRAVED_STONE_HEX), 0.9);
+      z2.fillCircle?.(startCx, startCy, 3);
+      z2.fillCircle?.(endCx, endCy, 3);
+    }
+
+    // 3. 1 px engraved connection hairlines from each Pressure Plate to its targetGateId
+    for (const plate of ctx.pressurePlatesList ?? []) {
+      const gateEntry = ctx.gatesMap.get(plate.data.targetGateId);
+      if (!gateEntry) continue;
+      const px = plate.data.x + plate.data.width / 2;
+      const py = plate.data.y + plate.data.height / 2;
+      const gx = gateEntry.data.x + gateEntry.data.width / 2;
+      const gy = gateEntry.data.y + gateEntry.data.height / 2;
+      z2.lineStyle(1, SAGE_PLATE_HEX, 0.35);
+      z2.lineBetween(px, py, px, gy);
+      z2.lineBetween(px, gy, gx, gy);
+    }
+  }
+
+  private renderZ3Dynamic(timeMs: number, deltaMs: number): void {
+    const ctx = this.ctx;
+    const z3 = ctx.worldPlatformsZ3Graphics;
+    const z2CavGfx = ctx.z2CavityParallaxGraphics;
+    const isReduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+    const { px: dioramaPx, py: dioramaPy } = isReduced
+      ? { px: 0, py: 0 }
+      : (ctx.dioramaDepth?.getVector?.() ?? { px: 0, py: 0 });
+    const shadowShift =
+      !isReduced && ctx.dioramaDepth?.getZ25ShadowOffset
+        ? ctx.dioramaDepth.getZ25ShadowOffset()
+        : { dx: 6 - dioramaPx * 4, dy: 8 - dioramaPy * 4 };
+    const tier = ctx.coherenceSystem?.getTier?.() ?? 'x1';
+    const isHighTier = tier === 'x3' || tier === 'HYPER';
+    const downbeatImpulse = isReduced || isMuted ? 0 : beatPulseTracker.getDownbeatImpulse();
+
+    const transitionMs = isReduced ? 60 : PHASE_TRANSITION_DURATION_MS;
+    const hasZ3Gfx = Boolean(
+      z3 && typeof z3.fillRect === 'function' && typeof z3.lineBetween === 'function'
+    );
+    if (hasZ3Gfx) {
+      z3?.clear();
+    }
+    if (z2CavGfx && typeof z2CavGfx.clear === 'function') {
+      z2CavGfx.clear();
+      if (!isReduced && typeof z2CavGfx.lineBetween === 'function') {
+        for (const mp of ctx.movingPlatforms ?? []) {
+          const startCx = mp.startX;
+          const startCy = mp.startY;
+          const endCx = mp.movesTo.x !== undefined ? mp.movesTo.x + mp.width / 2 : mp.startX;
+          const endCy = mp.movesTo.y !== undefined ? mp.movesTo.y + mp.height / 2 : mp.startY;
+          const dxRail = endCx - startCx;
+          const dyRail = endCy - startCy;
+          const railLen = Math.hypot(dxRail, dyRail);
+          if (railLen <= 8) continue;
+          const ux = dxRail / railLen;
+          const uy = dyRail / railLen;
+          const pxPerp = -uy;
+          const pyPerp = ux;
+          const spacing = 32;
+          const travel = (((timeMs * 0.048) % spacing) + spacing) % spacing;
+          z2CavGfx.lineStyle?.(1.5, 0x5d6778, 0.55);
+          for (let d = travel; d < railLen - 6; d += spacing) {
+            if (d < 6) continue;
+            const cx = startCx + ux * d;
+            const cy = startCy + uy * d;
+            const backX = cx - ux * 4.5;
+            const backY = cy - uy * 4.5;
+            z2CavGfx.lineBetween(cx, cy, backX + pxPerp * 3.5, backY + pyPerp * 3.5);
+            z2CavGfx.lineBetween(cx, cy, backX - pxPerp * 3.5, backY - pyPerp * 3.5);
+          }
+          const anchorR = 4.5 + Math.sin(timeMs * 0.006) * 1.2;
+          z2CavGfx.lineStyle?.(1.25, 0x6f7b8e, 0.5);
+          z2CavGfx.strokeCircle?.(startCx, startCy, anchorR);
+          z2CavGfx.strokeCircle?.(endCx, endCy, anchorR);
+        }
+      }
+    }
+
+    for (const pv of ctx.maquettePlatforms ?? []) {
+      if (pv.matterState === 'liquid' || pv.matterState === 'gas') {
+        pv.z25ShadowImage?.setVisible?.(false);
+        continue;
+      }
+
+      if (pv.phase && pv.extrude !== pv.animToExtrude) {
+        pv.animElapsedMs = Math.min(transitionMs, pv.animElapsedMs + Math.max(0, deltaMs));
+        const progress = transitionMs > 0 ? Math.min(1, pv.animElapsedMs / transitionMs) : 1;
+        const eased = easeOutCubic(progress);
+        pv.extrude = pv.animFromExtrude + (pv.animToExtrude - pv.animFromExtrude) * eased;
+        if (progress >= 1) {
+          pv.extrude = pv.animToExtrude;
+        }
+      }
+
+      let isHidden = false;
+      if (pv.isEphemeral && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
+        isHidden = true;
+      } else if (pv.isCracked && (pv.rect.visible === false || pv.rect.alpha <= 0.05)) {
+        isHidden = true;
+      } else if (pv.hasDecay) {
+        const decayState = pv.rect.getData('decayState') as { collapsed?: boolean } | undefined;
+        if (decayState?.collapsed || pv.rect.visible === false || pv.rect.alpha <= 0.05) {
+          isHidden = true;
+        }
+      } else if (pv.extrude <= 0.01) {
+        isHidden = true;
+      }
+
+      // Sync moving phase/decay/ephemeral cavity dynamically with rect so it never stays pinned at spawn
+      if (pv.isMoving) {
+        const showMovingCavity = isHidden || pv.extrude < 0.99;
+        const movCavX = pv.rect.x - pv.width / 2;
+        const movCavY = pv.rect.y - pv.height / 2;
+        if (pv.z2Image?.active) {
+          pv.z2Image.setPosition?.(movCavX, movCavY);
+          pv.z2Image.setVisible?.(showMovingCavity);
+          pv.z2Image.setAlpha?.(isHidden ? 0.95 : Math.max(0.15, 1 - pv.extrude));
+        } else if (
+          showMovingCavity &&
+          (pv.phase || pv.hasDecay || pv.isEphemeral) &&
+          z2CavGfx &&
+          typeof z2CavGfx.fillRect === 'function' &&
+          typeof z2CavGfx.lineBetween === 'function'
+        ) {
+          drawRecessedCavity(
+            z2CavGfx,
+            movCavX,
+            movCavY,
+            pv.width,
+            pv.height,
+            pv.cavityHex,
+            pv.phase
+          );
+        }
+      }
+
+      // Dynamic parallax interior for exposed Z2 Phase-B cavities (-px*2.5, -py*2.5 clipped inside cavity)
+      if (
+        !isReduced &&
+        pv.phase !== undefined &&
+        pv.extrude < 0.99 &&
+        z2CavGfx &&
+        typeof z2CavGfx.fillStyle === 'function' &&
+        typeof z2CavGfx.fillRect === 'function'
+      ) {
+        const cavX = pv.rect.x - pv.width / 2;
+        const cavY = pv.rect.y - pv.height / 2;
+        const cavW = pv.width;
+        const cavH = pv.height;
+        const insetShiftX = -dioramaPx * 2.5;
+        const insetShiftY = -dioramaPy * 2.5;
+        const innerX0 = Math.max(cavX + 1, cavX + 3 + insetShiftX);
+        const innerY0 = Math.max(cavY + 1, cavY + 3 + insetShiftY);
+        const innerX1 = Math.min(cavX + cavW - 1, cavX + cavW - 3 + insetShiftX);
+        const innerY1 = Math.min(cavY + cavH - 1, cavY + cavH - 3 + insetShiftY);
+        const innerW = innerX1 - innerX0;
+        const innerH = innerY1 - innerY0;
+        if (innerW > 2 && innerH > 2) {
+          const visibility = 1 - pv.extrude;
+          z2CavGfx.fillStyle(SHADOW_TINT, 0.08 * visibility);
+          z2CavGfx.fillRect(innerX0, innerY0, innerW, innerH);
+        }
+      }
+
+      if (isHidden) {
+        pv.z3Image?.setVisible?.(false);
+        pv.z25ShadowImage?.setVisible?.(false);
+        continue;
+      }
+
+      const scaleX = typeof pv.rect.scaleX === 'number' ? pv.rect.scaleX : 1;
+      const scaleY = typeof pv.rect.scaleY === 'number' ? pv.rect.scaleY : 1;
+      const drawW = pv.width * scaleX;
+      const drawH = pv.height * scaleY;
+      const drawX = pv.rect.x - drawW / 2;
+      let drawY = pv.rect.y - drawH / 2;
+
+      if (pv.matterState === 'plasma' && pv.plasmaBounceUntilMs > timeMs) {
+        const bounceProgress = Math.max(0, Math.min(1, (pv.plasmaBounceUntilMs - timeMs) / 110));
+        drawY += Math.sin(bounceProgress * Math.PI) * 4;
+      }
+
+      let landFlexY = 0;
+      if (!isReduced && pv.landFlexUntilMs && pv.landFlexUntilMs > timeMs) {
+        const flexProgress = Math.max(0, Math.min(1, (pv.landFlexUntilMs - timeMs) / 80));
+        landFlexY = Math.sin(flexProgress * Math.PI) * 3 * (pv.landFlexDir ?? 1);
+      }
+
+      const dx = -3 * pv.extrude;
+      const dy = -4 * pv.extrude;
+      const blockAlpha = pv.extrude < 0.99 ? Math.max(0.15, pv.extrude) : 1;
+
+      if (pv.z25ShadowImage?.active) {
+        pv.z25ShadowImage.setVisible?.(true);
+        pv.z25ShadowImage.setPosition?.(
+          drawX + dx + shadowShift.dx * pv.extrude - (pv.z25PadLeft ?? 0),
+          drawY + dy + shadowShift.dy * pv.extrude + landFlexY * 0.5 - (pv.z25PadTop ?? 0)
+        );
+        pv.z25ShadowImage.setAlpha?.(blockAlpha);
+      }
+
+      if (pv.z3Image?.active) {
+        pv.z3Image.setVisible?.(true);
+        pv.z3Image.setPosition?.(
+          drawX + dx - (pv.z3PadLeft ?? 0),
+          drawY + dy + landFlexY - (pv.z3PadTop ?? 0)
+        );
+        pv.z3Image.setAlpha?.(blockAlpha);
+      } else if (hasZ3Gfx && z3) {
+        const gfxY = drawY + landFlexY;
+        if (pv.isCracked) {
+          drawCrackedTileBlock(z3, drawX, gfxY, drawW, drawH, pv.frontHex, pv.extrude);
+          continue;
+        }
+
+        drawExtrudedBlock(z3, {
+          x: drawX,
+          y: gfxY,
+          width: drawW,
+          height: drawH,
+          frontHex: pv.frontHex,
+          phase: pv.phase,
+          isWallKick: pv.isWallKick,
+          wallKickSides: pv.wallKickSides,
+          matterState: pv.matterState,
+          extrude: pv.extrude
+        });
+
+        // 3 engraved horizontal grooves on half-life decay platforms
+        if (pv.hasDecay) {
+          const bx = drawX + dx;
+          const by = gfxY + dy;
+          const grooveLeft = bx + Math.min(6, drawW * 0.14);
+          const grooveRight = bx + drawW - Math.min(6, drawW * 0.14);
+          if (grooveRight > grooveLeft) {
+            for (let gIdx = 1; gIdx <= 3; gIdx++) {
+              const gy = by + (drawH * gIdx) / 4;
+              z3.lineStyle(1, SHADOW_TINT, 0.24);
+              z3.lineBetween(grooveLeft, gy, grooveRight, gy);
+              z3.lineStyle(1, 0xffffff, 0.35);
+              z3.lineBetween(grooveLeft, gy + 1, grooveRight, gy + 1);
+            }
+          }
+        }
+
+        // Matte Cryo specular chamfer highlight (#FFFFFF / #A3BCC8)
+        if (pv.matterState === 'cryo') {
+          z3.lineStyle(1.5, 0xffffff, 0.9);
+          z3.lineBetween(drawX + dx + 2, gfxY + dy + 2, drawX + dx + drawW - 2, gfxY + dy + 2);
+          z3.lineBetween(drawX + dx + 2, gfxY + dy + 2, drawX + dx + 2, gfxY + dy + drawH - 2);
+          z3.lineStyle(1, 0xa3bcc8, 0.65);
+          z3.lineBetween(drawX + dx + 6, gfxY + dy + 6, drawX + dx + 18, gfxY + dy + 6);
+        }
+
+        // Matte Plasma kinetic trampoline band (#ECC26B top-left highlight over #D9A13B)
+        if (pv.matterState === 'plasma') {
+          z3.fillStyle(0xecc26b, 0.95);
+          z3.fillRect(drawX + dx + 1, gfxY + dy + 1, Math.max(2, drawW - 2), 2.5);
+        }
+      }
+
+      // Live Cryo crystal sheen sweep & floating frost specks (BlendModes.NORMAL)
+      if (pv.matterState === 'cryo' && hasZ3Gfx && z3) {
+        const bx = drawX + dx;
+        const by = drawY + dy + landFlexY;
+        const sweepT = ((((timeMs + bx * 5) % 2600) + 2600) % 2600) / 2600;
+        const glintCenter = bx + 6 + sweepT * Math.max(4, drawW - 12);
+        const gx0 = Math.max(bx + 2, glintCenter - 8);
+        const gx1 = Math.min(bx + drawW - 3, glintCenter + 6);
+        if (gx1 > gx0 + 1) {
+          z3.lineStyle(2, 0xffffff, 0.65);
+          z3.lineBetween(gx0, by + 2, gx1, by + Math.min(6, drawH - 2));
+        }
+        if (!isReduced) {
+          for (let f = 0; f < 2; f++) {
+            const fx = bx + drawW * (0.28 + f * 0.44) + Math.sin(timeMs * 0.002 + f * 2.1 + bx) * 3;
+            const fy = by - 5 - (Math.sin(timeMs * 0.003 + f * 1.7 + bx) + 1) * 0.5 * 5;
+            z3.fillStyle(0xedf9ff, 0.72);
+            z3.fillCircle?.(fx, fy, 1.4);
+          }
+        }
+      }
+
+      // Live Plasma kinetic spring shimmer & upward chevrons (BlendModes.NORMAL)
+      if (pv.matterState === 'plasma' && hasZ3Gfx && z3) {
+        const bx = drawX + dx;
+        const by = drawY + dy + landFlexY;
+        const pulse01 = isReduced ? 0.5 : (Math.sin(timeMs * 0.006 + bx * 0.05) + 1) * 0.5;
+        z3.fillStyle(0xffd166, 0.55 + pulse01 * 0.4);
+        z3.fillRect(bx + 2, by + 1, Math.max(2, drawW - 4), 2.5);
+        if (!isReduced) {
+          const chevCount = drawW >= 60 ? 2 : 1;
+          for (let c = 0; c < chevCount; c++) {
+            const rise = (((timeMs * 0.018 + c * 6 + bx) % 10) + 10) % 10;
+            const cy = by - 2 - rise;
+            const cx = bx + (drawW * (c + 1)) / (chevCount + 1);
+            const alpha = Math.max(0, (1 - rise / 10) * 0.65);
+            z3.lineStyle(1.4, 0xffd166, alpha);
+            z3.lineBetween(cx - 4, cy + 3, cx, cy);
+            z3.lineBetween(cx, cy, cx + 4, cy + 3);
+          }
+        }
+      }
+
+      // Wall-kick 90 ms contact matte chamfer glint + x3/HYPER downbeat chamfer glint (BlendModes.NORMAL)
+      const isContactFlash = pv.isWallKick && pv.wallFlashUntilMs > timeMs;
+      const isBeatGlint = pv.isWallKick && isHighTier && downbeatImpulse > 0.05 && !isReduced;
+      if ((isContactFlash || isBeatGlint) && hasZ3Gfx && z3) {
+        const inlays = computeWallKickInlayRects(drawW, drawH, pv.wallKickSides ?? 'both');
+        const fy = drawY + dy + landFlexY;
+        if (isContactFlash) {
+          const flashRatio = Math.max(0, Math.min(1, (pv.wallFlashUntilMs - timeMs) / 90));
+          z3.fillStyle(WALL_KICK_EDGE, 0.24 * flashRatio);
+          for (const r of inlays) {
+            z3.fillRect(drawX + dx + r.x, fy + r.y, r.width, r.height);
+          }
+          z3.lineStyle(2, WALL_KICK_EDGE, 0.85 * flashRatio);
+          for (const r of inlays) {
+            const edgeX = r.x <= 4 ? drawX + dx + r.x : drawX + dx + r.x + r.width;
+            z3.lineBetween(edgeX, fy + r.y, edgeX, fy + r.y + r.height);
+          }
+        }
+        if (isBeatGlint) {
+          z3.lineStyle(1.5, WALL_KICK_EDGE, Math.min(0.16, 0.08 * downbeatImpulse));
+          for (const r of inlays) {
+            const edgeX = r.x <= 4 ? drawX + dx + r.x : drawX + dx + r.x + r.width;
+            z3.lineBetween(edgeX, fy + r.y, edgeX, fy + r.y + r.height);
+          }
+        }
+      }
+    }
+
+    // Gates: non-lethal slate #2F3A4D barriers with decoupled Z2.5 shadows & 2 ochre #D9A13B stripes
+    for (const gateEntry of ctx.gatesMap.values()) {
+      const body = gateEntry.rect?.body as Phaser.Physics.Arcade.StaticBody | null | undefined;
+      const isClosed = body ? body.enable !== false : (gateEntry.rect?.alpha ?? 1) > 0.1;
+      const g = gateEntry.data;
+      if (gateEntry.z25ShadowImage?.active) {
+        gateEntry.z25ShadowImage.setVisible?.(isClosed);
+        if (isClosed) {
+          gateEntry.z25ShadowImage.setPosition?.(
+            g.x - 3 + shadowShift.dx - (gateEntry.z25PadLeft ?? 0),
+            g.y - 4 + shadowShift.dy - (gateEntry.z25PadTop ?? 0)
+          );
+        }
+      }
+      if (gateEntry.z3Image?.active) {
+        gateEntry.z3Image.setVisible?.(isClosed);
+        continue;
+      }
+      if (!isClosed || !hasZ3Gfx || !z3) continue;
+      drawExtrudedBlock(z3, {
+        x: g.x,
+        y: g.y,
+        width: g.width,
+        height: g.height,
+        frontHex: SLATE_DARK_HEX,
+        extrude: 1
+      });
+      const gx = g.x - 3;
+      const gy = g.y - 4;
+      const gw = g.width;
+      const gh = g.height;
+      const stripeW = Math.max(2, Math.min(4, Math.min(gw, gh) * 0.14));
+      z3.lineStyle(stripeW, BUMPER_FACE, 0.95);
+      if (gw > gh * 1.5) {
+        z3.lineBetween(gx + gw * 0.25, gy + gh - 3, gx + gw * 0.4, gy + 3);
+        z3.lineBetween(gx + gw * 0.6, gy + gh - 3, gx + gw * 0.75, gy + 3);
+      } else {
+        z3.lineBetween(gx + 3, gy + gh * 0.35, gx + gw - 3, gy + gh * 0.15);
+        z3.lineBetween(gx + 3, gy + gh * 0.78, gx + gw - 3, gy + gh * 0.58);
+      }
+    }
+
+    // Iron Core / Collapse jaws: #C94B32 2-facet pyramidal teeth along #2F3A4D beams
+    const cGfx = ctx.collapseGfx;
+    if (
+      cGfx &&
+      ctx.collapseConfig &&
+      ctx.collapseTopSpikes &&
+      ctx.collapseBottomSpikes &&
+      typeof cGfx.fillRect === 'function'
+    ) {
+      cGfx.clear();
+      const slateDark = hexToNumber(SLATE_DARK_HEX);
+      const inkDark = hexToNumber(INK_PRIMARY_HEX);
+      const toothH = 16;
+
+      const topH = ctx.collapseTopSpikes.height || PHYSICS.COLLAPSE_TOP_START_Y;
+      const topW = ctx.collapseTopSpikes.width || ctx.levelData.width + 40;
+      const topX = ctx.collapseTopSpikes.x - topW / 2;
+      const topY = ctx.collapseTopSpikes.y - topH / 2;
+      const topBeamH = Math.max(4, topH - toothH);
+      cGfx.fillStyle(slateDark, 1);
+      cGfx.fillRect(topX, topY, topW, topBeamH);
+      cGfx.fillStyle(inkDark, 0.4);
+      cGfx.fillRect(topX, topY + topBeamH - 3, topW, 3);
+      if (typeof cGfx.fillTriangle === 'function') {
+        drawTwoFacetSpikes(cGfx, topX, topY + topBeamH, topW, toothH, 'down');
+      }
+
+      const botH = ctx.collapseBottomSpikes.height || 160;
+      const botW = ctx.collapseBottomSpikes.width || ctx.levelData.width + 40;
+      const botX = ctx.collapseBottomSpikes.x - botW / 2;
+      const botY = ctx.collapseBottomSpikes.y - botH / 2;
+      const botBeamH = Math.max(4, botH - toothH);
+      cGfx.fillStyle(slateDark, 1);
+      cGfx.fillRect(botX, botY + toothH, botW, botBeamH);
+      cGfx.fillStyle(0x475569, 0.5);
+      cGfx.fillRect(botX, botY + toothH, botW, 2);
+      if (typeof cGfx.fillTriangle === 'function') {
+        drawTwoFacetSpikes(cGfx, botX, botY, botW, toothH, 'up');
+      }
+    }
+  }
+
   private updatePortalVisuals(time: number, delta: number): void {
     const ctx = this.ctx;
-    const dtSec = Math.max(0, delta) * 0.001;
 
     // Determine whether any gate in the level remains sealed/locked
     let hasLockedGate = false;
@@ -483,45 +1066,88 @@ export class QuantumSystems {
       }
     }
 
-    const spinRate = hasLockedGate ? 0.55 : 1.85;
+    const reducedEffects = isReducedMotionActive(useGameStore.getState().reducedEffects);
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+    const beatEnv = reducedEffects || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
+    const ambientBreath = beatPulseTracker.getAmbientBreath();
+    const dtSec = Math.min(0.05, Math.max(0, delta) * 0.001);
+    if (!reducedEffects) {
+      this.portalSpinAngle += dtSec * 1.15 * (1 + beatEnv * 0.15);
+    }
+    const beatPulse = reducedEffects ? 0 : isMuted ? (ambientBreath - 0.5) * 0.25 : beatEnv;
+
     if (ctx.portalSprite?.active) {
       if (typeof ctx.portalSprite.rotation === 'number') {
-        ctx.portalSprite.rotation += dtSec * spinRate;
+        ctx.portalSprite.rotation = 0;
       }
-      ctx.portalSprite.setAlpha?.(hasLockedGate ? 0.55 : 0.92);
+      ctx.portalSprite.setAlpha?.(hasLockedGate ? 0.8 : 0.98);
     }
     if (ctx.betaPortalSprite?.active) {
       if (typeof ctx.betaPortalSprite.rotation === 'number') {
-        ctx.betaPortalSprite.rotation -= dtSec * spinRate;
+        ctx.betaPortalSprite.rotation = 0;
       }
-      ctx.betaPortalSprite.setAlpha?.(hasLockedGate ? 0.55 : 0.92);
+      ctx.betaPortalSprite.setAlpha?.(hasLockedGate ? 0.8 : 0.98);
     }
 
     const g = ctx.portalGraphics;
     if (!g) return;
     g.clear();
 
-    const reducedEffects = useGameStore.getState().reducedEffects ?? false;
-    const primaryColor = ctx.levelData?.antiHue
-      ? Phaser.Display.Color.HexStringToColor(ctx.levelData.antiHue).color
-      : 0x00e5ff;
+    const slateDark = hexToNumber(SLATE_DARK_HEX);
 
     if (ctx.portalSprite?.active) {
       drawPortalSingularity(g, ctx.portalSprite.x, ctx.portalSprite.y, time, {
-        primaryColor,
-        accentColor: 0xe0f2fe,
+        primaryColor: slateDark,
+        accentColor: WALL_KICK_FACE,
         isLocked: hasLockedGate,
-        reducedEffects
+        reducedEffects,
+        beatPulse,
+        ringPhaseRad: this.portalSpinAngle
       });
     }
 
     if (ctx.betaPortalSprite?.active) {
       drawPortalSingularity(g, ctx.betaPortalSprite.x, ctx.betaPortalSprite.y, time, {
-        primaryColor: 0xec4899,
-        accentColor: 0xfce7f3,
+        primaryColor: PLUM_BETA_HEX,
+        accentColor: 0xdfd3e2,
         isLocked: hasLockedGate,
-        reducedEffects
+        reducedEffects,
+        isBeta: true,
+        beatPulse,
+        ringPhaseRad: this.portalSpinAngle
       });
+    }
+
+    if (
+      ctx.particles &&
+      typeof ctx.particles.getChildren === 'function' &&
+      typeof g.strokeEllipse === 'function'
+    ) {
+      const children = ctx.particles.getChildren() as Phaser.Physics.Arcade.Sprite[];
+      for (let i = 0; i < children.length; i++) {
+        const part = children[i];
+        if (!part?.active || part.visible === false) continue;
+        const idx = (part.getData?.('particleIndex') as number | undefined) ?? i;
+        const spin = reducedEffects ? idx * 0.8 : time * 0.003 + idx * 1.1;
+        const orbW = 18 + Math.cos(spin * 0.7) * 2.5;
+        const orbH = 9 + Math.abs(Math.sin(spin * 0.5)) * 4;
+        g.lineStyle?.(1.15, 0x2f3a4d, 0.36);
+        g.strokeEllipse(part.x, part.y, orbW, orbH);
+        const rx = orbW * 0.5;
+        const ry = orbH * 0.5;
+        for (let b = 0; b < 2; b++) {
+          const theta = spin + b * Math.PI;
+          const bx = part.x + Math.cos(theta) * rx;
+          const by = part.y + Math.sin(theta) * ry;
+          g.fillStyle?.(b === 0 ? 0xf6f3ec : 0xd9a13b, 0.85);
+          g.fillCircle?.(bx, by, 1.6);
+        }
+      }
     }
   }
 
@@ -558,6 +1184,7 @@ export class QuantumSystems {
       }
 
       if (closestHero) {
+        part.setData?.('magnetPulled', true);
         ctx.tweens?.killTweensOf?.(part);
         const step = Math.min(closestDist, pullSpeed * dt);
         const nx = (closestHero.x - part.x) / closestDist;
@@ -826,23 +1453,25 @@ export class QuantumSystems {
     if (ctx.checkpointGraphics) {
       const g = ctx.checkpointGraphics;
       g.clear();
-      const pulse = 0.65 + 0.25 * Math.sin(time * 0.006);
-      const idlePulse = 0.45 + 0.25 * Math.sin(time * 0.005);
+      const stoneHex = hexToNumber(ENGRAVED_STONE_HEX);
+      const pulse = 0.65 + 0.2 * Math.sin(time * 0.005);
       for (let i = 0; i < checkpoints.length; i++) {
         const cp = checkpoints[i];
         const isReached = i <= (ctx.activeCheckpointIndex ?? -1);
-        const color = isReached ? 0x00e5ff : 0x94a3b8;
-        const alpha = isReached ? pulse : 0.82;
-        g.lineStyle(isReached ? 3 : 2.5, color, alpha);
-        g.strokeCircle(cp.x, cp.y, 24);
         if (isReached) {
-          g.lineStyle(1.5, 0xffffff, alpha * 0.85);
-          g.strokeCircle(cp.x, cp.y, 16);
-        } else {
-          g.lineStyle(1.5, 0x38bdf8, idlePulse);
-          g.strokeCircle(cp.x, cp.y, 12);
-          g.fillStyle(0x38bdf8, 0.5);
+          g.lineStyle(2.5, WALL_KICK_FACE, 0.92);
+          g.strokeCircle(cp.x, cp.y, 22);
+          g.lineStyle(1.5, WALL_KICK_FACE, 0.65);
+          g.strokeCircle(cp.x, cp.y, 15);
+          g.fillStyle(SAGE_PLATE_HEX, 0.85);
           g.fillCircle(cp.x, cp.y, 4);
+        } else {
+          g.lineStyle(2, stoneHex, 0.78);
+          g.strokeCircle(cp.x, cp.y, 20);
+          g.lineStyle(1, stoneHex, 0.45);
+          g.strokeCircle(cp.x, cp.y, 13);
+          g.fillStyle(stoneHex, 0.35 + pulse * 0.18);
+          g.fillCircle(cp.x, cp.y, 3.5);
         }
       }
     }
@@ -1090,17 +1719,32 @@ export class QuantumSystems {
     }
 
     // 1. Tick lock countdowns and revert expired objects to intangible superposition
+    const transitionMs = useGameStore.getState().reducedEffects ? 60 : PHASE_TRANSITION_DURATION_MS;
     for (const entry of superPlats) {
       const tick = tickSuperpositionLock(entry.runtime, delta);
       entry.runtime = tick.state;
+      if (entry.runtime.collapsedState !== null) {
+        const cur = entry.collapseExtrude ?? 1;
+        if (cur < 1) {
+          entry.collapseExtrude = Math.min(1, cur + Math.max(0, delta) / transitionMs);
+        }
+      }
       if (tick.released) {
+        entry.collapseExtrude = 0;
         this.syncSuperposedBody(entry, false);
       }
     }
     for (const entry of superSpikes) {
       const tick = tickSuperpositionLock(entry.runtime, delta);
       entry.runtime = tick.state;
+      if (entry.runtime.collapsedState !== null) {
+        const cur = entry.collapseExtrude ?? 1;
+        if (cur < 1) {
+          entry.collapseExtrude = Math.min(1, cur + Math.max(0, delta) / transitionMs);
+        }
+      }
       if (tick.released) {
+        entry.collapseExtrude = 0;
         this.syncSuperposedBody(entry, false);
       }
     }
@@ -1149,6 +1793,9 @@ export class QuantumSystems {
       entry.phaseOffsetMs
     );
     entry.runtime = result.state;
+    if (result.changed) {
+      entry.collapseExtrude = 0;
+    }
     const rectBounds = getSuperposedRectForState(entry.base, entry.config, result.collapsedTo);
     entry.rect.setPosition(
       rectBounds.x + rectBounds.width / 2,
@@ -1190,6 +1837,8 @@ export class QuantumSystems {
     g.clear();
 
     const isReduced = useGameStore.getState().reducedEffects;
+    const indigoColor = hexToNumber(INDIGO_LAB_HEX);
+    const stoneColor = hexToNumber(ENGRAVED_STONE_HEX);
 
     for (const entry of ctx.superposedPlatforms ?? []) {
       const rectA = getSuperposedRectForState(entry.base, entry.config, 'A');
@@ -1203,11 +1852,11 @@ export class QuantumSystems {
           entry.phaseOffsetMs
         );
         const dominantA = p >= 0.5;
-        const alphaA = 0.14 + 0.64 * p;
-        const alphaB = 0.14 + 0.64 * (1 - p);
+        const alphaA = 0.14 + 0.22 * p;
+        const alphaB = 0.14 + 0.22 * (1 - p);
 
         // Entanglement link between state A and state B centers
-        g.lineStyle(1, 0xa855f7, 0.28);
+        g.lineStyle(1.5, indigoColor, 0.35);
         g.lineBetween(
           rectA.x + rectA.width / 2,
           rectA.y + rectA.height / 2,
@@ -1216,26 +1865,30 @@ export class QuantumSystems {
         );
 
         // Ghost State A
-        g.fillStyle(dominantA ? 0x00e5ff : 0xa855f7, alphaA);
+        g.fillStyle(dominantA ? WALL_KICK_FACE : indigoColor, alphaA);
         g.fillRect(rectA.x, rectA.y, rectA.width, rectA.height);
-        g.lineStyle(dominantA ? 2.5 : 1, dominantA ? 0xfbbf24 : 0xc084fc, dominantA ? 0.95 : 0.45);
+        g.lineStyle(
+          dominantA ? 2 : 1,
+          dominantA ? BUMPER_FACE : indigoColor,
+          dominantA ? 0.9 : 0.45
+        );
         g.strokeRect(rectA.x, rectA.y, rectA.width, rectA.height);
 
         // Ghost State B
-        g.fillStyle(!dominantA ? 0x00e5ff : 0xa855f7, alphaB);
+        g.fillStyle(!dominantA ? WALL_KICK_FACE : indigoColor, alphaB);
         g.fillRect(rectB.x, rectB.y, rectB.width, rectB.height);
         g.lineStyle(
-          !dominantA ? 2.5 : 1,
-          !dominantA ? 0xfbbf24 : 0xc084fc,
-          !dominantA ? 0.95 : 0.45
+          !dominantA ? 2 : 1,
+          !dominantA ? BUMPER_FACE : indigoColor,
+          !dominantA ? 0.9 : 0.45
         );
         g.strokeRect(rectB.x, rectB.y, rectB.width, rectB.height);
 
-        // Deterministic quantum noise particles around the dominant silhouette
+        // Deterministic matte probability dots around the dominant silhouette
         if (!isReduced) {
           const domRect = dominantA ? rectA : rectB;
           const particleCount = Math.max(4, Math.min(10, Math.floor(domRect.width / 28)));
-          g.fillStyle(0xe0f2fe, 0.72);
+          g.fillStyle(BUMPER_FACE, 0.72);
           for (let i = 0; i < particleCount; i++) {
             const frac = (i + 0.5) / particleCount;
             const noise = computeQuantumNoiseOffset(i, elapsedMs, 6);
@@ -1251,23 +1904,45 @@ export class QuantumSystems {
           0,
           Math.min(1, entry.runtime.lockRemainingMs / entry.runtime.lockDurationMs)
         );
+        const extrude = easeOutCubic(Math.max(0, Math.min(1, entry.collapseExtrude ?? 1)));
 
         // Faint unchosen ghost
-        g.lineStyle(1, 0x64748b, 0.25);
+        g.lineStyle(1, stoneColor, 0.35);
         g.strokeRect(ghostRect.x, ghostRect.y, ghostRect.width, ghostRect.height);
 
-        // Solid collapsed platform
-        g.fillStyle(0x00e5ff, 0.92);
-        g.fillRect(activeRect.x, activeRect.y, activeRect.width, activeRect.height);
-        g.lineStyle(2.5, 0xfbbf24, 0.98);
-        g.strokeRect(activeRect.x, activeRect.y, activeRect.width, activeRect.height);
+        // Recessed Z2 cavity + 110ms extruded Z3 block
+        if (typeof g.fillRect === 'function' && typeof g.lineBetween === 'function') {
+          drawRecessedCavity(
+            g,
+            activeRect.x,
+            activeRect.y,
+            activeRect.width,
+            activeRect.height,
+            '#DFDBD0'
+          );
+          if (extrude > 0.01) {
+            drawExtrudedBlock(g, {
+              x: activeRect.x,
+              y: activeRect.y,
+              width: activeRect.width,
+              height: activeRect.height,
+              frontHex: '#52C4D6',
+              extrude
+            });
+          }
+        } else {
+          g.fillStyle(WALL_KICK_FACE, 0.92);
+          g.fillRect(activeRect.x, activeRect.y, activeRect.width, activeRect.height);
+        }
 
-        // Lock countdown bar
-        const barH = 4;
-        g.fillStyle(0x0f172a, 0.8);
-        g.fillRect(activeRect.x, activeRect.y - barH - 2, activeRect.width, barH);
-        g.fillStyle(lockRatio <= 0.25 ? 0xf43f5e : 0xfbbf24, 0.95);
-        g.fillRect(activeRect.x, activeRect.y - barH - 2, activeRect.width * lockRatio, barH);
+        // Lock countdown bar (3 px: track #E4DFD4, active #D9A13B -> #C94B32 <= 25%)
+        const barH = 3;
+        const barY = activeRect.y - 4 * extrude - barH - 3;
+        const barX = activeRect.x - 3 * extrude;
+        g.fillStyle(0xe4dfd4, 0.95);
+        g.fillRect(barX, barY, activeRect.width, barH);
+        g.fillStyle(lockRatio <= 0.25 ? DANGER_FACE : BUMPER_FACE, 0.98);
+        g.fillRect(barX, barY, activeRect.width * lockRatio, barH);
       }
     }
 
@@ -1283,10 +1958,10 @@ export class QuantumSystems {
           entry.phaseOffsetMs
         );
         const dominantA = p >= 0.5;
-        const alphaA = 0.14 + 0.62 * p;
-        const alphaB = 0.14 + 0.62 * (1 - p);
+        const alphaA = 0.16 + 0.34 * p;
+        const alphaB = 0.16 + 0.34 * (1 - p);
 
-        g.lineStyle(1, 0xf43f5e, 0.25);
+        g.lineStyle(1.5, indigoColor, 0.35);
         g.lineBetween(
           rectA.x + rectA.width / 2,
           rectA.y + rectA.height / 2,
@@ -1294,8 +1969,20 @@ export class QuantumSystems {
           rectB.y + rectB.height / 2
         );
 
-        this.drawSpikeTeeth(g, rectA, alphaA, dominantA ? 0xfbbf24 : 0xf43f5e, dominantA ? 2 : 1);
-        this.drawSpikeTeeth(g, rectB, alphaB, !dominantA ? 0xfbbf24 : 0xf43f5e, !dominantA ? 2 : 1);
+        this.drawSpikeTeeth(
+          g,
+          rectA,
+          alphaA,
+          dominantA ? BUMPER_FACE : DANGER_FACE,
+          dominantA ? 2 : 1
+        );
+        this.drawSpikeTeeth(
+          g,
+          rectB,
+          alphaB,
+          !dominantA ? BUMPER_FACE : DANGER_FACE,
+          !dominantA ? 2 : 1
+        );
       } else {
         const activeRect = locked === 'A' ? rectA : rectB;
         const ghostRect = locked === 'A' ? rectB : rectA;
@@ -1304,16 +1991,27 @@ export class QuantumSystems {
           Math.min(1, entry.runtime.lockRemainingMs / entry.runtime.lockDurationMs)
         );
 
-        g.lineStyle(1, 0x64748b, 0.22);
+        g.lineStyle(1, stoneColor, 0.3);
         g.strokeRect(ghostRect.x, ghostRect.y, ghostRect.width, ghostRect.height);
 
-        this.drawSpikeTeeth(g, activeRect, 0.96, 0xfbbf24, 2);
+        if (typeof g.fillTriangle === 'function') {
+          drawTwoFacetSpikes(
+            g,
+            activeRect.x,
+            activeRect.y,
+            activeRect.width,
+            activeRect.height,
+            entry.orientation ?? 'up'
+          );
+        } else {
+          this.drawSpikeTeeth(g, activeRect, 0.96, DANGER_EDGE, 1.5);
+        }
 
-        const barH = 4;
-        g.fillStyle(0x0f172a, 0.8);
-        g.fillRect(activeRect.x, activeRect.y - barH - 2, activeRect.width, barH);
-        g.fillStyle(lockRatio <= 0.25 ? 0x38bdf8 : 0xfbbf24, 0.95);
-        g.fillRect(activeRect.x, activeRect.y - barH - 2, activeRect.width * lockRatio, barH);
+        const barH = 3;
+        g.fillStyle(0xe4dfd4, 0.95);
+        g.fillRect(activeRect.x, activeRect.y - barH - 3, activeRect.width, barH);
+        g.fillStyle(lockRatio <= 0.25 ? DANGER_FACE : BUMPER_FACE, 0.98);
+        g.fillRect(activeRect.x, activeRect.y - barH - 3, activeRect.width * lockRatio, barH);
       }
     }
   }
@@ -1329,8 +2027,8 @@ export class QuantumSystems {
     const count = Math.max(1, Math.floor(rect.width / toothWidth));
     const actualToothW = rect.width / count;
 
-    g.fillStyle(0xff2a55, alpha);
-    g.lineStyle(strokeWidth, strokeColor, Math.min(1, alpha + 0.15));
+    g.fillStyle(DANGER_FACE, alpha);
+    g.lineStyle(strokeWidth, strokeColor, Math.min(1, alpha + 0.2));
     for (let i = 0; i < count; i++) {
       const x0 = rect.x + i * actualToothW;
       const xMid = x0 + actualToothW / 2;
@@ -1348,7 +2046,10 @@ export class QuantumSystems {
     if (!g) return;
     g.clear();
 
-    // Passive sweeping ObserverBeams
+    const slateDark = hexToNumber(SLATE_DARK_HEX);
+    const ivory = hexToNumber(IVORY_CARD_HEX);
+
+    // Passive sweeping ObserverBeams (architectural flat cone 0xd9a13b alpha 0.12)
     for (const beam of ctx.levelData?.observerBeams ?? []) {
       const angleDeg = computeObserverBeamAngleDeg(beam, elapsedMs);
       const radCenter = (angleDeg * Math.PI) / 180;
@@ -1362,25 +2063,25 @@ export class QuantumSystems {
       const xC = beam.x + Math.cos(radCenter) * beam.range;
       const yC = beam.y + Math.sin(radCenter) * beam.range;
 
-      // Sweeping light cone
-      g.fillStyle(0xfbbf24, 0.14);
+      // Sweeping flat architectural cone
+      g.fillStyle(BUMPER_FACE, 0.12);
       g.fillTriangle?.(beam.x, beam.y, xL, yL, xR, yR);
-      g.lineStyle(1.5, 0xfbbf24, 0.55);
+      g.lineStyle(1.5, BUMPER_FACE, 0.65);
       g.lineBetween(beam.x, beam.y, xL, yL);
       g.lineBetween(beam.x, beam.y, xR, yR);
 
-      // Core observation laser
-      g.lineStyle(2, 0x00e5ff, 0.85);
+      // Centerline sight trace
+      g.lineStyle(1.5, WALL_KICK_FACE, 0.55);
       g.lineBetween(beam.x, beam.y, xC, yC);
 
-      // Emitter eye housing
-      g.fillStyle(0x0b0f19, 0.95);
-      g.fillCircle(beam.x, beam.y, 14);
-      g.lineStyle(2, 0xfbbf24, 0.95);
-      g.strokeCircle(beam.x, beam.y, 14);
-      // Pupil tracking sweep direction
-      g.fillStyle(0x00e5ff, 1);
-      g.fillCircle(beam.x + Math.cos(radCenter) * 5, beam.y + Math.sin(radCenter) * 5, 4);
+      // Matte #2F3A4D emitter housing
+      g.fillStyle(slateDark, 0.96);
+      g.fillCircle(beam.x, beam.y, 13);
+      g.lineStyle(2, BUMPER_FACE, 0.95);
+      g.strokeCircle(beam.x, beam.y, 13);
+      // Ivory pupil tracking sweep direction
+      g.fillStyle(ivory, 1);
+      g.fillCircle(beam.x + Math.cos(radCenter) * 4.5, beam.y + Math.sin(radCenter) * 4.5, 3.5);
     }
 
     // Active player observation cone flash (220 ms)
@@ -1402,12 +2103,12 @@ export class QuantumSystems {
         const xM = flash.originX + Math.cos(radMid) * flash.range;
         const yM = flash.originY + Math.sin(radMid) * flash.range;
 
-        g.fillStyle(0x00e5ff, 0.24 * ratio);
+        g.fillStyle(BUMPER_FACE, 0.12 * ratio);
         g.fillTriangle?.(flash.originX, flash.originY, xL, yL, xR, yR);
-        g.lineStyle(2.5, 0xfbbf24, 0.9 * ratio);
+        g.lineStyle(2, BUMPER_FACE, 0.85 * ratio);
         g.lineBetween(flash.originX, flash.originY, xL, yL);
         g.lineBetween(flash.originX, flash.originY, xR, yR);
-        g.lineStyle(1.5, 0x00e5ff, 0.75 * ratio);
+        g.lineStyle(1.5, WALL_KICK_FACE, 0.65 * ratio);
         g.lineBetween(flash.originX, flash.originY, xM, yM);
       }
     }

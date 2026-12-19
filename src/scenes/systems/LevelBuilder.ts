@@ -1,14 +1,21 @@
 import Phaser from 'phaser';
 import { soundManager } from '../../audio/SoundManager';
-import { getNarrativeForLevel } from '../../data/cosmicNarrative';
-import { getAtomicMass, getElementSpectroscopy } from '../../data/spectroscopy';
+import { getElementAtmospherePalette, getElementSpectroscopy } from '../../data/spectroscopy';
+import { AmbientMotionLayer } from '../../effects/AmbientMotionLayer';
 import { BohrBackgroundRenderer } from '../../effects/BohrBackgroundRenderer';
 import { QuantumEffectsManager } from '../../effects/QuantumEffectsManager';
 import { PHYSICS } from '../../physics/constants';
 import { useGameStore } from '../../store';
 import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
+import { HUD_BOTTOM_FRAME_HEIGHT, HUD_TOP_BAR_HEIGHT } from './HudController';
 import { clearActiveOverlays } from './HudOverlayRenderer';
+import {
+  createViewportAoTexture,
+  drawStudioBackdrop,
+  drawViewportFrame,
+  hexToNumber
+} from './MaquetteRenderer';
 import {
   buildParticles,
   buildPlatforms,
@@ -36,6 +43,7 @@ export class LevelBuilder {
     ctx.molecules = [];
     ctx.phasePlatforms = [];
     ctx.phaseSpikes = [];
+    ctx.maquettePlatforms = [];
     ctx.decayPlatforms = [];
     ctx.crackedPlatforms = [];
     ctx.hookedTetherPylon = null;
@@ -133,28 +141,95 @@ export class LevelBuilder {
     ctx.collapseTopSpikes = null;
     ctx.collapseBottomSpikes = null;
     ctx.collapseConfig = undefined;
+    ctx.collapseGfx = null;
     ctx.pauliGraphics = null;
     ctx.spikeGfx = null;
+    ctx.spikePlinthImages = [];
     ctx.portalGraphics = null;
+    ctx.worldPlatformsZ2Graphics = null;
+    ctx.worldPlatformsZ3Graphics = null;
+    ctx.matterGraphics = null;
+    ctx.arenaBackdrop = null;
+    ctx.viewportAoOverlay = null;
+    ctx.viewportFrameGraphics = null;
+    ctx.betaPipFrameGraphics = null;
     ctx.heroRenderer = null;
+    ctx.ambientMotionLayer = null;
     if (ctx.unsubJump) {
       ctx.unsubJump();
       ctx.unsubJump = null;
     }
 
-    // 1. Physics & Bounds
+    // 1. Physics, Bounds, Seamless Z0 Backdrop, Viewport AO & Z4 Outer Maquette Frame
+    const atomicNumber = this.getCurrentAtomicNumber();
+    const atmosphere = getElementAtmospherePalette(atomicNumber);
+    const z0Hex = atmosphere.z0Hex;
+    const camW = ctx.cameras.main?.width || 800;
+    const camH = ctx.cameras.main?.height || 600;
+    const topOffset = ctx.acceleratorMode ? 0 : HUD_TOP_BAR_HEIGHT;
+
     ctx.physics.world.gravity.y = PHYSICS.GRAVITY_Y;
     ctx.physics.world.timeScale = 1.0;
     ctx.physics.world.setBounds(0, 0, ctx.levelData.width, ctx.levelData.height);
     ctx.physics.world.setBoundsCollision(false, false, false, false);
     ctx.cameras.main.setBounds(0, 0, ctx.levelData.width, ctx.levelData.height);
-    ctx.cameras.main.setBackgroundColor(ctx.levelData.hue);
+    ctx.cameras.main.setBackgroundColor(z0Hex);
     ctx.cameras.main.setZoom(1);
     ctx.cameras.main.followOffset.set(0, 0);
 
+    // Viewport-locked sunlit studio wash Z0 surface with zero world-height seams (Section 3.4)
+    if (typeof ctx.add.graphics === 'function') {
+      const bgGfx = ctx.add.graphics();
+      bgGfx.setDepth?.(0);
+      bgGfx.setScrollFactor?.(0);
+      if (typeof bgGfx.fillStyle === 'function' && typeof bgGfx.fillRect === 'function') {
+        drawStudioBackdrop(
+          bgGfx,
+          camW,
+          camH,
+          atmosphere.z0GradientTopHex,
+          atmosphere.z0Hex,
+          atmosphere.z0GradientBotHex
+        );
+      }
+      ctx.arenaBackdrop = bgGfx;
+    }
+
+    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena + 12 px diorama overscan
+    const bottomFrame = ctx.acceleratorMode ? 12 : HUD_BOTTOM_FRAME_HEIGHT;
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_b${bottomFrame}_os12`;
+    const createdAoKey = createViewportAoTexture(
+      ctx as unknown as Phaser.Scene,
+      aoKey,
+      camW,
+      camH,
+      12,
+      topOffset,
+      12,
+      bottomFrame
+    );
+    if (createdAoKey && typeof ctx.add.image === 'function') {
+      const aoImg = ctx.add.image(-12, -12, createdAoKey);
+      aoImg.setOrigin?.(0, 0);
+      aoImg.setDisplaySize?.(camW + 24, camH + 24);
+      aoImg.setDepth?.(89);
+      aoImg.setScrollFactor?.(0);
+      ctx.viewportAoOverlay = aoImg;
+    }
+
+    if (typeof ctx.add.graphics === 'function') {
+      const frameGfx = ctx.add.graphics();
+      frameGfx.setScrollFactor?.(0);
+      frameGfx.setDepth?.(90);
+      if (typeof frameGfx.fillRect === 'function' && typeof frameGfx.lineBetween === 'function') {
+        drawViewportFrame(frameGfx, camW, camH, 12, topOffset, bottomFrame);
+      }
+      ctx.viewportFrameGraphics = frameGfx;
+    }
+
     buildSceneBounds(ctx);
 
-    // 2. Background ambient molecules & Bohr orbital background
+    // 2. Z1 Bohr orbital background (clutter murals & ambient circles removed in DA V1)
     this.createMolecules();
 
     // 3. Platforms, Spikes, Particles, Portals, Gates, Pressure Plates
@@ -187,7 +262,12 @@ export class LevelBuilder {
 
     // 8. Quantum Visual Effects & Graphics Layers
     ctx.quantumEffects = new QuantumEffectsManager(ctx as unknown as Phaser.Scene);
+    ctx.quantumEffects.setElementAccentColors(atmosphere.accentSpectralHexes.map(hexToNumber));
     ctx.heroRenderer = new HeroRenderer(ctx as unknown as Phaser.Scene);
+    if (typeof ctx.add.graphics === 'function') {
+      ctx.z2CavityParallaxGraphics = ctx.add.graphics();
+      ctx.z2CavityParallaxGraphics.setDepth?.(6.5);
+    }
     ctx.diveTrailGraphics = ctx.add.graphics();
     ctx.diveTrailGraphics.setDepth(18);
     ctx.focusArcGraphics = ctx.add.graphics();
@@ -227,6 +307,9 @@ export class LevelBuilder {
     if (builtLvlNum === 118) {
       ctx.renderOganessonConstellation();
     }
+
+    ctx.syncHudTransform?.();
+    ctx.syncMaquetteVisuals?.(0);
   }
 
   public spawnHeroes(): void {
@@ -285,7 +368,6 @@ export class LevelBuilder {
         const cloneX = Phaser.Math.Clamp(startX - 42 * (i + 1), 32, ctx.levelData.width - 32);
         const clone = new Hero(ctx as unknown as Phaser.Scene, cloneX, startY, false);
         clone.mutationModifiers = ctx.acceleratorModifiers;
-        clone.setTint(0x38bdf8);
         ctx.heroes.push(clone);
         ctx.heroGroup.add(clone);
       }
@@ -303,6 +385,9 @@ export class LevelBuilder {
 
     ctx.quantumEffects?.destroy();
     ctx.quantumEffects = null;
+
+    ctx.ambientMotionLayer?.destroy();
+    ctx.ambientMotionLayer = null;
 
     ctx.bohrBackground?.destroy();
     ctx.bohrBackground = null;
@@ -324,11 +409,44 @@ export class LevelBuilder {
       return null;
     };
 
+    if (ctx.arenaBackdrop) {
+      ctx.arenaBackdrop.destroy?.();
+      ctx.arenaBackdrop = null;
+    }
+    if (ctx.viewportAoOverlay) {
+      ctx.viewportAoOverlay.destroy?.();
+      ctx.viewportAoOverlay = null;
+    }
+    ctx.viewportFrameGraphics = destroyGraphic(ctx.viewportFrameGraphics ?? null);
+    ctx.betaPipFrameGraphics = destroyGraphic(ctx.betaPipFrameGraphics ?? null);
+    ctx.worldPlatformsZ2Graphics = destroyGraphic(ctx.worldPlatformsZ2Graphics ?? null);
+    ctx.z2CavityParallaxGraphics = destroyGraphic(ctx.z2CavityParallaxGraphics ?? null);
+    ctx.worldPlatformsZ3Graphics = destroyGraphic(ctx.worldPlatformsZ3Graphics ?? null);
+    ctx.matterGraphics = destroyGraphic(ctx.matterGraphics ?? null);
+    ctx.collapseGfx = destroyGraphic(ctx.collapseGfx ?? null);
+    for (const pv of ctx.maquettePlatforms ?? []) {
+      pv.z2Image?.destroy?.();
+      pv.z25ShadowImage?.destroy?.();
+      pv.z3Image?.destroy?.();
+    }
+    ctx.maquettePlatforms = [];
+
+    for (const gateEntry of ctx.gatesMap.values()) {
+      gateEntry.z25ShadowImage?.destroy?.();
+      gateEntry.z3Image?.destroy?.();
+    }
+
     ctx.entanglementGraphics = destroyGraphic(ctx.entanglementGraphics);
     ctx.pauliGraphics = destroyGraphic(ctx.pauliGraphics);
     ctx.spikeGfx = destroyGraphic(ctx.spikeGfx);
+    for (const plinthImg of ctx.spikePlinthImages ?? []) {
+      plinthImg.destroy?.();
+    }
+    ctx.spikePlinthImages = [];
     for (const ps of ctx.phaseSpikes ?? []) {
       ps.gfx?.destroy();
+      ps.recessedGfx?.destroy?.();
+      ps.plinthImage?.destroy?.();
     }
     ctx.phaseSpikes = [];
     ctx.diveTrailGraphics = destroyGraphic(ctx.diveTrailGraphics);
@@ -355,6 +473,7 @@ export class LevelBuilder {
     }
 
     for (const crystal of ctx.broglieCrystals) {
+      crystal.image?.destroy?.();
       crystal.rect.destroy();
     }
     ctx.broglieCrystals = [];
@@ -476,174 +595,33 @@ export class LevelBuilder {
   public createMolecules(): void {
     const ctx = this.ctx;
     const z = this.getCurrentAtomicNumber();
-    const viewW = ctx.cameras.main?.width || 800;
-    const viewH = ctx.cameras.main?.height || 600;
+    const cam = ctx.cameras?.main;
+    const viewW = cam?.width || 800;
+    const viewH = cam?.height || 600;
+    ctx.ambientMotionLayer = new AmbientMotionLayer(ctx as unknown as Phaser.Scene, z);
+    ctx.ambientMotionLayer.update(0, 0, {
+      scrollX: cam?.scrollX ?? 0,
+      scrollY: cam?.scrollY ?? 0,
+      width: viewW,
+      height: viewH,
+      zoom: cam?.zoom ?? 1
+    });
     ctx.bohrBackground = new BohrBackgroundRenderer(
       ctx as unknown as Phaser.Scene,
       z,
       viewW / 2,
       viewH / 2
     );
-
-    const spec = getElementSpectroscopy(z);
-    const mass = getAtomicMass(z);
-    const narrativeLines = getNarrativeForLevel(z);
-    const verse = narrativeLines[0] || spec.description;
-
-    const muralX = Math.min(ctx.levelData.width * 0.5, viewW * 0.5);
-    const muralY = Math.min(ctx.levelData.height * 0.45, viewH * 0.44);
-
-    const symbolText = ctx.add.text(muralX, muralY - 24, spec.symbol, {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '96px',
-      color: spec.antiHue,
-      fontStyle: 'bold'
-    });
-    symbolText.setOrigin(0.5);
-    symbolText.setAlpha(0.35);
-    symbolText.setDepth(2);
-    symbolText.setScrollFactor(0.35);
-    ctx.muralObjects.push(symbolText);
-
-    const metaText = ctx.add.text(
-      muralX,
-      muralY + 38,
-      `Z=${spec.z} • ${spec.name.toUpperCase()} • ${mass} u`,
-      {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: '14px',
-        color: spec.antiHue
-      }
-    );
-    metaText.setOrigin(0.5);
-    metaText.setAlpha(0.35);
-    metaText.setDepth(2);
-    metaText.setScrollFactor(0.35);
-    ctx.muralObjects.push(metaText);
-
-    const verseText = ctx.add.text(muralX, muralY + 62, verse, {
-      fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '18px',
-      color: '#ffffff',
-      align: 'center',
-      wordWrap: { width: Math.max(260, ctx.levelData.width - 48) }
-    });
-    verseText.setOrigin(0.5);
-    verseText.setAlpha(0.35);
-    verseText.setDepth(2);
-    verseText.setScrollFactor(0.35);
-    ctx.muralObjects.push(verseText);
-
-    const numMolecules = 25;
-    for (let i = 0; i < numMolecules; i++) {
-      const rx = Phaser.Math.Between(0, ctx.levelData.width);
-      const ry = Phaser.Math.Between(0, ctx.levelData.height);
-      const radius = Phaser.Math.Between(12, 42);
-      const color = Phaser.Display.Color.HexStringToColor(ctx.levelData.antiHue).color;
-      const circle = ctx.add.circle(rx, ry, radius, color, Phaser.Math.FloatBetween(0.04, 0.1));
-      circle.setDepth(1);
-      ctx.molecules.push({
-        circle,
-        vx: Phaser.Math.FloatBetween(-0.5, 0.5),
-        vy: Phaser.Math.FloatBetween(-0.5, 0.5)
-      });
-    }
+    ctx.muralObjects = [];
+    ctx.molecules = [];
   }
 
   public renderSafeDiscoveryBox(): void {
-    const ctx = this.ctx;
-    const discovery = ctx.levelData?.discoveryBox;
-    if (!discovery?.enabled || !ctx.add) return;
-
-    const camW = ctx.cameras?.main?.width || 390;
-    const isCompact = camW < 460;
-    const bannerW = Math.min(camW - 24, isCompact ? 358 : 480);
-    const bannerX = (camW - bannerW) / 2;
-    const bannerY = 54;
-    const colorHex = ctx.levelData.antiHue || '#00e5ff';
-    const colorNum = Phaser.Display.Color.HexStringToColor(colorHex).color;
-    const [step1, step2] = discovery.hintSteps;
-    const hintBody = step2 ? `1. ${step1}\n2. ${step2}` : `1. ${step1}`;
-
-    let textHeight = isCompact ? 38 : 40;
-    let hintText: Phaser.GameObjects.Text | null = null;
-    if (typeof ctx.add.text === 'function') {
-      hintText = ctx.add.text(camW / 2, bannerY + 10, hintBody, {
-        fontFamily: "'JetBrains Mono', monospace",
-        fontSize: isCompact ? '12px' : '13px',
-        color: '#f8fafc',
-        align: 'center',
-        lineSpacing: 4,
-        wordWrap: { width: bannerW - 24 }
-      });
-      hintText.setOrigin(0.5, 0);
-      hintText.setScrollFactor?.(0);
-      hintText.setDepth?.(104);
-      if (typeof hintText.height === 'number' && hintText.height > 0) {
-        textHeight = hintText.height;
-      }
-    }
-
-    const bannerH = Math.max(44, textHeight + 18);
-    if (typeof ctx.add.graphics === 'function') {
-      const g = ctx.add.graphics();
-      g.setScrollFactor?.(0);
-      g.setDepth?.(103);
-      g.fillStyle(0x0b0f19, 0.92);
-      g.lineStyle(1.5, colorNum, 0.9);
-      if (typeof g.fillRoundedRect === 'function') {
-        g.fillRoundedRect(bannerX, bannerY, bannerW, bannerH, 8);
-      } else if (typeof g.fillRect === 'function') {
-        g.fillRect(bannerX, bannerY, bannerW, bannerH);
-      }
-      if (typeof g.strokeRoundedRect === 'function') {
-        g.strokeRoundedRect(bannerX, bannerY, bannerW, bannerH, 8);
-      } else if (typeof g.strokeRect === 'function') {
-        g.strokeRect(bannerX, bannerY, bannerW, bannerH);
-      }
-      if (ctx.hudContainer) {
-        ctx.hudContainer.add(g);
-      }
-      ctx.discoveryBoxObjects.push(g);
-    }
-
-    if (hintText) {
-      if (ctx.hudContainer) {
-        ctx.hudContainer.add(hintText);
-      }
-      ctx.discoveryBoxObjects.push(hintText);
-    }
-
-    // Non-blocking HUD hint banner auto-fades after 3.2s (or immediately on first movement)
-    if (ctx.discoveryBoxObjects.length > 0 && ctx.tweens?.add) {
-      ctx.tweens.add({
-        targets: ctx.discoveryBoxObjects,
-        alpha: 0,
-        delay: 3200,
-        duration: 400,
-        onComplete: () => {
-          ctx.discoveryBoxDismissed = true;
-        }
-      });
-    }
+    // Removed in DA V1 ("Maquette Épurée" v2.1 Section 1.2): keep no floating banners in gameplay
+    this.ctx.discoveryBoxObjects = [];
   }
 
   public dismissDiscoveryBox(): void {
-    const ctx = this.ctx;
-    if (ctx.discoveryBoxDismissed || ctx.discoveryBoxObjects.length === 0) return;
-    ctx.discoveryBoxDismissed = true;
-    const targets = ctx.discoveryBoxObjects.filter((obj) => obj && obj.active !== false);
-    if (targets.length === 0) return;
-    if (ctx.tweens?.add) {
-      ctx.tweens.add({
-        targets,
-        alpha: 0,
-        duration: 260
-      });
-    } else {
-      for (const obj of targets) {
-        (obj as unknown as { setAlpha?: (a: number) => void }).setAlpha?.(0);
-      }
-    }
+    this.ctx.discoveryBoxDismissed = true;
   }
 }

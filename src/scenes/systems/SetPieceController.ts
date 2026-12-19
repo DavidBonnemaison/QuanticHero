@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { useGameStore } from '../../store';
 import { decompressTrajectory } from '../../tools/GhostRecorder';
 import { gameEvents } from '../../tools/gameEvents';
@@ -23,18 +24,24 @@ export class SetPieceController {
     }
     plat.setAlpha(0);
     plat.setVisible(false);
+    ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
     gameEvents.emit('platform:cracked_break', { x: plat.x, y: plat.y });
 
-    if (ctx.add?.circle && ctx.tweens?.add) {
+    if (ctx.tweens?.add && (ctx.add?.rectangle || ctx.add?.circle)) {
       for (let i = 0; i < 6; i++) {
-        const shard = ctx.add.circle(plat.x + (i - 2.5) * 10, plat.y, 4, 0xfbbf24, 0.95);
+        const fragColor = i % 2 === 0 ? 0xd9d4c8 : 0xd9a13b;
+        const fragX = plat.x + (i - 2.5) * 10;
+        const shard = ctx.add.rectangle
+          ? ctx.add.rectangle(fragX, plat.y, 8, 6, fragColor, 0.94)
+          : ctx.add.circle(fragX, plat.y, 4, fragColor, 0.94);
         shard.setDepth(21);
         ctx.tweens.add({
           targets: shard,
-          x: shard.x + (i - 2.5) * 18,
-          y: shard.y + 28 + (i % 2) * 16,
+          x: fragX + (i - 2.5) * 16,
+          y: plat.y + 24 + (i % 2) * 14,
+          angle: (i % 2 === 0 ? 1 : -1) * 45,
           alpha: 0,
-          duration: 240,
+          duration: 220,
           ease: 'Quad.easeOut',
           onComplete: () => shard.destroy()
         });
@@ -51,6 +58,7 @@ export class SetPieceController {
     }
     plat.setAlpha(0);
     plat.setVisible(false);
+    this.ctx.syncMaquetteVisuals?.(this.ctx.time?.now ?? 0);
     gameEvents.emit('platform:ephemeral_vanish', { x: plat.x, y: plat.y });
   }
 
@@ -70,6 +78,7 @@ export class SetPieceController {
       }
     }
     if (restoredCount > 0) {
+      this.ctx.syncMaquetteVisuals?.(this.ctx.time?.now ?? 0);
       gameEvents.emit('platform:ephemeral_restore', { count: restoredCount });
     }
     return restoredCount;
@@ -77,7 +86,7 @@ export class SetPieceController {
 
   public triggerIronCoreCollapse(): void {
     const ctx = this.ctx;
-    ctx.cameras?.main?.flash?.(150, 255, 255, 255, false);
+    ctx.cameras?.main?.flash?.(150, 243, 239, 230, false);
     if (ctx.collapseTopSpikes && ctx.collapseBottomSpikes) {
       const midY = ctx.levelData.height / 2;
       if (ctx.tweens?.add) {
@@ -85,13 +94,17 @@ export class SetPieceController {
           targets: ctx.collapseTopSpikes,
           y: midY - 40,
           duration: 140,
-          ease: 'Cubic.easeIn'
+          ease: 'Cubic.easeIn',
+          onUpdate: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0),
+          onComplete: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0)
         });
         ctx.tweens.add({
           targets: ctx.collapseBottomSpikes,
           y: midY + 40,
           duration: 140,
-          ease: 'Cubic.easeIn'
+          ease: 'Cubic.easeIn',
+          onUpdate: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0),
+          onComplete: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0)
         });
       }
     }
@@ -105,8 +118,8 @@ export class SetPieceController {
     const cy = hero ? hero.y : ctx.levelData.player.position.y;
 
     if (ctx.add?.circle && ctx.tweens?.add) {
-      const ring = ctx.add.circle(cx, cy, 24, 0x3b82f6, 0.35);
-      ring.setStrokeStyle(4, 0xfbbf24, 0.95);
+      const ring = ctx.add.circle(cx, cy, 24, 0xd9a13b, 0.14);
+      ring.setStrokeStyle?.(3.5, 0xd9a13b, 0.92);
       ring.setDepth(30);
       ctx.tweens.add({
         targets: ring,
@@ -132,7 +145,9 @@ export class SetPieceController {
           scaleX: 1,
           scaleY: 1,
           duration: 380,
-          ease: 'Back.easeOut'
+          ease: 'Back.easeOut',
+          onUpdate: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0),
+          onComplete: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0)
         });
       }
     }
@@ -153,11 +168,11 @@ export class SetPieceController {
     const g = ctx.add.graphics();
     g.setDepth(2);
     g.setScrollFactor(0.5);
-    g.setAlpha(0.25);
+    g.setAlpha(0.55);
     ctx.constellationGraphics = g;
 
     const scores = useGameStore.getState().scores;
-    const colors = [0x00e5ff, 0xfbbf24, 0xec4899, 0x38bdf8, 0xa855f7];
+    const colors = [0x52c4d6, 0xd9a13b, 0x7e4e88, 0x2e8b6e];
     let colorIdx = 0;
 
     for (let z = 1; z < 118; z++) {
@@ -166,7 +181,7 @@ export class SetPieceController {
       const frames = decompressTrajectory(raw);
       if (frames.length < 2) continue;
 
-      g.lineStyle(2, colors[colorIdx % colors.length], 0.85);
+      g.lineStyle(1.5, colors[colorIdx % colors.length], 0.32);
       colorIdx++;
       g.beginPath();
       g.moveTo(frames[0].x, frames[0].y);
@@ -206,8 +221,8 @@ export class SetPieceController {
       const cellH = 28;
       const gap = 4;
 
-      g.lineStyle(1.5, 0x38bdf8, 0.65);
-      g.fillStyle(0x00e5ff, 0.16);
+      g.lineStyle(1.25, 0x8c877b, 0.22);
+      g.fillStyle(0x8c877b, 0.08);
 
       for (let row = 0; row < 7; row++) {
         for (let col = 0; col < 18; col++) {
@@ -234,24 +249,13 @@ export class SetPieceController {
     if (!plat.active) return;
     gameEvents.emit('synth:land', { x: hero.x, y: hero.y });
 
-    if (isStatic && plat.getData('kind') !== 'wall') {
-      const baseY = (plat.getData('baseY') as number | undefined) ?? plat.y;
-      if (!plat.getData('synthTweenActive')) {
-        plat.setData('synthTweenActive', true);
-        plat.y = baseY;
-        ctx.tweens.add({
-          targets: plat,
-          y: baseY + 3 * hero.upsideDown,
-          duration: 80,
-          yoyo: true,
-          ease: 'Sine.easeOut',
-          onComplete: () => {
-            if (plat.active) {
-              plat.y = baseY;
-              plat.setData('synthTweenActive', false);
-            }
-          }
-        });
+    const reduced = isReducedMotionActive();
+    if (!reduced && isStatic && plat.getData('kind') !== 'wall') {
+      const maqEntry = ctx.maquettePlatforms?.find((entry) => entry.rect === plat);
+      if (maqEntry) {
+        maqEntry.landFlexUntilMs = (ctx.time?.now ?? 0) + 80;
+        maqEntry.landFlexDir = hero.upsideDown === -1 ? -1 : 1;
+        ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
       }
     }
 
@@ -261,7 +265,11 @@ export class SetPieceController {
     const impactX = Phaser.Math.Clamp(hero.x, leftX, rightX);
     const impactY = hero.upsideDown === 1 ? plat.y - plat.height / 2 : plat.y + plat.height / 2;
 
-    const leftWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xffffff, 0.95);
+    if (!reduced) {
+      ctx.quantumEffects?.spawnCollectWave?.(impactX, impactY, 0x52c4d6, 22, 130);
+    }
+
+    const leftWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xf6f3ec, 0.72);
     leftWave.setDepth(14);
     ctx.tweens.add({
       targets: leftWave,
@@ -272,7 +280,7 @@ export class SetPieceController {
       onComplete: () => leftWave.destroy()
     });
 
-    const rightWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xffffff, 0.95);
+    const rightWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xd9d4c8, 0.72);
     rightWave.setDepth(14);
     ctx.tweens.add({
       targets: rightWave,
@@ -292,7 +300,7 @@ export class SetPieceController {
     }
     const g = ctx.pauliGraphics;
     g.clear();
-    g.lineStyle(3, 0xffeb3b, 1.0);
+    g.lineStyle(2.5, 0xd9a13b, 0.9);
     const midX = (x1 + x2) / 2 + (Math.random() * 20 - 10);
     const midY = (y1 + y2) / 2 + (Math.random() * 20 - 10);
     g.beginPath();

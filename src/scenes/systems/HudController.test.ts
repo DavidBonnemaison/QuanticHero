@@ -156,18 +156,19 @@ describe('HudController', () => {
     hud.createHUD();
     expect(ctx.hudContainer).not.toBeNull();
     expect(ctx.pauseButtonLabel?.text).toBe('≡');
+    expect(ctx.pauseButtonBg?.x).toBe(767);
     expect(ctx.levelIdentifierText?.text).toBe('H · Z=1');
     expect(ctx.objectiveIconsText?.text).toBe('○ ☆ ◇');
     expect(ctx.phaseIndicatorText).toBeNull();
     expect(ctx.dilationIndicatorText).toBeNull();
-    expect(ctx.timerText.x).toBe(790);
+    expect(ctx.timerText.x).toBe(158);
     expect(ctx.timerText.text).toBe('00.00s');
 
-    // Bottom-left 52x52 full restart button with alpha 0.45
-    expect(ctx.thumbRestartBg?.x).toBe(38);
-    expect(ctx.thumbRestartBg?.y).toBe(562);
-    expect(ctx.thumbRestartBg?.alpha).toBe(0.45);
-    expect(ctx.thumbRestartLabel?.alpha).toBe(0.45);
+    // Bottom-left 45° dock restart button with crisp dark slate icon over #F6F3EC card
+    expect(ctx.thumbRestartBg?.x).toBe(32);
+    expect(ctx.thumbRestartBg?.y).toBe(546);
+    expect(ctx.thumbRestartBg?.alpha).toBe(0);
+    expect(ctx.thumbRestartLabel?.alpha).toBe(1);
 
     // Dirty-checked timer updates only when string or color changes
     ctx.dilatedElapsedMs = 1230;
@@ -181,13 +182,13 @@ describe('HudController', () => {
 
     // Reposition on resize
     hud.repositionOnResize(1280, 800);
-    expect(ctx.levelIdentifierText?.x).toBe(640);
-    expect(ctx.timerText.x).toBe(1270);
-    expect(ctx.splitDeltaText?.x).toBe(1270);
-    expect(ctx.thumbRestartBg?.x).toBe(38);
-    expect(ctx.thumbRestartBg?.y).toBe(762);
-    expect(ctx.quantumActionBtnBg?.x).toBe(1236);
-    expect(ctx.quantumActionBtnBg?.y).toBe(756);
+    expect(ctx.levelIdentifierText?.x).toBe(18);
+    expect(ctx.timerText.x).toBe(158);
+    expect(ctx.splitDeltaText?.x).toBe(1219);
+    expect(ctx.thumbRestartBg?.x).toBe(32);
+    expect(ctx.thumbRestartBg?.y).toBe(746);
+    expect(ctx.quantumActionBtnBg?.x).toBe(1248);
+    expect(ctx.quantumActionBtnBg?.y).toBe(746);
   });
 
   it('syncHudTransform compensates for camera zoom including pauseModalOverlay', () => {
@@ -205,19 +206,20 @@ describe('HudController', () => {
     expect(ctx.pauseModalOverlay?.setPosition).toHaveBeenCalledWith(-400, -300);
   });
 
-  it('renders level complete overlay and level title only once per level id', () => {
+  it('renders level complete overlay and tracks level title id once without central floating text', () => {
     const ctx = makeHudContext();
     const hud = new HudController(ctx);
 
     hud.showLevelTitle();
     hud.showLevelTitle();
-    expect(ctx.add.text).toHaveBeenCalledTimes(1);
+    expect(ctx.lastShownLevelId).toBe(ctx.levelData.id);
+    expect(ctx.add.text).not.toHaveBeenCalled();
 
     hud.showLevelCompleteOverlay(2500, 2500, 0, 2, 'gold');
     expect(ctx.levelCompleteOverlay).not.toBeNull();
   });
 
-  it('formats daily level entry title cleanly with responsive fontSize and wordWrap on mobile viewports', () => {
+  it('tracks daily level entry id cleanly without spawning central arena title banner', () => {
     const ctx = makeHudContext();
     ctx.cameras.main.width = 390;
     ctx.cameras.main.height = 844;
@@ -231,16 +233,8 @@ describe('HudController', () => {
     const hud = new HudController(ctx);
     hud.showLevelTitle();
 
-    expect(ctx.add.text).toHaveBeenCalledWith(
-      195,
-      Math.round(844 * 0.28),
-      'DAILY — Nh Nihonium',
-      expect.objectContaining({
-        fontSize: '30px',
-        stroke: '#050814',
-        wordWrap: { width: 358 }
-      })
-    );
+    expect(ctx.lastShownLevelId).toBe('daily:2026-11-21');
+    expect(ctx.add.text).not.toHaveBeenCalled();
   });
 
   it('opens Pause Modal [≡] with all 8 items, freezes physics & timer, consumes pointer, and resumes without drift', () => {
@@ -273,7 +267,7 @@ describe('HudController', () => {
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('HAP:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('FX:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('GHOST'))).toBe(true);
-    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SKN:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SKIN:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('EXIT'))).toBe(true);
 
     // Advance clock 3000ms while paused and resume -> startTime shifts by +3000ms (zero drift)
@@ -285,7 +279,7 @@ describe('HudController', () => {
     expect(ctx.startTime).toBe(4000);
   });
 
-  it('draws diegetic left/right coherence borders and shows HYPER micro-badge only at HYPER tier (respecting reducedEffects)', async () => {
+  it('draws recessed bottom Flow groove with zero side-edge purple bars and shows HYPER micro-badge at HYPER tier', async () => {
     const { CoherenceSystem } = await import('../../mechanics/coherenceSystem');
     const ctx = makeHudContext();
     const coherenceSystem = new CoherenceSystem();
@@ -304,20 +298,20 @@ describe('HudController', () => {
     hud.updateTimerAndIndicators();
     expect(ctx.coherenceTierText?.visible).toBe(true);
     expect(ctx.coherenceTierText?.text).toBe('HYPER');
-    expect(ctx.coherenceTierText?.setColor).toHaveBeenCalledWith('#fbbf24');
-    // Left and right edge fillRect calls
-    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(
+    expect(ctx.coherenceTierText?.setColor).toHaveBeenCalledWith('#D9A13B');
+    // Section 3.4: Recessed bottom Flow groove; ZERO purple #c084fc or side-edge left/right vertical bars
+    expect(ctx.coherenceBarGraphics?.fillStyle).not.toHaveBeenCalledWith(
+      0xc084fc,
+      expect.anything()
+    );
+    expect(ctx.coherenceBarGraphics?.fillRect).not.toHaveBeenCalledWith(
       0,
       expect.any(Number),
-      3,
-      expect.any(Number)
-    );
-    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(
-      797,
       expect.any(Number),
-      3,
       expect.any(Number)
     );
+    expect(ctx.coherenceBarGraphics?.fillStyle).toHaveBeenCalledWith(0xd9a13b, expect.any(Number));
+    expect(ctx.coherenceBarGraphics?.fillRect).toHaveBeenCalledWith(18, 585, expect.any(Number), 7);
 
     // With reducedEffects enabled, HYPER badge does not pulse scale
     useGameStore.setState({ reducedEffects: true });
@@ -412,8 +406,8 @@ describe('HudController', () => {
     expect(ctx.quantumActionBtnZone?.visible).toBe(true);
 
     hud.repositionOnResize(390, 844);
-    expect(ctx.quantumActionBtnBg?.x).toBe(346);
-    expect(ctx.quantumActionBtnBg?.y).toBe(800);
+    expect(ctx.quantumActionBtnBg?.x).toBe(358);
+    expect(ctx.quantumActionBtnBg?.y).toBe(790);
 
     const zone = ctx.quantumActionBtnZone as unknown as {
       listeners: Map<string, Array<() => void>>;
@@ -446,7 +440,7 @@ describe('HudController', () => {
     const rectResults = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results
       .map((r) => r.value)
       .filter(Boolean);
-    const [backdrop, cardBg] = rectResults;
+    const [backdrop, , cardBg] = rectResults;
     expect(backdrop.setScrollFactor).toHaveBeenCalledWith(0);
     expect(cardBg.setScrollFactor).toHaveBeenCalledWith(0);
     expect(cardBg.setInteractive).toHaveBeenCalled();
@@ -503,30 +497,38 @@ describe('HudController', () => {
     shareSpy.mockRestore();
   });
 
-  it('lays out 390x844 minimal top bar with [≡], center identifier/icons, and right chrono without overlap', () => {
+  it('lays out 390x844 Maquette Épurée ivory top HUD card with eyebrow/element, chrono + 3 chips, and right [≡] without overlap', () => {
     const ctx = makeHudContext();
     ctx.cameras.main.width = 390;
     ctx.cameras.main.height = 844;
     const hud = new HudController(ctx);
     hud.createHUD();
 
-    // Left [≡] occupies [0, 44]
-    expect(ctx.pauseButtonBg?.x).toBe(22);
-    // Center identifier at 195
-    expect(ctx.levelIdentifierText?.x).toBe(195);
-    expect(ctx.objectiveIconsText?.x).toBe(195);
-    // Right chrono right-aligned at 380
-    expect(ctx.timerText.x).toBe(380);
-    expect(ctx.splitDeltaText?.x).toBe(380);
-    // All stay cleanly inside the 44px top bar
-    expect(ctx.levelIdentifierText?.y).toBeLessThan(44);
-    expect(ctx.objectiveIconsText?.y).toBeLessThan(44);
-    expect(ctx.timerText.y).toBeLessThan(44);
-    expect(ctx.splitDeltaText?.y).toBeLessThan(44);
-    expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0x0b0f19, 1);
+    // Right slate [≡] button at (357, 30)
+    expect(ctx.pauseButtonBg?.x).toBe(357);
+    // Left eyebrow & element column at x=18
+    expect(ctx.hudEyebrowText?.x).toBe(18);
+    expect(ctx.levelIdentifierText?.x).toBe(18);
+    // Center chrono at x=118 and strictly increasing non-overlapping objective chips inside [118, 329]
+    expect(ctx.timerText.x).toBe(118);
+    expect(ctx.splitDeltaText?.x).toBe(329);
+    const clearX = ctx.objectiveClearText?.x ?? -1;
+    const goldX = ctx.objectiveGoldText?.x ?? -1;
+    const chalX = ctx.objectiveChallengeText?.x ?? -1;
+    expect(clearX).toBeGreaterThan(118);
+    expect(goldX).toBeGreaterThan(clearX);
+    expect(chalX).toBeGreaterThan(goldX);
+    expect(chalX).toBeLessThan(329);
+    // All stay cleanly inside the 60px top cream bar
+    expect(ctx.hudEyebrowText?.y).toBeLessThan(60);
+    expect(ctx.levelIdentifierText?.y).toBeLessThan(60);
+    expect(ctx.timerText.y).toBeLessThan(60);
+    expect(ctx.splitDeltaText?.y).toBeLessThan(60);
+    expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0xece7dc, 1);
+    expect(ctx.hudBarGraphics?.fillStyle).toHaveBeenCalledWith(0xf6f3ec, 1);
   });
 
-  it('attaches toasts and level titles to hudContainer and destroys them via clearActiveOverlays before tween killAll', () => {
+  it('attaches toasts to hudContainer and destroys them via clearActiveOverlays before tween killAll', () => {
     const ctx = makeHudContext();
     const hud = new HudController(ctx);
     hud.createHUD();
@@ -534,18 +536,20 @@ describe('HudController', () => {
     (ctx.add.text as ReturnType<typeof vi.fn>).mockClear();
     (ctx.add.rectangle as ReturnType<typeof vi.fn>).mockClear();
     hud.showLevelTitle();
-    const titleObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[0]?.value;
-    expect(ctx.hudContainer?.add).toHaveBeenCalledWith(titleObj);
+    expect(ctx.lastShownLevelId).toBe(ctx.levelData.id);
+    expect(ctx.add.text).not.toHaveBeenCalled();
 
     hud.showRetroToast('TUNNELING ! (0 LEFT)');
-    const toastObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[1]?.value;
-    const pillObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    const toastObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    const shadowObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    const pillObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[1]?.value;
+    expect(ctx.hudContainer?.add).toHaveBeenCalledWith(shadowObj);
     expect(ctx.hudContainer?.add).toHaveBeenCalledWith(pillObj);
     expect(ctx.hudContainer?.add).toHaveBeenCalledWith(toastObj);
 
     clearActiveOverlays(ctx);
-    expect(titleObj.destroy).toHaveBeenCalledTimes(1);
     expect(toastObj.destroy).toHaveBeenCalledTimes(1);
+    expect(shadowObj.destroy).toHaveBeenCalledTimes(1);
     expect(pillObj.destroy).toHaveBeenCalledTimes(1);
   });
 });

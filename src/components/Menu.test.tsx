@@ -12,7 +12,6 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
       maxLevel: 1,
       maxEntanglementLevel: 110,
       scores: {},
-      customLevels: null,
       isMuted: false,
       hapticsEnabled: true,
       reducedEffects: false,
@@ -35,7 +34,6 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
           <Route path="/daily" element={<div>Daily Isotope Page</div>} />
           <Route path="/levels" element={<div>Levels Page</div>} />
           <Route path="/modes" element={<div>Quantum Modes Page</div>} />
-          <Route path="/editor" element={<div>Editor Page</div>} />
         </Routes>
       </MemoryRouter>
     );
@@ -46,9 +44,10 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /quantum hero/i })).toBeInTheDocument();
 
-    // Top bar has exactly SND, SKIN, EN/FR
+    // Top bar has exactly SND and EN/FR (SKIN toggle moved to Pause modal per DA Section 6.2)
     const topBar = screen.getByTestId('menu-top-bar');
-    expect(topBar.querySelectorAll('button')).toHaveLength(3);
+    expect(topBar.querySelectorAll('button')).toHaveLength(2);
+    expect(screen.queryByTestId('skin-toggle')).not.toBeInTheDocument();
 
     // Pillar 1: Campaign New Game + 0 / 354 stars
     const campaignPillar = screen.getByTestId('campaign-pillar-button');
@@ -64,18 +63,15 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
     // Compact secondary bar
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/periodic table/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs & editor/i);
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/quantum labs/i);
+    expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
   });
 
-  it('navigates to /modes on "Labs & Editor" click and /editor on "Level Editor" click', () => {
-    const { unmount } = renderWithRouter();
+  it('navigates to /modes on "Quantum Labs" click without rendering Editor button', () => {
+    renderWithRouter();
+    expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('quantum-modes-button'));
     expect(screen.getByText('Quantum Modes Page')).toBeInTheDocument();
-    unmount();
-
-    renderWithRouter();
-    fireEvent.click(screen.getByTestId('editor-button'));
-    expect(screen.getByText('Editor Page')).toBeInTheDocument();
   });
 
   it('navigates directly to /accelerator on Particle Accelerator pillar click and displays best record', () => {
@@ -191,7 +187,7 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     expect(screen.getByTestId('campaign-pillar-button')).toHaveTextContent('CONTINUER Z=2 — He');
     expect(screen.getByTestId('accelerator-pillar-button')).toHaveTextContent(/accélérateur/i);
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/tableau périodique/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs & éditeur/i);
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs quantiques/i);
     expect(screen.getByRole('button', { name: /nouvelle partie/i })).toBeInTheDocument();
   });
 
@@ -328,26 +324,10 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     }
   });
 
-  it('cycles hero skin through all 13 skins starting from SKIN: HAZMAT', () => {
-    useGameStore.setState({ heroSkin: 'hazmat', locale: 'en' });
+  it('omits hero skin toggle from Menu (relocated to in-game Pause modal per Section 6.2)', () => {
+    useGameStore.setState({ heroSkin: 'nucleus', locale: 'en' });
     renderWithRouter();
 
-    const skinBtn = screen.getByTestId('skin-toggle');
-    expect(skinBtn).toHaveTextContent('SKIN: HAZMAT');
-
-    fireEvent.click(skinBtn);
-    expect(useGameStore.getState().heroSkin).toBe('pico');
-    expect(skinBtn).toHaveTextContent('SKIN: PICO');
-
-    fireEvent.click(skinBtn);
-    expect(useGameStore.getState().heroSkin).toBe('gameboy');
-    expect(skinBtn).toHaveTextContent('SKIN: GAMEBOY');
-
-    // Cycle remaining 11 clicks back to HAZMAT
-    for (let i = 0; i < 11; i++) {
-      fireEvent.click(skinBtn);
-    }
-    expect(useGameStore.getState().heroSkin).toBe('hazmat');
-    expect(skinBtn).toHaveTextContent('SKIN: HAZMAT');
+    expect(screen.queryByTestId('skin-toggle')).not.toBeInTheDocument();
   });
 });

@@ -83,7 +83,8 @@ export class GhostController {
       const ghost = new GhostHero(ctx as unknown as Phaser.Scene, attempt.frames, {
         alpha: 0.22,
         finishedAlpha: 0.08,
-        tint
+        tint,
+        variant: 'swarm'
       });
       ghost.setVisible(true);
       ctx.swarmGhosts.push(ghost);
@@ -118,7 +119,8 @@ export class GhostController {
           tint: 0xfbbf24,
           alpha: 0.55,
           finishedAlpha: 0.3,
-          label: `VS ${activeDuel.challengerName}`
+          label: `VS ${activeDuel.challengerName}`,
+          variant: 'rival'
         });
         ctx.ghostHero.setVisible(true);
       }
@@ -153,7 +155,11 @@ export class GhostController {
       if ((isSurfableGhost || (ctx.hasAnyGhost && mode !== 'off')) && trajectoryToLoad) {
         ctx.ghostFrames = decompressTrajectory(trajectoryToLoad);
         if (ctx.ghostFrames.length > 0) {
-          ctx.ghostHero = new GhostHero(ctx as unknown as Phaser.Scene, ctx.ghostFrames);
+          const variant = isSurfableGhost || mode === 'optimal' ? 'optimal' : 'best';
+          ctx.ghostHero = new GhostHero(ctx as unknown as Phaser.Scene, ctx.ghostFrames, {
+            variant,
+            tint: variant === 'optimal' ? 0xd9a13b : 0x52c4d6
+          });
           ctx.ghostHero.setVisible(true);
         }
       } else {

@@ -1,57 +1,76 @@
 .container {
-  text-align: center;
-  color: var(--text-primary);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+  width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 30px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
   box-sizing: border-box;
-  font-family: var(--font-ui);
+  background-color: var(--bg-alabaster);
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--surface-card);
+  border: 2px solid var(--surface-slate);
+  border-radius: var(--radius-chamfer);
+  box-shadow: var(--bevel-highlight), 6px 8px 16px rgba(38, 42, 54, 0.16);
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-sizing: border-box;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .text {
-  padding: 28px 32px;
-  font-size: clamp(22px, 4vw, 30px);
-  font-weight: 500;
-  line-height: 1.5;
-  max-width: 520px;
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: var(--border-subtle);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-glass);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--text-primary);
 }
 
 .text p {
-  margin: 14px 0;
+  margin: 0 0 10px;
+}
+
+.text p:last-child {
+  margin-bottom: 0;
 }
 
 .button {
-  font-size: 22px;
+  align-self: stretch;
+  background-color: var(--surface-slate);
+  color: var(--text-on-slate);
+  border: 1px solid #1f2733;
+  border-radius: var(--radius-chamfer);
+  padding: 13px 18px;
+  font-family: var(--font-display);
+  font-size: 15px;
   font-weight: 700;
-  font-family: var(--font-ui);
   letter-spacing: 0.04em;
-  padding: 14px 44px;
-  background: var(--accent-cyan);
-  color: var(--bg-deep);
-  border: 1px solid var(--accent-cyan);
-  border-radius: var(--radius-md);
   cursor: pointer;
-  margin-top: 28px;
-  box-shadow: var(--shadow-glow-cyan);
-  transition: transform 0.1s ease, filter var(--transition-fast), box-shadow var(--transition-fast);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.18), var(--shadow-extrude-sm);
+  transition: transform 120ms var(--ease-crisp), box-shadow 120ms var(--ease-crisp);
 }
 
 .button:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 0 26px rgba(0, 229, 255, 0.45);
+  transform: translate(-1px, -1px);
+  box-shadow: 3.5px 4.5px 0 rgba(38, 42, 54, 0.18);
 }
 
 .button:active {
-  transform: scale(0.97);
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 rgba(38, 42, 54, 0.12);
+  transition-duration: var(--duration-press);
 }

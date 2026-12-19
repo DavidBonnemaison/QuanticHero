@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { beatPulseTracker, isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { PHYSICS } from '../../physics/constants';
 import {
   BUMPER_COOLDOWN_MS,
@@ -21,6 +22,20 @@ import type {
   RhythmLaser
 } from '../../types';
 import type Hero from '../Hero';
+import {
+  BUMPER_EDGE,
+  BUMPER_FACE,
+  BUMPER_SHADOW,
+  DANGER_EDGE,
+  DANGER_FACE,
+  DANGER_SHADOW,
+  INDIGO_LAB_HEX,
+  IVORY_CARD_HEX,
+  SHADOW_TINT,
+  SLATE_DARK_HEX,
+  WALL_KICK_FACE,
+  hexToNumber
+} from './MaquetteRenderer';
 
 export type ZeroButtonSceneLike = Pick<Phaser.Scene, 'add'> &
   Partial<Pick<Phaser.Scene, 'physics' | 'cameras' | 'time'>>;
@@ -34,7 +49,7 @@ export interface ZeroButtonMechanicsCallbacks {
 const COSMIC_CLONE_HIT_RADIUS = 22;
 const COSMIC_CLONE_MAX_SAMPLES = 720;
 const HERO_BUMPER_PAD = 14;
-const BUMPER_FLASH_MS = 180;
+const BUMPER_COMPRESS_MS = 90;
 
 /**
  * Phaser controller for the 5 "Zero Extra Button" portrait mechanics (Spec-04B):
@@ -111,7 +126,7 @@ export class ZeroButtonMechanicsController {
     }
 
     const dtSec = Math.max(0, deltaMs) / 1000;
-    const reducedEffects = Boolean(useGameStore.getState().reducedEffects);
+    const reducedEffects = isReducedMotionActive();
     const activeHeroes = heroes.filter((h) => h?.active && !h.enteredPortal);
 
     // 1. Local Gravity Zones
@@ -256,7 +271,7 @@ export class ZeroButtonMechanicsController {
         if (elapsedMs < cooldownUntil) continue;
 
         this.bumperCooldowns.set(key, elapsedMs + BUMPER_COOLDOWN_MS);
-        this.bumperFlashUntil[i] = elapsedMs + BUMPER_FLASH_MS;
+        this.bumperFlashUntil[i] = elapsedMs + BUMPER_COMPRESS_MS;
 
         const { vx, vy } = computeBumperImpulse(bumper);
         this.setHeroVelocity(hero, vx, vy);
@@ -380,13 +395,14 @@ export class ZeroButtonMechanicsController {
     elapsedMs: number,
     reducedEffects: boolean
   ): void {
+    const indigo = hexToNumber(INDIGO_LAB_HEX);
     for (const zone of this.localGravityZones) {
       const isInverted = zone.gravitySign === -1;
-      const color = isInverted ? 0xa855f7 : 0x38bdf8;
+      const color = isInverted ? indigo : WALL_KICK_FACE;
 
-      g.fillStyle(color, 0.14);
+      g.fillStyle(color, 0.1);
       g.fillRect(zone.x, zone.y, zone.width, zone.height);
-      g.lineStyle(1.5, color, 0.55);
+      g.lineStyle(1.5, color, 0.5);
       g.strokeRect(zone.x, zone.y, zone.width, zone.height);
 
       // Animated ↑ or ↓ chevrons inside the zone
@@ -420,31 +436,41 @@ export class ZeroButtonMechanicsController {
     elapsedMs: number,
     reducedEffects: boolean
   ): void {
+    const slateDark = hexToNumber(SLATE_DARK_HEX);
     for (const well of this.gravityWells) {
       const isAttract = well.polarity === 'attract';
-      const color = isAttract ? 0x00e5ff : 0xf97316;
+      const color = isAttract ? WALL_KICK_FACE : BUMPER_FACE;
       const ringCount = reducedEffects ? 2 : 3;
+      const absStrength = Math.abs(well.strength ?? 1);
+      const strengthSpeed =
+        absStrength > 20
+          ? Math.max(0.6, Math.min(2.2, absStrength / 400))
+          : Math.max(0.6, Math.min(2.2, absStrength));
 
-      // Outer field boundary
-      g.lineStyle(1.5, color, 0.3);
+      // Engraved outer field ring
+      g.lineStyle(1.5, color, 0.35);
       g.strokeCircle(well.x, well.y, well.radius);
 
-      // Concentric pulsing rings (converging for attract, diverging for repel)
+      // Engraved concentric rings (converging for attract, diverging for repel)
       for (let i = 0; i < ringCount; i++) {
         const baseT = i / ringCount;
-        const animT = reducedEffects ? baseT : (((elapsedMs * 0.0008 + baseT) % 1) + 1) % 1;
+        const animT = reducedEffects
+          ? baseT
+          : (((elapsedMs * 0.00075 * strengthSpeed + baseT) % 1) + 1) % 1;
         const frac = isAttract ? 1 - animT : animT;
         const r = Math.max(12, frac * well.radius);
-        const alpha = Math.sin(frac * Math.PI) * 0.55;
-        g.lineStyle(2, color, Math.max(0.12, alpha));
+        const alpha = 0.2 + Math.sin(frac * Math.PI) * 0.45;
+        g.lineStyle(1.5, color, alpha);
         g.strokeCircle(well.x, well.y, r);
       }
 
-      // Core nucleus
-      g.fillStyle(color, 0.85);
+      // Matte #2F3A4D mechanical core
+      g.fillStyle(slateDark, 0.96);
       g.fillCircle(well.x, well.y, 10);
-      g.fillStyle(0xffffff, 0.9);
-      g.fillCircle(well.x, well.y, 4);
+      g.lineStyle(2, color, 0.92);
+      g.strokeCircle(well.x, well.y, 10);
+      g.fillStyle(color, 0.9);
+      g.fillCircle(well.x, well.y, 3.5);
     }
   }
 
@@ -453,30 +479,55 @@ export class ZeroButtonMechanicsController {
     elapsedMs: number,
     reducedEffects: boolean
   ): void {
+    const ivory = hexToNumber(IVORY_CARD_HEX);
+    let isMuted = false;
+    try {
+      isMuted = Boolean(useGameStore.getState?.()?.isMuted);
+    } catch {
+      isMuted = false;
+    }
+    const tier = beatPulseTracker.getCoherenceTier();
+    const isHighTier = tier === 'x3' || tier === 'HYPER';
+    const downbeatImpulse = reducedEffects || isMuted ? 0 : beatPulseTracker.getDownbeatImpulse();
+
     for (let i = 0; i < this.directionalBumpers.length; i++) {
       const bumper = this.directionalBumpers[i];
-      const flashing = elapsedMs < (this.bumperFlashUntil[i] ?? 0);
-      const ringColor = flashing ? 0xfef08a : 0x00e5ff;
-      const fillAlpha = flashing ? 0.45 : 0.18;
-      const pulse = reducedEffects || flashing ? 0 : Math.sin(elapsedMs * 0.008) * 2;
+      const hitRemaining = (this.bumperFlashUntil[i] ?? 0) - elapsedMs;
+      const compressing = hitRemaining > 0;
+      const compressPx = compressing
+        ? Math.sin(Math.max(0, Math.min(1, hitRemaining / BUMPER_COMPRESS_MS)) * Math.PI) * 3
+        : 0;
+      const r = Math.max(8, bumper.radius - compressPx);
 
-      g.fillStyle(ringColor, fillAlpha);
-      g.fillCircle(bumper.x, bumper.y, bumper.radius + pulse);
-      g.lineStyle(flashing ? 3.5 : 2.5, ringColor, 0.95);
-      g.strokeCircle(bumper.x, bumper.y, bumper.radius + pulse);
+      // Drop shadow + beveled ochre disc (#D9A13B / #ECC26B / #B07D20)
+      g.fillStyle(SHADOW_TINT, 0.22);
+      g.fillCircle(bumper.x + 2.5, bumper.y + 3.5, r);
+      g.fillStyle(BUMPER_FACE, 0.96);
+      g.fillCircle(bumper.x, bumper.y, r);
+      g.lineStyle(2, BUMPER_SHADOW, 0.95);
+      g.strokeCircle(bumper.x, bumper.y, r);
+      g.lineStyle(1.5, BUMPER_EDGE, 0.9);
+      g.strokeCircle(bumper.x, bumper.y, Math.max(4, r - 2.5));
 
-      // Directional arrow along angleDeg
+      if (isHighTier && downbeatImpulse > 0.05 && typeof g.arc === 'function') {
+        g.lineStyle(2, BUMPER_EDGE, Math.min(0.18, 0.08 * downbeatImpulse));
+        g.beginPath();
+        g.arc(bumper.x, bumper.y, Math.max(4, r - 2), Math.PI * 0.9, Math.PI * 1.65, false);
+        g.strokePath();
+      }
+
+      // Ivory #F6F3EC directional arrow along angleDeg
       const rad = (bumper.angleDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-      const arrowLen = Math.max(10, bumper.radius * 0.65);
+      const arrowLen = Math.max(8, r * 0.6);
       const tipX = bumper.x + cos * arrowLen;
       const tipY = bumper.y + sin * arrowLen;
       const tailX = bumper.x - cos * (arrowLen * 0.55);
       const tailY = bumper.y - sin * (arrowLen * 0.55);
-      const headSize = 7;
+      const headSize = 6.5;
 
-      g.lineStyle(2.5, 0xffffff, 0.95);
+      g.lineStyle(2.5, ivory, 0.98);
       g.beginPath();
       g.moveTo(tailX, tailY);
       g.lineTo(tipX, tipY);
@@ -496,28 +547,60 @@ export class ZeroButtonMechanicsController {
     laserStates: RhythmLaserPhase[],
     reducedEffects: boolean
   ): void {
+    const slateDark = hexToNumber(SLATE_DARK_HEX);
+    const ivory = hexToNumber(IVORY_CARD_HEX);
     for (let i = 0; i < this.rhythmLasers.length; i++) {
       const laser = this.rhythmLasers[i];
       const phase = laserStates[i] ?? 'off';
       const horizontal = laser.width >= laser.height;
-      const emitterColor =
-        phase === 'active' ? 0xff2a5f : phase === 'telegraph' ? 0xfbbf24 : 0x64748b;
+      const tremor =
+        phase === 'telegraph' && !reducedEffects ? Math.sin(elapsedMs * 0.08 + i) * 1 : 0;
 
-      // Emitters at both ends
-      g.fillStyle(emitterColor, 0.95);
+      // #2F3A4D matte emitter housings at both ends
+      g.fillStyle(slateDark, 0.98);
       if (horizontal) {
-        const cy = laser.y + laser.height / 2;
-        g.fillRect(laser.x - 4, cy - 6, 8, 12);
-        g.fillRect(laser.x + laser.width - 4, cy - 6, 8, 12);
+        const cy = laser.y + laser.height / 2 + tremor;
+        g.fillRect(laser.x - 5, cy - 7, 10, 14);
+        g.fillRect(laser.x + laser.width - 5, cy - 7, 10, 14);
+        if (phase !== 'off') {
+          g.fillStyle(phase === 'active' ? DANGER_FACE : BUMPER_FACE, 0.95);
+          g.fillRect(laser.x - 3, cy - 3, 4, 6);
+          g.fillRect(laser.x + laser.width - 1, cy - 3, 4, 6);
+        }
       } else {
-        const cx = laser.x + laser.width / 2;
-        g.fillRect(cx - 6, laser.y - 4, 12, 8);
-        g.fillRect(cx - 6, laser.y + laser.height - 4, 12, 8);
+        const cx = laser.x + laser.width / 2 + tremor;
+        g.fillRect(cx - 7, laser.y - 5, 14, 10);
+        g.fillRect(cx - 7, laser.y + laser.height - 5, 14, 10);
+        if (phase !== 'off') {
+          g.fillStyle(phase === 'active' ? DANGER_FACE : BUMPER_FACE, 0.95);
+          g.fillRect(cx - 3, laser.y - 3, 6, 4);
+          g.fillRect(cx - 3, laser.y + laser.height - 1, 6, 4);
+        }
       }
 
-      if (phase === 'telegraph') {
-        const pulseAlpha = reducedEffects ? 0.8 : 0.55 + 0.4 * Math.abs(Math.sin(elapsedMs * 0.03));
-        g.lineStyle(2, 0xfbbf24, pulseAlpha);
+      if (phase === 'off') {
+        // Inactive alignment hairline in dark slate
+        g.fillStyle(slateDark, 0.2);
+        if (horizontal) {
+          g.fillRect(
+            laser.x + 5,
+            laser.y + laser.height / 2 - 0.5,
+            Math.max(0, laser.width - 10),
+            1
+          );
+        } else {
+          g.fillRect(
+            laser.x + laser.width / 2 - 0.5,
+            laser.y + 5,
+            1,
+            Math.max(0, laser.height - 10)
+          );
+        }
+      } else if (phase === 'telegraph') {
+        const pulseAlpha = reducedEffects
+          ? 0.85
+          : 0.6 + 0.35 * Math.abs(Math.sin(elapsedMs * 0.025));
+        g.lineStyle(2, BUMPER_FACE, pulseAlpha);
         const dashLen = 10;
         const gapLen = 8;
 
@@ -541,17 +624,16 @@ export class ZeroButtonMechanicsController {
           }
         }
       } else if (phase === 'active') {
-        // Outer lethal glow
-        g.fillStyle(0xff1e56, reducedEffects ? 0.55 : 0.78);
+        // Crisp lethal #C94B32 beam + thin #F6F3EC ivory core
+        g.fillStyle(DANGER_FACE, reducedEffects ? 0.82 : 0.95);
         g.fillRect(laser.x, laser.y, laser.width, laser.height);
 
-        // Hot white core
-        g.fillStyle(0xffffff, 0.92);
+        g.fillStyle(ivory, 0.94);
         if (horizontal) {
-          const coreH = Math.max(2, laser.height * 0.35);
+          const coreH = Math.max(2, laser.height * 0.28);
           g.fillRect(laser.x, laser.y + (laser.height - coreH) / 2, laser.width, coreH);
         } else {
-          const coreW = Math.max(2, laser.width * 0.35);
+          const coreW = Math.max(2, laser.width * 0.28);
           g.fillRect(laser.x + (laser.width - coreW) / 2, laser.y, coreW, laser.height);
         }
       }
@@ -563,21 +645,52 @@ export class ZeroButtonMechanicsController {
     elapsedMs: number,
     reducedEffects: boolean
   ): void {
-    if (!this.cosmicClonePos.active) return;
+    if (!this.cosmicClonePos.active || !this.cosmicClone) return;
 
     const { x, y } = this.cosmicClonePos;
-    const pulse = reducedEffects ? 0 : Math.sin(elapsedMs * 0.015) * 3;
+    const slateDark = hexToNumber(SLATE_DARK_HEX);
 
-    // Outer magenta/crimson danger halo
-    g.fillStyle(0xec4899, 0.25);
-    g.fillCircle(x, y, 22 + pulse);
-    g.lineStyle(2, 0xf43f5e, 0.9);
-    g.strokeCircle(x, y, 16 + pulse * 0.5);
+    // Matte #C94B32 trail (alpha <= 0.4)
+    if (!reducedEffects && this.cloneHistory.length > 0) {
+      const targetT = elapsedMs - this.cosmicClone.delayMs;
+      const trailWindowMs = 340;
+      let count = 0;
+      for (let i = this.cloneHistory.length - 1; i >= 0 && count < 6; i -= 3) {
+        const s = this.cloneHistory[i];
+        const age = targetT - s.t;
+        if (age <= 20 || age > trailWindowMs) continue;
+        const life = 1 - age / trailWindowMs;
+        g.fillStyle(DANGER_FACE, 0.4 * life);
+        g.fillCircle(s.x, s.y, 4 + 3 * life);
+        count += 1;
+      }
+    }
 
-    // Core anti-particle orb
-    g.fillStyle(0xf43f5e, 0.9);
-    g.fillCircle(x, y, 11);
-    g.fillStyle(0x1f0818, 0.95);
-    g.fillCircle(x, y, 5);
+    // Antagonistic faceted #C94B32 polyhedron (#9E3520 shaded, #E26A50 lit)
+    const r = 13;
+    if (typeof g.fillTriangle === 'function') {
+      g.fillStyle(DANGER_SHADOW, 0.96);
+      g.fillTriangle(x, y - r, x + r, y, x, y + r);
+      g.fillStyle(DANGER_FACE, 0.96);
+      g.fillTriangle(x, y - r, x - r, y, x, y + r);
+      g.fillStyle(DANGER_EDGE, 0.92);
+      g.fillTriangle(x, y - r, x - r * 0.72, y - r * 0.12, x, y);
+    } else {
+      g.fillStyle(DANGER_FACE, 0.96);
+      g.fillCircle(x, y, r * 0.85);
+    }
+
+    g.lineStyle(1.5, DANGER_EDGE, 0.95);
+    g.beginPath();
+    g.moveTo(x, y - r);
+    g.lineTo(x + r, y);
+    g.lineTo(x, y + r);
+    g.lineTo(x - r, y);
+    g.lineTo(x, y - r);
+    g.strokePath();
+
+    // Matte slate danger core
+    g.fillStyle(slateDark, 0.95);
+    g.fillCircle(x, y, 4);
   }
 }

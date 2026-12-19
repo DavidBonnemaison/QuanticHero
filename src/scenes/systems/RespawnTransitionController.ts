@@ -22,26 +22,28 @@ import type { GameSceneContext } from './types';
  * scoring, and seamless slide/fade transitions between levels.
  */
 export class RespawnTransitionController {
+  private skipNextQuickRespawnDecoherence = false;
+
   constructor(private readonly ctx: GameSceneContext) {}
 
   public spawnDeathEcho(x: number, y: number): void {
     const ctx = this.ctx;
-    const antiHueColor = Phaser.Display.Color.HexStringToColor(ctx.levelData.antiHue).color;
+    const stoneColor = 0x8c877b;
     const clampedY = Phaser.Math.Clamp(y, 16, Math.max(16, ctx.levelData.height - 16));
-    const activeSkin = useGameStore.getState().heroSkin ?? 'hazmat';
+    const activeSkin = useGameStore.getState().heroSkin ?? 'nucleus';
 
     if (activeSkin !== 'classic' && typeof ctx.add?.graphics === 'function') {
       const echoGfx = ctx.add.graphics();
       echoGfx.setPosition?.(x, clampedY);
       echoGfx.x = x;
       echoGfx.y = clampedY;
-      echoGfx.setAlpha?.(0.16);
-      echoGfx.alpha = 0.16;
-      echoGfx.setDepth?.(8);
+      echoGfx.setAlpha?.(0.14);
+      echoGfx.alpha = 0.14;
+      echoGfx.setDepth?.(2);
       const echoState: HeroVisualState = {
-        coreColor: 0xf8fafc,
-        envelopeColor: antiHueColor,
-        accentColor: antiHueColor,
+        coreColor: stoneColor,
+        envelopeColor: stoneColor,
+        accentColor: stoneColor,
         alpha: 1,
         scaleX: 1,
         scaleY: 1,
@@ -56,7 +58,8 @@ export class RespawnTransitionController {
         hasTunnelCharge: false,
         hasPauliAura: false,
         glowLayers: 0,
-        waveSegments: 10
+        waveSegments: 10,
+        ghostVariant: activeSkin === 'nucleus' ? 'death_echo' : undefined
       };
       drawProceduralHeroForSkin(echoGfx, activeSkin, 0, 0, 0, echoState, true, true);
       ctx.deathEchoes.push(echoGfx);
@@ -65,9 +68,9 @@ export class RespawnTransitionController {
 
     if (!ctx.add?.sprite) return;
     const echo = ctx.add.sprite(x, clampedY, 'hero', 0);
-    echo.setAlpha(0.16);
-    echo.setTint(antiHueColor);
-    echo.setDepth(8);
+    echo.setAlpha(0.14);
+    echo.setTint(stoneColor);
+    echo.setDepth(2);
     ctx.deathEchoes.push(echo);
   }
 
@@ -76,6 +79,8 @@ export class RespawnTransitionController {
     options?: { fullRestart?: boolean }
   ): void {
     const ctx = this.ctx;
+    const skipDecoherence = this.skipNextQuickRespawnDecoherence;
+    this.skipNextQuickRespawnDecoherence = false;
     if (ctx.isRespawning || ctx.isLevelCompleted || ctx.isTransitioningLevel) {
       return;
     }
@@ -89,6 +94,14 @@ export class RespawnTransitionController {
 
     if (deathPosition) {
       this.spawnDeathEcho(deathPosition.x, deathPosition.y);
+      const store = useGameStore.getState();
+      if ((store.heroSkin ?? 'nucleus') === 'nucleus' && !skipDecoherence) {
+        ctx.heroRenderer?.triggerDecoherence?.(deathPosition.x, deathPosition.y, {
+          activePhase: ctx.currentPhase,
+          hasPhasePlatforms: ctx.hasPhasePlatforms,
+          reducedEffects: Boolean(store.reducedEffects)
+        });
+      }
     }
 
     // 0. Full reset clears all Chrono-Loop echoes, juice hit-stop, challenge tracker & zero-button mechanics
@@ -176,7 +189,7 @@ export class RespawnTransitionController {
       if (ctx.phaseIndicatorText?.active) {
         const t = getStrings(useGameStore.getState().locale ?? 'en');
         ctx.phaseIndicatorText.setText(t.hud.phase('cyan'));
-        ctx.phaseIndicatorText.setColor('#00ffff');
+        ctx.phaseIndicatorText.setColor('#52c4d6');
       }
     }
 
@@ -296,10 +309,11 @@ export class RespawnTransitionController {
     ctx.touchController.reset();
 
     // 10. Quantum implosion flash (120 ms)
+    ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
     const startX = ctx.activeCheckpoint?.x ?? ctx.levelData.player.position.x;
     const startY = ctx.activeCheckpoint?.y ?? ctx.levelData.player.position.y;
     if (ctx.add?.circle && ctx.tweens?.add) {
-      const implosionRing = ctx.add.circle(startX, startY, 34, 0x00e5ff, 0.65);
+      const implosionRing = ctx.add.circle(startX, startY, 34, 0x52c4d6, 0.5);
       implosionRing.setDepth(30);
       ctx.tweens.add({
         targets: implosionRing,
@@ -326,11 +340,21 @@ export class RespawnTransitionController {
     if (!hero || !hero.active || ctx.isRespawning || ctx.isLevelCompleted) return;
 
     const deathPos = { x: hero.x, y: hero.y };
+    const store = useGameStore.getState();
 
     if (ctx.shakeCamera) {
       ctx.shakeCamera(140, 0.008);
-    } else if (!useGameStore.getState().reducedEffects) {
+    } else if (!store.reducedEffects) {
       ctx.cameras?.main?.shake?.(140, 0.008);
+    }
+
+    if ((store.heroSkin ?? 'nucleus') === 'nucleus') {
+      ctx.heroRenderer?.triggerDecoherence?.(deathPos.x, deathPos.y, {
+        activePhase: ctx.currentPhase,
+        hasPhasePlatforms: ctx.hasPhasePlatforms,
+        isBeta: hero.isBeta,
+        reducedEffects: Boolean(store.reducedEffects)
+      });
     }
 
     if (ctx.isEntangled) {
@@ -339,6 +363,7 @@ export class RespawnTransitionController {
         gameEvents.emit('accelerator:life_lost', { deathPos });
         return;
       }
+      this.skipNextQuickRespawnDecoherence = true;
       this.quickRespawn(deathPos);
       return;
     }
@@ -352,6 +377,7 @@ export class RespawnTransitionController {
         gameEvents.emit('accelerator:life_lost', { deathPos });
         return;
       }
+      this.skipNextQuickRespawnDecoherence = true;
       this.quickRespawn(deathPos);
     } else {
       const anyFocused = ctx.heroes.some((h) => h.isFocused);
@@ -653,9 +679,9 @@ export class RespawnTransitionController {
     if (ctx.cameras?.main?.fadeOut && ctx.cameras?.main?.once) {
       ctx.cameras.main.once('camerafadeoutcomplete', () => {
         this.rebuildForLevel(nextData);
-        ctx.cameras.main.fadeIn(300, 0, 0, 0);
+        ctx.cameras.main.fadeIn(220, 243, 239, 230);
       });
-      ctx.cameras.main.fadeOut(300, 0, 0, 0);
+      ctx.cameras.main.fadeOut(220, 243, 239, 230);
     } else {
       this.rebuildForLevel(nextData);
     }

@@ -17,7 +17,14 @@ export interface GameEventPayloads {
   'hero:dive': { x: number; y: number };
   'hero:wavedash': { x: number; y: number };
   'hero:focus_switch': { fromId: number; toId: number };
-  'bgm:beat': { step: number; bpm: number };
+  'bgm:beat': {
+    step: number;
+    bpm: number;
+    isDownbeat?: boolean;
+    coherenceTier?: CoherenceTier;
+    chordIndex?: number;
+  };
+  'bgm:geiger': { step: number; atomicNumber: number };
   'synth:land': { x: number; y: number };
   'tether:collect': { x: number; y: number; type: ParticleType };
   'tether:pylon_hook': { x: number; y: number };
