@@ -267,6 +267,12 @@ export interface Strings {
     newRun: string;
     modesHub: string;
     rarityLabel: (rarity: 'Common' | 'Rare' | 'Exotic') => string;
+    energyBadge: (tev: number) => string;
+    chaosBadge: (chaos: number) => string;
+    surgeRoomBadge: string;
+    overclockBadge: string;
+    parBonusBadge: string;
+    surgeHealNotice: string;
   };
   ghost: Record<GhostMode, string>;
   medals: {
@@ -576,7 +582,13 @@ export const STRINGS: Record<Locale, Strings> = {
       summaryCopied: 'SUMMARY COPIED!',
       newRun: 'NEW RUN',
       modesHub: 'MODES',
-      rarityLabel: (rarity) => rarity.toUpperCase()
+      rarityLabel: (rarity) => rarity.toUpperCase(),
+      energyBadge: (tev) => `${tev} TeV`,
+      chaosBadge: (chaos) => `CHAOS +${chaos}`,
+      surgeRoomBadge: 'SURGE',
+      overclockBadge: 'OVERCLOCK',
+      parBonusBadge: 'PAR BONUS',
+      surgeHealNotice: '+1 Quantum Restored'
     },
     ghost: {
       off: '[GHOST: OFF]',
@@ -892,7 +904,13 @@ export const STRINGS: Record<Locale, Strings> = {
       newRun: 'NOUVEAU RUN',
       modesHub: 'MODES',
       rarityLabel: (rarity) =>
-        rarity === 'Common' ? 'COMMUNE' : rarity === 'Rare' ? 'RARE' : 'EXOTIQUE'
+        rarity === 'Common' ? 'COMMUNE' : rarity === 'Rare' ? 'RARE' : 'EXOTIQUE',
+      energyBadge: (tev) => `${tev} TeV`,
+      chaosBadge: (chaos) => `CHAOS +${chaos}`,
+      surgeRoomBadge: 'SURGE',
+      overclockBadge: 'OVERCLOCK',
+      parBonusBadge: 'BONUS PAR',
+      surgeHealNotice: '+1 Quantum Restauré'
     },
     ghost: {
       off: '[FANTÔME : OFF]',

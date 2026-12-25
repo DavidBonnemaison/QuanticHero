@@ -8,7 +8,7 @@
   "width": 3450,
   "height": 1080,
   "roomCameraMode": "follow",
-  "allowCloneFusion": false,
+  "allowCloneFusion": true,
   "collapse": {
     "delayMs": 3800,
     "speedY": 12
@@ -19,7 +19,7 @@
   },
   "archetype": "livermorium_pauli_crush",
   "explanations": [
-    "Shō — Blast off a Pauli chasm while crushing ceiling jaws close and your clone pursues!",
+    "Shō — Fuse or blast off a Pauli chasm while jaws close and your dark clone pursues!",
     "Catch the wormhole into the dilated 240 ms final sprint before the Livermorium vise seals."
   ],
   "player": {
@@ -84,6 +84,14 @@
       "y": 540,
       "width": 555,
       "height": 26
+    },
+    {
+      "x": 3115,
+      "y": 620,
+      "width": 120,
+      "height": 22,
+      "cracked": true,
+      "crackedMinVy": 480
     }
   ],
   "wormholes": [

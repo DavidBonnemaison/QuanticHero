@@ -606,4 +606,21 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 7 (Z=1..118 — C
     }
     expect(missing, `Z without authorGhost: ${missing.join(',')}`).toEqual([]);
   });
+
+  it('capitalizes in the final third (Z=79..118) on all underused mechanics introduced earlier', () => {
+    const t3 = Array.from({ length: 40 }, (_, i) => HANDCRAFTED_LEVELS[79 + i]);
+
+    expect(t3.some((l) => l.platforms.some((p) => p.cracked))).toBe(true);
+    expect(t3.some((l) => Boolean(l.screenWrap))).toBe(true);
+    expect(t3.some((l) => l.phaseTrigger === 'wall')).toBe(true);
+    expect(t3.some((l) => l.platforms.some((p) => p.matterState === 'liquid'))).toBe(true);
+    expect(t3.some((l) => l.platforms.some((p) => p.matterState === 'gas'))).toBe(true);
+    expect(t3.some((l) => l.platforms.some((p) => p.matterState === 'plasma'))).toBe(true);
+    expect(t3.some((l) => (l.localGravityZones?.length ?? 0) > 0)).toBe(true);
+    expect(t3.some((l) => l.particles.some((p) => p.type === 'tunnel'))).toBe(true);
+    expect(t3.some((l) => (l.gravityWells?.length ?? 0) > 0)).toBe(true);
+    expect(t3.some((l) => l.allowCloneFusion === true)).toBe(true);
+    expect(t3.some((l) => l.entanglement?.allowHeroCollision === true)).toBe(true);
+    expect(t3.some((l) => (l.tetherPylons?.length ?? 0) > 0)).toBe(true);
+  });
 });

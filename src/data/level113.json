@@ -10,7 +10,7 @@
   "roomCameraMode": "follow",
   "archetype": "nihonium_dual_phase",
   "explanations": [
-    "Ten — Central parity meets alternating Cyan/Magenta phase shifts and twin laser pulses!",
+    "Ten — Central parity meets phase shifts, a physical tether, and twin 1-beat laser pulses!",
     "One phase tap switches Alpha’s and Beta’s bridges at the exact same beat."
   ],
   "player": {
@@ -23,9 +23,17 @@
     "x": 2770,
     "y": 740
   },
+  "checkpoints": [
+    {
+      "x": 1550,
+      "y": 743
+    }
+  ],
   "entanglement": {
     "mode": "mirror_and_gravity",
     "portalMode": "dual",
+    "tetherPhysical": true,
+    "tetherMaxLength": 560,
     "betaSpawn": {
       "x": 2845,
       "y": 272
@@ -35,6 +43,20 @@
       "y": 380
     }
   },
+  "tetherPylons": [
+    {
+      "x": 1180,
+      "y": 560,
+      "radius": 18,
+      "maxLength": 560
+    },
+    {
+      "x": 1770,
+      "y": 560,
+      "radius": 18,
+      "maxLength": 560
+    }
+  ],
   "platforms": [
     {
       "x": 40,
@@ -161,7 +183,7 @@
       "width": 14,
       "height": 170,
       "periodBeats": 4,
-      "activeBeats": [0, 1]
+      "activeBeats": [0]
     },
     {
       "id": "nh_1b",
@@ -170,7 +192,7 @@
       "width": 14,
       "height": 170,
       "periodBeats": 4,
-      "activeBeats": [0, 1]
+      "activeBeats": [0]
     },
     {
       "id": "nh_2a",
@@ -179,7 +201,7 @@
       "width": 14,
       "height": 170,
       "periodBeats": 4,
-      "activeBeats": [2, 3]
+      "activeBeats": [2]
     },
     {
       "id": "nh_2b",
@@ -188,7 +210,7 @@
       "width": 14,
       "height": 170,
       "periodBeats": 4,
-      "activeBeats": [2, 3]
+      "activeBeats": [2]
     }
   ],
   "spikes": [

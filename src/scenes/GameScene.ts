@@ -1107,10 +1107,13 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     }
     this.touchController.consumeFrameFlags();
 
+    const effectiveBpm =
+      soundManager.getCurrentBpm() +
+      (this.acceleratorMode ? (this.acceleratorModifiers?.laserBpmBonus ?? 0) : 0);
     this.zeroButtonMechanicsController.update(
       delta * timeDilationFactor,
       this.dilatedElapsedMs,
-      soundManager.getCurrentBpm(),
+      effectiveBpm,
       this.heroes,
       {
         onKillHero: (hero) => this.killHero(hero),

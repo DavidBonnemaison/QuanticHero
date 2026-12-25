@@ -23,6 +23,11 @@ export interface MutationModifiers {
   healOnPick?: number;
   wallBounceBoostMultiplier?: number;
   waveDashSpeedMultiplier?: number;
+  chaosDelta?: number;
+  laserBpmBonus?: number;
+  decaySpeedMultiplier?: number;
+  forceCosmicClone?: boolean;
+  forceCollapseOnEvenRooms?: boolean;
 }
 
 export interface AggregatedMutationModifiers {
@@ -47,6 +52,11 @@ export interface AggregatedMutationModifiers {
   extraMaxLives: number;
   wallBounceBoostMultiplier: number;
   waveDashSpeedMultiplier: number;
+  chaosLevel: number;
+  laserBpmBonus: number;
+  decaySpeedMultiplier: number;
+  forceCosmicClone: boolean;
+  forceCollapseOnEvenRooms: boolean;
 }
 
 export interface QuantumMutation {
@@ -60,6 +70,7 @@ export interface QuantumMutation {
   stackable: boolean;
   maxStacks: number;
   synergies: string[];
+  isOverclock?: boolean;
   modifiers: MutationModifiers;
 }
 
@@ -71,6 +82,17 @@ export interface MutationSynergy {
   descriptionEn: string;
   descriptionFr: string;
   bonusModifiers: Partial<MutationModifiers>;
+}
+
+export interface PowerIndex {
+  energyTeV: number;
+  powerTier: number;
+  chaosLevel: number;
+}
+
+export interface RollMutationOptions {
+  guaranteedRareOrBetter?: boolean;
+  beatPar?: boolean;
 }
 
 export const DEFAULT_MUTATION_MODIFIERS: AggregatedMutationModifiers = {
@@ -94,7 +116,12 @@ export const DEFAULT_MUTATION_MODIFIERS: AggregatedMutationModifiers = {
   coherenceGainMultiplier: 1,
   extraMaxLives: 0,
   wallBounceBoostMultiplier: 1,
-  waveDashSpeedMultiplier: 1
+  waveDashSpeedMultiplier: 1,
+  chaosLevel: 0,
+  laserBpmBonus: 0,
+  decaySpeedMultiplier: 1,
+  forceCosmicClone: false,
+  forceCollapseOnEvenRooms: false
 };
 
 export const QUANTUM_MUTATIONS: readonly QuantumMutation[] = [
@@ -231,8 +258,8 @@ export const QUANTUM_MUTATIONS: readonly QuantumMutation[] = [
     descriptionFr: 'Absorbe le premier impact sur pique dans chaque salle.',
     icon: '[SH]',
     rarity: 'Rare',
-    stackable: true,
-    maxStacks: 2,
+    stackable: false,
+    maxStacks: 1,
     synergies: ['extra_quantum'],
     modifiers: {
       shieldChargesPerRoom: 1
@@ -275,12 +302,12 @@ export const QUANTUM_MUTATIONS: readonly QuantumMutation[] = [
     id: 'extra_quantum',
     nameEn: 'Extra Quantum',
     nameFr: 'Quantum Bonus',
-    descriptionEn: '+1 max Quantum of Life and immediate +1 heal.',
-    descriptionFr: '+1 Quantum de Vie max et soin immediat de +1.',
+    descriptionEn: '+1 max Quantum of Life and immediate +1 heal (max 5).',
+    descriptionFr: '+1 Quantum de Vie max et soin immediat de +1 (max 5).',
     icon: '[+Q]',
     rarity: 'Rare',
     stackable: true,
-    maxStacks: 3,
+    maxStacks: 2,
     synergies: ['quantum_shield'],
     modifiers: {
       extraMaxLives: 1,
@@ -315,6 +342,84 @@ export const QUANTUM_MUTATIONS: readonly QuantumMutation[] = [
     synergies: ['phase_dash', 'coherence_surge'],
     modifiers: {
       waveDashSpeedMultiplier: 1.15
+    }
+  },
+  {
+    id: 'tachyon_overdrive',
+    nameEn: 'Tachyon Overdrive',
+    nameFr: 'Surcharge Tachyon',
+    descriptionEn: '+25% speed & +20% wave-dash. CHAOS +1: +18 BPM lasers, -20% decay time.',
+    descriptionFr: '+25 % vitesse & +20 % wave-dash. CHAOS +1 : lasers +18 BPM, decay -20 %.',
+    icon: '[>>!]',
+    rarity: 'Exotic',
+    stackable: false,
+    maxStacks: 1,
+    isOverclock: true,
+    synergies: ['antimatter_surge'],
+    modifiers: {
+      speedMultiplier: 1.25,
+      waveDashSpeedMultiplier: 1.2,
+      chaosDelta: 1,
+      laserBpmBonus: 18,
+      decaySpeedMultiplier: 0.8
+    }
+  },
+  {
+    id: 'antimatter_surge',
+    nameEn: 'Antimatter Surge',
+    nameFr: 'Surge d Antimatiere',
+    descriptionEn: '+25% wall-bounce & +12% jump. CHAOS +1: spawns an Antimatter Clone every room.',
+    descriptionFr: '+25 % rebond mural & +12 % saut. CHAOS +1 : un Clone d Antimatiere partout.',
+    icon: '[AM!]',
+    rarity: 'Exotic',
+    stackable: false,
+    maxStacks: 1,
+    isOverclock: true,
+    synergies: ['tachyon_overdrive'],
+    modifiers: {
+      wallBounceBoostMultiplier: 1.25,
+      jumpMultiplier: 1.12,
+      chaosDelta: 1,
+      forceCosmicClone: true
+    }
+  },
+  {
+    id: 'singularity_core',
+    nameEn: 'Singularity Core',
+    nameFr: 'Coeur de Singularite',
+    descriptionEn: 'Tunnel regen every 2.5 s & +160 px magnet. CHAOS +2: Collapse on even rooms.',
+    descriptionFr: 'Tunnel regen 2.5 s & aimant +160 px. CHAOS +2 : Collapse sur salles paires.',
+    icon: '[SG!]',
+    rarity: 'Exotic',
+    stackable: false,
+    maxStacks: 1,
+    isOverclock: true,
+    synergies: ['phase_dash'],
+    modifiers: {
+      tunnelRegenIntervalMs: 2500,
+      particleMagnetRadiusPx: 160,
+      chaosDelta: 2,
+      forceCollapseOnEvenRooms: true
+    }
+  },
+  {
+    id: 'relativistic_overclock',
+    nameEn: 'Relativistic Overclock',
+    nameFr: 'Overclock Relativiste',
+    descriptionEn: '+15% speed, +10% jump & -12% gravity. CHAOS +1: +12 BPM lasers.',
+    descriptionFr: '+15 % vitesse, +10 % saut & -12 % gravite. CHAOS +1 : lasers +12 BPM.',
+    icon: '[RV!]',
+    rarity: 'Rare',
+    stackable: false,
+    maxStacks: 1,
+    isOverclock: true,
+    synergies: ['hyper_spin'],
+    modifiers: {
+      speedMultiplier: 1.15,
+      jumpMultiplier: 1.1,
+      gravityMultiplier: 0.88,
+      chaosDelta: 1,
+      laserBpmBonus: 12
     }
   }
 ] as const;
@@ -385,6 +490,30 @@ export const MUTATION_SYNERGIES: readonly MutationSynergy[] = [
     descriptionFr: '+1 charge de Bouclier Quantique par salle.',
     bonusModifiers: {
       shieldChargesPerRoom: 1
+    }
+  },
+  {
+    id: 'hyper_collider',
+    requires: ['tachyon_overdrive', 'antimatter_surge'],
+    nameEn: 'Hyper Collider',
+    nameFr: 'Hyper Collisionneur',
+    descriptionEn: '+10% speed & +10% jump. CHAOS +1.',
+    descriptionFr: '+10 % vitesse & +10 % saut. CHAOS +1.',
+    bonusModifiers: {
+      speedMultiplier: 1.1,
+      jumpMultiplier: 1.1,
+      chaosDelta: 1
+    }
+  },
+  {
+    id: 'event_horizon',
+    requires: ['singularity_core', 'phase_dash'],
+    nameEn: 'Event Horizon',
+    nameFr: 'Horizon des Evenements',
+    descriptionEn: '+200 ms Phase Dash invulnerability.',
+    descriptionFr: '+200 ms invulnerabilite Phase Dash.',
+    bonusModifiers: {
+      phaseDashInvulnMs: 200
     }
   }
 ] as const;
@@ -513,6 +642,21 @@ function applyModifierChunk(target: AggregatedMutationModifiers, mod: MutationMo
   if (mod.waveDashSpeedMultiplier !== undefined && Number.isFinite(mod.waveDashSpeedMultiplier)) {
     target.waveDashSpeedMultiplier *= mod.waveDashSpeedMultiplier;
   }
+  if (mod.chaosDelta !== undefined && Number.isFinite(mod.chaosDelta)) {
+    target.chaosLevel += mod.chaosDelta;
+  }
+  if (mod.laserBpmBonus !== undefined && Number.isFinite(mod.laserBpmBonus)) {
+    target.laserBpmBonus += mod.laserBpmBonus;
+  }
+  if (mod.decaySpeedMultiplier !== undefined && Number.isFinite(mod.decaySpeedMultiplier)) {
+    target.decaySpeedMultiplier *= mod.decaySpeedMultiplier;
+  }
+  if (mod.forceCosmicClone === true) {
+    target.forceCosmicClone = true;
+  }
+  if (mod.forceCollapseOnEvenRooms === true) {
+    target.forceCollapseOnEvenRooms = true;
+  }
 }
 
 /**
@@ -556,14 +700,62 @@ export function aggregateMutationModifiers(
         ? Math.round(clampSafe(result.reflexDilationCooldownMs, 1500, 12000, 5000))
         : 0,
     particleMagnetRadiusPx: clampSafe(result.particleMagnetRadiusPx, 0, 320, 0),
-    shieldChargesPerRoom: Math.floor(clampSafe(result.shieldChargesPerRoom, 0, 3, 0)),
+    shieldChargesPerRoom: Math.floor(clampSafe(result.shieldChargesPerRoom, 0, 2, 0)),
     coyoteBonusMs: clampSafe(result.coyoteBonusMs, 0, 220, 0),
     jumpBufferBonusMs: clampSafe(result.jumpBufferBonusMs, 0, 220, 0),
     jumpMultiplier: clampSafe(result.jumpMultiplier, 0.85, 1.35, 1),
     coherenceGainMultiplier: clampSafe(result.coherenceGainMultiplier, 1, 3.5, 1),
-    extraMaxLives: Math.floor(clampSafe(result.extraMaxLives, 0, 4, 0)),
+    extraMaxLives: Math.floor(clampSafe(result.extraMaxLives, 0, 2, 0)),
     wallBounceBoostMultiplier: clampSafe(result.wallBounceBoostMultiplier, 1, 1.5, 1),
-    waveDashSpeedMultiplier: clampSafe(result.waveDashSpeedMultiplier, 1, 1.45, 1)
+    waveDashSpeedMultiplier: clampSafe(result.waveDashSpeedMultiplier, 1, 1.45, 1),
+    chaosLevel: Math.floor(clampSafe(result.chaosLevel, 0, 10, 0)),
+    laserBpmBonus: Math.round(clampSafe(result.laserBpmBonus, 0, 60, 0)),
+    decaySpeedMultiplier: clampSafe(result.decaySpeedMultiplier, 0.5, 1, 1),
+    forceCosmicClone: Boolean(result.forceCosmicClone),
+    forceCollapseOnEvenRooms: Boolean(result.forceCollapseOnEvenRooms)
+  };
+}
+
+/**
+ * Computes an escalating accelerator Energy rating (TeV) and continuous powerTier
+ * from player build strength, active synergies, chaos level, and rooms cleared.
+ */
+export function computePowerIndex(
+  modifiers: AggregatedMutationModifiers,
+  mutationCount: number,
+  synergyCount: number,
+  roomsCleared: number
+): PowerIndex {
+  const safeRooms = Math.max(0, Math.floor(roomsCleared));
+  const safeMutations = Math.max(0, Math.floor(mutationCount));
+  const safeSynergies = Math.max(0, Math.floor(synergyCount));
+  const chaos = Math.max(0, Math.floor(modifiers.chaosLevel ?? 0));
+
+  const powerScore = safeRooms * 0.55 + safeMutations * 0.65 + safeSynergies * 1.4 + chaos * 1.25;
+
+  let powerTier = 0;
+  if (powerScore >= 14) powerTier = 5;
+  else if (powerScore >= 10) powerTier = 4;
+  else if (powerScore >= 6.8) powerTier = 3;
+  else if (powerScore >= 3.8) powerTier = 2;
+  else if (powerScore >= 1.6) powerTier = 1;
+
+  const baseTeV =
+    powerTier === 0
+      ? 1 + safeRooms * 0.5
+      : powerTier === 1
+        ? 4 + powerScore * 1.5
+        : powerTier === 2
+          ? 12 + powerScore * 3
+          : powerTier === 3
+            ? 35 + powerScore * 5
+            : 65 + powerScore * 8;
+  const energyTeV = Math.max(1, Math.round(baseTeV));
+
+  return {
+    energyTeV,
+    powerTier,
+    chaosLevel: chaos
   };
 }
 
@@ -577,37 +769,55 @@ function createMulberry32(seed: number): () => number {
   };
 }
 
-function getRarityWeight(rarity: MutationRarity, roomIndex: number): number {
+function getRarityWeight(
+  rarity: MutationRarity,
+  roomIndex: number,
+  options?: RollMutationOptions
+): number {
   const depthBonus = Math.min(20, Math.max(0, roomIndex) * 2);
+  const parBonus = options?.beatPar ? 12 : 0;
   switch (rarity) {
     case 'Common':
-      return Math.max(30, 56 - depthBonus);
+      if (options?.guaranteedRareOrBetter) return 0;
+      return Math.max(24, 56 - depthBonus - parBonus);
     case 'Rare':
-      return 32 + Math.round(depthBonus * 0.5);
+      return 32 + Math.round(depthBonus * 0.5) + Math.round(parBonus * 0.5);
     case 'Exotic':
-      return 12 + Math.round(depthBonus * 0.5);
+      return 12 + Math.round(depthBonus * 0.5) + Math.round(parBonus * 0.5);
   }
 }
 
 /**
  * Deterministic seeded draft returning 2 distinct eligible mutations,
  * weighted by rarity and respecting stack limits.
+ * Overclock mutations unlock starting at roomIndex >= 3 (or on Fusion Surge rewards).
  */
 export function rollMutationChoices(
   activeMutationIds: readonly string[],
   seed: number,
-  roomIndex: number
+  roomIndex: number,
+  options?: RollMutationOptions
 ): [QuantumMutation, QuantumMutation] {
   const stackCounts = new Map<string, number>();
   for (const id of activeMutationIds) {
     stackCounts.set(id, (stackCounts.get(id) ?? 0) + 1);
   }
 
+  const allowOverclock = roomIndex >= 3 || Boolean(options?.guaranteedRareOrBetter);
+
   let pool = QUANTUM_MUTATIONS.filter((mutation) => {
+    if (mutation.isOverclock && !allowOverclock) return false;
     const count = stackCounts.get(mutation.id) ?? 0;
     if (!mutation.stackable && count >= 1) return false;
     return count < mutation.maxStacks;
   });
+
+  if (options?.guaranteedRareOrBetter) {
+    const rarePool = pool.filter((m) => m.rarity === 'Rare' || m.rarity === 'Exotic');
+    if (rarePool.length >= 2) {
+      pool = rarePool;
+    }
+  }
 
   // Fallback if player maxed almost everything in an ultra-deep run
   if (pool.length < 2) {
@@ -618,8 +828,11 @@ export function rollMutationChoices(
   const rng = createMulberry32(combinedSeed);
 
   const pickWeighted = (candidates: QuantumMutation[]): QuantumMutation => {
-    const weights = candidates.map((m) => getRarityWeight(m.rarity, roomIndex));
+    const weights = candidates.map((m) => getRarityWeight(m.rarity, roomIndex, options));
     const total = weights.reduce((acc, w) => acc + w, 0);
+    if (total <= 0) {
+      return candidates[Math.floor(rng() * candidates.length) % candidates.length];
+    }
     let target = rng() * total;
     for (let i = 0; i < candidates.length; i++) {
       target -= weights[i];

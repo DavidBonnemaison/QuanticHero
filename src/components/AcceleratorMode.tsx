@@ -352,6 +352,19 @@ export default function AcceleratorMode({
           <span className={styles.flowChip} data-testid="accelerator-flow-badge">
             {flowTier ? `FLOW ${flowTier}` : 'FLOW'}
           </span>
+          <span className={styles.energyChip} data-testid="accelerator-energy-badge">
+            {t.accelerator.energyBadge(runState.energyTeV)}
+          </span>
+          {runState.chaosLevel > 0 && (
+            <span className={styles.chaosChip} data-testid="accelerator-chaos-badge">
+              {t.accelerator.chaosBadge(runState.chaosLevel)}
+            </span>
+          )}
+          {runState.isFusionSurgeRoom && (
+            <span className={styles.surgeRoomChip} data-testid="accelerator-surge-badge">
+              {t.accelerator.surgeRoomBadge}
+            </span>
+          )}
           <span
             className={`${styles.statChip} ${styles.desktopOnly}`}
             data-testid="accelerator-time"
@@ -402,6 +415,16 @@ export default function AcceleratorMode({
               {runState.lastFusionDelta > 1 && (
                 <span className={styles.surgeBadge}>{t.accelerator.fusionSurgeBadge}</span>
               )}
+              {runState.lastRoomBeatPar && (
+                <span className={styles.parBonusBadge} data-testid="mutation-par-badge">
+                  {t.accelerator.parBonusBadge}
+                </span>
+              )}
+              {runState.surgeHealGranted && (
+                <span className={styles.surgeHealBadge} data-testid="mutation-heal-badge">
+                  {t.accelerator.surgeHealNotice}
+                </span>
+              )}
             </div>
 
             <h2 className={styles.modalTitle}>{t.accelerator.chooseMutationTitle}</h2>
@@ -418,7 +441,7 @@ export default function AcceleratorMode({
                     type="button"
                     className={`${styles.mutationCard} ${getRarityCardClass(mutation.rarity)} ${
                       topSynergy ? styles.mutationCardSynergy : ''
-                    }`}
+                    } ${mutation.isOverclock ? styles.mutationCardOverclock : ''}`}
                     onClick={() => handleChooseMutation(choiceIdx)}
                     data-testid={`mutation-choice-${choiceIdx + 1}`}
                   >
@@ -427,6 +450,14 @@ export default function AcceleratorMode({
                         {t.accelerator.keyHint(choiceIdx + 1)}
                       </span>
                       <div className={styles.cardBadgesRight}>
+                        {mutation.isOverclock && (
+                          <span
+                            className={styles.overclockBadge}
+                            data-testid={`mutation-overclock-badge-${choiceIdx + 1}`}
+                          >
+                            {t.accelerator.overclockBadge}
+                          </span>
+                        )}
                         {topSynergy && (
                           <span
                             className={styles.synergyPulseBadge}

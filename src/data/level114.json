@@ -10,7 +10,7 @@
   "roomCameraMode": "follow",
   "archetype": "flerovium_dual_dilation",
   "explanations": [
-    "Ketsu — Central parity, zoom reveal, 230 ms crumbling decks, and mirrored Time Dilation orbs!",
+    "Ketsu — Central parity, zoom reveal, 420 ms crumbling decks, and mirrored Time Dilation orbs!",
     "Both Alpha and Beta must collect their own mirrored Time Dilation orb to survive the sprint."
   ],
   "player": {
@@ -23,6 +23,12 @@
     "x": 2870,
     "y": 740
   },
+  "checkpoints": [
+    {
+      "x": 1320,
+      "y": 738
+    }
+  ],
   "entanglement": {
     "mode": "mirror_and_gravity",
     "portalMode": "dual",
@@ -48,14 +54,14 @@
       "y": 830,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 825,
       "y": 790,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 1210,
@@ -69,14 +75,14 @@
       "y": 820,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 1975,
       "y": 780,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 2360,
@@ -95,14 +101,14 @@
       "y": 268,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 1980,
       "y": 308,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 1600,
@@ -116,14 +122,14 @@
       "y": 278,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 830,
       "y": 318,
       "width": 245,
       "height": 22,
-      "decayMs": 230
+      "decayMs": 420
     },
     {
       "x": 80,
@@ -170,8 +176,8 @@
   ],
   "quantumChallenge": {
     "kind": "hyper_finish",
-    "labelEn": "Cross all 230 ms parity bridges in HYPER",
-    "labelFr": "Survole les ponts 230 ms en parité HYPER"
+    "labelEn": "Cross all 420 ms parity bridges in HYPER",
+    "labelFr": "Survole les ponts 420 ms en parité HYPER"
   },
   "parTimeMs": 10600,
   "parJumps": 7,

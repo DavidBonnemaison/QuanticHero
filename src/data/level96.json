@@ -42,7 +42,21 @@
     {
       "x": 365,
       "y": 310,
-      "width": 275,
+      "width": 110,
+      "height": 26
+    },
+    {
+      "x": 475,
+      "y": 310,
+      "width": 90,
+      "height": 22,
+      "cracked": true,
+      "crackedMinVy": 460
+    },
+    {
+      "x": 565,
+      "y": 310,
+      "width": 75,
       "height": 26
     },
     {

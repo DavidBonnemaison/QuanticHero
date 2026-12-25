@@ -8,18 +8,19 @@
   "width": 620,
   "height": 1240,
   "roomCameraMode": "tower",
+  "screenWrap": "horizontal",
   "archetype": "neptunium_eye_tower",
   "discoveryBox": {
     "enabled": true,
     "mechanic": "Rotating Observer Tower",
     "hintSteps": [
       "Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically",
-      "Time each climb step as the rotating beams (or your [⚡] gaze) lock the superposed stairs!"
+      "Time each climb step or wrap horizontally across the edges as beams lock the stairs!"
     ]
   },
   "explanations": [
     "Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.",
-    "Reach the mid-tower checkpoint, then surf the upper Cryo quantum ledges to the peak!"
+    "Wrap horizontally across the tower edges or surf the upper Cryo quantum ledges to the peak!"
   ],
   "player": {
     "position": {

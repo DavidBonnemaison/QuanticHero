@@ -207,26 +207,26 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Reach the mid-tower checkpoint safely, then dash across the top Cryo sprint!'
     ],
     player: { position: { x: 105, y: 1128 } },
-    door: { x: 120, y: 170 },
-    checkpoints: [{ x: 110, y: 638 }],
+    door: { x: 120, y: 210 },
+    checkpoints: [{ x: 110, y: 668 }],
     platforms: [
       p(40, 1160, 200, { height: 26 }),
-      p(290, 1060, 150, { decayMs: 700 }),
-      p(120, 960, 145, { decayMs: 650 }),
-      p(340, 860, 150, { decayMs: 650 }),
-      p(150, 760, 150, { decayMs: 650 }),
-      p(40, 670, 210, { height: 24 }),
-      p(300, 575, 150, { decayMs: 620 }),
-      p(120, 480, 145, { decayMs: 620, matterState: 'cryo' }),
-      p(340, 385, 150, { decayMs: 600 }),
-      p(150, 290, 150, { decayMs: 600 }),
-      p(40, 200, 220, { height: 26 })
+      p(280, 1068, 175, { decayMs: 1100 }),
+      p(105, 976, 170, { decayMs: 1050 }),
+      p(325, 884, 175, { decayMs: 1050 }),
+      p(135, 792, 175, { decayMs: 1000 }),
+      p(40, 700, 215, { height: 24, matterState: 'cryo' }),
+      p(285, 608, 175, { decayMs: 1000 }),
+      p(105, 516, 170, { decayMs: 980 }),
+      p(325, 424, 175, { decayMs: 960 }),
+      p(135, 332, 175, { decayMs: 950 }),
+      p(40, 240, 225, { height: 26 })
     ],
     rhythmLasers: [
-      { id: 'la_1', x: 265, y: 920, width: 14, height: 140, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'la_2', x: 305, y: 720, width: 14, height: 140, periodBeats: 4, activeBeats: [2, 3] },
-      { id: 'la_3', x: 265, y: 440, width: 14, height: 140, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'la_4', x: 225, y: 80, width: 14, height: 120, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'la_1', x: 268, y: 928, width: 14, height: 140, periodBeats: 4, activeBeats: [0] },
+      { id: 'la_2', x: 308, y: 744, width: 14, height: 140, periodBeats: 4, activeBeats: [2] },
+      { id: 'la_3', x: 268, y: 468, width: 14, height: 140, periodBeats: 4, activeBeats: [0] },
+      { id: 'la_4', x: 235, y: 120, width: 14, height: 120, periodBeats: 4, activeBeats: [2] }
     ],
     spikes: [floor(620, 1240)],
     particles: [],
@@ -378,30 +378,30 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       p(290, 0, 22, { height: 420 }),
       // Catch ledge below divider wall
       p(165, 610, 145, { height: 22 }),
-      // Mid-right crumbling terrace
-      p(435, 455, 165, { height: 24, decayMs: 780 }),
+      // Mid-right stable catch terrace (no decay punishment in single-room puzzle)
+      p(435, 455, 165, { height: 24 }),
       // Summit portal terrace (far right, protected by divider wall)
       p(415, 200, 225, { height: 24 })
     ],
     wormholes: [
       {
         id: 'wh-60a',
-        inX: 350,
-        inY: 520,
+        inX: 330,
+        inY: 550,
         inNormalAngleDeg: 180,
-        outX: 410,
-        outY: 505,
-        outNormalAngleDeg: -50,
+        outX: 405,
+        outY: 425,
+        outNormalAngleDeg: -38,
         color: '#ec4899'
       },
       {
         id: 'wh-60b',
-        inX: 605,
-        inY: 375,
+        inX: 570,
+        inY: 390,
         inNormalAngleDeg: 180,
-        outX: 395,
-        outY: 205,
-        outNormalAngleDeg: -35,
+        outX: 390,
+        outY: 165,
+        outNormalAngleDeg: -22,
         color: '#22d3ee'
       }
     ],
@@ -1108,34 +1108,34 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Exit at full dive velocity through the open corridor to bypass the central wall.'
     ],
     player: { position: { x: 85, y: 188 } },
-    door: { x: 540, y: 365 },
+    door: { x: 565, y: 395 },
     platforms: [
-      p(20, 220, 175, { height: 24 }),
-      p(195, 220, 145, { height: 22, cracked: true, crackedMinVy: 600 }),
+      p(20, 220, 180, { height: 24 }),
+      p(200, 220, 140, { height: 22, cracked: true, crackedMinVy: 480 }),
       // Walls sealing upper half & central spine down to floor so wrap only crosses open corridor (y=360..580)
       p(0, 0, 20, { height: 360 }),
       p(340, 0, 22, { height: 704 }),
       p(640, 0, 20, { height: 360 }),
       // Pit catch flush against central wall below cracked slab
       p(130, 620, 210, { height: 24 }),
-      // Right-hand wrap landing & upper portal terrace behind central wall
+      // Right-hand wrap landing & upper portal terrace (98px open climb gap past central wall)
       p(380, 530, 265, { height: 24 }),
-      p(410, 395, 215, { height: 24 })
+      p(460, 425, 175, { height: 24 })
     ],
     wormholes: [
       {
         id: 'wh-73',
-        inX: 265,
-        inY: 535,
+        inX: 268,
+        inY: 575,
         inNormalAngleDeg: 90,
         outX: 115,
         outY: 465,
-        outNormalAngleDeg: 188,
+        outNormalAngleDeg: 192,
         color: '#2dd4bf'
       }
     ],
     rhythmLasers: [
-      { id: 'ta_1', x: 470, y: 225, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] }
+      { id: 'ta_1', x: 505, y: 255, width: 14, height: 170, periodBeats: 4, activeBeats: [0] }
     ],
     spikes: [floor(660, 720)],
     particles: [],
@@ -1682,11 +1682,12 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'polonium_half_life',
     explanations: [
-      'Shō — Both entangled twins race across mirrored 230 ms bridges under dilated time!',
+      'Shō — Both entangled twins race across mirrored 440 ms bridges under dilated time!',
       'Thread four alternating floor and ceiling rhythm lasers to bring Alpha and Beta home.'
     ],
     player: { position: { x: 105, y: 648 } },
     door: { x: 3020, y: 490 },
+    checkpoints: [{ x: 1300, y: 528 }],
     entanglement: {
       mode: 'inverted_gravity',
       portalMode: 'dual',
@@ -1697,28 +1698,28 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     platforms: [
       // Alpha (+g) floor decks
       p(40, 680, 260, { height: 26 }),
-      p(440, 640, 255, { decayMs: 230 }),
-      p(835, 600, 255, { decayMs: 230 }),
-      p(1230, 560, 270, { height: 24, matterState: 'cryo' }),
-      p(1650, 580, 255, { decayMs: 230 }),
-      p(2045, 540, 255, { decayMs: 230 }),
-      p(2440, 540, 210, { matterState: 'cryo' }),
+      p(440, 640, 255, { decayMs: 440 }),
+      p(835, 600, 255, { decayMs: 440 }),
+      p(1230, 560, 290, { height: 24 }),
+      p(1650, 580, 255, { decayMs: 440 }),
+      p(2045, 540, 255, { decayMs: 440 }),
+      p(2440, 540, 260, { height: 24 }),
       p(2800, 520, 320, { height: 26 }),
       // Beta (-g) exact vertical mirrors: y' = 860 - y - h
       p(40, 154, 260, { height: 26 }),
-      p(440, 198, 255, { decayMs: 230 }),
-      p(835, 238, 255, { decayMs: 230 }),
-      p(1230, 276, 270, { height: 24, matterState: 'cryo' }),
-      p(1650, 258, 255, { decayMs: 230 }),
-      p(2045, 298, 255, { decayMs: 230 }),
-      p(2440, 298, 210, { matterState: 'cryo' }),
+      p(440, 198, 255, { decayMs: 440 }),
+      p(835, 238, 255, { decayMs: 440 }),
+      p(1230, 276, 290, { height: 24 }),
+      p(1650, 258, 255, { decayMs: 440 }),
+      p(2045, 298, 255, { decayMs: 440 }),
+      p(2440, 296, 260, { height: 24 }),
       p(2800, 314, 320, { height: 26 })
     ],
     rhythmLasers: [
-      { id: 'po_a1', x: 1360, y: 400, width: 14, height: 160, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'po_b1', x: 1450, y: 300, width: 14, height: 160, periodBeats: 4, activeBeats: [2, 3] },
-      { id: 'po_a2', x: 2530, y: 380, width: 14, height: 160, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'po_b2', x: 2600, y: 320, width: 14, height: 160, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'po_a1', x: 1355, y: 400, width: 14, height: 160, periodBeats: 4, activeBeats: [0] },
+      { id: 'po_b1', x: 1495, y: 300, width: 14, height: 160, periodBeats: 4, activeBeats: [2] },
+      { id: 'po_a2', x: 2480, y: 380, width: 14, height: 160, periodBeats: 4, activeBeats: [0] },
+      { id: 'po_b2', x: 2620, y: 320, width: 14, height: 160, periodBeats: 4, activeBeats: [2] }
     ],
     spikes: [floor(3200, 860), { x: 0, y: 0, width: 3200, height: 16 }],
     particles: [

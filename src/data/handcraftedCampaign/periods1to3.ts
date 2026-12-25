@@ -238,23 +238,23 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!'
     ],
     player: { position: { x: 105, y: 1308 } },
-    door: { x: 530, y: 289 },
+    door: { x: 525, y: 319 },
     checkpoints: [{ x: 105, y: 728 }],
     platforms: [
-      // Ground & launch step
+      // Ground & launch step centered in lower shaft
       { x: 0, y: 1340, width: 600, height: 26 },
-      { x: 240, y: 1245, width: 130, height: 20 },
-      // Lower Neon Chimney (200px inner gap: x=210..410)
-      { x: 188, y: 865, width: 22, height: 380, kind: 'wall' },
-      { x: 410, y: 740, width: 22, height: 600, kind: 'wall' },
-      // Mid Checkpoint Terrace (lands naturally exiting Lower Chimney leftward)
-      { x: 0, y: 760, width: 215, height: 24 },
-      // Upper Offset Chimney (200px inner gap: x=150..350)
-      { x: 128, y: 200, width: 22, height: 440, kind: 'wall' },
-      { x: 350, y: 245, width: 22, height: 475, kind: 'wall' },
+      { x: 245, y: 1245, width: 120, height: 20 },
+      // Lower Neon Chimney (155px inner gap: x=227..382), left wall flush up to checkpoint terrace
+      { x: 205, y: 784, width: 22, height: 461, kind: 'wall' },
+      { x: 382, y: 740, width: 22, height: 600, kind: 'wall' },
+      // Mid Checkpoint Terrace flush with lower left wall (no overhanging lip)
+      { x: 0, y: 760, width: 227, height: 24 },
+      // Upper Offset Chimney (155px inner gap: x=177..332), forgiving 80px entry clearance
+      { x: 155, y: 180, width: 22, height: 500, kind: 'wall' },
+      { x: 332, y: 275, width: 22, height: 445, kind: 'wall' },
       // Summit Portal Deck + gentle backstop wall (drops cleanly onto portal)
-      { x: 372, y: 245, width: 192, height: 24 },
-      { x: 564, y: 120, width: 24, height: 149 }
+      { x: 354, y: 275, width: 210, height: 24 },
+      { x: 564, y: 150, width: 24, height: 149 }
     ],
     spikes: [{ x: 0, y: 1424, width: 600, height: 16 }],
     particles: [],

@@ -8,6 +8,7 @@
   "width": 620,
   "height": 1180,
   "roomCameraMode": "tower",
+  "screenWrap": "horizontal",
   "timeLoop": {
     "cycleMs": 12000,
     "maxEchoes": 3
