@@ -5,6 +5,7 @@
   flex-direction: column;
   gap: 12px;
   box-sizing: border-box;
+  background-image: var(--paper-grain-overlay);
 }
 
 .srOnly {

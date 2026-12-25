@@ -45,6 +45,7 @@
   --shadow-inset-cavity: inset 2px 3px 5px rgba(38, 42, 54, 0.16), inset -1px -1px 0
     rgba(255, 255, 255, 0.75);
   --bevel-highlight: inset 1px 1px 0 rgba(255, 255, 255, 0.75);
+  --paper-grain-overlay: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='128' height='128' filter='url(%23g)' opacity='0.045'/%3E%3C/svg%3E");
 
   /* Motion */
   --ease-crisp: cubic-bezier(0.22, 1, 0.36, 1);

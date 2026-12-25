@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
+import type { ChemicalFamily } from '../../data/spectroscopy';
 import type { MatterState } from '../../types';
+import { applyChemicalFamilyTexture, applyPaperGrain } from './MaterialTextures';
 
 export const SHADOW_TINT = 0x262a36;
 export const SHADOW_COLOR_STR = 'rgba(38, 42, 54, 0.18)';
@@ -581,6 +583,57 @@ export function drawStudioBackdrop(
   }
 }
 
+/**
+ * Pre-renders a smooth, band-free 315° sunlit studio wash onto a cached CanvasTexture
+ * with subtle paper/plaster micro-grain dithering. Safely returns null in headless mocks.
+ */
+export function createStudioBackdropTexture(
+  scene: Phaser.Scene,
+  key: string,
+  width: number,
+  height: number,
+  topHex: string | number,
+  midHex: string | number,
+  botHex: string | number
+): string | null {
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  if (!scene?.textures || typeof scene.textures.createCanvas !== 'function') {
+    return null;
+  }
+
+  try {
+    if (scene.textures.exists?.(key)) {
+      return key;
+    }
+    const created = getOrCreateCanvasContext(scene, key, w, h, false, 1);
+    if (!created) return null;
+    const { canvasTex, ctx } = created;
+    const topStr = numberToHex(hexToNumber(topHex));
+    const midStr = numberToHex(hexToNumber(midHex));
+    const botStr = numberToHex(hexToNumber(botHex));
+
+    if (typeof ctx.createLinearGradient === 'function') {
+      const grad = ctx.createLinearGradient(0, 0, w * 0.28, h);
+      grad.addColorStop(0, topStr);
+      grad.addColorStop(0.5, midStr);
+      grad.addColorStop(1, botStr);
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = midStr;
+    }
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle paper/plaster micro-grain eliminates 8-bit gradient banding and adds tactile depth
+    applyPaperGrain(ctx, 0, 0, w, h, 0.34);
+
+    canvasTex.refresh?.();
+    return key;
+  } catch {
+    return null;
+  }
+}
+
 export type WallKickSides = 'left' | 'right' | 'both';
 
 export interface WallKickInlayRect {
@@ -648,6 +701,7 @@ export interface ExtrudedBlockOptions {
   chamferSize?: number;
   depthPx?: number;
   castShadow?: boolean;
+  chemicalFamily?: ChemicalFamily;
 }
 
 export interface CachedBlockTexture {
@@ -753,7 +807,8 @@ export function createExtrudedBlockTexture(
     matter,
     opts.hasDecay ? 'decay' : 'nodecay',
     opts.isGate ? 'gate' : 'plat',
-    opts.castShadow === false ? 'noshad' : 'shad'
+    opts.castShadow === false ? 'noshad' : 'shad',
+    opts.chemicalFamily ?? 'std'
   ].join('_');
 
   const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
@@ -837,6 +892,13 @@ export function createExtrudedBlockTexture(
     ctx.fillStyle = palette.faceMidHex;
   }
   ctx.fillRect(x0, y0, w, h);
+
+  // 3b. Subtle chemical-family surface signature (alabaster, brushed metal, ceramic, etc.)
+  if (opts.chemicalFamily && matter === 'solid') {
+    applyChemicalFamilyTexture(ctx, x0, y0, w, h, opts.chemicalFamily);
+  } else {
+    applyPaperGrain(ctx, x0, y0, w, h, 0.24);
+  }
 
   // 4. Softened top-left chamfer (2-3 px) + 1 px delicate upper-left bevel highlight
   ctx.save?.();

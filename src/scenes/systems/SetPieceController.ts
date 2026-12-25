@@ -28,20 +28,47 @@ export class SetPieceController {
     gameEvents.emit('platform:cracked_break', { x: plat.x, y: plat.y });
 
     if (ctx.tweens?.add && (ctx.add?.rectangle || ctx.add?.circle)) {
-      for (let i = 0; i < 6; i++) {
-        const fragColor = i % 2 === 0 ? 0xd9d4c8 : 0xd9a13b;
-        const fragX = plat.x + (i - 2.5) * 10;
+      const w = Math.max(24, plat.width || 64);
+      const h = Math.max(10, plat.height || 18);
+      const tileCount = w >= 96 ? 4 : 3;
+      const tileW = (w - 1.5 * (tileCount - 1)) / tileCount;
+      const startLeft = plat.x - w / 2;
+
+      for (let i = 0; i < tileCount; i++) {
+        const tx = startLeft + i * (tileW + 1.5) + tileW / 2;
+        const spreadDir = i < (tileCount - 1) / 2 ? -1 : i > (tileCount - 1) / 2 ? 1 : 0;
+        const tile = ctx.add.rectangle
+          ? ctx.add.rectangle(tx, plat.y, Math.max(8, tileW), Math.max(8, h), 0xd9d4c8, 0.98)
+          : ctx.add.circle(tx, plat.y, Math.max(5, h / 2), 0xd9d4c8, 0.98);
+        tile.setStrokeStyle?.(1.5, 0xd9a13b, 0.95);
+        tile.setDepth(21);
+        ctx.tweens.add({
+          targets: tile,
+          x: tx + spreadDir * (22 + i * 6) + (i % 2 === 0 ? -4 : 4),
+          y: plat.y + 46 + (i % 2) * 20,
+          angle: (spreadDir === 0 ? (i % 2 === 0 ? -1 : 1) : spreadDir) * (38 + i * 16),
+          alpha: 0,
+          duration: 320,
+          ease: 'Cubic.easeIn',
+          onComplete: () => tile.destroy()
+        });
+      }
+
+      // Fine seam chips
+      for (let i = 0; i < 4; i++) {
+        const fragColor = i % 2 === 0 ? 0xd9a13b : 0x8c877b;
+        const fragX = plat.x + (i - 1.5) * (w * 0.2);
         const shard = ctx.add.rectangle
-          ? ctx.add.rectangle(fragX, plat.y, 8, 6, fragColor, 0.94)
-          : ctx.add.circle(fragX, plat.y, 4, fragColor, 0.94);
-        shard.setDepth(21);
+          ? ctx.add.rectangle(fragX, plat.y, 4, 4, fragColor, 0.9)
+          : ctx.add.circle(fragX, plat.y, 2.5, fragColor, 0.9);
+        shard.setDepth(22);
         ctx.tweens.add({
           targets: shard,
-          x: fragX + (i - 2.5) * 16,
-          y: plat.y + 24 + (i % 2) * 14,
-          angle: (i % 2 === 0 ? 1 : -1) * 45,
+          x: fragX + (i - 1.5) * 20,
+          y: plat.y + 28 + (i % 2) * 18,
+          angle: (i % 2 === 0 ? 1 : -1) * 90,
           alpha: 0,
-          duration: 220,
+          duration: 240,
           ease: 'Quad.easeOut',
           onComplete: () => shard.destroy()
         });

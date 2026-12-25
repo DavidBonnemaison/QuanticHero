@@ -1,5 +1,9 @@
 import type Phaser from 'phaser';
-import { getElementAtmospherePalette, getElementSpectroscopy } from '../../data/spectroscopy';
+import {
+  getChemicalFamily,
+  getElementAtmospherePalette,
+  getElementSpectroscopy
+} from '../../data/spectroscopy';
 import { getStrings } from '../../i18n/strings';
 import {
   type DecayPlatformState,
@@ -499,7 +503,8 @@ export function buildPlatforms(ctx: GameSceneContext): void {
               wallKickSides,
               matterState,
               hasDecay,
-              castShadow: false
+              castShadow: false,
+              chemicalFamily: getChemicalFamily(getElementSpectroscopy(atomicRaw).z)
             });
 
         if (blockTex) {

@@ -4,6 +4,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   background-color: var(--bg-alabaster);
+  background-image: var(--paper-grain-overlay);
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
@@ -20,6 +21,7 @@
   width: 100%;
   max-width: 460px;
   background-color: var(--surface-card);
+  background-image: var(--paper-grain-overlay);
   border: 2px solid var(--surface-slate);
   border-radius: var(--radius-chamfer);
   box-shadow: inset 0 0 0 4px var(--surface-card), inset 0 0 0 5px #ddd6c8, 6px 8px 18px

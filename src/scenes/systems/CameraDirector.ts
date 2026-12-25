@@ -14,6 +14,7 @@ import {
   PLUM_BETA_HEX,
   SHADOW_TINT,
   WALL_KICK_FACE,
+  createStudioBackdropTexture,
   createViewportAoTexture,
   drawStudioBackdrop,
   drawViewportFrame
@@ -677,19 +678,36 @@ export class CameraDirector {
     const topOffset = ctx.acceleratorMode ? 0 : HUD_TOP_BAR_HEIGHT;
     const z = getElementSpectroscopy(ctx.levelData?.symbol || ctx.levelData?.id || 1).z;
     const atmosphere = getElementAtmospherePalette(z);
-    const bgGfx = ctx.arenaBackdrop as
-      | (Phaser.GameObjects.Graphics & { scrollFactorX?: number })
+    const bgTexKey = `maquette_bg_z${z}_${Math.round(camW)}x${Math.round(camH)}`;
+    const updatedBgKey = createStudioBackdropTexture(
+      ctx as unknown as Phaser.Scene,
+      bgTexKey,
+      camW,
+      camH,
+      atmosphere.z0GradientTopHex,
+      atmosphere.z0Hex,
+      atmosphere.z0GradientBotHex
+    );
+    const bgObj = ctx.arenaBackdrop as
+      | (Phaser.GameObjects.Graphics & {
+          scrollFactorX?: number;
+          setTexture?: (k: string) => unknown;
+          setDisplaySize?: (w: number, h: number) => unknown;
+        })
       | null
       | undefined;
-    if (
-      bgGfx &&
-      bgGfx.active !== false &&
-      typeof bgGfx.clear === 'function' &&
-      typeof bgGfx.fillRect === 'function'
+    if (updatedBgKey && bgObj && bgObj.active !== false && typeof bgObj.setTexture === 'function') {
+      bgObj.setTexture(updatedBgKey);
+      bgObj.setDisplaySize?.(camW, camH);
+    } else if (
+      bgObj &&
+      bgObj.active !== false &&
+      typeof bgObj.clear === 'function' &&
+      typeof bgObj.fillRect === 'function'
     ) {
-      bgGfx.clear();
+      bgObj.clear();
       drawStudioBackdrop(
-        bgGfx,
+        bgObj,
         camW,
         camH,
         atmosphere.z0GradientTopHex,

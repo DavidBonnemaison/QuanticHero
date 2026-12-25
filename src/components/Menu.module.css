@@ -18,6 +18,7 @@
   min-height: calc(100vh - 20px);
   min-height: calc(100dvh - 20px);
   background-color: var(--bg-alabaster);
+  background-image: var(--paper-grain-overlay);
   border: 1px solid rgba(38, 42, 54, 0.14);
   box-shadow: inset 4px 6px 14px rgba(38, 42, 54, 0.12), inset -2px -2px 0 rgba(255, 255, 255, 0.78);
   display: flex;
