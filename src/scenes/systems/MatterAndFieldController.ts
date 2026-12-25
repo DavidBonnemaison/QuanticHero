@@ -3,6 +3,13 @@ import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { getStrings } from '../../i18n/strings';
 import { PHYSICS } from '../../physics/constants';
 import {
+  type LiquidSurfaceState,
+  createLiquidSurface,
+  sampleLiquidSurfaceHeight,
+  splashLiquidSurface,
+  stepLiquidSurface
+} from '../../physics/liquidSurface';
+import {
   buildBroglieScaffoldSegments,
   computeWormholeExit,
   getLiquidEmergeVelocity,
@@ -14,6 +21,7 @@ import {
 import { useGameStore } from '../../store';
 import { gameEvents } from '../../tools/gameEvents';
 import {
+  BUMPER_FACE,
   INDIGO_LAB_HEX,
   PLUM_BETA_HEX,
   SHADOW_TINT,
@@ -25,11 +33,23 @@ import {
 import { syncBodyAfterTeleport } from './QuantumSystems';
 import type { BroglieCrystal, GameSceneContext } from './types';
 
+interface WormholeArc {
+  inX: number;
+  inY: number;
+  outX: number;
+  outY: number;
+  untilMs: number;
+}
+
 /**
- * Handles matter states (liquid buoyancy, noble gas updraft),
- * wormhole teleportation, and de Broglie crystal scaffolding.
+ * Handles matter states (spring-driven liquid buoyancy, gas diffuser updraft + wake),
+ * wormhole teleportation with paired radial ticks & arc, and de Broglie crystal scaffolding.
  */
 export class MatterAndFieldController {
+  private liquidSurfaces = new WeakMap<Phaser.GameObjects.Rectangle, LiquidSurfaceState>();
+  private prevHeroInLiquid = new WeakMap<object, boolean>();
+  private wormholeArcs: WormholeArc[] = [];
+
   constructor(private readonly ctx: GameSceneContext) {}
 
   private createCrystalImage(
@@ -227,29 +247,48 @@ export class MatterAndFieldController {
             mg.lineBetween?.(gx + dx, gy + gh, xEnd, gy + gh);
           }
 
+          // Base recessed diffuser grille & updraft vents
+          const slateDark = hexToNumber(SLATE_DARK_HEX);
+          mg.fillStyle(slateDark, 0.85);
+          mg.fillRect(gx, gy + gh - 7, gw, 7);
+          const slatCount = Math.max(3, Math.floor(gw / 14));
+          const slatW = gw / slatCount;
+          mg.fillStyle(indigo, 0.55);
+          for (let sl = 0; sl < slatCount; sl++) {
+            mg.fillRect(gx + sl * slatW + 2, gy + gh - 5, Math.max(2, slatW - 4), 3);
+          }
+
           // Rising updraft chevrons
           const centerX = gx + gw / 2;
           const chevHalfW = Math.min(18, Math.max(8, gw * 0.25));
           mg.lineStyle(1.5, indigo, 0.55);
-          for (let y = gy + gh - scrollOffset; y >= gy + 8; y -= 26) {
-            if (y <= gy + gh - 4) {
+          for (let y = gy + gh - 8 - scrollOffset; y >= gy + 8; y -= 26) {
+            if (y <= gy + gh - 10) {
               mg.lineBetween?.(centerX - chevHalfW, y + 6, centerX, y);
               mg.lineBetween?.(centerX, y, centerX + chevHalfW, y + 6);
             }
           }
 
-          // Staggered vertical mist streaks & drifting upward wind specks
+          // Staggered vertical mist streaks bending subtly around heroes inside the column
           if (!isReduced && gh > 24) {
-            mg.lineStyle(1.15, indigo, 0.28);
+            const heroInGas = ctx.heroes?.find(
+              (h) => h?.active && isHeroOverlappingRect(h.x, h.y, gp, true)
+            );
+            mg.lineStyle(1.2, indigo, 0.32);
             const colOffsets = [0.22, 0.5, 0.78];
-            const travelSpan = Math.max(12, gh - 22);
+            const travelSpan = Math.max(12, gh - 26);
             for (let c = 0; c < colOffsets.length; c++) {
-              const sx = gx + gw * colOffsets[c];
+              const baseSx = gx + gw * colOffsets[c];
               const streakProgress = (((time * 0.00045 + c * 0.34) % 1) + 1) % 1;
               const streakLen = 14 + (c % 2) * 6;
-              const botY = gy + gh - 6 - streakProgress * travelSpan;
+              const botY = gy + gh - 9 - streakProgress * travelSpan;
               const topY = Math.max(gy + 4, botY - streakLen);
-              mg.lineBetween?.(sx, botY, sx, topY);
+              let deflect = 0;
+              if (heroInGas && Math.abs(botY - heroInGas.y) < 38) {
+                const pushDir = baseSx >= heroInGas.x ? 1 : -1;
+                deflect = pushDir * (1 - Math.abs(botY - heroInGas.y) / 38) * 10;
+              }
+              mg.lineBetween?.(baseSx + deflect * 0.35, botY, baseSx + deflect, topY);
             }
 
             mg.fillStyle(indigo, 0.48);
@@ -257,7 +296,7 @@ export class MatterAndFieldController {
               const speckProgress = (((time * 0.00052 + s * 0.17) % 1) + 1) % 1;
               const sx =
                 gx + gw * (0.14 + ((s * 0.15) % 0.72)) + Math.sin(time * 0.003 + s * 1.9) * 3;
-              const sy = gy + gh - 5 - speckProgress * Math.max(10, gh - 10);
+              const sy = gy + gh - 9 - speckProgress * Math.max(10, gh - 14);
               mg.fillCircle?.(sx, sy, 1.5);
             }
           }
@@ -268,13 +307,36 @@ export class MatterAndFieldController {
     for (let i = 0; i < ctx.liquidPlatforms.length; i++) {
       const lp = ctx.liquidPlatforms[i];
       if (lp.rect.active) {
-        const bobOffset = isReduced ? 0 : Math.sin(time * 0.004 + i) * 1.5;
+        const lw = lp.rect.width || 120;
+        const lh = lp.rect.height || 60;
+        let surface = this.liquidSurfaces.get(lp.rect);
+        if (!surface) {
+          surface = createLiquidSurface(lw);
+          this.liquidSurfaces.set(lp.rect, surface);
+        }
+        if (!isReduced) {
+          // Gentle wake ripple when a hero swims through this basin
+          for (const hero of ctx.heroes ?? []) {
+            if (
+              hero?.active &&
+              hero.inLiquid &&
+              isHeroOverlappingRect(hero.x, hero.y, lp.rect, true)
+            ) {
+              const localX = hero.x - (lp.rect.x - lw / 2);
+              const vy = hero.body?.velocity?.y ?? 0;
+              if (Math.abs(vy) > 40) {
+                splashLiquidSurface(surface, localX, Math.max(-2.2, Math.min(2.2, vy * 0.008)));
+              }
+            }
+          }
+          stepLiquidSurface(surface, delta);
+        }
+
+        const bobOffset = isReduced ? 0 : Math.sin(time * 0.004 + i) * 1.2;
         lp.rect.y = lp.startY + bobOffset;
         if (lp.waveGfx?.active) {
           if (typeof lp.waveGfx.clear === 'function' && typeof lp.waveGfx.fillRect === 'function') {
             lp.waveGfx.y = 0;
-            const lw = lp.rect.width || 120;
-            const lh = lp.rect.height || 60;
             const lx = lp.rect.x - lw / 2;
             const ly = lp.rect.y - lh / 2;
             const wg = lp.waveGfx;
@@ -284,30 +346,42 @@ export class MatterAndFieldController {
             wg.lineStyle?.(1.5, 0x2b7a9b, 0.9);
             wg.strokeRect?.(lx, ly, lw, lh);
 
+            // Subtle moving caustics shimmer along basin floor
+            if (!isReduced && lh > 22) {
+              wg.fillStyle?.(0xdcf6fa, 0.16);
+              const caustStep = 26;
+              const caustShift = (time * 0.018 + i * 9) % caustStep;
+              for (let cx = caustShift; cx < lw - 10; cx += caustStep) {
+                const cw = 9 + Math.sin(time * 0.004 + cx * 0.1) * 3;
+                wg.fillRect(lx + cx, ly + lh - 7, Math.max(4, cw), 4);
+              }
+            }
+
             const wavePhase = isReduced ? 0 : time * 0.005 + i * 1.4;
-            const waveAmp = 2.6;
-            const stepX = Math.max(4, Math.min(8, lw / 12));
+            const stepX = Math.max(4, Math.min(8, lw / 14));
             if (
               typeof wg.beginPath === 'function' &&
               typeof wg.moveTo === 'function' &&
               typeof wg.lineTo === 'function' &&
               typeof wg.strokePath === 'function'
             ) {
-              wg.lineStyle?.(1.8, 0x76cdd9, 0.92);
+              wg.lineStyle?.(1.9, 0x76cdd9, 0.94);
               wg.beginPath();
               for (let x = 0; x <= lw; x += stepX) {
                 const wx = lx + Math.min(lw, x);
-                const wy = ly + Math.sin(wavePhase + x * 0.11) * waveAmp;
+                const springH = isReduced ? 0 : sampleLiquidSurfaceHeight(surface, x);
+                const wy = ly + Math.sin(wavePhase + x * 0.1) * 1.8 + springH;
                 if (x === 0) wg.moveTo(wx, wy);
                 else wg.lineTo(wx, wy);
               }
               wg.strokePath();
 
-              wg.lineStyle?.(1, 0xdcf6fa, 0.75);
+              wg.lineStyle?.(1.1, 0xdcf6fa, 0.78);
               wg.beginPath();
               for (let x = 0; x <= lw; x += stepX) {
                 const wx = lx + Math.min(lw, x);
-                const wy = ly - 1 + Math.sin(wavePhase + x * 0.11) * waveAmp;
+                const springH = isReduced ? 0 : sampleLiquidSurfaceHeight(surface, x);
+                const wy = ly - 1.1 + Math.sin(wavePhase + x * 0.1) * 1.8 + springH;
                 if (x === 0) wg.moveTo(wx, wy);
                 else wg.lineTo(wx, wy);
               }
@@ -356,6 +430,18 @@ export class MatterAndFieldController {
           }
         }
 
+        const wasInLiquid = this.prevHeroInLiquid.get(hero) ?? false;
+        if (overlappingLiquid && hero.inLiquid && !wasInLiquid) {
+          const plungeSurface = this.liquidSurfaces.get(overlappingLiquid.rect);
+          if (plungeSurface && !isReduced) {
+            const lw = overlappingLiquid.rect.width || 120;
+            const localX = hero.x - (overlappingLiquid.rect.x - lw / 2);
+            const vy = Math.abs(hero.body.velocity.y);
+            splashLiquidSurface(plungeSurface, localX, Math.min(10, Math.max(3.5, vy * 0.018)));
+          }
+          gameEvents.emit('platform:liquid_plunge', { x: hero.x, y: hero.y });
+        }
+
         if (overlappingLiquid && hero.inLiquid) {
           const dampedVy =
             hero.upsideDown === 1
@@ -396,6 +482,15 @@ export class MatterAndFieldController {
             hero.inLiquid = false;
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
             hero.dolphinLeap = true;
+            const emergeSurface = this.liquidSurfaces.get(overlappingLiquid.rect);
+            if (emergeSurface) {
+              const lw = overlappingLiquid.rect.width || 120;
+              splashLiquidSurface(
+                emergeSurface,
+                hero.x - (overlappingLiquid.rect.x - lw / 2),
+                -7.5
+              );
+            }
             gameEvents.emit('platform:liquid_emerge', { x: hero.x, y: hero.y });
           }
         } else if (!overlappingLiquid && hero.inLiquid) {
@@ -406,6 +501,7 @@ export class MatterAndFieldController {
             gameEvents.emit('platform:liquid_emerge', { x: hero.x, y: hero.y });
           }
         }
+        this.prevHeroInLiquid.set(hero, Boolean(hero.inLiquid));
       }
 
       if (ctx.gasPlatforms.length > 0) {
@@ -424,6 +520,12 @@ export class MatterAndFieldController {
     const ctx = this.ctx;
     const wormholes = ctx.levelData?.wormholes;
     if (!wormholes || wormholes.length === 0) return;
+    const reduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
+
+    // Prune expired traversal arcs
+    if (this.wormholeArcs.length > 0) {
+      this.wormholeArcs = this.wormholeArcs.filter((arc) => arc.untilMs > time);
+    }
 
     if (ctx.wormholeGraphics) {
       const g = ctx.wormholeGraphics;
@@ -431,8 +533,22 @@ export class MatterAndFieldController {
       const slateDark = hexToNumber(SLATE_DARK_HEX);
       const pulse = 0.72 + 0.16 * Math.sin(time * 0.005);
       const r = PHYSICS.WORMHOLE_RADIUS;
-      for (const wh of wormholes) {
-        // Recessed entry (#52C4D6)
+      const multiPair = wormholes.length > 1;
+
+      // Transient 120ms distortion arcs linking inlet -> outlet
+      if (!reduced && typeof g.lineBetween === 'function') {
+        for (const arc of this.wormholeArcs) {
+          const alpha = Math.max(0, Math.min(1, (arc.untilMs - time) / 120)) * 0.65;
+          g.lineStyle(2.5, WALL_KICK_FACE, alpha);
+          g.lineBetween(arc.inX, arc.inY, arc.outX, arc.outY);
+          g.lineStyle(1.2, 0xffffff, alpha * 0.8);
+          g.lineBetween(arc.inX, arc.inY, arc.outX, arc.outY);
+        }
+      }
+
+      for (let wi = 0; wi < wormholes.length; wi++) {
+        const wh = wormholes[wi];
+        // Recessed entry (#52C4D6) with counter-rotating spiral arc
         g.fillStyle(SHADOW_TINT, 0.14);
         g.fillCircle(wh.inX, wh.inY, r + 2);
         g.fillStyle(WALL_KICK_FACE, 0.18);
@@ -441,6 +557,13 @@ export class MatterAndFieldController {
         g.strokeCircle(wh.inX, wh.inY, r);
         g.lineStyle(1, 0xffffff, 0.55);
         g.strokeCircle(wh.inX, wh.inY, r * 0.62);
+        if (!reduced && typeof g.arc === 'function') {
+          const swirl = time * 0.0032 + wi;
+          g.lineStyle(1.8, WALL_KICK_FACE, 0.72);
+          g.beginPath();
+          g.arc(wh.inX, wh.inY, r * 0.4, swirl, swirl + Math.PI * 1.15, false);
+          g.strokePath();
+        }
 
         // Extruded exit (#7E4E88) with drop shadow + #2F3A4D directional indicator
         g.fillStyle(SHADOW_TINT, 0.22);
@@ -449,6 +572,17 @@ export class MatterAndFieldController {
         g.fillCircle(wh.outX, wh.outY, r);
         g.lineStyle(2.5, PLUM_BETA_HEX, 0.92);
         g.strokeCircle(wh.outX, wh.outY, r);
+
+        // Paired radial index ticks when multiple wormhole pairs coexist
+        if (multiPair) {
+          const tickCount = Math.min(4, wi + 1);
+          g.fillStyle(BUMPER_FACE, 0.95);
+          for (let ti = 0; ti < tickCount; ti++) {
+            const ang = -Math.PI / 2 + (ti - (tickCount - 1) / 2) * 0.36;
+            g.fillCircle(wh.inX + Math.cos(ang) * (r + 5), wh.inY + Math.sin(ang) * (r + 5), 2);
+            g.fillCircle(wh.outX + Math.cos(ang) * (r + 5), wh.outY + Math.sin(ang) * (r + 5), 2);
+          }
+        }
 
         const outRad = (wh.outNormalAngleDeg * Math.PI) / 180;
         const tipX = wh.outX + Math.cos(outRad) * (r + 10);
@@ -481,6 +615,13 @@ export class MatterAndFieldController {
           hero.setVelocity(exit.vx, exit.vy);
           hero.isDiving = false;
           hero.wormholeCooldownUntil = time + PHYSICS.WORMHOLE_COOLDOWN_MS;
+          this.wormholeArcs.push({
+            inX: wh.inX,
+            inY: wh.inY,
+            outX: exit.x,
+            outY: exit.y,
+            untilMs: time + 120
+          });
           gameEvents.emit('hero:wormhole', {
             wormholeId: wh.id,
             outX: exit.x,
