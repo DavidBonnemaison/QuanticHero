@@ -45,7 +45,7 @@
       "Ki — Step into the glowing vertical chimney and let neon wall-kicks launch you skyward.",
       "Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!"
     ],
-    "authorTime": 11433,
+    "authorTime": 6483,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Neon Wall Chimney",
@@ -134,7 +134,7 @@
       "Ki — The world breathes between Cyan and Magenta on every single jump.",
       "Climb the 1-screen S-spiral cleanly to awaken Nitrogen."
     ],
-    "authorTime": 6483,
+    "authorTime": 6450,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Phase Shift (Cyan ↔ Magenta)",
@@ -180,7 +180,7 @@
       "Ten — Every platform is Cyan Cryo ice: pressing JUMP erases the entire course!",
       "Ski off the steps and hit the mid-air bumper with ZERO jumps to rocket into the exit."
     ],
-    "authorTime": 7450,
+    "authorTime": 7617,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Zero-Jump Cryo & Bumper",
@@ -203,7 +203,7 @@
       "Ketsu — Neon Noble Playground: jumping no longer shifts phase — walls flip the synthwave grid!",
       "Richochet off bumpers and Plasma pads in total freedom across Period 2."
     ],
-    "authorTime": 12633,
+    "authorTime": 9633,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Wall-Phase Pinball",
@@ -342,7 +342,7 @@
       "Shō — Space loops around itself: leap off the right frame to appear high on the left!",
       "Spiral up three toroidal tiers past the timed BPM beam."
     ],
-    "authorTime": 7133,
+    "authorTime": 6967,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Horizontal Torus Wrap",
@@ -435,7 +435,7 @@
       "Shō — Ride the inverted gravity shafts along icy Cryo ceiling tracks.",
       "Time each exit drop toward the checkpoint and Plasma launch deck!"
     ],
-    "authorTime": 8017,
+    "authorTime": 8050,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Gravity Flip Slalom",
@@ -481,7 +481,7 @@
       "Ketsu — Titanium locks Jump phase and binds Cyan ↔ Magenta shifts to your Dive (↓) dash!",
       "Leap freely, then snap Down (↓) before touchdown to materialize the matching color bridge."
     ],
-    "authorTime": 7150,
+    "authorTime": 7950,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Dive Phase Trigger (↓)",
@@ -504,7 +504,7 @@
       "Ki — When two particles are quantum-entangled in mirror_x, moving right pulls both inward.",
       "Scale the crystal stairs in unison and dock Alpha + Beta into the single Vanadium portal!"
     ],
-    "authorTime": 3533,
+    "authorTime": 3050,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Quantum Entanglement (Alpha ↔ Beta)",
@@ -642,7 +642,7 @@
       "Ten — Sometimes forward flight must curve backward: launch off the right corner catapult!",
       "Hold LEFT mid-air as the upper Attract well captures your arc onto the Copper balcony!"
     ],
-    "authorTime": 4800,
+    "authorTime": 3600,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Binary Slingshot Puzzle",
@@ -803,7 +803,7 @@
       "Ketsu — Krypton Noble Playground: zero hazards, pure entangled mirror choreography!",
       "Float through twin Gas plumes or plunge the central basin to reunite at the top!"
     ],
-    "authorTime": 3483,
+    "authorTime": 2917,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Noble Playground: Entangled Ballet",
@@ -850,7 +850,7 @@
       "Shō — Alpha runs the lower lane rightward while Beta runs the upper lane leftward.",
       "Each hop must land on BOTH decks: aim for the overlap, release early and brake in mid-air!"
     ],
-    "authorTime": 8433,
+    "authorTime": 8267,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Mirrored Lanes (mirror_x)",
@@ -1266,7 +1266,7 @@
       "Ten — The metronome turns vertical: scale the crumbling spire between pulsing lasers.",
       "Reach the mid-tower checkpoint safely, then dash across the top Cryo sprint!"
     ],
-    "authorTime": 12483,
+    "authorTime": 12083,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Rhythm Spire",
@@ -1335,7 +1335,7 @@
       "Shō — A compact single-room puzzle: drop beneath the barrier, then leap into both cannons.",
       "Hold your jumps at the edges so each portal shoots you higher up the shaft."
     ],
-    "authorTime": 4017,
+    "authorTime": 4200,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Portal Chimney",
@@ -1804,7 +1804,7 @@
       "Shō — Both entangled twins race across mirrored 440 ms bridges under dilated time!",
       "Thread four alternating floor and ceiling rhythm lasers to bring Alpha and Beta home."
     ],
-    "authorTime": 10917,
+    "authorTime": 10717,
     "parJumps": 9,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -1990,7 +1990,7 @@
       "Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.",
       "Bounce off the checkpoint neon wall to flip phase and surf the upper Cryo ledges!"
     ],
-    "authorTime": 11083,
+    "authorTime": 12833,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Rotating Observer Tower",
@@ -2248,7 +2248,7 @@
       "Ki — Three ceiling gravity inversions test your reflex switching while your clone hunts you!",
       "Drop smoothly back down at each zone exit before the Cryo floors and final deck."
     ],
-    "authorTime": 9883,
+    "authorTime": 12683,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Inverted Gravity Gauntlet",
@@ -2370,7 +2370,7 @@
       "Ten — Central parity meets alternating Cyan/Magenta phase shifts and twin 1-beat laser pulses!",
       "One phase tap switches Alpha’s and Beta’s bridges at the exact same beat."
     ],
-    "authorTime": 9967,
+    "authorTime": 10000,
     "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -2400,7 +2400,7 @@
       "Ki — Three Observer searchlights sweep superposed bridges, inverted gravity, and a Plasma pad!",
       "Press [⚡] before diving into each dual wormhole cannon so the bridges lock solid beneath you."
     ],
-    "authorTime": 10467,
+    "authorTime": 10767,
     "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"

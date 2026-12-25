@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getHorizontalGap, isReachable } from '../generator/kinematics';
+import { lintLevelCraft } from '../generator/levelCraftLinter';
 import { simulateLevelData } from '../generator/simulator';
 import type { LevelData, Platform } from '../types';
 import { aggregateMutationModifiers } from './mutations';
@@ -238,6 +239,11 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge + 5-Pillar O
           sim.success,
           `Seed ${seed} room ${roomIndex} (${tpl}) failed simulateLevelData: ${sim.failureReason ?? 'unknown'}`
         ).toBe(true);
+        const craftViolations = lintLevelCraft(room);
+        expect(
+          craftViolations,
+          `Seed ${seed} room ${roomIndex} (${tpl}) craft violations: ${craftViolations.map((v) => `${v.rule}: ${v.message}`).join('; ')}`
+        ).toEqual([]);
 
         if (tpl === 'torus_tower') {
           expect(room.width).toBe(TORUS_TOWER_WIDTH);

@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { lintLevelCraft } from '../../generator/levelCraftLinter';
 import { validateAuthorGhost, validateGhostNoWallPenetration } from '../../generator/simulator';
 import type { LevelData, Spike } from '../../types';
 import { getLevelMetadata } from '../levels';
@@ -727,5 +728,30 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 7 (Z=1..118 — C
         }
       }
     }
+  });
+
+  it('passes levelCraftLinter with zero violations across all 118 levels and keeps Z=3 plaque-free with a valid authorGhost', () => {
+    for (let z = 1; z <= 118; z++) {
+      const diskPath = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
+      const disk = JSON.parse(fs.readFileSync(diskPath, 'utf-8')) as LevelData;
+      const violations = lintLevelCraft(disk);
+      expect(
+        violations,
+        `Z=${z} craft violations: ${violations.map((v) => `${v.rule}: ${v.message}`).join('; ')}`
+      ).toEqual([]);
+    }
+
+    const level3 = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'src/data', 'level3.json'), 'utf-8')
+    ) as LevelData;
+    expect(
+      level3.platforms.some((p) => p.y === 1326 && p.height <= 16),
+      'Z=3 must not contain a redundant 14px ground plaque'
+    ).toBe(false);
+    expect(validateAuthorGhost(level3).valid, 'Z=3 authorGhost must be valid').toBe(true);
+    expect(
+      validateGhostNoWallPenetration(level3).valid,
+      'Z=3 authorGhost must not penetrate walls'
+    ).toBe(true);
   });
 });

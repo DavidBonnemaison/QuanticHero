@@ -626,7 +626,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       }
     ],
     rhythmLasers: [
-      { id: 'eu_1', x: 495, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] }
+      { id: 'eu_1', x: 465, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] }
     ],
     spikes: [floor(660, 680)],
     particles: [],
@@ -1135,7 +1135,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       }
     ],
     rhythmLasers: [
-      { id: 'ta_1', x: 468, y: 255, width: 14, height: 170, periodBeats: 4, activeBeats: [0] }
+      { id: 'ta_1', x: 460, y: 255, width: 14, height: 170, periodBeats: 4, activeBeats: [0] }
     ],
     spikes: [floor(660, 720)],
     particles: [],
@@ -1540,7 +1540,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       }
     ],
     rhythmLasers: [
-      { id: 'tl_1', x: 485, y: 60, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] }
+      { id: 'tl_1', x: 438, y: 60, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] }
     ],
     spikes: [floor(660, 720)],
     particles: [],
@@ -1604,8 +1604,8 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       }
     ],
     rhythmLasers: [
-      { id: 'pb_1', x: 2560, y: 400, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'pb_2', x: 2660, y: 400, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'pb_1', x: 2515, y: 400, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
+      { id: 'pb_2', x: 2610, y: 400, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
     ],
     spikes: [floor(2900, 880)],
     particles: [

@@ -321,7 +321,8 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 20, y: 560, width: 620, height: 26 },
       { x: 155, y: 455, width: 125, height: 22 },
       { x: 380, y: 455, width: 125, height: 22 },
-      { x: 245, y: 350, width: 170, height: 22 },
+      { x: 20, y: 350, width: 130, height: 22 },
+      { x: 510, y: 350, width: 130, height: 22 },
       { x: 265, y: 245, width: 130, height: 24 }
     ],
     spikes: [],
@@ -462,7 +463,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 1850, y: 395, width: 200, height: 22 },
       // Vault roof & rear steel wall
       { x: 2060, y: 440, width: 450, height: 24 },
-      { x: 2486, y: 440, width: 24, height: 160 }
+      { x: 2486, y: 464, width: 24, height: 136 }
     ],
     gates: [{ id: 'fe_gate', x: 2060, y: 464, width: 24, height: 136 }],
     pressurePlates: [
@@ -607,8 +608,8 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     player: { position: { x: 90, y: 538 } },
     door: { x: 145, y: 244 },
     platforms: [
-      { x: 20, y: 570, width: 580, height: 26 },
-      { x: 470, y: 560, width: 120, height: 24, matterState: 'plasma' },
+      { x: 20, y: 570, width: 450, height: 26 },
+      { x: 470, y: 570, width: 130, height: 26, matterState: 'plasma' },
       { x: 20, y: 200, width: 210, height: 24 },
       { x: 618, y: 120, width: 22, height: 476, kind: 'wall' }
     ],

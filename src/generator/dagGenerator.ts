@@ -276,7 +276,9 @@ function attemptGeneration(
     gravityY: PHYSICS.GRAVITY_Y,
     platforms,
     spikes,
-    bounceWalls: true
+    bounceWalls: true,
+    // Legacy procedural serpentine templates sit < 144 px apart vertically
+    solidUnderside: false
   };
 
   const simulation = simulateFullLevel(world, player.position, door, plannedPlatforms);

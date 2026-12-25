@@ -703,7 +703,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     ],
     rhythmLasers: [
       { id: 'am_1', x: 1350, y: 360, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'am_2', x: 2905, y: 320, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'am_2', x: 2855, y: 320, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
     ],
     spikes: [floor(3150, 860)],
     particles: [
@@ -748,7 +748,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       p(365, 336, 24, { height: 368 })
     ],
     rhythmLasers: [
-      { id: 'cm_1', x: 475, y: 130, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] }
+      { id: 'cm_1', x: 445, y: 130, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] }
     ],
     spikes: [floor(660, 720)],
     particles: [{ x: 225, y: 586, type: 'duplicate' }],
@@ -1008,7 +1008,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     ],
     rhythmLasers: [
       { id: 'md_1', x: 280, y: 430, width: 14, height: 150, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'md_2', x: 455, y: 80, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'md_2', x: 405, y: 80, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
     ],
     spikes: [floor(620, 1180)],
     particles: [],
@@ -1577,8 +1577,8 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { id: 'rg_1b', x: 2106, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0] },
       { id: 'rg_2a', x: 800, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2] },
       { id: 'rg_2b', x: 1786, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2] },
-      { id: 'rg_3a', x: 1085, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0] },
-      { id: 'rg_3b', x: 1501, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0] }
+      { id: 'rg_3a', x: 1042, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0] },
+      { id: 'rg_3b', x: 1544, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0] }
     ],
     spikes: [floor(2600, 860)],
     particles: [],
