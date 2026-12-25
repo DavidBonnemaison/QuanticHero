@@ -2,6 +2,12 @@ import type { CoherenceTier, ParticleType, PlatformPhase } from '../types';
 
 export interface GameEventPayloads {
   'hero:jump': undefined;
+  'hero:land': {
+    material: 'solid' | 'cryo' | 'plasma' | 'decay' | 'plate';
+    impactStrength: number;
+    x: number;
+    y: number;
+  };
   'hero:duplicate': { count: number };
   'particle:collect': { type: ParticleType };
   'hero:death': { remaining: number; entangledCollapse?: boolean; x?: number; y?: number };

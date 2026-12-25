@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { soundManager } from '../audio/SoundManager';
 import { getCachedLevel, getLevelMetadata, loadLevel } from '../data/levels';
 import { getCalibratedSpectralLines, getElementSpectroscopy } from '../data/spectroscopy';
 import { getStrings } from '../i18n/strings';
@@ -9,6 +10,7 @@ import { getMedalDisplayInfo } from '../services/MedalService';
 import { shareReplayCard } from '../services/ReplayCardGenerator';
 import { useGameStore } from '../store';
 import { decompressTrajectory } from '../tools/GhostRecorder';
+import { hapticFeedback } from '../tools/HapticFeedback';
 import formatScore from '../tools/formatScore';
 import {
   DEFAULT_CHALLENGER_NAME,
@@ -304,7 +306,17 @@ export default function LevelFinished(): React.ReactElement {
     );
   };
 
+  useEffect(() => {
+    if (medal === 'none') return;
+    const timer = window.setTimeout(() => {
+      hapticFeedback.triggerMedalStamp();
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [medal]);
+
   const handleOpenDuelShare = (isRevenge: boolean) => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     setDuelShareState({
       duel: buildCurrentDuelChallenge(),
       isRevenge
@@ -312,6 +324,8 @@ export default function LevelFinished(): React.ReactElement {
   };
 
   const handleNextLevel = () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     setActiveDuel(null);
     if (nextLevelId === null) {
       navigate('/levels');
@@ -331,6 +345,8 @@ export default function LevelFinished(): React.ReactElement {
   };
 
   const handleRetry = () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     if (!isShared) {
       updateCurrentLevel(levelIndex);
     }
@@ -338,6 +354,8 @@ export default function LevelFinished(): React.ReactElement {
   };
 
   const handleGoToMenu = () => {
+    soundManager.playUiClick('back');
+    hapticFeedback.triggerUiTap();
     setActiveDuel(null);
     if (isShared) {
       setSharedLevel(null);

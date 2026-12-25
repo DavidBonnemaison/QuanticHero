@@ -439,7 +439,6 @@ export class MatterAndFieldController {
             const vy = Math.abs(hero.body.velocity.y);
             splashLiquidSurface(plungeSurface, localX, Math.min(10, Math.max(3.5, vy * 0.018)));
           }
-          gameEvents.emit('platform:liquid_plunge', { x: hero.x, y: hero.y });
         }
 
         if (overlappingLiquid && hero.inLiquid) {

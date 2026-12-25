@@ -10,6 +10,7 @@ import { getMedalDisplayInfo } from '../../services/MedalService';
 import { shareReplayCard } from '../../services/ReplayCardGenerator';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
+import { hapticFeedback } from '../../tools/HapticFeedback';
 import { formatScore } from '../../tools/formatScore';
 import {
   DEFAULT_CHALLENGER_NAME,
@@ -249,6 +250,8 @@ function drawChamferedButton(
         ctx.uiPointerConsumed = true;
         ev?.stopPropagation?.();
         setButtonOffset(2, 2, 1, 1, 0.1);
+        soundManager.playUiClick('press');
+        hapticFeedback.triggerUiTap();
         opts.onClick(btn);
       }
     );

@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { soundManager } from '../audio/SoundManager';
 import {
   type ChemicalFamily,
   type PeriodicPosition,
@@ -8,6 +9,7 @@ import {
 } from '../data/spectroscopy';
 import { type Locale, getStrings } from '../i18n/strings';
 import { getMedalDisplayInfo } from '../services/MedalService';
+import { hapticFeedback } from '../tools/HapticFeedback';
 import type { IsotopeMedal } from '../types';
 import styles from './PeriodicTable.module.css';
 
@@ -337,6 +339,8 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   };
 
   const handlePeriodChipClick = (period: number) => {
+    soundManager.playUiClick('toggle');
+    hapticFeedback.triggerUiTap();
     setSelectedPeriod(period);
     if (viewMode === 'table') {
       setHighlightedPeriod((prev) => (prev === period ? null : period));
@@ -523,6 +527,8 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
       e.preventDefault();
       return;
     }
+    soundManager.playElementSpectroNote(id);
+    hapticFeedback.triggerUiTap();
     onAtomClick(id, e);
   };
 
@@ -561,7 +567,11 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
               data-filter={key}
               aria-pressed={filter === key}
               className={`${styles.filterButton} ${filter === key ? styles.filterButtonActive : ''}`}
-              onClick={() => setFilter(key)}
+              onClick={() => {
+                soundManager.playUiClick('toggle');
+                hapticFeedback.triggerUiTap();
+                setFilter(key);
+              }}
             >
               {label}
             </button>

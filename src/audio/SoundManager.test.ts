@@ -744,4 +744,62 @@ describe('SoundManager', () => {
       unsubGeiger();
     });
   });
+
+  describe('Wave 4 lab acoustics, foleys, spectroscope & menu ambient', () => {
+    it('tracks pause LPF state and silences active wall-slide friction on pause/mute', () => {
+      soundManager.setPaused(true);
+      expect(soundManager.getIsPaused()).toBe(true);
+      soundManager.setPaused(false);
+      expect(soundManager.getIsPaused()).toBe(false);
+
+      // Headless noise buffer should let wall-slide activate and silence cleanly
+      soundManager.setWallSlideActive(true, 0.7, -0.3);
+      expect(soundManager.getIsWallSlideActive()).toBe(true);
+      soundManager.setPaused(true);
+      expect(soundManager.getIsWallSlideActive()).toBe(false);
+      soundManager.setPaused(false);
+      soundManager.setWallSlideActive(true, 0.8, 0.25);
+      expect(soundManager.getIsWallSlideActive()).toBe(true);
+      soundManager.setMuted(true);
+      expect(soundManager.getIsWallSlideActive()).toBe(false);
+    });
+
+    it('synthesizes material landings, liquid splash, bumper gong, UI clicks & spectroscope notes safely', () => {
+      mockCtx.createOscillator.mockClear();
+      soundManager.playLand('solid', 0.8, -0.4);
+      soundManager.playLand('cryo', 0.9, 0.3);
+      soundManager.playLand('plasma', 0.7, 0);
+      soundManager.playLand('decay', 0.6, 0.2);
+      soundManager.playLand('plate', 0.5, -0.1);
+      soundManager.playLiquidSplash(false, -0.2);
+      soundManager.playLiquidSplash(true, 0.2);
+      soundManager.playBumperGong(0.4);
+      soundManager.playUiClick('press');
+      soundManager.playUiClick('toggle');
+      soundManager.playUiClick('back');
+      soundManager.playElementSpectroNote(26);
+      expect(mockCtx.createOscillator.mock.calls.length).toBeGreaterThanOrEqual(12);
+    });
+
+    it('exposes accurate isAudioActive state and notifies listeners for menu ambient and BGM', async () => {
+      mockCtx.state = 'running';
+      const states: boolean[] = [];
+      const unsub = soundManager.onAudioStateChange((active) => states.push(active));
+      expect(soundManager.isAudioActive()).toBe(false);
+
+      soundManager.startMenuAmbient(1);
+      expect(soundManager.isAudioActive()).toBe(true);
+      soundManager.stopMenuAmbient();
+      expect(soundManager.isAudioActive()).toBe(false);
+
+      soundManager.startBgm();
+      expect(soundManager.isAudioActive()).toBe(true);
+      soundManager.setMuted(true);
+      expect(soundManager.isAudioActive()).toBe(false);
+      soundManager.stopBgm();
+      expect(states).toContain(true);
+      expect(states).toContain(false);
+      unsub();
+    });
+  });
 });

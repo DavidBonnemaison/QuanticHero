@@ -8,6 +8,7 @@ import {
 } from '../../mechanics/contextualQuantumAction';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
+import { hapticFeedback } from '../../tools/HapticFeedback';
 import type { IsotopeMedal } from '../../types';
 import {
   destroyPauseModalOverlay,
@@ -383,6 +384,9 @@ export class HudController {
     }
 
     ctx.isPaused = paused;
+    soundManager.setPaused(paused);
+    soundManager.playUiClick(paused ? 'press' : 'toggle');
+    hapticFeedback.triggerUiTap();
     const now = ctx.time?.now ?? 0;
 
     if (paused) {

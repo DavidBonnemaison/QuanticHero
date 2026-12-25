@@ -94,6 +94,7 @@ export default function Menu(): React.ReactElement {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [dailyCountdown, setDailyCountdown] = useState(() => getTimeUntilNextDailyUtc());
+  const [audioActive, setAudioActive] = useState(() => soundManager.isAudioActive());
 
   const t = getStrings(locale);
   const dailyPreview = getDailyIsotopePreview();
@@ -133,6 +134,14 @@ export default function Menu(): React.ReactElement {
   }, []);
 
   useEffect(() => {
+    const unsubAudio = soundManager.onAudioStateChange(setAudioActive);
+    return () => {
+      unsubAudio();
+      soundManager.stopMenuAmbient();
+    };
+  }, []);
+
+  useEffect(() => {
     const hasActiveDuelLink =
       window.location.hash.includes('duel=') || window.location.search.includes('duel=');
     if (!hasActiveDuelLink) {
@@ -158,7 +167,14 @@ export default function Menu(): React.ReactElement {
     };
   }, []);
 
+  const triggerTapFeedback = (variant: 'press' | 'toggle' | 'back' = 'press') => {
+    soundManager.playUiClick(variant);
+    hapticFeedback.triggerUiTap();
+  };
+
   const startFreshGame = () => {
+    triggerTapFeedback('press');
+    soundManager.stopMenuAmbient();
     useGameStore.getState().resetGame();
     updateCurrentLevel(1);
     setShowResetConfirm(false);
@@ -166,20 +182,27 @@ export default function Menu(): React.ReactElement {
   };
 
   const handleContinue = () => {
+    triggerTapFeedback('press');
+    soundManager.stopMenuAmbient();
     setSharedLevel(null);
     updateCurrentLevel(resumeLevel);
     navigate('/game');
   };
 
   const handleDailyIsotope = () => {
+    triggerTapFeedback('press');
+    soundManager.stopMenuAmbient();
     navigate('/daily');
   };
 
   const handleAccelerator = () => {
+    triggerTapFeedback('press');
+    soundManager.stopMenuAmbient();
     navigate('/accelerator');
   };
 
   const handleNewGameClick = () => {
+    triggerTapFeedback('press');
     if (hasProgress) {
       setShowResetConfirm(true);
       return;
@@ -188,11 +211,14 @@ export default function Menu(): React.ReactElement {
   };
 
   const handleGoToLevels = () => {
+    triggerTapFeedback('press');
+    soundManager.stopMenuAmbient();
     navigate('/levels');
   };
 
   const handleInstallClick = async () => {
     if (!installPrompt) return;
+    triggerTapFeedback('press');
     await installPrompt.prompt();
     const { outcome } = await installPrompt.userChoice;
     if (outcome === 'accepted') {
@@ -203,7 +229,20 @@ export default function Menu(): React.ReactElement {
   const handleToggleSound = () => {
     soundManager.init();
     soundManager.ensureContext();
+    const willBeMuted = !isMuted;
     toggleMute();
+    hapticFeedback.triggerUiTap();
+    if (willBeMuted) {
+      soundManager.stopMenuAmbient();
+    } else {
+      soundManager.playUiClick('toggle');
+      soundManager.startMenuAmbient(resumeLevel);
+    }
+  };
+
+  const handleToggleLocale = () => {
+    triggerTapFeedback('toggle');
+    toggleLocale();
   };
 
   return (
@@ -224,7 +263,7 @@ export default function Menu(): React.ReactElement {
             title={isMuted ? t.menu.unmuteSound : t.menu.muteSound}
           >
             <span
-              className={`${styles.equalizer} ${isMuted || reducedEffects ? styles.eqPaused : ''}`}
+              className={`${styles.equalizer} ${!audioActive || isMuted || reducedEffects ? styles.eqPaused : ''}`}
               aria-hidden="true"
             >
               <span className={styles.eqBar} />
@@ -236,7 +275,7 @@ export default function Menu(): React.ReactElement {
           <button
             type="button"
             className={styles.topSwitch}
-            onClick={toggleLocale}
+            onClick={handleToggleLocale}
             aria-label={t.menu.switchLanguageLabel}
             title={t.menu.switchLanguageLabel}
             data-testid="locale-toggle"

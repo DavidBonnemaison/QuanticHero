@@ -486,6 +486,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.unsubParticleCollect = null;
       this.juiceController.destroy();
       this.zeroButtonMechanicsController.destroy();
+      soundManager.setWallSlideActive(false);
+      soundManager.setPaused(false);
       soundManager.stopBgm();
       this.clearLevelObjects();
     };
@@ -1084,10 +1086,14 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
             : 1.0;
 
     const wrapAxes = getScreenWrapAxes(this.levelData.screenWrap);
+    let slidingHero: Hero | null = null;
     for (const hero of [...this.heroes]) {
       if (hero.active) {
         hero.coherenceSpeedMultiplier = flowSpeedBoost;
         hero.updateControl(this.cursors, this.wasd, this.touchController.state, delta);
+        if (!slidingHero && hero.wallSlideDir !== 0 && hero.body) {
+          slidingHero = hero;
+        }
         if (
           !wrapAxes.vertical &&
           (hero.y > this.levelData.height + 20 || (hero.upsideDown === -1 && hero.y < -10))
@@ -1109,6 +1115,15 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
           this.killHero(hero);
         }
       }
+    }
+    if (slidingHero?.body) {
+      soundManager.setWallSlideActive(
+        true,
+        Math.min(1, Math.abs(slidingHero.body.velocity.y) / 260),
+        soundManager.computePanFromWorldX(slidingHero.x, this.cameras?.main?.width || 800)
+      );
+    } else {
+      soundManager.setWallSlideActive(false);
     }
     this.touchController.consumeFrameFlags();
 

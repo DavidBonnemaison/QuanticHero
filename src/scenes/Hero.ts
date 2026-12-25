@@ -259,12 +259,18 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   }
 
   private spawnLandingDust(impactStrength = 0.6): void {
+    const mat = this.resolveLandingMaterial();
+    const strength = Math.max(0.25, Math.min(1, impactStrength));
+    gameEvents.emit('hero:land', {
+      material: mat,
+      impactStrength: strength,
+      x: this.x,
+      y: this.y
+    });
     if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
     if (useGameStore.getState?.()?.reducedEffects) return;
 
     const footY = this.y + PHYSICS.HERO_HITBOX_HALF_H * this.upsideDown;
-    const mat = this.resolveLandingMaterial();
-    const strength = Math.max(0.25, Math.min(1, impactStrength));
     const count = Math.min(7, Math.max(2, Math.round(2 + strength * 4.5)));
 
     const paletteByMat: Record<typeof mat, readonly number[]> = {

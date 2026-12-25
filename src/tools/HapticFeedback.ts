@@ -8,12 +8,24 @@ export const HAPTIC_PATTERNS = {
   duplicate: [25, 40, 35],
   collect: [15, 20, 15],
   death: 70,
-  complete: [30, 50, 60, 50, 100]
+  complete: [30, 50, 60, 50, 100],
+  wallBounce: 8,
+  bumper: [12, 18, 8],
+  phaseShift: 6,
+  plate: [10, 14, 6],
+  shatter: 20,
+  dive: 14,
+  tierUp: [8, 24, 14],
+  uiTap: 5,
+  medalStamp: [14, 24, 18]
 } as const;
+
+const TIER_RANK: Record<string, number> = { x1: 0, x2: 1, x3: 2, HYPER: 3 };
 
 export class HapticFeedback {
   private isEnabled = true;
   private isInitialized = false;
+  private lastTierRank = 0;
   private unsubStore: (() => void) | null = null;
   private unsubEvents: Array<() => void> = [];
 
@@ -35,6 +47,7 @@ export class HapticFeedback {
   public init(): void {
     if (this.isInitialized) return;
     this.isInitialized = true;
+    this.lastTierRank = 0;
 
     // Sync enabled state from Zustand store
     this.isEnabled = useGameStore.getState().hapticsEnabled ?? true;
@@ -54,10 +67,40 @@ export class HapticFeedback {
         this.vibrate(HAPTIC_PATTERNS.collect);
       }),
       gameEvents.on('hero:death', () => {
+        this.lastTierRank = 0;
         this.vibrate(HAPTIC_PATTERNS.death);
       }),
       gameEvents.on('level:complete', () => {
         this.vibrate(HAPTIC_PATTERNS.complete);
+      }),
+      gameEvents.on('hero:wall_bounce', () => {
+        this.vibrate(HAPTIC_PATTERNS.wallBounce);
+      }),
+      gameEvents.on('bumper:hit', () => {
+        this.vibrate(HAPTIC_PATTERNS.bumper);
+      }),
+      gameEvents.on('phase:shift', () => {
+        this.vibrate(HAPTIC_PATTERNS.phaseShift);
+      }),
+      gameEvents.on('plate:trigger', () => {
+        this.vibrate(HAPTIC_PATTERNS.plate);
+      }),
+      gameEvents.on('platform:shatter', () => {
+        this.vibrate(HAPTIC_PATTERNS.shatter);
+      }),
+      gameEvents.on('hero:dive', () => {
+        this.vibrate(HAPTIC_PATTERNS.dive);
+      }),
+      gameEvents.on('coherence:changed', ({ tier, raw, decoherence }) => {
+        const rank = TIER_RANK[tier] ?? 0;
+        if (raw === 0 || decoherence) {
+          this.lastTierRank = 0;
+          return;
+        }
+        if (rank > this.lastTierRank) {
+          this.vibrate(HAPTIC_PATTERNS.tierUp);
+        }
+        this.lastTierRank = rank;
       })
     );
   }
@@ -119,6 +162,18 @@ export class HapticFeedback {
     return this.vibrate(HAPTIC_PATTERNS.complete);
   }
 
+  public triggerBumper(): boolean {
+    return this.vibrate(HAPTIC_PATTERNS.bumper);
+  }
+
+  public triggerUiTap(): boolean {
+    return this.vibrate(HAPTIC_PATTERNS.uiTap);
+  }
+
+  public triggerMedalStamp(): boolean {
+    return this.vibrate(HAPTIC_PATTERNS.medalStamp);
+  }
+
   /**
    * Clean up all event and store subscriptions.
    */
@@ -129,6 +184,7 @@ export class HapticFeedback {
     }
     this.unsubEvents.forEach((unsub) => unsub());
     this.unsubEvents = [];
+    this.lastTierRank = 0;
     this.isInitialized = false;
   }
 }
