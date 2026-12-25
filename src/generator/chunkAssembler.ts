@@ -1088,7 +1088,9 @@ export function assemblePacedLevel(options: PacedAssemblerOptions = {}): PacedLe
       platforms: allPlatforms,
       spikes: allSpikes,
       particles: allParticles,
-      bounceWalls: true
+      bounceWalls: true,
+      // Legacy procedural serpentine/shaft templates (unused by handcrafted campaign)
+      solidUnderside: false
     };
 
     const simulation = simulateFullLevel(world, player.position, door, fullPlatformPath);
@@ -1292,7 +1294,8 @@ export function assemblePacedLevel(options: PacedAssemblerOptions = {}): PacedLe
     platforms: levelData.platforms,
     spikes: levelData.spikes,
     particles: levelData.particles,
-    bounceWalls: true
+    bounceWalls: true,
+    solidUnderside: false
   };
 
   const simulation = simulateFullLevel(
@@ -4208,6 +4211,7 @@ export function assembleCampaignLevel(level: number, seed = 42): PacedLevelAssem
     spikes: directedLevelData.spikes,
     particles: directedLevelData.particles,
     bounceWalls: true,
+    solidUnderside: false,
     gates: directedLevelData.gates,
     pressurePlates: directedLevelData.pressurePlates,
     entanglement: directedLevelData.entanglement,

@@ -100,20 +100,30 @@ describe('AcceleratorRunManager & Procedural Chambers (Spec-03)', () => {
     expect(storedBest?.maxZ).toBe(1);
   });
 
-  it('generates 1240-1400x700 follow sprint express rooms with full seed determinism and no consecutive duplicate templates (Spec-08)', () => {
+  it('generates deterministic sprint rooms with Fusion Surge scaling on every 5th chamber and no consecutive duplicate templates', () => {
     const runA = new AcceleratorRunManager(2026);
     const runB = new AcceleratorRunManager(2026);
 
     let stateA = runA.startRun(2026);
     let stateB = runB.startRun(2026);
+    expect(stateA.energyTeV).toBe(1);
+    expect(stateA.isFusionSurgeRoom).toBe(false);
 
     const archetypes: string[] = [];
     for (let room = 0; room < 6; room++) {
       expect(stateA.currentChamber).toEqual(stateB.currentChamber);
-      expect(stateA.currentChamber?.width).toBeGreaterThanOrEqual(1240);
-      expect(stateA.currentChamber?.width).toBeLessThanOrEqual(1400);
-      expect(stateA.currentChamber?.height).toBe(700);
-      expect(stateA.currentChamber?.roomCameraMode).toBe('follow');
+      const isSurge = (room + 1) % 5 === 0;
+      expect(stateA.isFusionSurgeRoom).toBe(isSurge);
+
+      if (stateA.currentChamber?.archetype === 'torus_tower') {
+        expect(stateA.currentChamber.roomCameraMode).toBe('tower');
+      } else if (isSurge) {
+        expect(stateA.currentChamber?.width).toBeGreaterThanOrEqual(1880);
+        expect(stateA.currentChamber?.collapse).toBeDefined();
+      } else {
+        expect(stateA.currentChamber?.width).toBeGreaterThanOrEqual(1240);
+        expect(stateA.currentChamber?.roomCameraMode).toBe('follow');
+      }
 
       const arch = stateA.currentChamber?.archetype ?? '';
       if (archetypes.length > 0) {
@@ -121,12 +131,27 @@ describe('AcceleratorRunManager & Procedural Chambers (Spec-03)', () => {
       }
       archetypes.push(arch);
 
+      if (room === 4) {
+        // Lose a life during Surge room so clearing it verifies +1 heal reward
+        runA.loseLife();
+        runB.loseLife();
+      }
+
       const draftA = runA.completeRoom(5800);
       const draftB = runB.completeRoom(5800);
       expect(draftA.pendingChoices).toEqual(draftB.pendingChoices);
 
+      if (isSurge) {
+        expect(draftA.surgeHealGranted).toBe(true);
+        expect(draftA.pendingChoices?.[0].rarity).not.toBe('Common');
+        expect(draftA.pendingChoices?.[1].rarity).not.toBe('Common');
+      }
+
       stateA = runA.chooseMutation(0);
       stateB = runB.chooseMutation(0);
     }
+
+    expect(stateA.energyTeV).toBeGreaterThan(1);
+    expect(stateA.maxLives).toBeLessThanOrEqual(5);
   });
 });

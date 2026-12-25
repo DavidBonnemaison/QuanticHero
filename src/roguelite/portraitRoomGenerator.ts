@@ -1,9 +1,13 @@
 import { getElementSpectroscopy } from '../data/spectroscopy';
 import { getHorizontalGap, isReachable, x_reach } from '../generator/kinematics';
 import type {
+  CollapseConfig,
+  CosmicCloneConfig,
   DirectionalBumper,
   GravityWell,
   LevelData,
+  LocalGravityZone,
+  ObserverBeam,
   Particle,
   Platform,
   PlatformPhase,
@@ -11,11 +15,20 @@ import type {
   Spike,
   Wormhole
 } from '../types';
+import {
+  type AggregatedMutationModifiers,
+  DEFAULT_MUTATION_MODIFIERS,
+  computePowerIndex
+} from './mutations';
 
 export const SPRINT_ROOM_MIN_WIDTH = 1240;
 export const SPRINT_ROOM_MAX_WIDTH = 1400;
+export const SURGE_ROOM_MIN_WIDTH = 1880;
+export const SURGE_ROOM_MAX_WIDTH = 2480;
 export const PORTRAIT_ROOM_WIDTH = 1320;
 export const PORTRAIT_ROOM_HEIGHT = 700;
+export const TORUS_TOWER_WIDTH = 620;
+export const TORUS_TOWER_HEIGHT = 1100;
 export const MIN_SPAWN_TO_DOOR_DISTANCE = 900;
 export const MIN_HEADROOM_PX = 180;
 export const MAX_CLIMB_UP_DY = -130;
@@ -29,9 +42,14 @@ export type PortraitRoomTemplateId =
   | 'matter_bounce'
   | 'cryo_ski_drop'
   | 'orbital_slingshot'
-  | 'laser_gauntlet';
+  | 'laser_gauntlet'
+  | 'antimatter_chase'
+  | 'gravity_inversion_run'
+  | 'torus_tower'
+  | 'schrodinger_gauntlet'
+  | 'dive_reactor';
 
-export const ALL_PORTRAIT_TEMPLATES: readonly PortraitRoomTemplateId[] = [
+export const CORE_PORTRAIT_TEMPLATES: readonly PortraitRoomTemplateId[] = [
   'vertical_zigzag',
   'phase_sprint',
   'tunnel_vault',
@@ -41,6 +59,28 @@ export const ALL_PORTRAIT_TEMPLATES: readonly PortraitRoomTemplateId[] = [
   'orbital_slingshot',
   'laser_gauntlet'
 ] as const;
+
+export const HIGH_INTENSITY_TEMPLATES: readonly PortraitRoomTemplateId[] = [
+  'antimatter_chase',
+  'gravity_inversion_run',
+  'torus_tower',
+  'schrodinger_gauntlet',
+  'dive_reactor'
+] as const;
+
+export const ALL_PORTRAIT_TEMPLATES: readonly PortraitRoomTemplateId[] = [
+  ...CORE_PORTRAIT_TEMPLATES,
+  ...HIGH_INTENSITY_TEMPLATES
+] as const;
+
+export interface AcceleratorRoomOptions {
+  modifiers?: AggregatedMutationModifiers;
+  mutationCount?: number;
+  synergyCount?: number;
+  isFusionSurge?: boolean;
+  /** Restricts selection to the 8 classic horizontal sprint templates (used for baseline checks). */
+  classicOnly?: boolean;
+}
 
 const SUPERHEAVY_SYMBOLS = ['Uue', 'Ubn', 'Ubu', 'Ubb', 'Ubt', 'Ubq', 'Ubp', 'Ubh', 'Ubs', 'Ubo'];
 const SUPERHEAVY_HUES: Array<[string, string]> = [
@@ -114,10 +154,14 @@ function clamp(val: number, min: number, max: number): number {
 }
 
 /**
- * Returns the accelerator room templates unlocked for a given roomIndex.
- * Six distinct archetypes are unlocked right from room 0 so runs feel immediately varied.
+ * Returns the accelerator room templates unlocked for a given roomIndex and powerTier.
+ * Six archetypes are unlocked from room 0; wormhole/matter unlock in rooms 1-2;
+ * five high-intensity chaos archetypes unlock starting at roomIndex >= 6 or powerTier >= 2.
  */
-export function getEligibleTemplates(roomIndex: number): PortraitRoomTemplateId[] {
+export function getEligibleTemplates(
+  roomIndex: number,
+  options?: { powerTier?: number; classicOnly?: boolean; isFusionSurge?: boolean }
+): PortraitRoomTemplateId[] {
   const safeRoom = Math.max(0, Math.floor(roomIndex));
   const pool: PortraitRoomTemplateId[] = [
     'vertical_zigzag',
@@ -133,16 +177,30 @@ export function getEligibleTemplates(roomIndex: number): PortraitRoomTemplateId[
   if (safeRoom >= 2) {
     pool.push('matter_bounce');
   }
+  if (
+    !options?.classicOnly &&
+    (safeRoom >= 6 || (options?.powerTier ?? 0) >= 2 || Boolean(options?.isFusionSurge))
+  ) {
+    pool.push(...HIGH_INTENSITY_TEMPLATES);
+  }
   return pool;
 }
 
-function getTemplateWeight(template: PortraitRoomTemplateId, roomIndex: number): number {
+function getTemplateWeight(
+  template: PortraitRoomTemplateId,
+  roomIndex: number,
+  powerTier = 0,
+  isFusionSurge = false
+): number {
   if (roomIndex === 1 && template === 'wormhole_slingshot') return 2.2;
   if (roomIndex === 2 && template === 'matter_bounce') return 2.2;
   if (roomIndex === 0) {
     if (template === 'cryo_ski_drop' || template === 'orbital_slingshot') return 1.2;
     return 1.0;
   }
+  const isHighIntensity = (HIGH_INTENSITY_TEMPLATES as readonly string[]).includes(template);
+  if (isFusionSurge && isHighIntensity) return 2.4;
+  if (powerTier >= 2 && isHighIntensity) return 1.8;
   return 1.0;
 }
 
@@ -151,14 +209,24 @@ function getTemplateWeight(template: PortraitRoomTemplateId, roomIndex: number):
  * with weighted rotation and a strict guarantee that roomIndex never repeats
  * the template used in roomIndex - 1.
  */
-export function selectPortraitTemplate(seed: number, roomIndex: number): PortraitRoomTemplateId {
+export function selectPortraitTemplate(
+  seed: number,
+  roomIndex: number,
+  options?: { powerTier?: number; classicOnly?: boolean; isFusionSurge?: boolean }
+): PortraitRoomTemplateId {
   const safeRoom = Math.max(0, Math.floor(roomIndex));
   let prev: PortraitRoomTemplateId | null = null;
 
   for (let i = 0; i <= safeRoom; i++) {
-    const eligible = getEligibleTemplates(i).filter((tpl) => tpl !== prev);
+    const stepOpts =
+      i === safeRoom
+        ? options
+        : { classicOnly: options?.classicOnly, powerTier: i >= 6 ? 2 : 0, isFusionSurge: false };
+    const eligible = getEligibleTemplates(i, stepOpts).filter((tpl) => tpl !== prev);
     const rng = mulberry32(mixSeed(seed, i, 0x27d4eb2d));
-    const weights = eligible.map((tpl) => getTemplateWeight(tpl, i));
+    const weights = eligible.map((tpl) =>
+      getTemplateWeight(tpl, i, stepOpts?.powerTier ?? 0, Boolean(stepOpts?.isFusionSurge))
+    );
     const totalWeight = weights.reduce((acc, w) => acc + w, 0);
 
     let roll = rng() * totalWeight;
@@ -176,17 +244,21 @@ export function selectPortraitTemplate(seed: number, roomIndex: number): Portrai
   return prev ?? 'vertical_zigzag';
 }
 
-function getIntensityTier(roomIndex: number): 0 | 1 | 2 {
-  if (roomIndex <= 2) return 0;
-  if (roomIndex <= 6) return 1;
-  return 2;
+function getIntensityTier(roomIndex: number, powerTier = 0): number {
+  const depthTier = roomIndex <= 2 ? 0 : roomIndex <= 6 ? 1 : roomIndex <= 11 ? 2 : 3;
+  return Math.max(depthTier, powerTier);
 }
 
-function getDecayDurationMs(tier: 0 | 1 | 2, rng: () => number): number {
-  if (tier === 2) {
-    return randInt(rng, 450, 650);
+function getDecayDurationMs(tier: number, rng: () => number, decaySpeedMultiplier = 1): number {
+  let raw: number;
+  if (tier >= 3) {
+    raw = randInt(rng, 390, 560);
+  } else if (tier === 2) {
+    raw = randInt(rng, 450, 650);
+  } else {
+    raw = randInt(rng, 740, 940);
   }
-  return randInt(rng, 740, 940);
+  return Math.round(clamp(raw * decaySpeedMultiplier, 340, 1200));
 }
 
 function rectOverlaps(
@@ -316,6 +388,15 @@ function tryAddForwardGapBumper(
  * and distributes intermediate platforms so every consecutive gap is strictly non-overlapping,
  * <= 195 px, and 100% ballistically reachable (isReachable).
  */
+interface ReachScaleOptions {
+  velocityMultiplier?: number;
+  jumpMultiplier?: number;
+  gravityMultiplier?: number;
+  maxGapCap?: number;
+  minY?: number;
+  maxY?: number;
+}
+
 function layoutForwardSprintPlatforms(
   ys: number[],
   launchWidth: number,
@@ -323,10 +404,11 @@ function layoutForwardSprintPlatforms(
   exitWidth: number,
   roomWidth: number,
   rng: () => number,
-  minGapsOverride?: Record<number, number>
+  minGapsOverride?: Record<number, number>,
+  reachOpts?: ReachScaleOptions
 ): Platform[] {
-  const minY = MIN_HEADROOM_PX + 30;
-  const maxY = PORTRAIT_ROOM_HEIGHT - 64;
+  const minY = reachOpts?.minY ?? MIN_HEADROOM_PX + 30;
+  const maxY = reachOpts?.maxY ?? PORTRAIT_ROOM_HEIGHT - 64;
 
   const clampedYs = ys.map((y) => Math.round(clamp(y, minY, maxY)));
   for (let i = 1; i < clampedYs.length; i++) {
@@ -344,15 +426,23 @@ function layoutForwardSprintPlatforms(
   const totalMidWidth = midWidths.reduce((acc, w) => acc + w, 0);
   const totalGapBudget = spanEnd - spanStart - totalMidWidth;
 
+  const velMult = reachOpts?.velocityMultiplier ?? 1;
+  const jumpMult = reachOpts?.jumpMultiplier ?? 1;
+  const gravMult = reachOpts?.gravityMultiplier ?? 1;
+  const maxGapCap = Math.min(265, Math.max(195, Math.round(reachOpts?.maxGapCap ?? 195)));
+  const heroVx = 350 * velMult;
+  const jumpV0 = -450 * jumpMult;
+  const gravY = 700 * gravMult;
+
   const minGaps: number[] = [];
   const maxGaps: number[] = [];
   const gaps: number[] = [];
 
   for (let g = 0; g < gapCount; g++) {
     const dy = clampedYs[g + 1] - clampedYs[g];
-    const kinReach = Math.floor(x_reach(dy, 0.8));
+    const kinReach = Math.floor(x_reach(dy, 0.8, heroVx, gravY, jumpV0));
     const minG = Math.max(54, minGapsOverride?.[g] ?? 54);
-    const maxG = Math.max(minG, Math.min(195, kinReach));
+    const maxG = Math.max(minG, Math.min(maxGapCap, kinReach));
     minGaps.push(minG);
     maxGaps.push(maxG);
   }
@@ -410,13 +500,19 @@ function layoutForwardSprintPlatforms(
   });
 
   // Safety verification pass: ensure consecutive reachability in case budget exceeded maxGaps
+  const reachableArgs = {
+    velocityMultiplier: velMult,
+    jumpV0,
+    gravity: gravY
+  };
   for (let i = 1; i < sprintPlatforms.length - 1; i++) {
     const prev = sprintPlatforms[i - 1];
     const curr = sprintPlatforms[i];
     let stepGuard = 0;
     while (
       stepGuard < 24 &&
-      (getHorizontalGap(prev, curr) > Math.min(MAX_CLIMB_DX, 195) || !isReachable(prev, curr))
+      (getHorizontalGap(prev, curr) > Math.min(MAX_CLIMB_DX, maxGapCap) ||
+        !isReachable(prev, curr, reachableArgs))
     ) {
       curr.x = Math.round(Math.max(prev.x + prev.width + 54, curr.x - 12));
       stepGuard++;
@@ -426,54 +522,223 @@ function layoutForwardSprintPlatforms(
   return sprintPlatforms;
 }
 
+function buildTorusTowerRoom(
+  element: ResolvedElement,
+  effectiveSeed: number,
+  safeRoom: number,
+  tier: number,
+  rng: () => number,
+  modifiers: AggregatedMutationModifiers,
+  isFusionSurge: boolean
+): LevelData {
+  const roomWidth = TORUS_TOWER_WIDTH;
+  const roomHeight = TORUS_TOWER_HEIGHT;
+  const decayMult = modifiers.decaySpeedMultiplier ?? 1;
+
+  const platforms: Platform[] = [
+    { x: 35, y: 1000, width: 210, height: 26 },
+    {
+      x: 365,
+      y: 902,
+      width: 175,
+      height: 22,
+      decayMs: getDecayDurationMs(tier, rng, decayMult)
+    },
+    { x: 75, y: 806, width: 175, height: 22, matterState: 'cryo' },
+    {
+      x: 365,
+      y: 710,
+      width: 175,
+      height: 22,
+      decayMs: tier >= 2 ? getDecayDurationMs(tier, rng, decayMult) : undefined
+    },
+    { x: 75, y: 614, width: 175, height: 22, matterState: 'plasma' },
+    { x: 365, y: 506, width: 175, height: 22 },
+    {
+      x: 75,
+      y: 410,
+      width: 175,
+      height: 22,
+      decayMs: getDecayDurationMs(tier, rng, decayMult)
+    },
+    { x: 365, y: 314, width: 175, height: 22, matterState: 'cryo' },
+    { x: 40, y: 218, width: 230, height: 26 },
+    // Neon kick wall on the right side for fast vertical wall-bounces
+    { x: 582, y: 420, width: 20, height: 340, kind: 'wall' },
+    { x: 18, y: 260, width: 20, height: 260, kind: 'wall' }
+  ];
+
+  const rhythmLasers: RhythmLaser[] = [
+    {
+      id: `acc_tw_a_${safeRoom}`,
+      x: 300,
+      y: 760,
+      width: 14,
+      height: 140,
+      periodBeats: 4,
+      activeBeats: [0]
+    },
+    {
+      id: `acc_tw_b_${safeRoom}`,
+      x: 300,
+      y: 364,
+      width: 14,
+      height: 140,
+      periodBeats: 4,
+      activeBeats: [2]
+    }
+  ];
+
+  const wormholes: Wormhole[] = [];
+  if (isFusionSurge || tier >= 3) {
+    wormholes.push({
+      id: `acc_tw_wh_${safeRoom}`,
+      inX: 525,
+      inY: 665,
+      inNormalAngleDeg: 180,
+      outX: 190,
+      outY: 540,
+      outNormalAngleDeg: -42,
+      color: element.antiHue
+    });
+  }
+
+  const playerSpawn = { x: 120, y: 968 };
+  const door = { x: 135, y: 186 };
+  const parTimeMs = Math.max(5800, 9600 - tier * 400);
+
+  return {
+    id: `accelerator-${element.z}`,
+    symbol: element.symbol,
+    atom: element.name,
+    width: roomWidth,
+    height: roomHeight,
+    hue: element.hue,
+    antiHue: element.antiHue,
+    archetype: 'torus_tower',
+    roomCameraMode: 'tower',
+    screenWrap: 'horizontal',
+    parTimeMs,
+    parJumps: 9,
+    player: { position: playerSpawn },
+    door,
+    platforms,
+    spikes: [{ x: 0, y: roomHeight - 16, width: roomWidth, height: 16 }],
+    particles: [{ x: 175, y: 772, type: 'speed' }],
+    rhythmLasers,
+    ...(wormholes.length > 0 ? { wormholes } : {}),
+    ...(modifiers.forceCosmicClone || isFusionSurge
+      ? {
+          cosmicClone: {
+            delayMs: Math.max(1250, 1850 - tier * 100 - modifiers.chaosLevel * 50),
+            startAfterMs: 700
+          }
+        }
+      : {}),
+    meta: {
+      seed: effectiveSeed,
+      generatorVersion: 'accelerator-sprint-v5'
+    }
+  };
+}
+
 /**
- * Generates a deterministic, fast 5-9s horizontal/diagonal momentum sprint room
- * (1240-1400 x 700, roomCameraMode: 'follow') for Particle Accelerator Express.
- * Guaranteed invariants:
- * - width in [1240, 1400], height === 700, roomCameraMode === 'follow'
- * - 8 genuinely distinct archetypes rotating without consecutive repeats
- * - spawn on the left (x ≈ 90), portal on the right (x ≈ width - 110), distance >= 900 px
- * - generous headroom (>= 180px), zero ceiling traps, zero bumpers under platforms
- * - ballistic jump bounds (dy >= -130, dx <= 260, isReachable) on all consecutive sprint platforms
- * - 100% completable by the real 60 Hz physics simulator (simulateLevelData)
+ * Generates a deterministic accelerator chamber for Particle Accelerator Express.
+ * Scales dynamically with player mutations, synergies, chaos level, and Fusion Surge waves.
  */
 export function generatePortraitAcceleratorRoom(
   seed: number,
   roomIndex: number,
-  z: number
+  z: number,
+  options?: AcceleratorRoomOptions
 ): LevelData {
   const safeSeed = (Math.abs(Math.floor(seed)) || 1) >>> 0;
   const safeRoom = Math.max(0, Math.floor(roomIndex));
   const safeZ = Math.max(1, Math.floor(z));
 
+  const modifiers = options?.modifiers ?? DEFAULT_MUTATION_MODIFIERS;
+  const isFusionSurge = Boolean(options?.isFusionSurge);
+  const power = computePowerIndex(
+    modifiers,
+    options?.mutationCount ?? 0,
+    options?.synergyCount ?? 0,
+    safeRoom
+  );
+  const tier = getIntensityTier(safeRoom, power.powerTier);
+  const chaos = power.chaosLevel;
+
   const element = resolveRoomElement(safeZ);
-  const template = selectPortraitTemplate(safeSeed, safeRoom);
+  const template = selectPortraitTemplate(safeSeed, safeRoom, {
+    powerTier: power.powerTier,
+    classicOnly: options?.classicOnly,
+    isFusionSurge
+  });
   const effectiveSeed = mixSeed(safeSeed, safeRoom, 0x51f15e1d);
   const rng = mulberry32(effectiveSeed);
-  const tier = getIntensityTier(safeRoom);
 
-  // Full width variety across [1240, 1400] on every tier
-  const roomWidth = clamp(
-    SPRINT_ROOM_MIN_WIDTH + randInt(rng, 0, 160),
-    SPRINT_ROOM_MIN_WIDTH,
-    SPRINT_ROOM_MAX_WIDTH
+  if (template === 'torus_tower') {
+    return buildTorusTowerRoom(
+      element,
+      effectiveSeed,
+      safeRoom,
+      tier,
+      rng,
+      modifiers,
+      isFusionSurge
+    );
+  }
+
+  // Power-aware room width scaling: classic early rooms stay tight (1240-1400);
+  // high-power builds and Fusion Surge rooms expand dramatically up to 2480 px.
+  let roomWidth: number;
+  if (isFusionSurge) {
+    roomWidth = clamp(
+      SURGE_ROOM_MIN_WIDTH + randInt(rng, 0, SURGE_ROOM_MAX_WIDTH - SURGE_ROOM_MIN_WIDTH),
+      SURGE_ROOM_MIN_WIDTH,
+      SURGE_ROOM_MAX_WIDTH
+    );
+  } else if (!options?.classicOnly && power.powerTier >= 2) {
+    const bonus = Math.min(780, (power.powerTier - 1) * 190 + chaos * 70);
+    const minW = Math.min(2050, SPRINT_ROOM_MIN_WIDTH + bonus * 0.7);
+    const maxW = Math.min(SURGE_ROOM_MAX_WIDTH, SPRINT_ROOM_MAX_WIDTH + bonus);
+    roomWidth = Math.round(randRange(rng, minW, maxW));
+  } else {
+    roomWidth = clamp(
+      SPRINT_ROOM_MIN_WIDTH + randInt(rng, 0, 160),
+      SPRINT_ROOM_MIN_WIDTH,
+      SPRINT_ROOM_MAX_WIDTH
+    );
+  }
+  const willHaveCollapse =
+    (modifiers.forceCollapseOnEvenRooms && safeRoom % 2 === 1) || tier >= 2 || isFusionSurge;
+  const roomHeight = willHaveCollapse ? 960 : PORTRAIT_ROOM_HEIGHT;
+  const safeMinY = willHaveCollapse ? 500 : MIN_HEADROOM_PX + 30;
+  const safeMaxY = willHaveCollapse ? roomHeight - 190 : PORTRAIT_ROOM_HEIGHT - 64;
+
+  // Conservative reach bonus (85% of real buff) so even imperfect jumps land cleanly
+  const velBonus = 1 + Math.max(0, modifiers.speedMultiplier - 1) * 0.7;
+  const jumpBonus = 1 + Math.max(0, modifiers.jumpMultiplier - 1) * 0.7;
+  const gravBonus = 1 - Math.max(0, 1 - modifiers.gravityMultiplier) * 0.55;
+  const maxGapCap = Math.min(
+    265,
+    Math.round(195 * Math.min(1.36, velBonus * 0.8 + jumpBonus * 0.2))
   );
-  const roomHeight = PORTRAIT_ROOM_HEIGHT;
 
-  const launchWidth = tier === 2 ? 136 : 148;
-  const exitWidth = tier === 2 ? 140 : 156;
+  const launchWidth = tier >= 2 ? 136 : 148;
+  const exitWidth = tier >= 2 ? 140 : 156;
   const makeMidWidth = (cap = 124): number => {
     const raw =
       tier === 0
         ? randInt(rng, 104, 122)
         : tier === 1
           ? randInt(rng, 98, 114)
-          : randInt(rng, 92, 106);
+          : randInt(rng, 90, 106);
     return Math.min(cap, raw);
   };
 
   const jY = (amp = 14) => randInt(rng, -amp, amp);
   const allowSeven = roomWidth >= 1300;
+  const decayMult = modifiers.decaySpeedMultiplier ?? 1;
 
   let ys: number[];
   let minGapsOverride: Record<number, number> | undefined;
@@ -558,7 +823,7 @@ export function generatePortraitAcceleratorRoom(
     } else {
       ys = [344 + jY(12), 462 + jY(12), 356 + jY(12), 492 + jY(12), 386 + jY(12), 292 + jY(12)];
     }
-  } else {
+  } else if (template === 'laser_gauntlet') {
     // laser_gauntlet: undulating BPM laser & moving-platform sprint
     if (allowSeven && rng() < 0.45) {
       ys = [
@@ -573,10 +838,40 @@ export function generatePortraitAcceleratorRoom(
     } else {
       ys = [476 + jY(10), 394 + jY(10), 480 + jY(10), 390 + jY(10), 472 + jY(10), 358 + jY(10)];
     }
+  } else if (template === 'antimatter_chase') {
+    // High-momentum wave sprint fleeing a Cosmic Clone hunter
+    ys = [520 + jY(10), 426 + jY(12), 510 + jY(12), 408 + jY(12), 492 + jY(12), 390 + jY(12)];
+  } else if (template === 'gravity_inversion_run') {
+    // Smooth horizontal lane that flips player to the ceiling inside localGravityZones
+    ys = [530 + jY(8), 490 + jY(10), 495 + jY(10), 500 + jY(10), 460 + jY(10), 420 + jY(10)];
+  } else if (template === 'schrodinger_gauntlet') {
+    // Stepping ledges under sweeping Observer Beams with superposition shifts
+    ys = [526 + jY(10), 456 + jY(10), 390 + jY(10), 476 + jY(10), 396 + jY(10), 336 + jY(10)];
+  } else {
+    // dive_reactor: high launch descending cascade with cracked shatter floors + plasma bounce
+    ys = [248 + jY(8), 344 + jY(10), 438 + jY(10), 532 + jY(10), 452 + jY(10), 372 + jY(10)];
+  }
+
+  // Dynamically extend platform chain for wide Fusion Surge / high-power arenas
+  const extraSteps = roomWidth > 1480 ? clamp(Math.ceil((roomWidth - 1320) / 168), 1, 8) : 0;
+  for (let e = 0; e < extraSteps; e++) {
+    const lastY = ys[ys.length - 1];
+    const delta = e % 2 === 0 ? -randInt(rng, 40, 84) : randInt(rng, 42, 88);
+    const nextY = Math.round(clamp(lastY + delta, safeMinY, safeMaxY));
+    ys.push(nextY);
+  }
+
+  // Remap ys into [safeMinY, safeMaxY] when collapse jaws shrink the playable corridor
+  if (willHaveCollapse) {
+    const srcMin = Math.min(...ys);
+    const srcMax = Math.max(...ys);
+    const srcSpan = Math.max(1, srcMax - srcMin);
+    const dstSpan = Math.max(80, safeMaxY - safeMinY);
+    ys = ys.map((y) => Math.round(safeMinY + ((y - srcMin) / srcSpan) * dstSpan));
   }
 
   const midCount = ys.length - 2;
-  const midCap = midCount >= 5 ? 102 : 122;
+  const midCap = midCount >= 7 ? 116 : midCount >= 5 ? 102 : 122;
   const midWidths = Array.from({ length: midCount }, () => makeMidWidth(midCap));
 
   const sprintPlatforms = layoutForwardSprintPlatforms(
@@ -586,7 +881,15 @@ export function generatePortraitAcceleratorRoom(
     exitWidth,
     roomWidth,
     rng,
-    minGapsOverride
+    minGapsOverride,
+    {
+      velocityMultiplier: velBonus,
+      jumpMultiplier: jumpBonus,
+      gravityMultiplier: gravBonus,
+      maxGapCap,
+      minY: safeMinY,
+      maxY: safeMaxY
+    }
   );
 
   const extraPlatforms: Platform[] = [];
@@ -596,6 +899,10 @@ export function generatePortraitAcceleratorRoom(
   const rhythmLasers: RhythmLaser[] = [];
   const directionalBumpers: DirectionalBumper[] = [];
   const gravityWells: GravityWell[] = [];
+  const localGravityZones: LocalGravityZone[] = [];
+  const observerBeams: ObserverBeam[] = [];
+  let cosmicClone: CosmicCloneConfig | undefined;
+  let collapse: CollapseConfig | undefined;
   let phaseTrigger: 'jump' | undefined;
 
   const lastMidIdx = sprintPlatforms.length - 2;
@@ -957,7 +1264,7 @@ export function generatePortraitAcceleratorRoom(
       y: Math.round(p1.y - 36),
       type: 'speed'
     });
-  } else {
+  } else if (template === 'laser_gauntlet') {
     // laser_gauntlet: BPM rhythm lasers + moving platform + forward bumper
     const movingPlat = sprintPlatforms[2];
     const targetMoveY = Math.round(
@@ -1007,10 +1314,10 @@ export function generatePortraitAcceleratorRoom(
     );
 
     if (tier >= 1) {
-      sprintPlatforms[lastMidIdx].decayMs = getDecayDurationMs(tier, rng);
+      sprintPlatforms[lastMidIdx].decayMs = getDecayDurationMs(tier, rng, decayMult);
     }
-    if (tier === 2) {
-      sprintPlatforms[3].decayMs = getDecayDurationMs(tier, rng);
+    if (tier >= 2) {
+      sprintPlatforms[3].decayMs = getDecayDurationMs(tier, rng, decayMult);
     }
 
     const sp1 = makeChasmSpike(sprintPlatforms[2], sprintPlatforms[3], roomHeight, 30);
@@ -1021,6 +1328,307 @@ export function generatePortraitAcceleratorRoom(
       y: Math.round(sprintPlatforms[1].y - 36),
       type: 'speed'
     });
+  } else if (template === 'antimatter_chase') {
+    cosmicClone = {
+      delayMs: Math.max(1150, 1750 - tier * 110 - chaos * 60),
+      startAfterMs: 650
+    };
+    for (let i = 1; i < sprintPlatforms.length - 1; i += 2) {
+      sprintPlatforms[i].decayMs = getDecayDurationMs(tier, rng, decayMult);
+    }
+    tryAddForwardGapBumper(
+      directionalBumpers,
+      sprintPlatforms[1],
+      sprintPlatforms[2],
+      [...sprintPlatforms, ...extraPlatforms],
+      570,
+      -42
+    );
+    tryAddForwardGapBumper(
+      directionalBumpers,
+      sprintPlatforms[lastMidIdx],
+      sprintPlatforms[lastMidIdx + 1],
+      [...sprintPlatforms, ...extraPlatforms],
+      570,
+      -42
+    );
+    const sp1 = makeChasmSpike(sprintPlatforms[2], sprintPlatforms[3], roomHeight, 32);
+    if (sp1) rawSpikes.push(sp1);
+    particles.push({
+      x: Math.round(sprintPlatforms[1].x + sprintPlatforms[1].width / 2),
+      y: Math.round(sprintPlatforms[1].y - 36),
+      type: 'speed'
+    });
+  } else if (template === 'gravity_inversion_run') {
+    // Inverted gravity corridor positioned cleanly above walking level with guaranteed ceiling catch
+    const midPlat = sprintPlatforms[2];
+    const zoneX = Math.round(midPlat.x + 12);
+    const zoneW = Math.max(120, Math.round(midPlat.width - 24));
+    const ceilY = Math.round(
+      willHaveCollapse ? Math.max(330, midPlat.y - 250) : clamp(midPlat.y - 250, 110, 240)
+    );
+    const zoneTop = ceilY + 18;
+    const zoneH = Math.max(120, Math.round(midPlat.y - 75 - zoneTop));
+    localGravityZones.push({
+      x: zoneX,
+      y: zoneTop,
+      width: zoneW,
+      height: zoneH,
+      gravitySign: -1,
+      gravityScale: 0.9
+    });
+    // Guarantee solid overhead ceiling covering the entire inverted gravity zone
+    extraPlatforms.push({
+      x: Math.max(0, zoneX - 18),
+      y: ceilY,
+      width: Math.min(roomWidth - Math.max(0, zoneX - 18), zoneW + 36),
+      height: 22,
+      matterState: 'cryo'
+    });
+
+    if (sprintPlatforms.length >= 6) {
+      sprintPlatforms[3].matterState = 'plasma';
+      if (willHaveCollapse) {
+        sprintPlatforms[3].y = Math.max(625, sprintPlatforms[3].y);
+      }
+      sprintPlatforms[lastMidIdx].decayMs = getDecayDurationMs(tier, rng, decayMult);
+    }
+    const sp1 = makeChasmSpike(sprintPlatforms[1], sprintPlatforms[2], roomHeight, 32);
+    if (sp1) rawSpikes.push(sp1);
+    particles.push({
+      x: Math.round(sprintPlatforms[1].x + sprintPlatforms[1].width / 2),
+      y: Math.round(sprintPlatforms[1].y - 36),
+      type: 'speed'
+    });
+  } else if (template === 'schrodinger_gauntlet') {
+    // Superposed ledges swept by rotating/panning Observer Beams
+    const p1 = sprintPlatforms[1];
+    const p3 = sprintPlatforms[3];
+    p1.superposition = {
+      altX: p1.x,
+      altY: Math.max(MIN_HEADROOM_PX + 20, p1.y - 44),
+      periodMs: 2800,
+      lockDurationMs: 3400
+    };
+    p3.superposition = {
+      altX: p3.x,
+      altY: Math.max(MIN_HEADROOM_PX + 20, p3.y - 48),
+      periodMs: 2600,
+      lockDurationMs: 3400
+    };
+    observerBeams.push({
+      x: Math.round((p1.x + p3.x) / 2),
+      y: 210,
+      sweepAngleDeg: 145,
+      speedDegPerSec: 42 + Math.min(20, chaos * 4),
+      range: 460
+    });
+    if (roomWidth >= 1650 && sprintPlatforms.length >= 7) {
+      observerBeams.push({
+        x: Math.round(sprintPlatforms[lastMidIdx].x),
+        y: 220,
+        sweepAngleDeg: 140,
+        speedDegPerSec: -(40 + Math.min(18, chaos * 4)),
+        range: 440
+      });
+    }
+    sprintPlatforms[lastMidIdx].decayMs = getDecayDurationMs(tier, rng, decayMult);
+    const sp1 = makeChasmSpike(sprintPlatforms[2], sprintPlatforms[3], roomHeight, 30);
+    if (sp1) rawSpikes.push(sp1);
+    particles.push({
+      x: Math.round(sprintPlatforms[1].x + sprintPlatforms[1].width / 2),
+      y: Math.round(sprintPlatforms[1].y - 36),
+      type: 'timeDilation'
+    });
+  } else {
+    // dive_reactor: cracked shatter slabs descending into plasma launch + wormhole
+    sprintPlatforms[1].cracked = true;
+    sprintPlatforms[1].crackedMinVy = 600;
+    sprintPlatforms[2].cracked = true;
+    sprintPlatforms[2].crackedMinVy = 600;
+    sprintPlatforms[3].matterState = 'plasma';
+    if (willHaveCollapse) {
+      sprintPlatforms[3].y = Math.max(625, sprintPlatforms[3].y);
+    }
+    sprintPlatforms[lastMidIdx].decayMs = getDecayDurationMs(tier, rng, decayMult);
+
+    const whA = sprintPlatforms[3];
+    const whB = sprintPlatforms[4];
+    wormholes.push({
+      id: `acc_dr_wh_${safeRoom}`,
+      inX: Math.round(whA.x + whA.width + 18),
+      inY: Math.round(whA.y - 48),
+      inNormalAngleDeg: 180,
+      outX: Math.round(whB.x - 16),
+      outY: Math.round(whB.y - 54),
+      outNormalAngleDeg: -26,
+      color: element.antiHue
+    });
+    const sp1 = makeChasmSpike(sprintPlatforms[1], sprintPlatforms[2], roomHeight, 30);
+    if (sp1) rawSpikes.push(sp1);
+    particles.push({
+      x: Math.round(sprintPlatforms[1].x + sprintPlatforms[1].width / 2),
+      y: Math.round(sprintPlatforms[1].y - 36),
+      type: 'speed'
+    });
+  }
+
+  // Clamp any plasma pads in collapse rooms to y >= 625 so apex stays below COLLAPSE_TOP_START_Y (280)
+  if (willHaveCollapse) {
+    for (const p of sprintPlatforms) {
+      if (p.matterState === 'plasma' && p.y < 625) {
+        p.y = 625;
+      }
+    }
+  }
+
+  // Scale any existing decayMs from classic templates with the player's Overclock decaySpeedMultiplier
+  if (decayMult < 0.999) {
+    for (const p of sprintPlatforms) {
+      if (p.decayMs !== undefined) {
+        p.decayMs = Math.round(clamp(p.decayMs * decayMult, 340, 1200));
+      }
+    }
+  }
+
+  // Multi-mechanic stacking overlays (Tier 1+ adds secondary hazards; Tier 3+ / Surge stacks 3 layers)
+  // Avoid placing overlay lasers or wormholes inside the same gap as a tunnel_vault barrier wall.
+  const isGapBlockedByWall = (leftP: Platform, rightP: Platform): boolean =>
+    extraPlatforms.some(
+      (ep) =>
+        ep.matterState !== 'gas' &&
+        ep.height >= 120 &&
+        ep.x < rightP.x &&
+        ep.x + ep.width > leftP.x + leftP.width
+    );
+
+  if (tier >= 1 && template !== 'laser_gauntlet' && rhythmLasers.length === 0) {
+    const gapIdx = Math.min(sprintPlatforms.length - 3, Math.max(1, 2));
+    const altGapIdx = Math.min(sprintPlatforms.length - 2, gapIdx + 1);
+    const chosenIdx = !isGapBlockedByWall(sprintPlatforms[gapIdx], sprintPlatforms[gapIdx + 1])
+      ? gapIdx
+      : !isGapBlockedByWall(sprintPlatforms[altGapIdx], sprintPlatforms[altGapIdx + 1])
+        ? altGapIdx
+        : -1;
+    if (chosenIdx >= 0) {
+      const leftP = sprintPlatforms[chosenIdx];
+      const rightP = sprintPlatforms[chosenIdx + 1];
+      const gapW = rightP.x - (leftP.x + leftP.width);
+      if (gapW >= 54) {
+        rhythmLasers.push({
+          id: `acc_ov_rl_${safeRoom}`,
+          x: Math.round(leftP.x + leftP.width + Math.floor(gapW / 2) - 6),
+          y: Math.round(Math.max(MIN_HEADROOM_PX, Math.min(leftP.y, rightP.y) - 10)),
+          width: 12,
+          height: Math.round(Math.max(90, Math.abs(rightP.y - leftP.y) + 70)),
+          periodBeats: 4,
+          activeBeats: [tier >= 3 || chaos >= 2 ? 0 : 2],
+          phaseOffsetBeats: safeRoom % 2
+        });
+      }
+    }
+  }
+
+  // Secondary wormhole on wide Fusion Surge or Tier 3+ rooms that don't already have one
+  if ((isFusionSurge || tier >= 3) && wormholes.length === 0 && sprintPlatforms.length >= 6) {
+    const src = sprintPlatforms[lastMidIdx - 1];
+    const dst = sprintPlatforms[lastMidIdx];
+    if (!isGapBlockedByWall(src, dst)) {
+      wormholes.push({
+        id: `acc_surge_wh_${safeRoom}`,
+        inX: Math.round(src.x + src.width + 18),
+        inY: Math.round(src.y - 40),
+        inNormalAngleDeg: 180,
+        outX: Math.round(dst.x - 16),
+        outY: Math.round(dst.y - 52),
+        outNormalAngleDeg: -24,
+        color: element.antiHue
+      });
+    }
+  }
+
+  // Build-reactive injections: tailor rooms to the player's own mutations!
+  if (
+    modifiers.tunnelRegenIntervalMs > 0 &&
+    template !== 'tunnel_vault' &&
+    sprintPlatforms.length >= 5
+  ) {
+    const tLeft = sprintPlatforms[1];
+    const tRight = sprintPlatforms[2];
+    const tGap = tRight.x - (tLeft.x + tLeft.width);
+    if (tGap >= 70) {
+      const bw = 28;
+      extraPlatforms.push({
+        x: Math.round(tLeft.x + tLeft.width + (tGap - bw) / 2),
+        y: 0,
+        width: bw,
+        height: Math.min(roomHeight - 40, Math.max(tLeft.y, tRight.y) + 30)
+      });
+      particles.push({
+        x: Math.round(tLeft.x + tLeft.width * 0.5),
+        y: Math.round(tLeft.y - 34),
+        type: 'tunnel'
+      });
+    }
+  }
+
+  if (
+    (modifiers.broglieWallWakeDurationMs > 0 || modifiers.wallBounceBoostMultiplier > 1.05) &&
+    !extraPlatforms.some((p) => p.kind === 'wall')
+  ) {
+    extraPlatforms.push({
+      x: roomWidth - 26,
+      y: Math.round(exitPad.y - 108),
+      width: 18,
+      height: 112,
+      kind: 'wall'
+    });
+  }
+
+  if (modifiers.phaseDashInvulnMs > 0 && sprintPlatforms.length >= 5) {
+    const targetPad = sprintPlatforms[2];
+    if (targetPad.width >= 100 && !targetPad.cracked) {
+      rhythmLasers.push({
+        id: `acc_pd_rl_${safeRoom}`,
+        x: Math.round(targetPad.x + targetPad.width / 2 - 8),
+        y: Math.round(targetPad.y - 42),
+        width: 14,
+        height: 42,
+        periodBeats: 4,
+        activeBeats: [0, 2],
+        phaseOffsetBeats: safeRoom % 2
+      });
+    }
+  }
+
+  // Inject Cosmic Clone when forced by Overclock mutation or at Tier 3+ / Fusion Surge
+  if (!cosmicClone && (modifiers.forceCosmicClone || tier >= 3 || (isFusionSurge && rng() < 0.6))) {
+    cosmicClone = {
+      delayMs: Math.max(1150, 1850 - tier * 105 - chaos * 55),
+      startAfterMs: 700
+    };
+  }
+
+  const parTimeMs = isFusionSurge
+    ? Math.max(7600, Math.round(roomWidth * 4.4))
+    : tier === 0
+      ? 7400
+      : tier === 1
+        ? 6600
+        : Math.max(5400, 6200 - Math.min(800, chaos * 140));
+
+  // Overheat Collapse (Pillar 5) on Tier 2+, Fusion Surge, or when forced by Singularity Core
+  if (
+    modifiers.forceCollapseOnEvenRooms && safeRoom % 2 === 1 ? true : tier >= 2 || isFusionSurge
+  ) {
+    const delayMs =
+      modifiers.forceCollapseOnEvenRooms && safeRoom % 2 === 1
+        ? 3600
+        : Math.round(parTimeMs * 1.55);
+    collapse = {
+      speedY: Math.min(34, 15 + chaos * 3 + (isFusionSurge ? 4 : 0)),
+      delayMs
+    };
   }
 
   const launchPad = sprintPlatforms[0];
@@ -1039,8 +1647,6 @@ export function generatePortraitAcceleratorRoom(
     isSpikeSafe(spike, roomWidth, roomHeight, playerSpawn, door, sprintPlatforms)
   );
   const platforms: Platform[] = [...sprintPlatforms, ...extraPlatforms];
-
-  const parTimeMs = tier === 0 ? 7400 : tier === 1 ? 6600 : 5800;
 
   return {
     id: `accelerator-${safeZ}`,
@@ -1064,9 +1670,13 @@ export function generatePortraitAcceleratorRoom(
     ...(rhythmLasers.length > 0 ? { rhythmLasers } : {}),
     ...(directionalBumpers.length > 0 ? { directionalBumpers } : {}),
     ...(gravityWells.length > 0 ? { gravityWells } : {}),
+    ...(localGravityZones.length > 0 ? { localGravityZones } : {}),
+    ...(observerBeams.length > 0 ? { observerBeams } : {}),
+    ...(cosmicClone ? { cosmicClone } : {}),
+    ...(collapse ? { collapse } : {}),
     meta: {
       seed: effectiveSeed,
-      generatorVersion: 'accelerator-sprint-v4'
+      generatorVersion: 'accelerator-sprint-v5'
     }
   };
 }

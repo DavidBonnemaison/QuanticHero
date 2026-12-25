@@ -4,6 +4,7 @@ import {
   MUTATION_SYNERGIES,
   QUANTUM_MUTATIONS,
   aggregateMutationModifiers,
+  computePowerIndex,
   detectActiveSynergies,
   findPotentialSynergies,
   getMutationById,
@@ -14,7 +15,7 @@ const FORBIDDEN_EMOJIS = ['🔊', '🔇', '📳', '📴', '✨', '⚡', '👻', 
 
 describe('Quantum Mutations Catalog (Spec-03)', () => {
   it('defines at least 12 distinct mutations including all 8 Spec-03 core mutations', () => {
-    expect(QUANTUM_MUTATIONS.length).toBeGreaterThanOrEqual(12);
+    expect(QUANTUM_MUTATIONS.length).toBeGreaterThanOrEqual(16);
 
     const ids = QUANTUM_MUTATIONS.map((m) => m.id);
     expect(new Set(ids).size).toBe(QUANTUM_MUTATIONS.length);
@@ -27,7 +28,11 @@ describe('Quantum Mutations Catalog (Spec-03)', () => {
       'relative_gravity',
       'infinite_tunnel',
       'reflex_dilation',
-      'particle_magnet'
+      'particle_magnet',
+      'tachyon_overdrive',
+      'antimatter_surge',
+      'singularity_core',
+      'relativistic_overclock'
     ];
     for (const req of requiredIds) {
       expect(getMutationById(req)).toBeDefined();
@@ -81,8 +86,40 @@ describe('Quantum Mutations Catalog (Spec-03)', () => {
     expect(magnet.particleMagnetRadiusPx).toBe(120);
   });
 
+  it('aggregates Overclock risk/reward modifiers, computes powerIndex, and tightens passive invincibility caps', () => {
+    const overclocked = aggregateMutationModifiers([
+      'tachyon_overdrive',
+      'antimatter_surge',
+      'singularity_core'
+    ]);
+    expect(overclocked.chaosLevel).toBeGreaterThanOrEqual(4);
+    expect(overclocked.laserBpmBonus).toBe(18);
+    expect(overclocked.decaySpeedMultiplier).toBeCloseTo(0.8, 3);
+    expect(overclocked.forceCosmicClone).toBe(true);
+    expect(overclocked.forceCollapseOnEvenRooms).toBe(true);
+
+    const lowPower = computePowerIndex(DEFAULT_MUTATION_MODIFIERS, 0, 0, 0);
+    const highPower = computePowerIndex(overclocked, 3, 1, 8);
+    expect(lowPower.powerTier).toBe(0);
+    expect(lowPower.energyTeV).toBe(1);
+    expect(highPower.powerTier).toBeGreaterThanOrEqual(3);
+    expect(highPower.energyTeV).toBeGreaterThan(lowPower.energyTeV);
+
+    expect(getMutationById('quantum_shield')?.maxStacks).toBe(1);
+    expect(getMutationById('extra_quantum')?.maxStacks).toBe(2);
+    const fortified = aggregateMutationModifiers([
+      'quantum_shield',
+      'quantum_shield',
+      'extra_quantum',
+      'extra_quantum',
+      'extra_quantum'
+    ]);
+    expect(fortified.shieldChargesPerRoom).toBeLessThanOrEqual(2);
+    expect(fortified.extraMaxLives).toBeLessThanOrEqual(2);
+  });
+
   it('detects synergies and applies synergy bonus modifiers cleanly', () => {
-    expect(MUTATION_SYNERGIES.length).toBeGreaterThanOrEqual(4);
+    expect(MUTATION_SYNERGIES.length).toBeGreaterThanOrEqual(6);
 
     const potential = findPotentialSynergies(['hyper_spin'], 'phase_dash');
     expect(potential.map((s) => s.id)).toContain('relativistic_blur');
@@ -95,6 +132,9 @@ describe('Quantum Mutations Catalog (Spec-03)', () => {
     expect(combined.phaseDashInvulnMs).toBe(450);
     // Base 1.2 * 1.06 synergy bonus
     expect(combined.speedMultiplier).toBeCloseTo(1.272, 3);
+
+    const ocSynergy = detectActiveSynergies(['tachyon_overdrive', 'antimatter_surge']);
+    expect(ocSynergy.map((s) => s.id)).toContain('hyper_collider');
   });
 
   it('stacks all mutations simultaneously without NaN, Infinity, or extreme physics conflicts', () => {
@@ -102,6 +142,7 @@ describe('Quantum Mutations Catalog (Spec-03)', () => {
     const aggregated = aggregateMutationModifiers(allIds);
 
     for (const [key, value] of Object.entries(aggregated)) {
+      if (typeof value === 'boolean') continue;
       expect(Number.isFinite(value), `modifier ${key} must be finite`).toBe(true);
       expect(Number.isNaN(value), `modifier ${key} must not be NaN`).toBe(false);
     }
@@ -112,9 +153,13 @@ describe('Quantum Mutations Catalog (Spec-03)', () => {
     expect(aggregated.gravityMultiplier).toBeLessThanOrEqual(1.3);
     expect(aggregated.startingClones).toBeLessThanOrEqual(2);
     expect(aggregated.tunnelRegenIntervalMs).toBeGreaterThanOrEqual(1500);
+    expect(aggregated.chaosLevel).toBeLessThanOrEqual(10);
+    expect(aggregated.laserBpmBonus).toBeLessThanOrEqual(60);
+    expect(aggregated.shieldChargesPerRoom).toBeLessThanOrEqual(2);
+    expect(aggregated.extraMaxLives).toBeLessThanOrEqual(2);
   });
 
-  it('drafts 2 distinct mutations deterministically for a given seed and respects non-stackable limits', () => {
+  it('drafts 2 distinct mutations deterministically, gates Overclock to room 3+, and respects Rare+ guarantee', () => {
     const first = rollMutationChoices([], 4242, 1);
     const second = rollMutationChoices([], 4242, 1);
 
@@ -130,6 +175,18 @@ describe('Quantum Mutations Catalog (Spec-03)', () => {
       expect(pair[0].id).not.toBe('reflex_dilation');
       expect(pair[1].id).not.toBe('reflex_dilation');
       expect(pair[0].id).not.toBe(pair[1].id);
+
+      if (room < 3) {
+        expect(pair[0].isOverclock).not.toBe(true);
+        expect(pair[1].isOverclock).not.toBe(true);
+      }
+    }
+
+    // Fusion Surge guaranteedRareOrBetter never rolls Common
+    for (let s = 1; s <= 20; s++) {
+      const surgePair = rollMutationChoices([], s * 313, 5, { guaranteedRareOrBetter: true });
+      expect(surgePair[0].rarity).not.toBe('Common');
+      expect(surgePair[1].rarity).not.toBe('Common');
     }
   });
 });

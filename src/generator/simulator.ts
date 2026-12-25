@@ -117,6 +117,8 @@ export interface SimWorld {
   pressurePlates?: PressurePlate[];
   collapse?: CollapseConfig;
   bounceWalls?: boolean;
+  /** Enforce 4-sided solid platform underside head-bonk (defaults to true to match Phaser). */
+  solidUnderside?: boolean;
   wormholes?: Wormhole[];
   screenWrap?: boolean | 'horizontal' | 'vertical' | 'both';
   entanglement?: EntanglementConfig;
@@ -415,6 +417,21 @@ export function stepSimulation(
       if (vOverlap) {
         const hOverlap = newX + halfW >= p.x && newX - halfW <= p.x + p.width;
         if (hOverlap) {
+          const prevTop = hero.y - halfH;
+          const prevBottom = hero.y + halfH;
+          const insideX = newX + halfW > p.x + 4 && newX - halfW < p.x + p.width - 4;
+          // Underside cap head-bonk (matches Phaser 4-sided static body)
+          if (insideX && prevTop >= p.y + p.height - 8 && next.vy < 0) {
+            newY = p.y + p.height + halfH;
+            next.vy = Math.max(0, next.vy);
+            continue;
+          }
+          // Top cap landing (do not wall-kick horizontally when dropping onto the top edge)
+          if (insideX && prevBottom <= p.y + 8 && next.vy >= 0) {
+            newY = p.y - halfH;
+            next.vy = 0;
+            continue;
+          }
           const wallCenterX = p.x + p.width / 2;
           if (hero.x < wallCenterX) {
             newX = p.x - halfW;
@@ -724,6 +741,82 @@ export function stepSimulation(
     }
   }
 
+  // 6a. Solid platform underside head-bonk (matches Phaser 4-sided static colliders)
+  if (!landed && world.solidUnderside !== false) {
+    const prevHeroLeft = hero.x - halfW;
+    const prevHeroRight = hero.x + halfW;
+    const heroLeft = newX - halfW;
+    const heroRight = newX + halfW;
+    if (next.upsideDown === 1 && next.vy < 0) {
+      const prevTop = hero.y - halfH;
+      const nextTop = newY - halfH;
+      for (let idx = 0; idx < world.platforms.length; idx++) {
+        if (idx === tunneledPlatformIdx) continue;
+        const p = getEffectivePlatform(world.platforms[idx], idx);
+        if (
+          p.kind === 'wall' ||
+          p.matterState === 'gas' ||
+          p.matterState === 'liquid' ||
+          p.ephemeral ||
+          p.cracked ||
+          p.movesTo
+        ) {
+          continue;
+        }
+        if (p.phase && next.currentPhase && p.phase !== next.currentPhase) continue;
+        if (p.decayMs && p.decayMs > 0 && nextDecayStates[idx]?.collapsed) continue;
+        const pLeft = p.x;
+        const pRight = p.x + p.width;
+        const pBottom = p.y + p.height;
+        if (
+          prevHeroRight > pLeft + 4 &&
+          prevHeroLeft < pRight - 4 &&
+          heroRight > pLeft + 4 &&
+          heroLeft < pRight - 4 &&
+          prevTop >= pBottom - 10 &&
+          nextTop <= pBottom + 2
+        ) {
+          newY = pBottom + halfH;
+          next.vy = 0;
+          break;
+        }
+      }
+    } else if (next.upsideDown === -1 && next.vy > 0) {
+      const prevBottom = hero.y + halfH;
+      const nextBottom = newY + halfH;
+      for (let idx = 0; idx < world.platforms.length; idx++) {
+        if (idx === tunneledPlatformIdx) continue;
+        const p = getEffectivePlatform(world.platforms[idx], idx);
+        if (
+          p.kind === 'wall' ||
+          p.matterState === 'gas' ||
+          p.matterState === 'liquid' ||
+          p.ephemeral ||
+          p.cracked ||
+          p.movesTo
+        ) {
+          continue;
+        }
+        if (p.phase && next.currentPhase && p.phase !== next.currentPhase) continue;
+        if (p.decayMs && p.decayMs > 0 && nextDecayStates[idx]?.collapsed) continue;
+        const pLeft = p.x;
+        const pRight = p.x + p.width;
+        if (
+          prevHeroRight > pLeft + 4 &&
+          prevHeroLeft < pRight - 4 &&
+          heroRight > pLeft + 4 &&
+          heroLeft < pRight - 4 &&
+          prevBottom <= p.y + 10 &&
+          nextBottom >= p.y - 2
+        ) {
+          newY = p.y - halfH;
+          next.vy = 0;
+          break;
+        }
+      }
+    }
+  }
+
   // 6b. Landing on active de Broglie crystallized scaffolds
   if (!landed && activeScaffolds.length > 0) {
     const heroLeft = newX - halfW;
@@ -893,6 +986,50 @@ export function simulatePlatformTransition(
   const needsWallBounce = hasBounceWall && fromPlatform.y - toPlatform.y > 135;
   const toPlatIdx = world.platforms.indexOf(toPlatform);
 
+  // Detect facing vertical neon-wall chimney pair spanning the climb between fromPlatform and toPlatform
+  const chimneyWalls = (() => {
+    if (!needsWallBounce) return null;
+    const bandMinX = Math.min(fromPlatform.x, toPlatform.x) - 120;
+    const bandMaxX =
+      Math.max(fromPlatform.x + fromPlatform.width, toPlatform.x + toPlatform.width) + 120;
+    const verticalWalls = world.platforms
+      .filter((p) => p.kind === 'wall' && p.height >= 160)
+      .filter((p) => p.y < fromPlatform.y && p.y + p.height > toPlatform.y + 40);
+    let best: { left: Platform; right: Platform; score: number } | null = null;
+    for (let i = 0; i < verticalWalls.length; i++) {
+      for (let j = 0; j < verticalWalls.length; j++) {
+        if (i === j) continue;
+        const lw = verticalWalls[i];
+        const rw = verticalWalls[j];
+        const innerGap = rw.x - (lw.x + lw.width);
+        if (innerGap < 100 || innerGap > 220) continue;
+        // Shaft must horizontally overlap the transition band
+        if (lw.x + lw.width > bandMaxX || rw.x < bandMinX) continue;
+        // Walls must overlap vertically along a significant climb band
+        const bandTop = Math.max(lw.y, rw.y);
+        const bandBot = Math.min(lw.y + lw.height, rw.y + rw.height);
+        if (bandBot - bandTop < 140) continue;
+        // Prefer the chimney whose exit height is closest to toPlatform.y
+        const midX = (lw.x + lw.width + rw.x) / 2;
+        const exitDist =
+          Math.abs(bandTop - toPlatform.y) +
+          Math.abs(midX - (startState.x + (toPlatform.x + toPlatform.width / 2)) / 2) * 0.4;
+        if (!best || exitDist < best.score) {
+          best = { left: lw, right: rw, score: exitDist };
+        }
+      }
+    }
+    return best ? { left: best.left, right: best.right } : null;
+  })();
+
+  let chimneyDir: 1 | -1 =
+    startState.x <
+    (chimneyWalls
+      ? (chimneyWalls.left.x + chimneyWalls.left.width + chimneyWalls.right.x) / 2
+      : targetCenterX)
+      ? 1
+      : -1;
+
   // Detect wormhole bridging fromPlatform -> toPlatform
   const bridgeWormhole = (world.wormholes ?? []).find((wh) => {
     const inNearFrom =
@@ -925,6 +1062,7 @@ export function simulatePlatformTransition(
   let usedWormhole = false;
   let lastCondenseMs = Number.NEGATIVE_INFINITY;
   let condenseCount = 0;
+  let retryCount = 0;
 
   for (let step = 0; step < maxSteps; step++) {
     const input: SimInput = { left: false, right: false, jump: false };
@@ -946,6 +1084,9 @@ export function simulatePlatformTransition(
 
     if (current.recoilTimer > 0) {
       wallBounced = true;
+      if (current.recoilVx !== 0) {
+        chimneyDir = current.recoilVx > 0 ? 1 : -1;
+      }
     }
 
     const avoidJumpForPhase =
@@ -954,20 +1095,131 @@ export function simulatePlatformTransition(
       toPlatform.phase === current.currentPhase &&
       liveTo.y > liveFrom.y + 15;
 
-    if (!jumped) {
+    // Avoid jumping straight up into the underside of an overhanging ascending platform
+    const underOverhang =
+      liveTo.y < liveFrom.y - 20 &&
+      current.x + halfW > liveTo.x + 2 &&
+      current.x - halfW < liveTo.x + liveTo.width - 2;
+
+    // Detect nearby neon wall to kick for wall-triggered phase toggle
+    const phaseWall =
+      !chimneyWalls &&
+      world.phaseTrigger === 'wall' &&
+      toPlatform.phase &&
+      toPlatform.phase !== current.currentPhase
+        ? world.platforms.find((p) => {
+            if (p.kind !== 'wall') return false;
+            const vOk = p.y < liveFrom.y + 30 && p.y + p.height > liveFrom.y - 240;
+            if (!vOk) return false;
+            const gapRight = p.x - (liveFrom.x + liveFrom.width);
+            const gapLeft = liveFrom.x - (p.x + p.width);
+            return Math.max(0, gapRight, gapLeft) <= 320;
+          })
+        : undefined;
+
+    // Specialized Neon Chimney navigation: walk inside shaft -> jump into far wall -> chain wall-kicks -> exit onto target deck
+    if (chimneyWalls) {
+      const innerLeft = chimneyWalls.left.x + chimneyWalls.left.width;
+      const innerRight = chimneyWalls.right.x;
+      const shaftCenterX = (innerLeft + innerRight) / 2;
+      const insideShaftX =
+        current.x >= innerLeft + halfW + 4 && current.x <= innerRight - halfW - 4;
+      const aboveExit = current.y + halfH <= liveTo.y + 6;
+
+      if (current.touchingGround && isHeroOnPlatform(current, toPlatform)) {
+        const distToCenter = liveTargetCenterX - current.x;
+        if (Math.abs(distToCenter) > 25) {
+          if (distToCenter > 0) input.right = true;
+          else input.left = true;
+        } else {
+          settled = true;
+        }
+      } else if (aboveExit) {
+        const exitDx = liveTargetCenterX - current.x;
+        if (Math.abs(exitDx) > 10) {
+          if (exitDx > 0) input.right = true;
+          else input.left = true;
+        }
+      } else if (current.recoilTimer > 0) {
+        if (chimneyDir > 0) input.right = true;
+        else input.left = true;
+      } else if (current.touchingGround) {
+        if (insideShaftX) {
+          chimneyDir = current.x <= shaftCenterX ? 1 : -1;
+          input.jump = true;
+          jumped = true;
+          if (chimneyDir > 0) input.right = true;
+          else input.left = true;
+        } else if (current.x < shaftCenterX) {
+          if (
+            liveFrom.x + liveFrom.width < innerLeft + halfW + 12 &&
+            current.x >= liveFrom.x + liveFrom.width - halfW - 6
+          ) {
+            chimneyDir = 1;
+            input.jump = true;
+            input.right = true;
+            jumped = true;
+          } else {
+            input.right = true;
+          }
+        } else if (liveFrom.x > innerRight - halfW - 12 && current.x <= liveFrom.x + halfW + 6) {
+          chimneyDir = -1;
+          input.jump = true;
+          input.left = true;
+          jumped = true;
+        } else {
+          input.left = true;
+        }
+      } else {
+        if (chimneyDir > 0) input.right = true;
+        else input.left = true;
+      }
+    } else if (phaseWall) {
+      const wallCenterX = phaseWall.x + phaseWall.width / 2;
+      const goingRightToWall = wallCenterX > current.x;
+      if (goingRightToWall) {
+        input.right = true;
+        const distToFace = phaseWall.x - (current.x + halfW);
+        if (current.touchingGround && distToFace <= 90) {
+          input.jump = true;
+        }
+      } else {
+        input.left = true;
+        const distToFace = current.x - halfW - (phaseWall.x + phaseWall.width);
+        if (current.touchingGround && distToFace <= 90) {
+          input.jump = true;
+        }
+      }
+    } else if (!jumped) {
+      const closeGap = liveFrom.y - liveTo.y >= 100 ? 60 : 24;
+      const clearPad = current.speedMultiplier > 1.1 ? 30 : 14;
+      const overlapsOrCloseAscending =
+        liveTo.y < liveFrom.y - 20 &&
+        (isTargetRight
+          ? liveTo.x - (liveFrom.x + liveFrom.width) < closeGap &&
+            liveTo.x + liveTo.width > liveFrom.x
+          : liveFrom.x - (liveTo.x + liveTo.width) < closeGap &&
+            liveTo.x < liveFrom.x + liveFrom.width);
       // Phase 1: Move towards edge and trigger jump
       if (isTargetRight) {
         input.right = true;
-        // Jump when approaching the right edge of fromPlatform or already past it
-        const jumpTriggerX = liveFrom.x + liveFrom.width - halfW - 10;
+        // Jump when approaching the right edge of fromPlatform, before overhang, or already past it
+        const defaultJumpTriggerX = liveFrom.x + liveFrom.width - halfW - 10;
+        const overhangTriggerX = liveTo.x - halfW - clearPad;
+        const jumpTriggerX =
+          overlapsOrCloseAscending && overhangTriggerX >= liveFrom.x + halfW
+            ? Math.min(defaultJumpTriggerX, overhangTriggerX)
+            : defaultJumpTriggerX;
         const pastEdge = current.x >= liveFrom.x + liveFrom.width - 4;
         if (avoidJumpForPhase) {
           if (pastEdge || !current.touchingGround) {
             jumped = true;
           }
         } else if (
-          (current.touchingGround &&
-            (current.x >= jumpTriggerX || current.x >= liveTargetCenterX - 20)) ||
+          (!underOverhang &&
+            current.touchingGround &&
+            (current.x >= jumpTriggerX ||
+              (!overlapsOrCloseAscending && current.x >= liveTargetCenterX - 20))) ||
           pastEdge
         ) {
           input.jump = true;
@@ -1005,16 +1257,23 @@ export function simulatePlatformTransition(
         }
       } else {
         input.left = true;
-        // Jump when approaching the left edge of fromPlatform
-        const jumpTriggerX = liveFrom.x + halfW + 10;
+        // Jump when approaching the left edge of fromPlatform or before overhang
+        const defaultJumpTriggerX = liveFrom.x + halfW + 10;
+        const overhangTriggerX = liveTo.x + liveTo.width + halfW + clearPad;
+        const jumpTriggerX =
+          overlapsOrCloseAscending && overhangTriggerX <= liveFrom.x + liveFrom.width - halfW
+            ? Math.max(defaultJumpTriggerX, overhangTriggerX)
+            : defaultJumpTriggerX;
         const pastEdge = current.x <= liveFrom.x + 4;
         if (avoidJumpForPhase) {
           if (pastEdge || !current.touchingGround) {
             jumped = true;
           }
         } else if (
-          (current.touchingGround &&
-            (current.x <= jumpTriggerX || current.x <= liveTargetCenterX + 20)) ||
+          (!underOverhang &&
+            current.touchingGround &&
+            (current.x <= jumpTriggerX ||
+              (!overlapsOrCloseAscending && current.x <= liveTargetCenterX + 20))) ||
           pastEdge
         ) {
           input.jump = true;
@@ -1070,6 +1329,15 @@ export function simulatePlatformTransition(
         } else {
           settled = true;
         }
+      } else if (
+        current.touchingGround &&
+        isHeroOnPlatform(current, fromPlatform) &&
+        !isHeroOnPlatform(current, toPlatform) &&
+        retryCount < 2 &&
+        step > 20
+      ) {
+        jumped = false;
+        retryCount++;
       } else if (bridgeWormhole && !usedWormhole) {
         // Steer into bridging wormhole inlet
         const whDistX = bridgeWormhole.inX - current.x;
@@ -1095,10 +1363,25 @@ export function simulatePlatformTransition(
       } else {
         // In air (or on a crystallized de Broglie scaffold): steer towards target
         const dist = liveTargetCenterX - current.x;
+        const ascendingBelowTarget =
+          liveTo.y < liveFrom.y - 20 &&
+          current.vy * current.upsideDown < 0 &&
+          (current.upsideDown === 1
+            ? current.y + halfH > liveTo.y + 8
+            : current.y - halfH < liveTo.y + liveTo.height - 8);
+        const wouldClipOverhang =
+          ascendingBelowTarget &&
+          ((dist > 0 && current.x + halfW >= liveTo.x - 6 && current.x < liveTo.x) ||
+            (dist < 0 &&
+              current.x - halfW <= liveTo.x + liveTo.width + 6 &&
+              current.x > liveTo.x + liveTo.width));
         // If we are over the target platform and moving fast, brake
         const overTarget =
           current.x + halfW > liveTo.x && current.x - halfW < liveTo.x + liveTo.width;
-        if (overTarget) {
+        if (wouldClipOverhang) {
+          if (dist > 0 && current.vx > 40) input.left = true;
+          else if (dist < 0 && current.vx < -40) input.right = true;
+        } else if (overTarget) {
           const margin = needsWallBounce ? Math.max(38, liveTo.width / 2) : 10;
           if (dist > margin) input.right = true;
           else if (dist < -margin) input.left = true;
@@ -1666,9 +1949,8 @@ export function simulateLevelData(levelData: LevelData): SimulationResult {
   const isBetaLane = (p: Platform) => {
     if (p === startPlat || p === doorPlat || !ent) return false;
     if (isSinglePortal) {
-      return startX < doorX
-        ? p.x >= doorPlat.x + doorPlat.width - 8
-        : p.x + p.width <= doorPlat.x + 8;
+      const cx = p.x + p.width / 2;
+      return startX < doorX ? cx > doorPlat.x + doorPlat.width - 8 : cx < doorPlat.x + 8;
     }
     if (isDualBottomAlpha) {
       return p.y < levelData.height * 0.48;

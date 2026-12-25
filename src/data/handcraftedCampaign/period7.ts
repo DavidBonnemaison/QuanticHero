@@ -454,84 +454,88 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     width: 620,
     height: 1240,
     roomCameraMode: 'tower',
+    phaseTrigger: 'wall',
     archetype: 'neptunium_eye_tower',
     discoveryBox: {
       enabled: true,
       mechanic: 'Rotating Observer Tower',
       hintSteps: [
         'Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically',
-        'Time each climb step as the rotating beams (or your [⚡] gaze) lock the superposed stairs!'
+        'Kick off the mid-tower neon wall to flip phase from Cyan to Magenta and reach the peak!'
       ]
     },
     explanations: [
       'Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.',
-      'Reach the mid-tower checkpoint, then surf the upper Cryo quantum ledges to the peak!'
+      'Bounce off the checkpoint neon wall to flip phase and surf the upper Cryo ledges!'
     ],
     player: { position: { x: 105, y: 1128 } },
     door: { x: 115, y: 170 },
-    checkpoints: [{ x: 110, y: 648 }],
+    checkpoints: [{ x: 475, y: 648 }],
     observerBeams: [
       { x: 310, y: 900, sweepAngleDeg: 360, speedDegPerSec: 36, range: 420 },
       { x: 310, y: 420, sweepAngleDeg: 360, speedDegPerSec: -32, range: 420 }
     ],
     platforms: [
-      p(40, 1160, 210, { height: 26 }),
+      p(40, 1160, 190, { height: 26 }),
       {
-        x: 295,
+        x: 345,
         y: 1060,
         width: 155,
         height: 22,
-        superposition: { altX: 295, altY: 965, periodMs: 2800, lockDurationMs: 3400 }
+        superposition: { altX: 345, altY: 965, periodMs: 2800, lockDurationMs: 3400 }
       },
       {
-        x: 115,
+        x: 85,
         y: 960,
         width: 155,
         height: 22,
-        superposition: { altX: 115, altY: 865, periodMs: 2600, lockDurationMs: 3400 }
+        superposition: { altX: 85, altY: 865, periodMs: 2600, lockDurationMs: 3400 }
       },
       {
-        x: 335,
+        x: 355,
         y: 860,
         width: 155,
         height: 22,
-        superposition: { altX: 335, altY: 765, periodMs: 3000, lockDurationMs: 3400 }
+        superposition: { altX: 355, altY: 765, periodMs: 3000, lockDurationMs: 3400 }
       },
-      p(160, 760, 155, { height: 22 }),
-      // Mid-tower solid checkpoint terrace
-      p(40, 680, 220, { height: 24 }),
+      p(95, 760, 155, { height: 22, phase: 'cyan' }),
+      // Mid-tower solid checkpoint terrace (zero overhang) + neon wall-kick flipping phase
+      p(360, 680, 220, { height: 24 }),
+      { x: 580, y: 460, width: 22, height: 220, kind: 'wall' },
       {
-        x: 295,
+        x: 90,
         y: 580,
         width: 155,
         height: 22,
         matterState: 'cryo',
-        superposition: { altX: 295, altY: 485, periodMs: 2800, lockDurationMs: 3400 }
+        phase: 'magenta',
+        superposition: { altX: 90, altY: 485, periodMs: 2800, lockDurationMs: 3400 }
       },
       {
-        x: 115,
+        x: 355,
         y: 480,
         width: 155,
         height: 22,
-        superposition: { altX: 115, altY: 385, periodMs: 2600, lockDurationMs: 3400 }
+        superposition: { altX: 355, altY: 385, periodMs: 2600, lockDurationMs: 3400 }
       },
       {
-        x: 335,
+        x: 95,
         y: 380,
         width: 155,
         height: 22,
-        superposition: { altX: 335, altY: 285, periodMs: 3000, lockDurationMs: 3400 }
+        superposition: { altX: 95, altY: 285, periodMs: 3000, lockDurationMs: 3400 }
       },
-      p(175, 290, 150, { height: 22 }),
-      p(40, 200, 220, { height: 26 })
+      p(355, 290, 155, { height: 22 }),
+      p(40, 200, 215, { height: 26 })
     ],
     spikes: [
       {
-        x: 168,
+        x: 105,
         y: 742,
         width: 32,
         height: 18,
-        superposition: { altX: 168, altY: 620, periodMs: 2400, lockDurationMs: 3000 }
+        phase: 'cyan',
+        superposition: { altX: 105, altY: 620, periodMs: 2400, lockDurationMs: 3000 }
       },
       floor(620, 1240)
     ],
@@ -554,7 +558,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     archetype: 'plutonium_criticality',
     explanations: [
       'Ketsu — Observe quantum bridges ahead of your antimatter clone and fire through a wormhole!',
-      'Three sweeping beams keep shifting the spikes — use [⚡] early so bridges lock before you jump.'
+      'Three sweeping beams keep shifting the spikes — dive the liquid basin to leap high over danger!'
     ],
     player: { position: { x: 105, y: 608 } },
     door: { x: 2980, y: 490 },
@@ -581,6 +585,9 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         superposition: { altX: 715, altY: 425, periodMs: 2600, lockDurationMs: 3400 }
       },
       p(1020, 560, 175, { matterState: 'cryo' }),
+      // Optional sunken liquid basin beneath the mid-course warp with dive-breakable ice lid
+      p(1270, 616, 140, { height: 18, cracked: true, crackedMinVy: 480 }),
+      p(1270, 620, 250, { height: 90, matterState: 'liquid' }),
       // Wormhole cannon launches onto mid Checkpoint terrace
       p(1565, 520, 280, { height: 24 }),
       {
@@ -696,7 +703,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     ],
     rhythmLasers: [
       { id: 'am_1', x: 1350, y: 360, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'am_2', x: 2905, y: 320, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'am_2', x: 2855, y: 320, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
     ],
     spikes: [floor(3150, 860)],
     particles: [
@@ -735,13 +742,13 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     door: { x: 565, y: 280 },
     platforms: [
       p(20, 620, 320, { height: 26 }),
-      // Upper balcony 310px higher than spawn deck (only reachable via Super-Quanta Jump + Mid-air Fission!)
+      // Upper balcony 310px higher than spawn deck
       p(365, 310, 275, { height: 26 }),
       // Framing wall below right edge so lower floor does not reach right wall
       p(365, 336, 24, { height: 368 })
     ],
     rhythmLasers: [
-      { id: 'cm_1', x: 475, y: 130, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] }
+      { id: 'cm_1', x: 445, y: 130, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] }
     ],
     spikes: [floor(660, 720)],
     particles: [{ x: 225, y: 586, type: 'duplicate' }],
@@ -766,24 +773,24 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       mechanic: 'Pauli × Wormhole Ballistics',
       hintSteps: [
         'Grab Duplicate + Pauli and jump off each deck to detonate across a 420 px chasm!',
-        'Carry the supersonic blast cleanly into the mid-course wormhole and lasers!'
+        'Chain the plasma trampolines into the mid-course wormhole and lasers!'
       ]
     },
     explanations: [
       'Ten — Twin Pauli blasts catapult you over two 420 px radioactive abysses.',
-      'Hit the checkpoint orb trio and steer through the final laser before landing!'
+      'Ride the Plasma trampolines, grab the checkpoint trio, and clear the final laser!'
     ],
     player: { position: { x: 95, y: 608 } },
     door: { x: 3140, y: 430 },
     checkpoints: [{ x: 1735, y: 508 }],
     platforms: [
-      // Act 1: Duplicate + Pauli launch across 420px chasm -> Cryo hop -> Wormhole -> Checkpoint
+      // Act 1: Duplicate + Pauli launch across 420px chasm -> Plasma bounce -> Wormhole -> Checkpoint
       p(40, 640, 390, { height: 26 }),
-      p(850, 540, 220, { height: 24, matterState: 'cryo' }),
+      p(850, 540, 220, { height: 24, matterState: 'plasma' }),
       p(1190, 540, 220, { height: 24, matterState: 'cryo' }),
       p(1670, 540, 390, { height: 24 }),
-      // Act 2: Second Pauli launch across 420px chasm -> Final Cryo run
-      p(2480, 460, 220, { height: 22, matterState: 'cryo' }),
+      // Act 2: Second Pauli launch across 420px chasm -> Plasma bounce -> Final run
+      p(2480, 460, 220, { height: 22, matterState: 'plasma' }),
       p(2820, 460, 420, { height: 26 })
     ],
     wormholes: [
@@ -822,12 +829,12 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     width: 3550,
     height: 880,
     roomCameraMode: 'follow',
-    allowCloneFusion: false,
+    allowCloneFusion: true,
     cosmicClone: { delayMs: 1800, startAfterMs: 700 },
     archetype: 'californium_neutron_flux',
     explanations: [
-      'Ketsu — Pauli launch, wormholes, locking gate AND the antimatter clone all at once!',
-      'Don’t stall at the checkpoint: blast across the first chasm, lock the gate, and warp home!'
+      'Ketsu — Pauli launch, wormholes, locking gate, Clone Fusion, Tunnel breach AND the dark clone!',
+      'Lock the gate, warp home, and phase straight through the final quantum barrier!'
     ],
     player: { position: { x: 95, y: 608 } },
     door: { x: 3420, y: 470 },
@@ -838,11 +845,13 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       p(850, 540, 220, { height: 24, matterState: 'cryo' }),
       p(1190, 540, 240, { height: 24 }),
       p(1690, 540, 280, { height: 24 }),
-      // Act 2: Balcony lock plate -> Gated terrace -> Wormhole 2 -> Decay -> Portal
+      // Act 2: Balcony lock plate -> Gated terrace -> Wormhole 2 -> Decay -> Tunnel breach -> Portal
       p(2090, 470, 220, { height: 24 }),
       p(2430, 560, 360, { height: 26 }),
       p(3030, 500, 160, { decayMs: 560 }),
-      p(3300, 500, 210, { height: 26 })
+      p(3300, 500, 210, { height: 26 }),
+      // Thin quantum tunnel barrier guarding the final portal deck
+      p(3325, 0, 24, { height: 500 })
     ],
     wormholes: [
       {
@@ -883,7 +892,8 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     particles: [
       { x: 180, y: 604, type: 'duplicate' },
       { x: 330, y: 604, type: 'pauli' },
-      { x: 1875, y: 504, type: 'duplicate' }
+      { x: 1875, y: 504, type: 'duplicate' },
+      { x: 3110, y: 464, type: 'tunnel' }
     ],
     quantumChallenge: {
       kind: 'hyper_finish',
@@ -904,12 +914,13 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     collapse: { delayMs: 2800, speedY: 15 },
     archetype: 'einsteinium_relativity',
     explanations: [
-      'Ki — Dilate spacetime against aggressive collapse jaws, 240 ms decays, and twin wormholes!',
+      'Ki — Dilate spacetime against collapse jaws, 240 ms decays, and a curved gravity well!',
       'Keep low after the Plasma springboard so the descending top jaw never clips you.'
     ],
     player: { position: { x: 105, y: 588 } },
     door: { x: 3170, y: 510 },
     checkpoints: [{ x: 1810, y: 508 }],
+    gravityWells: [{ x: 865, y: 495, radius: 130, strength: 420, polarity: 'attract' }],
     platforms: [
       p(40, 620, 260, { height: 26 }),
       p(445, 580, 245, { decayMs: 240 }),
@@ -968,6 +979,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     width: 620,
     height: 1180,
     roomCameraMode: 'tower',
+    screenWrap: 'horizontal',
     timeLoop: { cycleMs: 12000, maxEchoes: 3 },
     archetype: 'mendelevium_echo_tower',
     discoveryBox: {
@@ -996,7 +1008,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     ],
     rhythmLasers: [
       { id: 'md_1', x: 280, y: 430, width: 14, height: 150, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'md_2', x: 455, y: 80, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'md_2', x: 405, y: 80, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] }
     ],
     spikes: [floor(620, 1180)],
     particles: [],
@@ -1088,10 +1100,13 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     platforms: [
       p(40, 640, 260, { height: 26, phase: 'cyan' }),
       p(435, 575, 220, { phase: 'magenta' }),
+      // Rising gas updraft plumes to ride upward before dive-switching phase
+      p(680, 390, 80, { height: 220, matterState: 'gas' }),
       p(785, 515, 220, { phase: 'cyan', matterState: 'cryo' }),
       p(1135, 560, 220, { phase: 'magenta' }),
       p(1485, 540, 260, { height: 24 }),
       p(1875, 490, 220, { phase: 'cyan' }),
+      p(2120, 360, 80, { height: 210, matterState: 'gas' }),
       p(2225, 490, 220, { phase: 'magenta', matterState: 'cryo' }),
       p(2575, 490, 440, { height: 26, phase: 'cyan' })
     ],
@@ -1116,20 +1131,27 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'rutherfordium_orbital_pinball',
     explanations: [
-      'Shō — Chain 5 neon bumpers, 4 orbital gravity wells, and a wormhole slingshot!',
+      'Shō — Chain 5 neon bumpers, 4 orbital gravity wells, a liquid leap, and a wormhole slingshot!',
       'Stay in smooth ballistic flow across the Cryo landings straight into the Rutherfordium arc.'
     ],
     player: { position: { x: 105, y: 668 } },
     door: { x: 3410, y: 270 },
     checkpoints: [{ x: 1665, y: 508 }],
+    localGravityZones: [
+      { x: 1180, y: 200, width: 260, height: 260, gravitySign: -1, gravityScale: 0.9 }
+    ],
     platforms: [
       p(40, 700, 230, { height: 26 }),
+      // Sunken liquid dolphin-leap pool feeding the first gravity well slingshot
+      p(360, 700, 220, { height: 90, matterState: 'liquid' }),
       p(660, 620, 170, { matterState: 'cryo' }),
       p(1220, 540, 170),
       p(1580, 540, 170, { height: 24 }),
       p(2140, 460, 170, { matterState: 'cryo' }),
       p(2700, 380, 170),
-      p(3260, 300, 280, { height: 26 })
+      p(3260, 300, 280, { height: 26 }),
+      // Solid ceiling catch above the open-sky inverted gravity zone
+      p(1160, 190, 300, { height: 22 })
     ],
     directionalBumpers: [
       { x: 365, y: 640, radius: 24, angleDeg: -38, speed: 600 },
@@ -1172,25 +1194,27 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     width: 620,
     height: 1180,
     roomCameraMode: 'tower',
+    screenWrap: 'horizontal',
     archetype: 'dubnium_buoyancy_shaft',
     discoveryBox: {
       enabled: true,
       mechanic: 'Buoyancy Slingshot Tower',
       hintSteps: [
-        'Dive under each bulkhead in the heavy-water tanks to build maximum upward buoyancy!',
+        'Dive through the cracked ice into the heavy-water tanks — wrap edges freely!',
         'Dolphin-leap 215 px high out of each tank straight into the suspended wormhole cannons!'
       ]
     },
     explanations: [
       'Ten — Both wormhole inlets sit >205 px above the pools — unreachable by normal jumping.',
-      'Dive beneath each bulkhead, rocket upward like a dolphin, and ride the thermal Gas climb!'
+      'Dive beneath each bulkhead, shatter the cracked ice, and ride the thermal Gas climb!'
     ],
     player: { position: { x: 75, y: 988 } },
     door: { x: 110, y: 230 },
     checkpoints: [{ x: 110, y: 713 }],
     platforms: [
-      // Tier 1: Dry entry -> Heavy-water Pool 1 + submerged bulkhead -> Dolphin leap into wh-105a
+      // Tier 1: Dry entry -> Heavy-water Pool 1 + flush cracked dive lid + submerged bulkhead -> wh-105a
       p(20, 1020, 140, { height: 110 }),
+      p(160, 1018, 145, { height: 18, cracked: true, crackedMinVy: 480 }),
       p(160, 1020, 420, { height: 120, matterState: 'liquid' }),
       p(320, 984, 52, { height: 22 }),
       // Tier 2: Mid landing -> Gas thermal pocket -> Dry lip -> Pool 2 + bulkhead -> Dolphin leap into wh-105b
@@ -1242,23 +1266,24 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'seaborgium_relativistic_lift',
     explanations: [
-      'Ketsu — 230 ms fragile decks, vertical quantum elevators, and dual warp cannons!',
-      'Lock in both Time Dilation orbs or the 230 ms bridges will vaporize beneath your boots.'
+      'Ketsu — 230 ms fragile decks, vertical quantum elevators, plasma launch, tunnel wall & warps!',
+      'Grab the Tunnel orb at the final deck to phase cleanly through the portal barrier.'
     ],
     player: { position: { x: 105, y: 608 } },
     door: { x: 3220, y: 450 },
     checkpoints: [{ x: 1715, y: 488 }],
     platforms: [
-      // Act 1: 230ms bridge -> elevator 1 -> wormhole 1
+      // Act 1: 230ms bridge -> elevator 1 -> Plasma launch -> wormhole 1
       p(40, 640, 260, { height: 26 }),
       p(440, 595, 245, { decayMs: 230 }),
       p(825, 575, 165, { movesTo: { y: 465, time: 1600 } }),
-      p(1125, 510, 180, { matterState: 'cryo' }),
-      // Checkpoint terrace + Act 2: dilated 230ms bridge -> elevator 2 -> wh-106b -> portal
+      p(1125, 510, 180, { matterState: 'plasma' }),
+      // Checkpoint terrace + Act 2: dilated 230ms bridge -> elevator 2 -> wh-106b -> Tunnel wall -> portal
       p(1640, 520, 260, { height: 24 }),
       p(2040, 520, 245, { decayMs: 230 }),
       p(2425, 540, 165, { movesTo: { y: 440, time: 1650 } }),
-      p(3060, 480, 280, { height: 26 })
+      p(3060, 480, 280, { height: 26 }),
+      p(3130, 0, 24, { height: 480 })
     ],
     wormholes: [
       {
@@ -1285,7 +1310,8 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     spikes: [floor(3400, 880)],
     particles: [
       { x: 250, y: 606, type: 'timeDilation' },
-      { x: 1845, y: 486, type: 'timeDilation' }
+      { x: 1845, y: 486, type: 'timeDilation' },
+      { x: 3090, y: 444, type: 'tunnel' }
     ],
     quantumChallenge: {
       kind: 'hyper_finish',
@@ -1357,18 +1383,21 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     archetype: 'hassium_event_horizon',
     explanations: [
       'Shō — Crush jaws close around twin 485 px quantum-condensed abysses and 240 ms decks!',
-      'Stay low inside the 650–720 px safety band and ignite Condense right off each ledge.'
+      'Catch the thermal Gas updrafts inside each abyss or ignite Condense right off each ledge.'
     ],
     player: { position: { x: 105, y: 688 } },
     door: { x: 3270, y: 620 },
     checkpoints: [{ x: 1680, y: 638 }],
     platforms: [
       p(40, 720, 340, { height: 26 }),
+      // Gas updraft column inside abyss #1
+      p(560, 560, 120, { height: 260, matterState: 'gas' }),
       // Condense bridge #1 across 485px gap (380 -> 865)
       p(865, 670, 220, { height: 24, matterState: 'cryo' }),
       p(1225, 660, 245, { decayMs: 240 }),
-      // Checkpoint terrace + second 485px Condense chasm (1880 -> 2365)
+      // Checkpoint terrace + Gas updraft column #2 + second 485px Condense chasm (1880 -> 2365)
       p(1600, 670, 280, { height: 24 }),
+      p(2060, 540, 120, { height: 260, matterState: 'gas' }),
       p(2365, 650, 220, { height: 24, matterState: 'cryo' }),
       p(2725, 650, 245, { decayMs: 240 }),
       p(3110, 650, 280, { height: 26 })
@@ -1404,7 +1433,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     },
     explanations: [
       'Ten — Smash through three full-height monolith barriers with phased Tunnel orbs,',
-      'launching off two angled bumpers and a wormhole straight to the Meitnerium core!'
+      'riding bumpers, a gravity well curve, a cracked deck, and a wormhole to the core!'
     ],
     player: { position: { x: 105, y: 588 } },
     door: { x: 3440, y: 470 },
@@ -1418,9 +1447,9 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       p(1000, 550, 280, { height: 24, matterState: 'cryo' }),
       p(1280, 0, 48, { height: 574 }),
       p(1328, 550, 220, { height: 24 }),
-      // Checkpoint -> wh-109 -> Pre-bumper deck -> Bumper 2 -> Wall 3 (3060..3108) -> Final deck
+      // Checkpoint -> wh-109 -> Cracked deck -> Bumper 2 -> Wall 3 (3060..3108) -> Final deck
       p(1660, 500, 250, { height: 24 }),
-      p(2145, 530, 190, { height: 22 }),
+      p(2145, 530, 190, { height: 22, cracked: true, crackedMinVy: 480 }),
       p(2740, 500, 320, { height: 24, matterState: 'cryo' }),
       p(3060, 0, 48, { height: 524 }),
       p(3108, 500, 420, { height: 26 })
@@ -1429,6 +1458,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 795, y: 560, radius: 24, angleDeg: -34, speed: 580 },
       { x: 2410, y: 470, radius: 24, angleDeg: -36, speed: 580 }
     ],
+    gravityWells: [{ x: 2580, y: 420, radius: 130, strength: 380, polarity: 'attract' }],
     wormholes: [
       {
         id: 'wh-109',
@@ -1475,6 +1505,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     ],
     player: { position: { x: 105, y: 608 } },
     door: { x: 1080, y: 460 },
+    checkpoints: [{ x: 760, y: 483 }],
     entanglement: {
       mode: 'mirror_x',
       portalMode: 'dual',
@@ -1516,17 +1547,25 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'roentgenium_mirror_rhythm',
     explanations: [
-      'Ki — Symmetrical BPM laser ballet: every beat cuts identically through Alpha’s and Beta’s lanes!',
+      'Ki — Symmetrical BPM laser ballet with a magnetic tether linking Alpha’s and Beta’s lanes!',
       'Lock into the musical pulse so both twins clear three mirrored laser gates together.'
     ],
     player: { position: { x: 105, y: 608 } },
     door: { x: 1150, y: 450 },
+    checkpoints: [{ x: 745, y: 473 }],
     entanglement: {
       mode: 'mirror_x',
       portalMode: 'dual',
+      tetherPhysical: true,
+      tetherMaxLength: 560,
       betaSpawn: { x: 2495, y: 608 },
       betaDoor: { x: 1450, y: 450 }
     },
+    tetherPylons: [
+      { x: 760, y: 380, radius: 18, maxLength: 560 },
+      { x: 1300, y: 380, radius: 18, maxLength: 560 },
+      { x: 1840, y: 380, radius: 18, maxLength: 560 }
+    ],
     platforms: mirrorX(2600, [
       p(40, 640, 230, { height: 26 }),
       p(395, 570, 185),
@@ -1534,12 +1573,12 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       p(1030, 480, 210, { height: 26 })
     ]),
     rhythmLasers: [
-      { id: 'rg_1a', x: 480, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'rg_1b', x: 2106, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'rg_2a', x: 800, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] },
-      { id: 'rg_2b', x: 1786, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2, 3] },
-      { id: 'rg_3a', x: 1085, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 2] },
-      { id: 'rg_3b', x: 1501, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0, 2] }
+      { id: 'rg_1a', x: 480, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0] },
+      { id: 'rg_1b', x: 2106, y: 390, width: 14, height: 180, periodBeats: 4, activeBeats: [0] },
+      { id: 'rg_2a', x: 800, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2] },
+      { id: 'rg_2b', x: 1786, y: 325, width: 14, height: 180, periodBeats: 4, activeBeats: [2] },
+      { id: 'rg_3a', x: 1042, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0] },
+      { id: 'rg_3b', x: 1544, y: 300, width: 14, height: 180, periodBeats: 4, activeBeats: [0] }
     ],
     spikes: [floor(2600, 860)],
     particles: [],
@@ -1566,14 +1605,16 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — True PT-symmetry: Alpha climbs right along the floor while inverted Beta crosses left above!',
+      'Shō — True PT-symmetry with living-floor collision: Alpha climbs right while Beta crosses left!',
       'Every platform, jump arc, and portal is a 180° central point reflection across Copernicium.'
     ],
     player: { position: { x: 105, y: 848 } },
     door: { x: 2620, y: 740 },
+    checkpoints: [{ x: 1495, y: 748 }],
     entanglement: {
       mode: 'mirror_and_gravity',
       portalMode: 'dual',
+      allowHeroCollision: true,
       betaSpawn: { x: 2695, y: 272 },
       betaDoor: { x: 180, y: 380 }
     },
@@ -1605,11 +1646,12 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'nihonium_dual_phase',
     explanations: [
-      'Ten — Central parity meets alternating Cyan/Magenta phase shifts and twin laser pulses!',
+      'Ten — Central parity meets alternating Cyan/Magenta phase shifts and twin 1-beat laser pulses!',
       'One phase tap switches Alpha’s and Beta’s bridges at the exact same beat.'
     ],
     player: { position: { x: 105, y: 848 } },
     door: { x: 2770, y: 740 },
+    checkpoints: [{ x: 1550, y: 743 }],
     entanglement: {
       mode: 'mirror_and_gravity',
       portalMode: 'dual',
@@ -1627,10 +1669,10 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       p(2460, 770, 410, { height: 26, phase: 'cyan' })
     ]),
     rhythmLasers: [
-      { id: 'nh_1a', x: 845, y: 605, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'nh_1b', x: 2091, y: 345, width: 14, height: 170, periodBeats: 4, activeBeats: [0, 1] },
-      { id: 'nh_2a', x: 2215, y: 610, width: 14, height: 170, periodBeats: 4, activeBeats: [2, 3] },
-      { id: 'nh_2b', x: 721, y: 340, width: 14, height: 170, periodBeats: 4, activeBeats: [2, 3] }
+      { id: 'nh_1a', x: 845, y: 605, width: 14, height: 170, periodBeats: 4, activeBeats: [0] },
+      { id: 'nh_1b', x: 2091, y: 345, width: 14, height: 170, periodBeats: 4, activeBeats: [0] },
+      { id: 'nh_2a', x: 2215, y: 610, width: 14, height: 170, periodBeats: 4, activeBeats: [2] },
+      { id: 'nh_2b', x: 721, y: 340, width: 14, height: 170, periodBeats: 4, activeBeats: [2] }
     ],
     spikes: [floor(2950, 1120), { x: 0, y: 0, width: 2950, height: 16 }],
     particles: [],
@@ -1649,11 +1691,12 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'flerovium_dual_dilation',
     explanations: [
-      'Ketsu — Central parity, zoom reveal, 230 ms crumbling decks, and mirrored Time Dilation orbs!',
+      'Ketsu — Central parity, zoom reveal, 420 ms crumbling decks, and mirrored Time Dilation orbs!',
       'Both Alpha and Beta must collect their own mirrored Time Dilation orb to survive the sprint.'
     ],
     player: { position: { x: 105, y: 848 } },
     door: { x: 2870, y: 740 },
+    checkpoints: [{ x: 1320, y: 738 }],
     entanglement: {
       mode: 'mirror_and_gravity',
       portalMode: 'dual',
@@ -1663,11 +1706,11 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     },
     platforms: mirrorCentral(3050, 1120, [
       p(40, 880, 260, { height: 26 }),
-      p(440, 830, 245, { decayMs: 230 }),
-      p(825, 790, 245, { decayMs: 230 }),
+      p(440, 830, 245, { decayMs: 420 }),
+      p(825, 790, 245, { decayMs: 420 }),
       p(1210, 770, 240, { height: 24, matterState: 'cryo' }),
-      p(1590, 820, 245, { decayMs: 230 }),
-      p(1975, 780, 245, { decayMs: 230 }),
+      p(1590, 820, 245, { decayMs: 420 }),
+      p(1975, 780, 245, { decayMs: 420 }),
       p(2360, 770, 610, { height: 26 })
     ]),
     spikes: [floor(3050, 1120), { x: 0, y: 0, width: 3050, height: 16 }],
@@ -1679,8 +1722,8 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     ],
     quantumChallenge: {
       kind: 'hyper_finish',
-      labelEn: 'Cross all 230 ms parity bridges in HYPER',
-      labelFr: 'Survole les ponts 230 ms en parité HYPER'
+      labelEn: 'Cross all 420 ms parity bridges in HYPER',
+      labelFr: 'Survole les ponts 420 ms en parité HYPER'
     },
     parTimeMs: 10600,
     parJumps: 7
@@ -1695,12 +1738,15 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'moscovium_triple_eye',
     explanations: [
-      'Ki — Three overlapping Observer searchlights sweep superposed bridges and spikes at once!',
+      'Ki — Three Observer searchlights sweep superposed bridges, inverted gravity, and a Plasma pad!',
       'Press [⚡] before diving into each dual wormhole cannon so the bridges lock solid beneath you.'
     ],
     player: { position: { x: 105, y: 608 } },
     door: { x: 3180, y: 490 },
     checkpoints: [{ x: 1715, y: 488 }],
+    localGravityZones: [
+      { x: 2640, y: 210, width: 190, height: 230, gravitySign: -1, gravityScale: 0.85 }
+    ],
     observerBeams: [
       { x: 640, y: 290, sweepAngleDeg: 150, speedDegPerSec: 46, range: 500 },
       { x: 1640, y: 270, sweepAngleDeg: 150, speedDegPerSec: -44, range: 500 },
@@ -1720,7 +1766,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         y: 530,
         width: 175,
         height: 22,
-        matterState: 'cryo',
+        matterState: 'plasma',
         superposition: { altX: 715, altY: 415, periodMs: 2600, lockDurationMs: 3400 }
       },
       // Wormhole 1 -> Checkpoint
@@ -1734,7 +1780,9 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       },
       // Wormhole 2 -> Cryo -> Portal
       p(2640, 540, 185, { matterState: 'cryo' }),
-      p(2955, 520, 330, { height: 26 })
+      p(2955, 520, 330, { height: 26 }),
+      // Ceiling catch over inverted gravity zone
+      p(2620, 200, 230, { height: 22 })
     ],
     wormholes: [
       {
@@ -1790,12 +1838,12 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     width: 3450,
     height: 1080,
     roomCameraMode: 'follow',
-    allowCloneFusion: false,
+    allowCloneFusion: true,
     collapse: { delayMs: 3800, speedY: 12 },
     cosmicClone: { delayMs: 1850, startAfterMs: 750 },
     archetype: 'livermorium_pauli_crush',
     explanations: [
-      'Shō — Blast off a Pauli chasm while crushing ceiling jaws close and your clone pursues!',
+      'Shō — Fuse or blast off a Pauli chasm while jaws close and your dark clone pursues!',
       'Catch the wormhole into the dilated 240 ms final sprint before the Livermorium vise seals.'
     ],
     player: { position: { x: 95, y: 588 } },
@@ -1848,7 +1896,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     phaseTrigger: 'dive',
     archetype: 'tennessine_three_act_trial',
     explanations: [
-      'Ten — Three-act penultimate boss: Act 1 Dive-Phase + BPM lasers; Act 2 Gravity bumpers + warp;',
+      'Ten — Three-act penultimate boss: Act 1 Dive-Phase + liquid plunge; Act 2 Gravity bumpers + warp;',
       'Act 3 Dilated 240 ms bridge + 485 px Condense chasm straight into the Oganesson threshold!'
     ],
     player: { position: { x: 100, y: 628 } },
@@ -1862,6 +1910,8 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       p(40, 660, 230, { height: 26, phase: 'cyan' }),
       p(400, 595, 195, { phase: 'magenta' }),
       p(635, 560, 165, { phase: 'cyan', matterState: 'cryo' }),
+      // Sunken liquid basin whose dive-plunge synergizes with phaseTrigger: 'dive'
+      p(810, 650, 180, { height: 90, matterState: 'liquid' }),
       p(890, 560, 220, { height: 24 }),
       // ACT 2 — Gravity wells + Bumpers + wh-117 -> CP2 (1990..2260)
       p(1445, 530, 185, { height: 22, matterState: 'cryo' }),
@@ -1909,17 +1959,37 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   }),
 
   118: anchor(118, {
+    platforms: [
+      // ACT 1 — Phase Superposition Climb + 3 BPM Rhythm Lasers + Gas updraft
+      { x: 40, y: 680, width: 215, height: 26 },
+      { x: 380, y: 605, width: 175, height: 22, phase: 'magenta' },
+      { x: 585, y: 420, width: 85, height: 200, matterState: 'gas' },
+      { x: 690, y: 530, width: 175, height: 22, phase: 'cyan' },
+      // Checkpoint 1 terrace
+      { x: 1005, y: 500, width: 245, height: 24 },
+      // ACT 2 — Gravity Well Slingshot + Plasma trampoline + Bumper + Wormhole Cannon
+      { x: 1415, y: 575, width: 175, height: 22, matterState: 'plasma' },
+      { x: 1775, y: 485, width: 185, height: 22 },
+      // Checkpoint 2 + ACT 3 — Cryo Speed + Full-Height Tunnel Breach
+      { x: 2120, y: 550, width: 450, height: 24, matterState: 'cryo' },
+      { x: 2410, y: 0, width: 20, height: 550 },
+      // Final Apotheosis Decay + Plasma launch into Portal!
+      { x: 2705, y: 530, width: 155, height: 22, decayMs: 560 },
+      { x: 3085, y: 470, width: 255, height: 26 },
+      // Neon framing backstop wall
+      { x: 3356, y: 200, width: 24, height: 280, kind: 'wall' }
+    ],
     discoveryBox: {
       enabled: true,
       mechanic: 'Quantum Apotheosis',
       hintSteps: [
-        'Act 1: Phase ledges & BPM Rhythm Lasers — Act 2: Gravity Wells, Bumper & Wormhole warp',
+        'Act 1: Phase ledges, Gas updraft & BPM Lasers — Act 2: Gravity Wells, Plasma & Wormhole warp',
         'Act 3: Cryo Speed + Tunnel breach, Decay sprint & Chrono-Echo into Oganesson!'
       ]
     },
     explanations: [
       'Ketsu — Grand Finale: all quantum mechanics unite across Oganesson (Act 1–3)!',
-      'Thread Phase, Gravity Wells, Wormhole, Tunnel & Decay to ignite the 118-element Constellation!'
+      'Thread Phase, Gas, Plasma, Gravity Wells, Wormhole, Tunnel & Decay to ignite the Constellation!'
     ]
   })
 };

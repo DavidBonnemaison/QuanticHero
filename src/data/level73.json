@@ -29,23 +29,23 @@
     }
   },
   "door": {
-    "x": 540,
-    "y": 365
+    "x": 565,
+    "y": 395
   },
   "platforms": [
     {
       "x": 20,
       "y": 220,
-      "width": 175,
+      "width": 180,
       "height": 24
     },
     {
-      "x": 195,
+      "x": 200,
       "y": 220,
-      "width": 145,
+      "width": 140,
       "height": 22,
       "cracked": true,
-      "crackedMinVy": 600
+      "crackedMinVy": 480
     },
     {
       "x": 0,
@@ -78,33 +78,33 @@
       "height": 24
     },
     {
-      "x": 410,
-      "y": 395,
-      "width": 215,
+      "x": 460,
+      "y": 425,
+      "width": 175,
       "height": 24
     }
   ],
   "wormholes": [
     {
       "id": "wh-73",
-      "inX": 265,
-      "inY": 535,
+      "inX": 268,
+      "inY": 575,
       "inNormalAngleDeg": 90,
       "outX": 115,
       "outY": 465,
-      "outNormalAngleDeg": 188,
+      "outNormalAngleDeg": 192,
       "color": "#2dd4bf"
     }
   ],
   "rhythmLasers": [
     {
       "id": "ta_1",
-      "x": 470,
-      "y": 225,
+      "x": 460,
+      "y": 255,
       "width": 14,
       "height": 170,
       "periodBeats": 4,
-      "activeBeats": [0, 1]
+      "activeBeats": [0]
     }
   ],
   "spikes": [

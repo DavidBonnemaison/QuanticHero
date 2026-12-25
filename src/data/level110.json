@@ -31,6 +31,12 @@
     "x": 1080,
     "y": 460
   },
+  "checkpoints": [
+    {
+      "x": 760,
+      "y": 483
+    }
+  ],
   "entanglement": {
     "mode": "mirror_x",
     "portalMode": "dual",

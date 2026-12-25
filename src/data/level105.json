@@ -8,18 +8,19 @@
   "width": 620,
   "height": 1180,
   "roomCameraMode": "tower",
+  "screenWrap": "horizontal",
   "archetype": "dubnium_buoyancy_shaft",
   "discoveryBox": {
     "enabled": true,
     "mechanic": "Buoyancy Slingshot Tower",
     "hintSteps": [
-      "Dive under each bulkhead in the heavy-water tanks to build maximum upward buoyancy!",
+      "Dive through the cracked ice into the heavy-water tanks — wrap edges freely!",
       "Dolphin-leap 215 px high out of each tank straight into the suspended wormhole cannons!"
     ]
   },
   "explanations": [
     "Ten — Both wormhole inlets sit >205 px above the pools — unreachable by normal jumping.",
-    "Dive beneath each bulkhead, rocket upward like a dolphin, and ride the thermal Gas climb!"
+    "Dive beneath each bulkhead, shatter the cracked ice, and ride the thermal Gas climb!"
   ],
   "player": {
     "position": {
@@ -43,6 +44,14 @@
       "y": 1020,
       "width": 140,
       "height": 110
+    },
+    {
+      "x": 160,
+      "y": 1018,
+      "width": 145,
+      "height": 18,
+      "cracked": true,
+      "crackedMinVy": 480
     },
     {
       "x": 160,

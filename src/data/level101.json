@@ -8,6 +8,7 @@
   "width": 620,
   "height": 1180,
   "roomCameraMode": "tower",
+  "screenWrap": "horizontal",
   "timeLoop": {
     "cycleMs": 12000,
     "maxEchoes": 3
@@ -85,7 +86,7 @@
     },
     {
       "id": "md_2",
-      "x": 455,
+      "x": 405,
       "y": 80,
       "width": 14,
       "height": 180,

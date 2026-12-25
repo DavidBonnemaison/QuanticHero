@@ -238,23 +238,22 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!'
     ],
     player: { position: { x: 105, y: 1308 } },
-    door: { x: 530, y: 289 },
-    checkpoints: [{ x: 105, y: 728 }],
+    door: { x: 545, y: 314 },
+    checkpoints: [{ x: 96, y: 728 }],
     platforms: [
-      // Ground & launch step
+      // Ground floor — unobstructed 108px tall doorway directly into the lower chimney
       { x: 0, y: 1340, width: 600, height: 26 },
-      { x: 240, y: 1245, width: 130, height: 20 },
-      // Lower Neon Chimney (200px inner gap: x=210..410)
-      { x: 188, y: 865, width: 22, height: 380, kind: 'wall' },
-      { x: 410, y: 740, width: 22, height: 600, kind: 'wall' },
-      // Mid Checkpoint Terrace (lands naturally exiting Lower Chimney leftward)
-      { x: 0, y: 760, width: 215, height: 24 },
-      // Upper Offset Chimney (200px inner gap: x=150..350)
-      { x: 128, y: 200, width: 22, height: 440, kind: 'wall' },
-      { x: 350, y: 245, width: 22, height: 475, kind: 'wall' },
-      // Summit Portal Deck + gentle backstop wall (drops cleanly onto portal)
-      { x: 372, y: 245, width: 192, height: 24 },
-      { x: 564, y: 120, width: 24, height: 149 }
+      // Lower Neon Chimney (172px inner gap: x=222..394), 108px tall doorway (y=1232..1340)
+      { x: 200, y: 784, width: 22, height: 448, kind: 'wall' },
+      { x: 394, y: 740, width: 22, height: 600, kind: 'wall' },
+      // Mid Checkpoint Terrace flush with lower left wall (zero overhanging lip)
+      { x: 0, y: 760, width: 222, height: 24 },
+      // Upper Offset Chimney (172px inner gap: x=192..364), generous 140px entry clearance
+      { x: 170, y: 150, width: 22, height: 470, kind: 'wall' },
+      { x: 364, y: 270, width: 22, height: 410, kind: 'wall' },
+      // Summit Portal Deck + backstop wall
+      { x: 386, y: 270, width: 190, height: 24 },
+      { x: 576, y: 120, width: 24, height: 174 }
     ],
     spikes: [{ x: 0, y: 1424, width: 600, height: 16 }],
     particles: [],
@@ -336,7 +335,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       { x: 260, y: 295, width: 220, height: 22 },
       // Sealed portal vault at bottom-right
       { x: 455, y: 375, width: 185, height: 24 },
-      { x: 618, y: 375, width: 22, height: 125 }
+      { x: 618, y: 399, width: 22, height: 101 }
     ],
     gates: [{ id: 'b_gate', x: 455, y: 399, width: 22, height: 101 }],
     pressurePlates: [
@@ -926,24 +925,24 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Shō — Space loops around itself: leap off the right frame to appear high on the left!',
       'Spiral up three toroidal tiers past the timed BPM beam.'
     ],
-    player: { position: { x: 85, y: 528 } },
+    player: { position: { x: 85, y: 553 } },
     door: { x: 556, y: 209 },
     platforms: [
       // Tier 1
-      { x: 20, y: 560, width: 260, height: 24 },
-      { x: 430, y: 500, width: 230, height: 24, matterState: 'cryo' },
+      { x: 20, y: 585, width: 260, height: 24 },
+      { x: 430, y: 530, width: 230, height: 24, matterState: 'cryo' },
       // Tier 2 (wrapped from right x=660 -> x=0)
-      { x: 0, y: 400, width: 210, height: 22 },
-      { x: 370, y: 330, width: 290, height: 22, matterState: 'cryo' },
+      { x: 0, y: 440, width: 210, height: 22 },
+      { x: 410, y: 345, width: 250, height: 22, matterState: 'cryo' },
       // Tier 3 (wrapped from right x=660 -> x=0)
-      { x: 0, y: 225, width: 220, height: 22 },
-      { x: 350, y: 165, width: 250, height: 24 }
+      { x: 0, y: 255, width: 220, height: 22 },
+      { x: 400, y: 165, width: 200, height: 24 }
     ],
     rhythmLasers: [
       {
         id: 's_laser_1',
         x: 485,
-        y: 205,
+        y: 220,
         width: 14,
         height: 125,
         periodBeats: 4,
@@ -985,7 +984,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     platforms: [
       { x: 0, y: 500, width: 660, height: 26 },
       // Sealed front wall + roof of the vault (completely open on the right screen-wrap edge!)
-      { x: 490, y: 270, width: 26, height: 230 },
+      { x: 490, y: 294, width: 26, height: 206 },
       { x: 490, y: 270, width: 170, height: 24 }
     ],
     rhythmLasers: [

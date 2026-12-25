@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { lintLevelCraft } from '../../generator/levelCraftLinter';
 import { validateAuthorGhost, validateGhostNoWallPenetration } from '../../generator/simulator';
 import type { LevelData, Spike } from '../../types';
 import { getLevelMetadata } from '../levels';
@@ -605,5 +606,152 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 7 (Z=1..118 — C
       if (!data.authorGhost) missing.push(z);
     }
     expect(missing, `Z without authorGhost: ${missing.join(',')}`).toEqual([]);
+  });
+
+  it('capitalizes in the final third (Z=79..118) on all underused mechanics introduced earlier', () => {
+    const t3 = Array.from({ length: 40 }, (_, i) => HANDCRAFTED_LEVELS[79 + i]);
+
+    expect(t3.some((l) => l.platforms.some((p) => p.cracked))).toBe(true);
+    expect(t3.some((l) => Boolean(l.screenWrap))).toBe(true);
+    expect(t3.some((l) => l.phaseTrigger === 'wall')).toBe(true);
+    expect(t3.some((l) => l.platforms.some((p) => p.matterState === 'liquid'))).toBe(true);
+    expect(t3.some((l) => l.platforms.some((p) => p.matterState === 'gas'))).toBe(true);
+    expect(t3.some((l) => l.platforms.some((p) => p.matterState === 'plasma'))).toBe(true);
+    expect(t3.some((l) => (l.localGravityZones?.length ?? 0) > 0)).toBe(true);
+    expect(t3.some((l) => l.particles.some((p) => p.type === 'tunnel'))).toBe(true);
+    expect(t3.some((l) => (l.gravityWells?.length ?? 0) > 0)).toBe(true);
+    expect(t3.some((l) => l.allowCloneFusion === true)).toBe(true);
+    expect(t3.some((l) => l.entanglement?.allowHeroCollision === true)).toBe(true);
+    expect(t3.some((l) => (l.tetherPylons?.length ?? 0) > 0)).toBe(true);
+  });
+
+  it('prevents Level 3 corking and Phaser 64x64 UP-THROUGH solid penetration across rebalanced/enriched levels', () => {
+    const z3 = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'src/data/level3.json'), 'utf-8')
+    ) as LevelData;
+    const ground = z3.platforms.find((p) => p.y === 1340 && p.width >= 600);
+    expect(ground).toBeDefined();
+    const walls = z3.platforms.filter((p) => p.kind === 'wall');
+    const lowerLeftWall = walls.find((p) => p.x < 300 && p.y + p.height > 1100);
+    const lowerRightWall = walls.find((p) => p.x > 300 && p.y + p.height > 1100);
+    expect(lowerLeftWall).toBeDefined();
+    expect(lowerRightWall).toBeDefined();
+    if (!ground || !lowerLeftWall || !lowerRightWall) {
+      throw new Error('Missing expected Level 3 structural geometry');
+    }
+    // Doorway must have >= 100 px vertical clearance for the 64 px hero
+    expect(ground.y - (lowerLeftWall.y + lowerLeftWall.height)).toBeGreaterThanOrEqual(100);
+    // Chimney inner width must be >= 165 px (no cramped pinch)
+    expect(lowerRightWall.x - (lowerLeftWall.x + lowerLeftWall.width)).toBeGreaterThanOrEqual(165);
+    // No floating platform corking the lower chimney shaft
+    const floatingCork = z3.platforms.filter(
+      (p) =>
+        p.kind !== 'wall' &&
+        p.y < ground.y &&
+        p.y + p.height < ground.y &&
+        p.y > lowerLeftWall.y &&
+        p.x + p.width > lowerLeftWall.x + lowerLeftWall.width &&
+        p.x < lowerRightWall.x
+    );
+    expect(floatingCork).toEqual([]);
+
+    // Z=93 alternating ledges must have zero horizontal overhang between consecutive steps
+    const z93 = HANDCRAFTED_LEVELS[93];
+    const z93Ledges = z93.platforms.filter((p) => p.kind !== 'wall');
+    for (let i = 1; i < z93Ledges.length; i++) {
+      const a = z93Ledges[i - 1];
+      const b = z93Ledges[i];
+      const horizOverlap = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      expect(
+        horizOverlap,
+        `Z=93 ledge #${i - 1} overhangs ledge #${i} by ${horizOverlap}px`
+      ).toBeLessThanOrEqual(0);
+    }
+
+    // Z=57 alternating ledges must have zero horizontal overhang between consecutive steps
+    const z57 = HANDCRAFTED_LEVELS[57];
+    for (let i = 1; i < z57.platforms.length; i++) {
+      const a = z57.platforms[i - 1];
+      const b = z57.platforms[i];
+      const horizOverlap = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      expect(
+        horizOverlap,
+        `Z=57 ledge #${i - 1} overhangs ledge #${i} by ${horizOverlap}px`
+      ).toBeLessThanOrEqual(0);
+    }
+
+    // Strict 64x64 Arcade Physics UP-THROUGH check on rebalanced & enriched authorGhosts
+    const halfW = 32;
+    const halfH = 32;
+    const levelsToAudit = [
+      57, 60, 84, 94, 97, 98, 99, 100, 103, 104, 106, 108, 109, 110, 111, 112, 113, 114, 115, 116,
+      117, 118
+    ];
+    for (const id of levelsToAudit) {
+      const lvl = JSON.parse(
+        fs.readFileSync(path.resolve(process.cwd(), 'src/data', `level${id}.json`), 'utf-8')
+      ) as LevelData;
+      expect(lvl.authorGhost, `Z=${id} must have an authorGhost`).toBeDefined();
+      const parts = (lvl.authorGhost ?? '').replace(/^v1\|/, '').split(';');
+      let x = Number(parts[0].split(',')[1]);
+      let y = Number(parts[0].split(',')[2]);
+      const hasTunnel = (lvl.particles ?? []).some((p) => p.type === 'tunnel');
+      for (let i = 1; i < parts.length; i++) {
+        const f = parts[i].split(',');
+        const prevY = y;
+        x += Number(f[1]);
+        y += Number(f[2]);
+        if (y >= prevY) continue;
+        for (let pi = 0; pi < lvl.platforms.length; pi++) {
+          const p = lvl.platforms[pi];
+          if (
+            p.matterState === 'gas' ||
+            p.matterState === 'liquid' ||
+            p.phase ||
+            p.ephemeral ||
+            p.movesTo ||
+            p.cracked ||
+            p.decayMs ||
+            p.superposition
+          ) {
+            continue;
+          }
+          const w = p.width ?? 200;
+          const h = p.height ?? 20;
+          if (hasTunnel && w <= 80 && h >= 100 && p.kind !== 'wall') continue;
+          const ox = Math.min(x + halfW, p.x + w) - Math.max(x - halfW, p.x);
+          const oy = Math.min(y + halfH, p.y + h) - Math.max(y - halfH, p.y);
+          expect(
+            ox > 20 && oy > 10,
+            `Z=${id} f=${i} (${Math.round(x)},${Math.round(y)}) penetrates UP-THROUGH plat#${pi} (${p.x},${p.y},${w}x${h}) by ${Math.round(ox)}x${Math.round(oy)}`
+          ).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('passes levelCraftLinter with zero violations across all 118 levels and keeps Z=3 plaque-free with a valid authorGhost', () => {
+    for (let z = 1; z <= 118; z++) {
+      const diskPath = path.resolve(process.cwd(), 'src/data', `level${z}.json`);
+      const disk = JSON.parse(fs.readFileSync(diskPath, 'utf-8')) as LevelData;
+      const violations = lintLevelCraft(disk);
+      expect(
+        violations,
+        `Z=${z} craft violations: ${violations.map((v) => `${v.rule}: ${v.message}`).join('; ')}`
+      ).toEqual([]);
+    }
+
+    const level3 = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), 'src/data', 'level3.json'), 'utf-8')
+    ) as LevelData;
+    expect(
+      level3.platforms.some((p) => p.y === 1326 && p.height <= 16),
+      'Z=3 must not contain a redundant 14px ground plaque'
+    ).toBe(false);
+    expect(validateAuthorGhost(level3).valid, 'Z=3 authorGhost must be valid').toBe(true);
+    expect(
+      validateGhostNoWallPenetration(level3).valid,
+      'Z=3 authorGhost must not penetrate walls'
+    ).toBe(true);
   });
 });

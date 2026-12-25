@@ -18,7 +18,7 @@
     ]
   },
   "explanations": [
-    "Shō — True PT-symmetry: Alpha climbs right along the floor while inverted Beta crosses left above!",
+    "Shō — True PT-symmetry with living-floor collision: Alpha climbs right while Beta crosses left!",
     "Every platform, jump arc, and portal is a 180° central point reflection across Copernicium."
   ],
   "player": {
@@ -31,9 +31,16 @@
     "x": 2620,
     "y": 740
   },
+  "checkpoints": [
+    {
+      "x": 1495,
+      "y": 748
+    }
+  ],
   "entanglement": {
     "mode": "mirror_and_gravity",
     "portalMode": "dual",
+    "allowHeroCollision": true,
     "betaSpawn": {
       "x": 2695,
       "y": 272

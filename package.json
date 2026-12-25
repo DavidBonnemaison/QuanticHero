@@ -13,6 +13,8 @@
     "test:e2e": "node scripts/test-e2e.js",
     "generate:level": "tsx scripts/generate-quantum-level.ts",
     "generate:campaign": "tsx scripts/generate-campaign.ts",
+    "verify:campaign": "tsx scripts/verify-all-levels.ts",
+    "verify:levels:live": "node scripts/verify-levels-live.mjs",
     "lint": "biome check src",
     "format": "biome format --write src",
     "check": "biome check --write src"

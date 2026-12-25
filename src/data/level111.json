@@ -10,7 +10,7 @@
   "roomCameraMode": "follow",
   "archetype": "roentgenium_mirror_rhythm",
   "explanations": [
-    "Ki — Symmetrical BPM laser ballet: every beat cuts identically through Alpha’s and Beta’s lanes!",
+    "Ki — Symmetrical BPM laser ballet with a magnetic tether linking Alpha’s and Beta’s lanes!",
     "Lock into the musical pulse so both twins clear three mirrored laser gates together."
   ],
   "player": {
@@ -23,9 +23,17 @@
     "x": 1150,
     "y": 450
   },
+  "checkpoints": [
+    {
+      "x": 745,
+      "y": 473
+    }
+  ],
   "entanglement": {
     "mode": "mirror_x",
     "portalMode": "dual",
+    "tetherPhysical": true,
+    "tetherMaxLength": 560,
     "betaSpawn": {
       "x": 2495,
       "y": 608
@@ -35,6 +43,26 @@
       "y": 450
     }
   },
+  "tetherPylons": [
+    {
+      "x": 760,
+      "y": 380,
+      "radius": 18,
+      "maxLength": 560
+    },
+    {
+      "x": 1300,
+      "y": 380,
+      "radius": 18,
+      "maxLength": 560
+    },
+    {
+      "x": 1840,
+      "y": 380,
+      "radius": 18,
+      "maxLength": 560
+    }
+  ],
   "platforms": [
     {
       "x": 40,
@@ -95,7 +123,7 @@
       "width": 14,
       "height": 180,
       "periodBeats": 4,
-      "activeBeats": [0, 1]
+      "activeBeats": [0]
     },
     {
       "id": "rg_1b",
@@ -104,7 +132,7 @@
       "width": 14,
       "height": 180,
       "periodBeats": 4,
-      "activeBeats": [0, 1]
+      "activeBeats": [0]
     },
     {
       "id": "rg_2a",
@@ -113,7 +141,7 @@
       "width": 14,
       "height": 180,
       "periodBeats": 4,
-      "activeBeats": [2, 3]
+      "activeBeats": [2]
     },
     {
       "id": "rg_2b",
@@ -122,25 +150,25 @@
       "width": 14,
       "height": 180,
       "periodBeats": 4,
-      "activeBeats": [2, 3]
+      "activeBeats": [2]
     },
     {
       "id": "rg_3a",
-      "x": 1085,
+      "x": 1042,
       "y": 300,
       "width": 14,
       "height": 180,
       "periodBeats": 4,
-      "activeBeats": [0, 2]
+      "activeBeats": [0]
     },
     {
       "id": "rg_3b",
-      "x": 1501,
+      "x": 1544,
       "y": 300,
       "width": 14,
       "height": 180,
       "periodBeats": 4,
-      "activeBeats": [0, 2]
+      "activeBeats": [0]
     }
   ],
   "spikes": [

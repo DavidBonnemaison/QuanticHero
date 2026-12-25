@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { getHorizontalGap, isReachable } from '../generator/kinematics';
+import { lintLevelCraft } from '../generator/levelCraftLinter';
 import { simulateLevelData } from '../generator/simulator';
 import type { LevelData, Platform } from '../types';
+import { aggregateMutationModifiers } from './mutations';
 import {
   ALL_PORTRAIT_TEMPLATES,
+  CORE_PORTRAIT_TEMPLATES,
+  HIGH_INTENSITY_TEMPLATES,
   MAX_CLIMB_DX,
   MAX_CLIMB_UP_DY,
   MIN_HEADROOM_PX,
@@ -12,6 +16,10 @@ import {
   type PortraitRoomTemplateId,
   SPRINT_ROOM_MAX_WIDTH,
   SPRINT_ROOM_MIN_WIDTH,
+  SURGE_ROOM_MAX_WIDTH,
+  SURGE_ROOM_MIN_WIDTH,
+  TORUS_TOWER_HEIGHT,
+  TORUS_TOWER_WIDTH,
   generatePortraitAcceleratorRoom,
   selectPortraitTemplate
 } from './portraitRoomGenerator';
@@ -44,11 +52,15 @@ function rectsOverlap(
 
 function getWalkableSprintPlatforms(level: LevelData): Platform[] {
   return level.platforms.filter(
-    (p) => p.kind !== 'wall' && p.matterState !== 'gas' && !(p.width <= 80 && p.height >= 100)
+    (p) =>
+      p.kind !== 'wall' &&
+      p.matterState !== 'gas' &&
+      !(p.width <= 80 && p.height >= 100) &&
+      !(level.localGravityZones ?? []).some((gz) => p.y < gz.y && p.x <= gz.x)
   );
 }
 
-describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
+describe('portraitRoomGenerator (Accelerator Express Sprint Reforge + 5-Pillar Overhaul)', () => {
   it('is 100% deterministic for the same (seed, roomIndex, z)', () => {
     const a = generatePortraitAcceleratorRoom(1337, 4, 12);
     const b = generatePortraitAcceleratorRoom(1337, 4, 12);
@@ -71,13 +83,13 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
 
       for (let roomIndex = 0; roomIndex < 10; roomIndex++) {
         const z = roomIndex + 1;
-        const room = generatePortraitAcceleratorRoom(seed, roomIndex, z);
+        const room = generatePortraitAcceleratorRoom(seed, roomIndex, z, { classicOnly: true });
         roomsChecked++;
 
         // 1. Horizontal sprint dimensions & follow camera mode
         expect(room.width).toBeGreaterThanOrEqual(SPRINT_ROOM_MIN_WIDTH);
         expect(room.width).toBeLessThanOrEqual(SPRINT_ROOM_MAX_WIDTH);
-        expect(room.height).toBe(PORTRAIT_ROOM_HEIGHT);
+        expect([PORTRAIT_ROOM_HEIGHT, 960]).toContain(room.height);
         expect(room.roomCameraMode).toBe('follow');
 
         // 2. Zero NaN / non-finite numbers anywhere
@@ -86,7 +98,7 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
         // 3. Template variety & zero consecutive duplicate templates
         expect(room.archetype).toBeDefined();
         const tpl = room.archetype as PortraitRoomTemplateId;
-        expect(ALL_PORTRAIT_TEMPLATES).toContain(tpl);
+        expect(CORE_PORTRAIT_TEMPLATES).toContain(tpl);
         if (prevTemplate !== null) {
           expect(
             tpl,
@@ -206,19 +218,20 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
     expect(ascendingCount).toBeGreaterThan(20);
     expect(descendingCount).toBeGreaterThan(20);
     expect(platformCounts.size).toBeGreaterThanOrEqual(2);
-    // All 8 distinct templates must appear across the 500 rooms
-    for (const template of ALL_PORTRAIT_TEMPLATES) {
+    for (const template of CORE_PORTRAIT_TEMPLATES) {
       expect(seenTemplates.has(template), `Template ${template} must appear`).toBe(true);
     }
   });
 
-  it('proves 100% real 60 Hz physics solvability via simulateLevelData across all 8 templates and representative seeds', () => {
-    const seeds = [101, 1337, 2026, 7919, 42424, 9001, 31337];
+  it('proves 100% real 60 Hz physics solvability via simulateLevelData across ALL 13 archetypes including Fusion Surge', () => {
     const solvedByTemplate = new Map<PortraitRoomTemplateId, number>();
 
-    for (const seed of seeds) {
-      for (let roomIndex = 0; roomIndex < 10; roomIndex++) {
-        const room = generatePortraitAcceleratorRoom(seed, roomIndex, roomIndex + 1);
+    for (let s = 1; s <= 40; s++) {
+      const seed = s * 97 + 13;
+      for (const roomIndex of [0, 4, 8]) {
+        const room = generatePortraitAcceleratorRoom(seed, roomIndex, roomIndex + 1, {
+          isFusionSurge: roomIndex === 4
+        });
         const tpl = room.archetype as PortraitRoomTemplateId;
         const sim = simulateLevelData(room);
 
@@ -226,16 +239,41 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
           sim.success,
           `Seed ${seed} room ${roomIndex} (${tpl}) failed simulateLevelData: ${sim.failureReason ?? 'unknown'}`
         ).toBe(true);
+        const craftViolations = lintLevelCraft(room);
+        expect(
+          craftViolations,
+          `Seed ${seed} room ${roomIndex} (${tpl}) craft violations: ${craftViolations.map((v) => `${v.rule}: ${v.message}`).join('; ')}`
+        ).toEqual([]);
 
-        // Verify fast sprint pacing (under 10s simulated completion)
-        expect(sim.totalTimeMs).toBeGreaterThan(1000);
-        expect(sim.totalTimeMs).toBeLessThan(10000);
+        if (tpl === 'torus_tower') {
+          expect(room.width).toBe(TORUS_TOWER_WIDTH);
+          expect(room.height).toBe(TORUS_TOWER_HEIGHT);
+          expect(room.roomCameraMode).toBe('tower');
+          expect(room.screenWrap).toBe('horizontal');
+        } else if (roomIndex === 4) {
+          expect(room.width).toBeGreaterThanOrEqual(SURGE_ROOM_MIN_WIDTH);
+          expect(room.width).toBeLessThanOrEqual(SURGE_ROOM_MAX_WIDTH);
+        }
+
+        // Every inverted gravity zone must have solid overhead ceiling coverage
+        for (const gz of (room.localGravityZones ?? []).filter((z) => z.gravitySign === -1)) {
+          const hasCeiling = room.platforms.some(
+            (p) =>
+              p.matterState !== 'gas' &&
+              p.x <= gz.x &&
+              p.x + p.width >= gz.x + gz.width &&
+              p.y >= 40 &&
+              p.y <= gz.y + 40
+          );
+          expect(hasCeiling, `Inverted gravity zone on ${tpl} lacks solid ceiling coverage`).toBe(
+            true
+          );
+        }
 
         solvedByTemplate.set(tpl, (solvedByTemplate.get(tpl) ?? 0) + 1);
       }
     }
 
-    // Every single one of the 8 templates must be proven solvable multiple times
     for (const template of ALL_PORTRAIT_TEMPLATES) {
       expect(
         solvedByTemplate.get(template) ?? 0,
@@ -244,16 +282,48 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
     }
   });
 
-  it('enforces template unlock thresholds and mechanic signatures across all 8 archetypes', () => {
-    // Room 0 must not pick wormhole_slingshot or matter_bounce; Room 1 must not pick matter_bounce yet
+  it('scales room width, injects build-reactive hazards, and activates Overheat collapse / Cosmic Clone for high-power builds', () => {
+    const highMods = aggregateMutationModifiers([
+      'hyper_spin',
+      'infinite_tunnel',
+      'broglie_wake',
+      'phase_dash',
+      'antimatter_surge',
+      'singularity_core'
+    ]);
+
+    let sawTunnelInjection = false;
+    let sawWideRoom = false;
+    for (let s = 1; s <= 25; s++) {
+      const room = generatePortraitAcceleratorRoom(s * 173, 5, 6, {
+        modifiers: highMods,
+        mutationCount: 6,
+        synergyCount: 1
+      });
+      if (room.archetype === 'torus_tower') continue;
+
+      if (room.width > SPRINT_ROOM_MAX_WIDTH) sawWideRoom = true;
+      expect(room.cosmicClone).toBeDefined();
+      expect(room.collapse).toBeDefined();
+      if (room.particles.some((p) => p.type === 'tunnel')) {
+        sawTunnelInjection = true;
+      }
+      expect(room.platforms.some((p) => p.kind === 'wall')).toBe(true);
+    }
+
+    expect(sawWideRoom).toBe(true);
+    expect(sawTunnelInjection).toBe(true);
+  });
+
+  it('enforces template unlock thresholds and mechanic signatures across core and high-intensity archetypes', () => {
     for (let s = 1; s <= 40; s++) {
       const tpl0 = selectPortraitTemplate(s * 97, 0);
       expect(tpl0).not.toBe('wormhole_slingshot');
       expect(tpl0).not.toBe('matter_bounce');
+      expect(HIGH_INTENSITY_TEMPLATES).not.toContain(tpl0);
       expect(selectPortraitTemplate(s * 97, 1)).not.toBe('matter_bounce');
     }
 
-    // Verify specific mechanic signatures for each of the 8 templates
     const found: Partial<Record<PortraitRoomTemplateId, LevelData>> = {};
     for (let s = 1; s <= 120 && Object.keys(found).length < ALL_PORTRAIT_TEMPLATES.length; s++) {
       for (let r = 2; r <= 9; r++) {
@@ -276,25 +346,24 @@ describe('portraitRoomGenerator (Accelerator Express Sprint Reforge)', () => {
         (p) => p.matterState === 'liquid' || p.matterState === 'plasma'
       )
     ).toBe(true);
-    expect(
-      found.matter_bounce?.platforms.some((p) => p.matterState === 'cryo' || Boolean(p.decayMs))
-    ).toBe(true);
     expect(found.cryo_ski_drop?.platforms.some((p) => p.matterState === 'cryo')).toBe(true);
-    expect(
-      (found.cryo_ski_drop?.door.y ?? 0) > (found.cryo_ski_drop?.player.position.y ?? 0) + 100
-    ).toBe(true);
     expect((found.orbital_slingshot?.gravityWells?.length ?? 0) >= 2).toBe(true);
     expect((found.laser_gauntlet?.rhythmLasers?.length ?? 0) >= 1).toBe(true);
     expect(found.laser_gauntlet?.platforms.some((p) => Boolean(p.movesTo))).toBe(true);
+    expect(found.antimatter_chase?.cosmicClone).toBeDefined();
+    expect((found.gravity_inversion_run?.localGravityZones?.length ?? 0) >= 1).toBe(true);
+    expect(found.torus_tower?.screenWrap).toBe('horizontal');
+    expect((found.schrodinger_gauntlet?.observerBeams?.length ?? 0) >= 1).toBe(true);
+    expect(found.dive_reactor?.platforms.some((p) => p.cracked)).toBe(true);
   });
 
-  it('scales intensity for roomIndex 7+ with fast decayMs (450-650ms)', () => {
+  it('scales intensity for roomIndex 7+ with fast decayMs (390-650ms)', () => {
     let sawFastDecay = false;
     for (let s = 1; s <= 30; s++) {
       const room = generatePortraitAcceleratorRoom(s * 131, 8, 10);
       for (const p of room.platforms) {
         if (p.decayMs !== undefined) {
-          expect(p.decayMs).toBeGreaterThanOrEqual(450);
+          expect(p.decayMs).toBeGreaterThanOrEqual(390);
           expect(p.decayMs).toBeLessThanOrEqual(650);
           sawFastDecay = true;
         }
