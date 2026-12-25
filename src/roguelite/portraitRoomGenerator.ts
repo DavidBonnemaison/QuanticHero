@@ -536,33 +536,33 @@ function buildTorusTowerRoom(
   const decayMult = modifiers.decaySpeedMultiplier ?? 1;
 
   const platforms: Platform[] = [
-    { x: 40, y: 1000, width: 220, height: 26 },
+    { x: 35, y: 1000, width: 210, height: 26 },
     {
-      x: 315,
+      x: 365,
       y: 902,
       width: 175,
       height: 22,
       decayMs: getDecayDurationMs(tier, rng, decayMult)
     },
-    { x: 95, y: 806, width: 175, height: 22, matterState: 'cryo' },
+    { x: 75, y: 806, width: 175, height: 22, matterState: 'cryo' },
     {
-      x: 330,
+      x: 365,
       y: 710,
       width: 175,
       height: 22,
       decayMs: tier >= 2 ? getDecayDurationMs(tier, rng, decayMult) : undefined
     },
-    { x: 110, y: 614, width: 175, height: 22, matterState: 'plasma' },
-    { x: 310, y: 506, width: 180, height: 22 },
+    { x: 75, y: 614, width: 175, height: 22, matterState: 'plasma' },
+    { x: 365, y: 506, width: 175, height: 22 },
     {
-      x: 95,
+      x: 75,
       y: 410,
       width: 175,
       height: 22,
       decayMs: getDecayDurationMs(tier, rng, decayMult)
     },
-    { x: 330, y: 314, width: 175, height: 22, matterState: 'cryo' },
-    { x: 140, y: 218, width: 260, height: 26 },
+    { x: 365, y: 314, width: 175, height: 22, matterState: 'cryo' },
+    { x: 40, y: 218, width: 230, height: 26 },
     // Neon kick wall on the right side for fast vertical wall-bounces
     { x: 582, y: 420, width: 20, height: 340, kind: 'wall' },
     { x: 18, y: 260, width: 20, height: 260, kind: 'wall' }
@@ -571,7 +571,7 @@ function buildTorusTowerRoom(
   const rhythmLasers: RhythmLaser[] = [
     {
       id: `acc_tw_a_${safeRoom}`,
-      x: 278,
+      x: 300,
       y: 760,
       width: 14,
       height: 140,
@@ -580,7 +580,7 @@ function buildTorusTowerRoom(
     },
     {
       id: `acc_tw_b_${safeRoom}`,
-      x: 295,
+      x: 300,
       y: 364,
       width: 14,
       height: 140,
@@ -604,7 +604,7 @@ function buildTorusTowerRoom(
   }
 
   const playerSpawn = { x: 120, y: 968 };
-  const door = { x: 260, y: 186 };
+  const door = { x: 135, y: 186 };
   const parTimeMs = Math.max(5800, 9600 - tier * 400);
 
   return {

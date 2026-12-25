@@ -238,23 +238,24 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       'Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!'
     ],
     player: { position: { x: 105, y: 1308 } },
-    door: { x: 525, y: 319 },
-    checkpoints: [{ x: 105, y: 728 }],
+    door: { x: 545, y: 314 },
+    checkpoints: [{ x: 96, y: 728 }],
     platforms: [
-      // Ground & launch step centered in lower shaft
+      // Ground floor — unobstructed 108px tall doorway directly into the lower chimney
       { x: 0, y: 1340, width: 600, height: 26 },
-      { x: 245, y: 1245, width: 120, height: 20 },
-      // Lower Neon Chimney (155px inner gap: x=227..382), left wall flush up to checkpoint terrace
-      { x: 205, y: 784, width: 22, height: 461, kind: 'wall' },
-      { x: 382, y: 740, width: 22, height: 600, kind: 'wall' },
-      // Mid Checkpoint Terrace flush with lower left wall (no overhanging lip)
-      { x: 0, y: 760, width: 227, height: 24 },
-      // Upper Offset Chimney (155px inner gap: x=177..332), forgiving 80px entry clearance
-      { x: 155, y: 180, width: 22, height: 500, kind: 'wall' },
-      { x: 332, y: 275, width: 22, height: 445, kind: 'wall' },
-      // Summit Portal Deck + gentle backstop wall (drops cleanly onto portal)
-      { x: 354, y: 275, width: 210, height: 24 },
-      { x: 564, y: 150, width: 24, height: 149 }
+      // Flush 14px launch dais seated directly on the ground inside the shaft (no floating gap)
+      { x: 248, y: 1326, width: 120, height: 14 },
+      // Lower Neon Chimney (172px inner gap: x=222..394), 108px tall doorway (y=1232..1340)
+      { x: 200, y: 784, width: 22, height: 448, kind: 'wall' },
+      { x: 394, y: 740, width: 22, height: 600, kind: 'wall' },
+      // Mid Checkpoint Terrace flush with lower left wall (zero overhanging lip)
+      { x: 0, y: 760, width: 222, height: 24 },
+      // Upper Offset Chimney (172px inner gap: x=192..364), generous 140px entry clearance
+      { x: 170, y: 150, width: 22, height: 470, kind: 'wall' },
+      { x: 364, y: 270, width: 22, height: 410, kind: 'wall' },
+      // Summit Portal Deck + backstop wall
+      { x: 386, y: 270, width: 190, height: 24 },
+      { x: 576, y: 120, width: 24, height: 174 }
     ],
     spikes: [{ x: 0, y: 1424, width: 600, height: 16 }],
     particles: [],

@@ -10,7 +10,7 @@
   "roomCameraMode": "follow",
   "archetype": "roentgenium_mirror_rhythm",
   "explanations": [
-    "Ki — Symmetrical BPM laser ballet: every beat cuts identically through Alpha’s and Beta’s lanes!",
+    "Ki — Symmetrical BPM laser ballet with a magnetic tether linking Alpha’s and Beta’s lanes!",
     "Lock into the musical pulse so both twins clear three mirrored laser gates together."
   ],
   "player": {
@@ -32,6 +32,8 @@
   "entanglement": {
     "mode": "mirror_x",
     "portalMode": "dual",
+    "tetherPhysical": true,
+    "tetherMaxLength": 560,
     "betaSpawn": {
       "x": 2495,
       "y": 608
@@ -41,6 +43,26 @@
       "y": 450
     }
   },
+  "tetherPylons": [
+    {
+      "x": 760,
+      "y": 380,
+      "radius": 18,
+      "maxLength": 560
+    },
+    {
+      "x": 1300,
+      "y": 380,
+      "radius": 18,
+      "maxLength": 560
+    },
+    {
+      "x": 1840,
+      "y": 380,
+      "radius": 18,
+      "maxLength": 560
+    }
+  ],
   "platforms": [
     {
       "x": 40,

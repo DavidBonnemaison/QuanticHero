@@ -29,6 +29,16 @@
       "y": 508
     }
   ],
+  "localGravityZones": [
+    {
+      "x": 1180,
+      "y": 200,
+      "width": 260,
+      "height": 260,
+      "gravitySign": -1,
+      "gravityScale": 0.9
+    }
+  ],
   "platforms": [
     {
       "x": 40,
@@ -80,6 +90,12 @@
       "y": 300,
       "width": 280,
       "height": 26
+    },
+    {
+      "x": 1160,
+      "y": 190,
+      "width": 300,
+      "height": 22
     }
   ],
   "directionalBumpers": [

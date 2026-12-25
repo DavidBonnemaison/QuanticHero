@@ -45,7 +45,7 @@
       "Ki — Step into the glowing vertical chimney and let neon wall-kicks launch you skyward.",
       "Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!"
     ],
-    "authorTime": 10133,
+    "authorTime": 11433,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Neon Wall Chimney",
@@ -1266,7 +1266,7 @@
       "Ten — The metronome turns vertical: scale the crumbling spire between pulsing lasers.",
       "Reach the mid-tower checkpoint safely, then dash across the top Cryo sprint!"
     ],
-    "authorTime": 12517,
+    "authorTime": 12483,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Rhythm Spire",
@@ -1988,15 +1988,15 @@
     "antiHue": "#06b6d4",
     "explanations": [
       "Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.",
-      "Wrap horizontally across the tower edges or surf the upper Cryo quantum ledges to the peak!"
+      "Bounce off the checkpoint neon wall to flip phase and surf the upper Cryo ledges!"
     ],
-    "authorTime": 11867,
+    "authorTime": 11083,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Rotating Observer Tower",
       "hintSteps": [
         "Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically",
-        "Time each climb step or wrap horizontally across the edges as beams lock the stairs!"
+        "Kick off the mid-tower neon wall to flip phase from Cyan to Magenta and reach the peak!"
       ]
     },
     "parJumps": 11,
@@ -2013,7 +2013,7 @@
       "Ketsu — Observe quantum bridges ahead of your antimatter clone and fire through a wormhole!",
       "Three sweeping beams keep shifting the spikes — dive the liquid basin to leap high over danger!"
     ],
-    "authorTime": 12950,
+    "authorTime": 10033,
     "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -2101,10 +2101,10 @@
     "hue": "#0b2426",
     "antiHue": "#2dd4bf",
     "explanations": [
-      "Ki — Dilate spacetime against collapse jaws, curved gravity wells, and inverted relativity!",
-      "Keep low after the Plasma springboard and ride the ceiling gravity pocket toward the portal."
+      "Ki — Dilate spacetime against collapse jaws, 240 ms decays, and a curved gravity well!",
+      "Keep low after the Plasma springboard so the descending top jaw never clips you."
     ],
-    "authorTime": 9367,
+    "authorTime": 10283,
     "parJumps": 7,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -2117,9 +2117,9 @@
     "antiHue": "#c084fc",
     "explanations": [
       "Shō — Temporal Surf: record a jump arc in Loop 1, then press [⚡] (⟲) to surf your own Echo!",
-      "Wall-bounces flip Cyan/Magenta phase across Fermium’s decaying ledges and bumpers!"
+      "Or chain full-speed bumper launches, decaying ledges, and plunges across Fermium!"
     ],
-    "authorTime": 9017,
+    "authorTime": 10933,
     "parJumps": 8,
     "isSignature": true,
     "roomCameraMode": "follow"
@@ -2329,7 +2329,7 @@
     "hue": "#241a06",
     "antiHue": "#f59e0b",
     "explanations": [
-      "Ki — Symmetrical BPM laser ballet: every beat cuts identically through Alpha’s and Beta’s lanes!",
+      "Ki — Symmetrical BPM laser ballet with a magnetic tether linking Alpha’s and Beta’s lanes!",
       "Lock into the musical pulse so both twins clear three mirrored laser gates together."
     ],
     "authorTime": 4217,
@@ -2367,7 +2367,7 @@
     "hue": "#160d2b",
     "antiHue": "#818cf8",
     "explanations": [
-      "Ten — Central parity meets phase shifts, a physical tether, and twin 1-beat laser pulses!",
+      "Ten — Central parity meets alternating Cyan/Magenta phase shifts and twin 1-beat laser pulses!",
       "One phase tap switches Alpha’s and Beta’s bridges at the exact same beat."
     ],
     "authorTime": 9967,

@@ -208,25 +208,25 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     ],
     player: { position: { x: 105, y: 1128 } },
     door: { x: 120, y: 210 },
-    checkpoints: [{ x: 110, y: 668 }],
+    checkpoints: [{ x: 485, y: 668 }],
     platforms: [
-      p(40, 1160, 200, { height: 26 }),
-      p(280, 1068, 175, { decayMs: 1100 }),
-      p(105, 976, 170, { decayMs: 1050 }),
-      p(325, 884, 175, { decayMs: 1050 }),
-      p(135, 792, 175, { decayMs: 1000 }),
-      p(40, 700, 215, { height: 24, matterState: 'cryo' }),
-      p(285, 608, 175, { decayMs: 1000 }),
-      p(105, 516, 170, { decayMs: 980 }),
-      p(325, 424, 175, { decayMs: 960 }),
-      p(135, 332, 175, { decayMs: 950 }),
-      p(40, 240, 225, { height: 26 })
+      p(30, 1160, 190, { height: 26 }),
+      p(360, 1068, 180, { decayMs: 1100 }),
+      p(80, 976, 175, { decayMs: 1050 }),
+      p(365, 884, 180, { decayMs: 1050 }),
+      p(100, 792, 175, { decayMs: 1000 }),
+      p(370, 700, 215, { height: 24, matterState: 'cryo' }),
+      p(90, 608, 175, { decayMs: 1000 }),
+      p(370, 516, 175, { decayMs: 980 }),
+      p(90, 424, 175, { decayMs: 960 }),
+      p(370, 332, 175, { decayMs: 950 }),
+      p(35, 240, 230, { height: 26 })
     ],
     rhythmLasers: [
-      { id: 'la_1', x: 268, y: 928, width: 14, height: 140, periodBeats: 4, activeBeats: [0] },
-      { id: 'la_2', x: 308, y: 744, width: 14, height: 140, periodBeats: 4, activeBeats: [2] },
-      { id: 'la_3', x: 268, y: 468, width: 14, height: 140, periodBeats: 4, activeBeats: [0] },
-      { id: 'la_4', x: 235, y: 120, width: 14, height: 120, periodBeats: 4, activeBeats: [2] }
+      { id: 'la_1', x: 310, y: 928, width: 14, height: 140, periodBeats: 4, activeBeats: [0] },
+      { id: 'la_2', x: 310, y: 744, width: 14, height: 140, periodBeats: 4, activeBeats: [2] },
+      { id: 'la_3', x: 310, y: 468, width: 14, height: 140, periodBeats: 4, activeBeats: [0] },
+      { id: 'la_4', x: 310, y: 200, width: 14, height: 120, periodBeats: 4, activeBeats: [2] }
     ],
     spikes: [floor(620, 1240)],
     particles: [],
@@ -1135,7 +1135,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       }
     ],
     rhythmLasers: [
-      { id: 'ta_1', x: 505, y: 255, width: 14, height: 170, periodBeats: 4, activeBeats: [0] }
+      { id: 'ta_1', x: 468, y: 255, width: 14, height: 170, periodBeats: 4, activeBeats: [0] }
     ],
     spikes: [floor(660, 720)],
     particles: [],
