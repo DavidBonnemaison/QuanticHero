@@ -1097,7 +1097,12 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
             return;
           }
           if (hero.isFocused || this.heroes.length <= 1) {
-            gameEvents.emit('hero:death', { remaining: 0, entangledCollapse: this.isEntangled });
+            gameEvents.emit('hero:death', {
+              remaining: 0,
+              entangledCollapse: this.isEntangled,
+              x: hero.x,
+              y: hero.y
+            });
             this.quickRespawn({ x: hero.x, y: hero.y });
             return;
           }

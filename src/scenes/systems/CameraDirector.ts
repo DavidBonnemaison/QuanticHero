@@ -175,12 +175,15 @@ export class CameraDirector {
     }
   }
 
+  private betaPipEnteredAtMs: number | null = null;
+
   private drawBetaPipChamferFrame(
     g: Phaser.GameObjects.Graphics,
     pipX: number,
     pipY: number,
     pipW: number,
-    pipH: number
+    pipH: number,
+    dirAngleRad?: number
   ): void {
     const c = 4;
     g.clear?.();
@@ -188,17 +191,14 @@ export class CameraDirector {
     g.fillStyle?.(SHADOW_TINT, 0.16);
     g.fillRect?.(pipX + 3, pipY + 4, pipW, pipH);
 
-    // 3 px chamfered #F6F3EC outer rim + #7E4E88 border
-    g.lineStyle?.(3, IVORY_CARD_HEX, 0.98);
-    g.strokeRect?.(pipX - 1.5, pipY - 1.5, pipW + 3, pipH + 3);
-
-    g.lineStyle?.(3, PLUM_BETA_HEX, 0.96);
+    // Single crisp 3 px chamfered #F6F3EC outer rim + #7E4E88 plum border
     if (
       typeof g.beginPath === 'function' &&
       typeof g.moveTo === 'function' &&
       typeof g.lineTo === 'function' &&
       typeof g.strokePath === 'function'
     ) {
+      g.lineStyle?.(4, IVORY_CARD_HEX, 0.98);
       g.beginPath();
       g.moveTo(pipX + c, pipY);
       g.lineTo(pipX + pipW - c, pipY);
@@ -210,7 +210,50 @@ export class CameraDirector {
       g.lineTo(pipX, pipY + c);
       g.closePath?.();
       g.strokePath();
+
+      g.lineStyle?.(2.5, PLUM_BETA_HEX, 0.96);
+      g.beginPath();
+      g.moveTo(pipX + c, pipY);
+      g.lineTo(pipX + pipW - c, pipY);
+      g.lineTo(pipX + pipW, pipY + c);
+      g.lineTo(pipX + pipW, pipY + pipH - c);
+      g.lineTo(pipX + pipW - c, pipY + pipH);
+      g.lineTo(pipX + c, pipY + pipH);
+      g.lineTo(pipX, pipY + pipH - c);
+      g.lineTo(pipX, pipY + c);
+      g.closePath?.();
+      g.strokePath();
+
+      // Engraved micro-arrow on rim indicating direction of Beta relative to Alpha
+      if (dirAngleRad !== undefined && Number.isFinite(dirAngleRad)) {
+        const cx = pipX + pipW / 2;
+        const cy = pipY + pipH / 2;
+        const cos = Math.cos(dirAngleRad);
+        const sin = Math.sin(dirAngleRad);
+        const tx =
+          Math.abs(cos) > 0.001 ? (pipW / 2 + 5) / Math.abs(cos) : Number.POSITIVE_INFINITY;
+        const ty =
+          Math.abs(sin) > 0.001 ? (pipH / 2 + 5) / Math.abs(sin) : Number.POSITIVE_INFINITY;
+        const dist = Math.min(tx, ty);
+        const tipX = cx + cos * (dist + 5);
+        const tipY = cy + sin * (dist + 5);
+        const backX = cx + cos * (dist - 1);
+        const backY = cy + sin * (dist - 1);
+        const perpX = -sin * 4;
+        const perpY = cos * 4;
+        g.fillStyle?.(PLUM_BETA_HEX, 0.94);
+        if (typeof g.fillTriangle === 'function') {
+          g.fillTriangle(tipX, tipY, backX + perpX, backY + perpY, backX - perpX, backY - perpY);
+        } else {
+          g.beginPath();
+          g.moveTo(backX + perpX, backY + perpY);
+          g.lineTo(tipX, tipY);
+          g.lineTo(backX - perpX, backY - perpY);
+          g.strokePath();
+        }
+      }
     } else {
+      g.lineStyle?.(2.5, PLUM_BETA_HEX, 0.96);
       g.strokeRect?.(pipX, pipY, pipW, pipH);
     }
   }
@@ -219,8 +262,19 @@ export class CameraDirector {
     const ctx = this.ctx;
     const pipW = CameraDirector.BETA_PIP_WIDTH;
     const pipH = CameraDirector.BETA_PIP_HEIGHT;
-    const pipX = Math.max(8, viewW - pipW - CameraDirector.BETA_PIP_MARGIN_X);
+    const targetPipX = Math.max(8, viewW - pipW - CameraDirector.BETA_PIP_MARGIN_X);
     const pipY = CameraDirector.BETA_PIP_TOP_Y;
+    const nowMs = ctx.time?.now ?? 0;
+
+    if (!ctx.betaPipCamera) {
+      this.betaPipEnteredAtMs = nowMs;
+    }
+    const reduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
+    const enterElapsed =
+      this.betaPipEnteredAtMs === null ? 999 : Math.max(0, nowMs - this.betaPipEnteredAtMs);
+    const enterT = reduced ? 1 : Math.min(1, enterElapsed / 120);
+    const easedEnter = 1 - (1 - enterT) ** 3;
+    const pipX = targetPipX + (1 - easedEnter) * 28;
 
     if (!ctx.betaPipCamera && typeof ctx.cameras?.add === 'function') {
       const pipCam = ctx.cameras.add(pipX, pipY, pipW, pipH);
@@ -260,27 +314,11 @@ export class CameraDirector {
       ctx.betaPipCamera.centerOn?.(beta.x, beta.y);
     }
 
-    if (!ctx.betaPipFrame && typeof ctx.add?.rectangle === 'function') {
-      const frame = ctx.add.rectangle(
-        pipX + pipW / 2,
-        pipY + pipH / 2,
-        pipW,
-        pipH,
-        IVORY_CARD_HEX,
-        0
-      );
-      frame.setStrokeStyle?.(3, PLUM_BETA_HEX, 0.96);
-      frame.setScrollFactor?.(0);
-      frame.setDepth?.(105);
-      ctx.betaPipFrame = frame;
-      if (ctx.hudContainer) {
-        ctx.hudContainer.add(frame);
-      } else {
-        ctx.betaPipCamera?.ignore?.(frame);
-      }
-    } else if (ctx.betaPipFrame?.active) {
-      ctx.betaPipFrame.setPosition?.(pipX + pipW / 2, pipY + pipH / 2);
-    }
+    const alphaHero = ctx.heroes?.find?.((h) => !h.isBeta && h.active) ?? ctx.heroes?.[0];
+    const dirAngleRad =
+      alphaHero && alphaHero !== beta
+        ? Math.atan2(beta.y - alphaHero.y, beta.x - alphaHero.x)
+        : undefined;
 
     if (typeof ctx.add?.graphics === 'function') {
       if (!ctx.betaPipFrameGraphics) {
@@ -294,7 +332,8 @@ export class CameraDirector {
           ctx.betaPipCamera?.ignore?.(fg);
         }
       }
-      this.drawBetaPipChamferFrame(ctx.betaPipFrameGraphics, pipX, pipY, pipW, pipH);
+      ctx.betaPipFrameGraphics.setAlpha?.(easedEnter);
+      this.drawBetaPipChamferFrame(ctx.betaPipFrameGraphics, pipX, pipY, pipW, pipH, dirAngleRad);
     }
 
     if (!ctx.betaPipLabel && typeof ctx.add?.text === 'function') {
@@ -315,6 +354,7 @@ export class CameraDirector {
       }
     } else if (ctx.betaPipLabel?.active) {
       ctx.betaPipLabel.setPosition?.(pipX + 6, pipY + 4);
+      ctx.betaPipLabel.setAlpha?.(easedEnter);
     }
   }
 

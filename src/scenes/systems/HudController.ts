@@ -477,11 +477,20 @@ export class HudController {
     const pauseZone = ctx.add.zone(metrics.pauseX, metrics.pauseY, 44, 44);
     pauseZone.setScrollFactor?.(0);
     pauseZone.setInteractive({ useHandCursor: true });
+    const setPauseOffset = (dy: number, scale: number) => {
+      const m = this.getLayoutMetrics(ctx.cameras?.main?.width ?? camW);
+      pauseLabel.setPosition?.(m.pauseX, m.pauseY + dy);
+      pauseLabel.setScale?.(scale);
+    };
+    pauseZone.on('pointerover', () => setPauseOffset(-1, 1.04));
+    pauseZone.on('pointerout', () => setPauseOffset(0, 1));
+    pauseZone.on('pointerup', () => setPauseOffset(0, 1));
     pauseZone.on(
       'pointerdown',
       (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
         ctx.uiPointerConsumed = true;
         ev?.stopPropagation?.();
+        setPauseOffset(1.5, 0.92);
         this.togglePause();
       }
     );
@@ -645,11 +654,20 @@ export class HudController {
     const thumbRestartZone = ctx.add.zone(restartX, restartY, 52, 52);
     thumbRestartZone.setScrollFactor?.(0);
     thumbRestartZone.setInteractive({ useHandCursor: true });
+    const setRestartOffset = (dy: number, scale: number) => {
+      const liveH = ctx.cameras?.main?.height ?? camH;
+      thumbRestartLabel.setPosition?.(32, liveH - 54 + dy);
+      thumbRestartLabel.setScale?.(scale);
+    };
+    thumbRestartZone.on('pointerover', () => setRestartOffset(-1, 1.05));
+    thumbRestartZone.on('pointerout', () => setRestartOffset(0, 1));
+    thumbRestartZone.on('pointerup', () => setRestartOffset(0, 1));
     thumbRestartZone.on(
       'pointerdown',
       (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
         ctx.uiPointerConsumed = true;
         ev?.stopPropagation?.();
+        setRestartOffset(1.5, 0.9);
         if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
           ctx.quickRespawn(undefined, { fullRestart: true });
         }
@@ -679,11 +697,21 @@ export class HudController {
     const qaZone = ctx.add.zone(qaX, qaY, 56, 56);
     qaZone.setScrollFactor?.(0);
     qaZone.setInteractive({ useHandCursor: true });
+    const setQaOffset = (dy: number, scale: number) => {
+      const liveW = ctx.cameras?.main?.width ?? camW;
+      const liveH = ctx.cameras?.main?.height ?? camH;
+      qaLabel.setPosition?.(liveW - 32, liveH - 54 + dy);
+      qaLabel.setScale?.(scale);
+    };
+    qaZone.on('pointerover', () => setQaOffset(-1, 1.06));
+    qaZone.on('pointerout', () => setQaOffset(0, 1));
+    qaZone.on('pointerup', () => setQaOffset(0, 1));
     qaZone.on(
       'pointerdown',
       (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
         ctx.uiPointerConsumed = true;
         ev?.stopPropagation?.();
+        setQaOffset(1.5, 0.9);
         if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
           ctx.triggerQuantumAction?.();
         }
@@ -1153,19 +1181,19 @@ export class HudController {
     gfx.fillStyle(0x334155, 0.45);
     gfx.fillRect(trackX, topY, 3, trackH);
 
-    // Door / portal marker (gold)
+    // Door / portal marker (ochre)
     if (ctx.levelData.door) {
       const doorY = mapY(ctx.levelData.door.y);
-      gfx.fillStyle(0xfbbf24, 0.95);
+      gfx.fillStyle(0xd9a13b, 0.95);
       gfx.fillRect(trackX - 2, doorY - 2, 7, 4);
     }
 
-    // Checkpoint markers (cyan / emerald if active)
+    // Checkpoint markers (slate-cyan / sage if active)
     const checkpoints = ctx.levelData.checkpoints ?? [];
     checkpoints.forEach((cp, idx) => {
       const cpY = mapY(cp.y);
       const isActive = ctx.activeCheckpointIndex === idx;
-      gfx.fillStyle(isActive ? 0x34d399 : 0x38bdf8, 0.9);
+      gfx.fillStyle(isActive ? 0x2e8b6e : 0x52c4d6, 0.9);
       gfx.fillRect(trackX - 1, cpY - 1, 5, 3);
     });
 
@@ -1173,8 +1201,10 @@ export class HudController {
     const hero = ctx.heroes.find((h) => h.isFocused && h.active) || ctx.heroes[0];
     if (hero?.active) {
       const heroY = mapY(hero.y);
-      gfx.fillStyle(0x00e5ff, 1);
-      gfx.fillCircle(trackX + 1.5, heroY, 3.5);
+      gfx.fillStyle(0x2f3a4d, 1);
+      gfx.fillCircle(trackX + 1.5, heroY, 4.2);
+      gfx.fillStyle(0x52c4d6, 1);
+      gfx.fillCircle(trackX + 1.5, heroY, 2.8);
     }
   }
 
@@ -1256,13 +1286,14 @@ export class HudController {
       const ay = ctx.touchController.anchorY;
       const px = ctx.touchController.pointerX;
       const py = ctx.touchController.pointerY;
-      ctx.thumbRibbonGraphics.lineStyle(2, 0x00e5ff, 0.22);
+      ctx.thumbRibbonGraphics.lineStyle(2, 0x2f3a4d, 0.22);
       ctx.thumbRibbonGraphics.beginPath();
       ctx.thumbRibbonGraphics.moveTo(ax, ay);
       ctx.thumbRibbonGraphics.lineTo(px, py);
       ctx.thumbRibbonGraphics.strokePath();
-      ctx.thumbRibbonGraphics.fillStyle(0x00e5ff, 0.22);
+      ctx.thumbRibbonGraphics.fillStyle(0x52c4d6, 0.28);
       ctx.thumbRibbonGraphics.fillCircle(ax, ay, 4);
+      ctx.thumbRibbonGraphics.lineStyle(1.5, 0x2f3a4d, 0.28);
       ctx.thumbRibbonGraphics.strokeCircle(px, py, 7);
     }
   }

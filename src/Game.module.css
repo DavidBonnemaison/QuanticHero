@@ -7,6 +7,8 @@
   justify-content: center;
   background: var(--bg-deep, #f3efe6);
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
     env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   box-sizing: border-box;
@@ -17,12 +19,14 @@
   height: min(100%, 800px);
   position: relative;
   overflow: hidden;
+  touch-action: none;
 }
 
 .gameStage canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 @media (max-width: 768px) and (orientation: portrait) {

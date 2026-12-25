@@ -203,6 +203,18 @@ describe('CameraDirector', () => {
       setScrollFactor: vi.fn(),
       setDepth: vi.fn(),
       setPosition: vi.fn(),
+      setAlpha: vi.fn(),
+      clear: vi.fn(),
+      fillStyle: vi.fn(),
+      fillRect: vi.fn(),
+      lineStyle: vi.fn(),
+      strokeRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      strokePath: vi.fn(),
+      fillTriangle: vi.fn(),
       destroy: vi.fn()
     });
     const hudContainer = { add: vi.fn() };
@@ -221,6 +233,7 @@ describe('CameraDirector', () => {
     (ctx as unknown as { hudContainer: typeof hudContainer }).hudContainer = hudContainer;
     (ctx as unknown as { add: Record<string, ReturnType<typeof vi.fn>> }).add = {
       rectangle: vi.fn(() => makeHudObj()),
+      graphics: vi.fn(() => makeHudObj()),
       text: vi.fn(() => makeHudObj())
     };
     ctx.heroes[0].x = 190;
@@ -241,16 +254,18 @@ describe('CameraDirector', () => {
     expect(pipCam.setZoom).toHaveBeenCalledWith(0.42);
     expect(pipCam.ignore).toHaveBeenCalledWith(hudContainer);
     expect(pipCam.centerOn).toHaveBeenCalledWith(2361, 291);
-    expect(ctx.betaPipFrame).not.toBeNull();
+    expect(ctx.betaPipFrame ?? null).toBeNull();
+    expect(ctx.betaPipFrameGraphics).not.toBeNull();
     expect(ctx.betaPipLabel).not.toBeNull();
 
     // Resizing to a wide desktop viewport where both fit destroys the PiP camera cleanly
-    const frameRef = ctx.betaPipFrame;
+    const frameRef = ctx.betaPipFrameGraphics;
     const labelRef = ctx.betaPipLabel;
     director.handleResize({ width: 1600, height: 900 });
 
     expect(ctx.betaPipCamera).toBeNull();
-    expect(ctx.betaPipFrame).toBeNull();
+    expect(ctx.betaPipFrame ?? null).toBeNull();
+    expect(ctx.betaPipFrameGraphics ?? null).toBeNull();
     expect(ctx.betaPipLabel).toBeNull();
     expect(camMgr.remove).toHaveBeenCalledWith(pipCam);
     expect(frameRef?.destroy).toHaveBeenCalledTimes(1);

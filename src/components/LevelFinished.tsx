@@ -24,11 +24,13 @@ import ShareModal from './ShareModal';
 function TrajectoryPreview({
   level,
   ghostTrajectory,
-  reducedEffects
+  reducedEffects,
+  caption
 }: {
   level: LevelData | null | undefined;
   ghostTrajectory?: string;
   reducedEffects: boolean;
+  caption: string;
 }): React.ReactElement {
   const { pathD, startPt, endPt, rects } = useMemo(() => {
     const w = Math.max(1, level?.width || 800);
@@ -136,7 +138,7 @@ function TrajectoryPreview({
           </>
         )}
       </svg>
-      <div className={styles.trajectoryCaption}>RUN TRAJECTORY · SYNTHESIS COMPLETE</div>
+      <div className={styles.trajectoryCaption}>{caption}</div>
     </div>
   );
 }
@@ -453,7 +455,7 @@ export default function LevelFinished(): React.ReactElement {
       )}
 
       <div className={styles.specimenPlate}>
-        <div className={styles.plateEyebrow}>ELEMENT SYNTHESIZED</div>
+        <div className={styles.plateEyebrow}>{t.levelFinished.plateEyebrow}</div>
 
         {activeDuel && (
           <div
@@ -511,6 +513,7 @@ export default function LevelFinished(): React.ReactElement {
           level={resolvedLevelForObjectives}
           ghostTrajectory={lastRun?.ghostTrajectory || currentLevelScore.ghostTrajectory}
           reducedEffects={reducedEffects}
+          caption={t.levelFinished.trajectoryCaption}
         />
 
         {/* Telemetry & Brass Stars */}
@@ -544,7 +547,7 @@ export default function LevelFinished(): React.ReactElement {
 
         {coherentRun && (
           <div data-testid="coherent-run-badge" className={styles.coherentBadge}>
-            COHERENT RUN
+            {t.levelFinished.coherentRunBadge}
             {displayStyleScore !== undefined && displayStyleScore > 0
               ? ` • FLOW ${displayStyleScore}`
               : ''}

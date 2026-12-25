@@ -224,4 +224,21 @@ describe('JuiceController (Spec-03)', () => {
       headless.destroy();
     }).not.toThrow();
   });
+
+  it('anchors bursts to real event coordinates and uses Maquette Épurée colors', () => {
+    gameEvents.emit('pauli:blast', { hero1Id: 1, hero2Id: 2, x: 111, y: 222 });
+    controller.update(16);
+    expect(graphics.strokeCircle).toHaveBeenCalledWith(111, 222, expect.any(Number));
+    expect(graphics.lineStyle).toHaveBeenCalledWith(3, 0x7e4e88, expect.any(Number));
+    expect(JUICE_PRESETS['tunnel:use'].color).toBe(0x52c4d6);
+    expect(JUICE_PRESETS['hero:death'].color).toBe(0xc94b32);
+    expect(JUICE_PRESETS['bumper:hit'].color).toBe(0xd9a13b);
+
+    controller.reset();
+    graphics.strokeCircle.mockClear();
+    gameEvents.emit('hero:death', { remaining: 0, x: 55, y: 77 });
+    controller.update(16);
+    expect(graphics.strokeCircle).toHaveBeenCalledWith(55, 77, expect.any(Number));
+    expect(camera.flash).toHaveBeenLastCalledWith(80, 201, 75, 50, false);
+  });
 });

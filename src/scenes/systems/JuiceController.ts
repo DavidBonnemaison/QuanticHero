@@ -71,7 +71,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 140,
     axis: 'radial',
     particleCount: 14,
-    color: 0xf472b6,
+    color: 0x7e4e88,
     ringRadius: 56
   },
   'tunnel:use': {
@@ -80,7 +80,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'velocity',
     particleCount: 6,
-    color: 0x22d3ee,
+    color: 0x52c4d6,
     ringRadius: 0
   },
   'hero:wormhole': {
@@ -89,7 +89,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 90,
     axis: 'exit',
     particleCount: 8,
-    color: 0xa855f7,
+    color: 0x5d5499,
     ringRadius: 40
   },
   'platform:shatter': {
@@ -98,7 +98,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 120,
     axis: 'vertical',
     particleCount: 10,
-    color: 0xfbbf24,
+    color: 0xd9a13b,
     ringRadius: 0
   },
   'liquid:bounce': {
@@ -107,7 +107,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'vertical',
     particleCount: 8,
-    color: 0x38bdf8,
+    color: 0x2b7a9b,
     ringRadius: 0
   },
   'plasma:bounce': {
@@ -116,7 +116,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'vertical',
     particleCount: 8,
-    color: 0xf97316,
+    color: 0xe68a1e,
     ringRadius: 0
   },
   'hero:death': {
@@ -125,7 +125,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 150,
     axis: 'radial',
     particleCount: 12,
-    color: 0xf43f5e,
+    color: 0xc94b32,
     ringRadius: 48
   },
   'bumper:hit': {
@@ -134,7 +134,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'radial',
     particleCount: 8,
-    color: 0x34d399,
+    color: 0xd9a13b,
     ringRadius: 34
   }
 } as const satisfies Record<string, JuicePreset>;
@@ -175,13 +175,26 @@ export class JuiceController {
     }
   }
 
+  private resolveOrigin(payload?: { x?: number; y?: number }): { x: number; y: number } {
+    if (
+      payload &&
+      typeof payload.x === 'number' &&
+      Number.isFinite(payload.x) &&
+      typeof payload.y === 'number' &&
+      Number.isFinite(payload.y)
+    ) {
+      return { x: payload.x, y: payload.y };
+    }
+    return this.getDefaultOrigin();
+  }
+
   private subscribeEvents(): void {
     this.unsubEvents.push(
-      gameEvents.on('pauli:blast', () => {
-        this.applyPreset('pauli:blast', this.getDefaultOrigin());
+      gameEvents.on('pauli:blast', (payload) => {
+        this.applyPreset('pauli:blast', this.resolveOrigin(payload));
       }),
-      gameEvents.on('tunnel:use', () => {
-        this.applyPreset('tunnel:use', this.getDefaultOrigin());
+      gameEvents.on('tunnel:use', (payload) => {
+        this.applyPreset('tunnel:use', this.resolveOrigin(payload));
       }),
       gameEvents.on('hero:wormhole', ({ outX, outY }) => {
         this.applyPreset('hero:wormhole', { x: outX, y: outY });
@@ -201,8 +214,8 @@ export class JuiceController {
       gameEvents.on('platform:plasma_bounce', ({ x, y }) => {
         this.applyPreset('plasma:bounce', { x, y });
       }),
-      gameEvents.on('hero:death', () => {
-        this.applyPreset('hero:death', this.getDefaultOrigin());
+      gameEvents.on('hero:death', (payload) => {
+        this.applyPreset('hero:death', this.resolveOrigin(payload));
       }),
       gameEvents.on('bumper:hit', ({ x, y }) => {
         this.applyPreset('bumper:hit', { x, y });
@@ -247,7 +260,7 @@ export class JuiceController {
 
     if (key === 'hero:death' && this.camera && typeof this.camera.flash === 'function') {
       try {
-        this.camera.flash(90, 244, 63, 94, false);
+        this.camera.flash(80, 201, 75, 50, false);
       } catch {
         // safe fallback
       }

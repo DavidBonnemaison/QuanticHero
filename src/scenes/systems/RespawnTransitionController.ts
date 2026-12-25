@@ -281,7 +281,7 @@ export class RespawnTransitionController {
       ctx.lastSplitUpdateMs = 0;
       if (ctx.timerText?.active) {
         ctx.timerText.setText('00.00s');
-        ctx.timerText.setColor('#ffffff');
+        ctx.timerText.setColor('#1F2733');
       }
       if (ctx.splitDeltaText?.active) {
         ctx.splitDeltaText.setText('--');
@@ -324,7 +324,7 @@ export class RespawnTransitionController {
         onComplete: () => implosionRing.destroy()
       });
     }
-    ctx.cameras?.main?.flash?.(120, 0, 229, 255, false);
+    ctx.cameras?.main?.flash?.(95, 243, 239, 230, false);
 
     if (ctx.time?.delayedCall) {
       ctx.time.delayedCall(120, () => {
@@ -358,7 +358,12 @@ export class RespawnTransitionController {
     }
 
     if (ctx.isEntangled) {
-      gameEvents.emit('hero:death', { remaining: 0, entangledCollapse: true });
+      gameEvents.emit('hero:death', {
+        remaining: 0,
+        entangledCollapse: true,
+        x: deathPos.x,
+        y: deathPos.y
+      });
       if (ctx.acceleratorMode) {
         gameEvents.emit('accelerator:life_lost', { deathPos });
         return;
@@ -370,7 +375,7 @@ export class RespawnTransitionController {
 
     hero.destroy();
     ctx.heroes = ctx.heroes.filter((h) => h !== hero && h.active);
-    gameEvents.emit('hero:death', { remaining: ctx.heroes.length });
+    gameEvents.emit('hero:death', { remaining: ctx.heroes.length, x: deathPos.x, y: deathPos.y });
 
     if (ctx.heroes.length === 0) {
       if (ctx.acceleratorMode) {

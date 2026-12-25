@@ -1218,7 +1218,7 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
             hero.y = vertRes.exitY;
             syncBodyAfterTeleport(hero, 'y');
             hero.tunnelCharges--;
-            gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
+            gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, x: hero.x, y: hero.y });
             ctx.showRetroToast(
               getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.tunnelingLeft(
                 hero.tunnelCharges
@@ -1333,7 +1333,12 @@ export function setupLevelCollisions(ctx: GameSceneContext): void {
           if (ctx.acceleratorMode) {
             ctx.killHero(hero);
           } else {
-            gameEvents.emit('hero:death', { remaining: 0, entangledCollapse: ctx.isEntangled });
+            gameEvents.emit('hero:death', {
+              remaining: 0,
+              entangledCollapse: ctx.isEntangled,
+              x: hero.x,
+              y: hero.y
+            });
             ctx.quickRespawn({ x: hero.x, y: hero.y });
           }
         } else {

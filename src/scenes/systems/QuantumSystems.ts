@@ -1367,7 +1367,7 @@ export class QuantumSystems {
           hero.y = vertRes.exitY;
           syncBodyAfterTeleport(hero, 'y');
           hero.tunnelCharges--;
-          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
+          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, x: hero.x, y: hero.y });
           ctx.showRetroToast(
             getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.tunnelingLeft(
               hero.tunnelCharges
@@ -1396,7 +1396,7 @@ export class QuantumSystems {
           hero.x = result.exitX;
           syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
-          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
+          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, x: hero.x, y: hero.y });
           ctx.showRetroToast(
             getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.tunnelingLeft(
               hero.tunnelCharges
@@ -1420,7 +1420,12 @@ export class QuantumSystems {
           hero.x = edgeResult.exitX;
           syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
-          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, screenEdge: true });
+          gameEvents.emit('tunnel:use', {
+            remaining: hero.tunnelCharges,
+            screenEdge: true,
+            x: hero.x,
+            y: hero.y
+          });
           ctx.showRetroToast(
             getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.frameTunnelingLeft(
               hero.tunnelCharges
@@ -1492,7 +1497,12 @@ export class QuantumSystems {
         hB.setVelocityY(ev.impulseB.vy);
         hA.pauliGraceUntil = ev.newGraceUntil;
         hB.pauliGraceUntil = ev.newGraceUntil;
-        gameEvents.emit('pauli:blast', { hero1Id: hA.id, hero2Id: hB.id });
+        gameEvents.emit('pauli:blast', {
+          hero1Id: hA.id,
+          hero2Id: hB.id,
+          x: (hA.x + hB.x) * 0.5,
+          y: (hA.y + hB.y) * 0.5
+        });
         ctx.showRetroToast(
           getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.pauliBlast
         );
