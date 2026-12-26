@@ -13,7 +13,7 @@
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .specimenPlate {

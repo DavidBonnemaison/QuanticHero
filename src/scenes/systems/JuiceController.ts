@@ -392,6 +392,8 @@ export class JuiceController {
         maxLifeMs: extreme ? 240 : 180,
         gravity: 160,
         drag: 2.8,
+        angle: 0,
+        angularVel: 0,
         shape: 'diamond'
       });
     }

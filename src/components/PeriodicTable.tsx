@@ -926,15 +926,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
             </div>
           </div>
 
-          {previewEntry.item.cleared && previewGhostTrajectory && previewLevelData && (
-            <TrajectoryPreview
-              level={previewLevelData}
-              ghostTrajectory={previewGhostTrajectory}
-              reducedEffects={reducedEffects}
-              compact
-            />
-          )}
-
           <button
             type="button"
             className={styles.previewActionButton}
@@ -948,6 +939,15 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
           >
             {previewEntry.item.disabled ? pt.preview.locked : pt.preview.play}
           </button>
+
+          {previewEntry.item.cleared && previewGhostTrajectory && previewLevelData && (
+            <TrajectoryPreview
+              level={previewLevelData}
+              ghostTrajectory={previewGhostTrajectory}
+              reducedEffects={reducedEffects}
+              compact
+            />
+          )}
         </section>
       )}
     </div>

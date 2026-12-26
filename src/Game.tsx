@@ -169,7 +169,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
       window.removeEventListener('resize', handleViewportResize);
       window.removeEventListener('orientationchange', handleViewportResize);
       useGameStore.getState().setPendingDuelShare(null);
-      if (moleculeId || chronoId || schrodingerId || isDaily) {
+      if (chronoId || schrodingerId || isDaily) {
         useGameStore.getState().setSharedLevel(null);
       }
       if (gameRef.current) {

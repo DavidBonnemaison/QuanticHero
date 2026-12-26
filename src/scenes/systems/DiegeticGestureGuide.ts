@@ -35,7 +35,6 @@ export class DiegeticGestureGuide {
     const levelZ = Number(levelData.id);
     const hasQuantumMechanic = Boolean(
       levelData.platforms?.some((p) => Boolean(p.phase)) ||
-        (levelData.tunnelCharges ?? 0) > 0 ||
         levelData.particles?.some((p) => p.type === 'tunnel' || p.type === 'timeDilation')
     );
 

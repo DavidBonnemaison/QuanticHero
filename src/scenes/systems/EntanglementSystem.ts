@@ -249,7 +249,7 @@ export class EntanglementSystem {
     const beta = ctx.heroes.find((h) => h.isBeta);
     if (!alpha || !beta || !alpha.active || !beta.active) return;
 
-    const maxLen = Math.max(1, ctx.levelData.entanglement?.tetherLength ?? 360);
+    const maxLen = Math.max(1, ctx.levelData.entanglement?.tetherMaxLength ?? 360);
     const totalLen = ctx.hookedTetherPylon
       ? Math.hypot(ctx.hookedTetherPylon.x - alpha.x, ctx.hookedTetherPylon.y - alpha.y) +
         Math.hypot(beta.x - ctx.hookedTetherPylon.x, beta.y - ctx.hookedTetherPylon.y)

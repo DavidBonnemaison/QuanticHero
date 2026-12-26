@@ -1380,7 +1380,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         else if (!alphaHero) alphaHero = h;
       }
       if (alphaHero && betaHero) {
-        const maxLen = Math.max(1, this.levelData.entanglement?.tetherLength ?? 360);
+        const maxLen = Math.max(1, this.levelData.entanglement?.tetherMaxLength ?? 360);
         tetherTension = Math.min(
           1,
           Math.hypot(betaHero.x - alphaHero.x, betaHero.y - alphaHero.y) / maxLen

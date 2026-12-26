@@ -756,3 +756,11 @@
 .previewActionButton:active {
   transform: translate(2px, 2px);
 }
+
+@media (max-width: 560px) {
+  .previewActionButton {
+    width: 100%;
+    margin-left: 0;
+    text-align: center;
+  }
+}

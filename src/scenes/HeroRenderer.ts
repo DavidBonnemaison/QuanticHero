@@ -161,6 +161,10 @@ export function computeHeroVisualState(
         | 'y'
         | 'idleMs'
         | 'ledgeBalanceDir'
+        | 'nearMissUntilMs'
+        | 'wetUntilMs'
+        | 'onCryo'
+        | 'enteredPortal'
       >
     >,
   timeMs: number,
