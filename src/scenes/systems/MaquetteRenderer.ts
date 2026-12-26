@@ -1493,6 +1493,8 @@ export function drawExtrudedBlock(
   opts: ExtrudedBlockOptions
 ): void {
   const e = Math.max(0, Math.min(1, opts.extrude ?? 1));
+  // Retracted phase block: the recessed cavity already reads as inactive; no dark residual bar.
+  if (opts.phase && e < 0.04) return;
   const w = Math.max(1, opts.width);
   const h = Math.max(1, opts.height);
   const bx = opts.x - 3 * e;

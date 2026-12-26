@@ -714,37 +714,11 @@ export class RespawnTransitionController {
     worldY: number,
     screenOverride?: { sx: number; sy: number }
   ): void {
-    const ctx = this.ctx;
-    if (isReducedMotionActive(useGameStore.getState().reducedEffects)) return;
-    if (typeof ctx.add?.graphics !== 'function' || typeof ctx.tweens?.add !== 'function') return;
-    const cam = ctx.cameras?.main;
-    const w = cam?.width ?? 800;
-    const h = cam?.height ?? 600;
-    const zoom = cam?.zoom ?? 1;
-    const originX = cam?.worldView?.x ?? cam?.scrollX ?? 0;
-    const originY = cam?.worldView?.y ?? cam?.scrollY ?? 0;
-    const rawSx = screenOverride ? screenOverride.sx : (worldX - originX) * zoom + (cam?.x ?? 0);
-    const rawSy = screenOverride ? screenOverride.sy : (worldY - originY) * zoom + (cam?.y ?? 0);
-    const sx = Phaser.Math.Clamp(rawSx, 0, w);
-    const sy = Phaser.Math.Clamp(rawSy, 0, h);
-    const iris = ctx.add.graphics();
-    iris.setScrollFactor?.(0);
-    iris.setDepth?.(180);
-    iris.setPosition?.(sx, sy);
-    const maxR = Math.hypot(w, h) * 0.72;
-    iris.lineStyle?.(mode === 'close' ? 26 : 18, 0xf3efe6, mode === 'close' ? 0.92 : 0.85);
-    iris.strokeCircle?.(0, 0, mode === 'close' ? maxR : 22);
-    iris.lineStyle?.(2.5, 0x52c4d6, 0.75);
-    iris.strokeCircle?.(0, 0, mode === 'close' ? maxR - 14 : 22);
-    ctx.tweens.add({
-      targets: iris,
-      scaleX: mode === 'close' ? 0.04 : maxR / 22,
-      scaleY: mode === 'close' ? 0.04 : maxR / 22,
-      alpha: mode === 'close' ? 1 : 0,
-      duration: mode === 'close' ? 200 : 220,
-      ease: mode === 'close' ? 'Cubic.easeIn' : 'Cubic.easeOut',
-      onComplete: () => iris.destroy?.()
-    });
+    // Disabled: the expanding ring overlay lingered on screen on mobile and obstructed play.
+    void mode;
+    void worldX;
+    void worldY;
+    void screenOverride;
   }
 
   public performLevelTransition(nextData: LevelData, nextNumber: number): void {
