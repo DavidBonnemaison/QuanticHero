@@ -12,11 +12,11 @@
   "discoveryBox": {
     "enabled": true,
     "mechanic": "Kinetic Momentum",
-    "hintSteps": ["Sprint & leap across neon ledges", "Skim Cryo ice to carry full speed"]
+    "hintSteps": ["Sprint & leap across alabaster ledges", "Skim Cryo ice to carry full speed"]
   },
   "explanations": [
-    "Sprint and leap into the glowing neon flow across Cryo terraces.",
-    "Vault the final steps and dive straight into the Hydrogen singularity!"
+    "Sprint and leap across calibrated alabaster and Cryo terraces to preserve momentum.",
+    "Vault the final steps and enter the Hydrogen aperture."
   ],
   "player": {
     "position": {

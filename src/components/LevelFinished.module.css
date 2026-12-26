@@ -10,7 +10,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 12px 12px 24px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   box-sizing: border-box;
   overflow-x: hidden;
 }
@@ -206,42 +207,6 @@
   bottom: 1px;
   width: 3px;
   transform: translateX(-50%);
-}
-
-.trajectoryTray {
-  background-color: var(--surface-cavity);
-  border: 1px solid rgba(31, 39, 51, 0.14);
-  border-radius: var(--radius-chamfer);
-  box-shadow: var(--shadow-inset-cavity);
-  padding: 6px 6px 4px;
-}
-
-.trajectorySvg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.trajectoryDraw {
-  stroke-dasharray: 600;
-  stroke-dashoffset: 600;
-  animation: traceLine 420ms var(--ease-crisp) 120ms forwards;
-}
-
-@keyframes traceLine {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.trajectoryCaption {
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  letter-spacing: 0.06em;
-  margin-top: 2px;
 }
 
 .scoresWrapper {

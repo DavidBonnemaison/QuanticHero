@@ -17,7 +17,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px
+    max(10px, env(safe-area-inset-left));
   min-height: 54px;
   background-color: var(--surface-card);
   border-bottom: 1px solid rgba(31, 39, 51, 0.2);
@@ -127,9 +128,11 @@
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.18);
   border-radius: var(--radius-tight);
-  padding: 2px 5px;
-  font-size: 12px;
-  line-height: 1.2;
+  padding: 3px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
 .gameStage {
@@ -137,6 +140,9 @@
   width: 100%;
   position: relative;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  background-color: var(--bg-alabaster);
 }
 
 .desktopOnly {
@@ -155,12 +161,27 @@
     display: inline;
   }
   .hudBar {
-    padding: 6px 8px;
+    padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px
+      max(8px, env(safe-area-inset-left));
     gap: 5px;
     min-height: 50px;
+    flex-wrap: wrap;
   }
   .mutationStrip .statChip {
     display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .hudBar {
+    row-gap: 4px;
+  }
+  .hudCenter {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
   }
 }
 
@@ -168,17 +189,18 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgba(243, 239, 230, 0.82);
+  background: rgba(243, 239, 230, 0.86);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   box-sizing: border-box;
 }
 
 .draftBackdrop {
   align-items: flex-end;
-  padding-bottom: 20px;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
 }
 
 .modalPanel {
@@ -324,6 +346,12 @@
   font-weight: 700;
 }
 
+@media (hover: none), (pointer: coarse), (max-width: 768px) {
+  .keyBadge {
+    display: none;
+  }
+}
+
 .rarityBadge {
   padding: 2px 6px;
   border-radius: var(--radius-tight);
@@ -388,46 +416,46 @@
 }
 
 .energyChip {
-  background-color: rgba(34, 211, 238, 0.16);
-  color: #0e7490;
-  border: 1px solid rgba(14, 116, 144, 0.45);
+  background-color: rgba(82, 196, 214, 0.2);
+  color: #166a7a;
+  border: 1px solid var(--color-cyan);
 }
 
 .chaosChip {
-  background-color: rgba(201, 75, 50, 0.18);
+  background-color: rgba(201, 75, 50, 0.16);
   color: #9f2912;
-  border: 1px solid rgba(201, 75, 50, 0.55);
+  border: 1px solid var(--color-danger);
 }
 
 .surgeRoomChip {
-  background-color: #d97706;
-  color: #ffffff;
-  border: 1px solid #92400e;
-  animation: synergyBreath 1.1s ease-in-out infinite;
+  background-color: var(--color-ochre);
+  color: var(--text-primary);
+  border: 1px solid #9e6e18;
+  animation: synergyBreath 1.4s ease-in-out infinite;
 }
 
 .parBonusBadge {
-  background-color: #0e7490;
-  color: #ffffff;
-  border: 1px solid #155e75;
+  background-color: var(--surface-slate);
+  color: var(--text-on-slate);
+  border: 1px solid var(--color-cyan);
 }
 
 .surgeHealBadge {
-  background-color: #15803d;
-  color: #ffffff;
-  border: 1px solid #166534;
+  background-color: var(--color-sage);
+  color: var(--text-on-slate);
+  border: 1px solid #226650;
 }
 
 .overclockBadge {
-  background-color: #b91c1c;
-  color: #ffffff;
-  border: 1px solid #7f1d1d;
+  background-color: var(--color-danger);
+  color: var(--text-on-slate);
+  border: 1px solid #8f301e;
   animation: synergyBreath 1.4s ease-in-out infinite;
 }
 
 .mutationCardOverclock {
-  border-color: #b91c1c;
-  box-shadow: 0 0 0 1px rgba(185, 28, 28, 0.35), var(--shadow-extrude-sm);
+  border-color: var(--color-danger);
+  box-shadow: 0 0 0 1px rgba(201, 75, 50, 0.35), var(--shadow-extrude-sm);
 }
 
 .cardIconName {
@@ -437,7 +465,10 @@
 }
 
 .arcadeIcon {
-  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-primary);
 }
 
 .cardName {
@@ -541,6 +572,9 @@
 }
 
 .summaryChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background-color: var(--surface-tile);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.18);
@@ -549,6 +583,10 @@
   font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
+}
+
+.summaryGlyph {
+  flex-shrink: 0;
 }
 
 .synergyChip {

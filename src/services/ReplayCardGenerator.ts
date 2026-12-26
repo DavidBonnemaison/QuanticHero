@@ -27,7 +27,7 @@ export interface ShareReplayCardOptions {
   filename?: string;
 }
 
-export type ShareReplayCardResult = 'shared' | 'downloaded';
+export type ShareReplayCardResult = 'shared' | 'downloaded' | 'cancelled';
 
 /**
  * Formats a run duration in milliseconds as MM:SS.CC (e.g., 7420 -> "00:07.42").
@@ -90,7 +90,7 @@ function getBadgeStyle(badge: string): { color: string; bg: string; border: stri
       border: '#2F3A4D'
     };
   }
-  if (upper.includes('DAILY')) {
+  if (upper.includes('DAILY') || upper.includes('ISOTOPE DU JOUR')) {
     return {
       color: '#1F2733',
       bg: '#D9A13B',
@@ -140,6 +140,14 @@ function drawBackground(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = '#F3EFE6';
   ctx.fillRect(0, 0, REPLAY_CARD_WIDTH, REPLAY_CARD_HEIGHT);
 
+  // Subtle deterministic paper grain flecks
+  ctx.fillStyle = 'rgba(38, 42, 54, 0.03)';
+  for (let i = 0; i < 420; i++) {
+    const gx = (i * 197 + 43) % REPLAY_CARD_WIDTH;
+    const gy = (i * 311 + 89) % REPLAY_CARD_HEIGHT;
+    ctx.fillRect(gx, gy, i % 3 === 0 ? 2 : 1, 1.5);
+  }
+
   // Subtle engraved double architectural border
   ctx.strokeStyle = '#2F3A4D';
   ctx.lineWidth = 4;
@@ -148,6 +156,23 @@ function drawBackground(ctx: CanvasRenderingContext2D): void {
   ctx.strokeStyle = '#DDD6C8';
   ctx.lineWidth = 2;
   ctx.strokeRect(50, 50, REPLAY_CARD_WIDTH - 100, REPLAY_CARD_HEIGHT - 100);
+
+  // Brass lithograph corner registration marks
+  ctx.strokeStyle = '#D9A13B';
+  ctx.lineWidth = 3;
+  const corners: Array<[number, number, number, number]> = [
+    [50, 50, 1, 1],
+    [REPLAY_CARD_WIDTH - 50, 50, -1, 1],
+    [50, REPLAY_CARD_HEIGHT - 50, 1, -1],
+    [REPLAY_CARD_WIDTH - 50, REPLAY_CARD_HEIGHT - 50, -1, -1]
+  ];
+  for (const [cx, cy, dx, dy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + dy * 28);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + dx * 28, cy);
+    ctx.stroke();
+  }
 
   // Soft engraved orbital watermark centered on the trajectory plate
   const centerX = REPLAY_CARD_WIDTH / 2;
@@ -167,6 +192,7 @@ function drawBackground(ctx: CanvasRenderingContext2D): void {
 
 function drawElementPlaque(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {
   const centerX = REPLAY_CARD_WIDTH / 2;
+  const t = getStrings(input.locale ?? 'en');
   const zLabel = resolveAtomicZLabel(input.level);
   const zNum = resolveAtomicNumber(input.level);
   const symbol = input.level.symbol || '?';
@@ -177,10 +203,16 @@ function drawElementPlaque(ctx: CanvasRenderingContext2D, input: ReplayCardInput
   ctx.font = 'bold 30px "Space Grotesk", "Inter", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('ELEMENT SYNTHESIZED', centerX, 108);
+  ctx.fillText(t.replayCard.elementSynthesized, centerX, 108);
 
   if (input.badge && input.badge.trim().length > 0) {
-    const badgeText = input.badge.trim().toUpperCase();
+    const rawBadge = input.badge.trim().toUpperCase();
+    const badgeText =
+      rawBadge === 'DAILY ISOTOPE'
+        ? t.replayCard.dailyIsotope
+        : rawBadge === 'DUEL VICTORY'
+          ? t.replayCard.duelVictory
+          : rawBadge;
     const style = getBadgeStyle(badgeText);
     const pillW = Math.min(460, Math.max(220, badgeText.length * 16 + 44));
     const pillH = 42;
@@ -221,7 +253,7 @@ function drawElementPlaque(ctx: CanvasRenderingContext2D, input: ReplayCardInput
   ctx.textAlign = 'center';
   ctx.fillText(zLabel, plaqueX + 83, plaqueY + 83);
 
-  // Symbol + atom name
+  // Symbol + atom name (clamped maxWidth for long element names)
   ctx.textAlign = 'left';
   ctx.fillStyle = '#1F2733';
   ctx.font = 'bold 74px "Space Grotesk", sans-serif';
@@ -229,7 +261,7 @@ function drawElementPlaque(ctx: CanvasRenderingContext2D, input: ReplayCardInput
 
   ctx.fillStyle = '#596270';
   ctx.font = 'bold 26px "Inter", sans-serif';
-  ctx.fillText(atomUpper, plaqueX + 172, plaqueY + 126);
+  ctx.fillText(atomUpper, plaqueX + 172, plaqueY + 126, plaqueW - 200);
 
   // Calibrated spectral emission ruler bar
   const rulerX = 88;
@@ -365,6 +397,7 @@ function drawMinimapAndTrajectory(ctx: CanvasRenderingContext2D, input: ReplayCa
 }
 
 function drawTelemetry(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {
+  const t = getStrings(input.locale ?? 'en');
   const cardX = 88;
   const cardY = 898;
   const cardW = REPLAY_CARD_WIDTH - 176;
@@ -385,7 +418,7 @@ function drawTelemetry(ctx: CanvasRenderingContext2D, input: ReplayCardInput): v
 
   ctx.fillStyle = '#596270';
   ctx.font = 'bold 20px "Inter", sans-serif';
-  ctx.fillText('TIME', cardX + 40, cardY + 118);
+  ctx.fillText(t.replayCard.time, cardX + 40, cardY + 118);
 
   // 3 flat geometric brass stars on right
   const starCount = input.medal === 'gold' ? 3 : input.medal === 'silver' ? 2 : 1;
@@ -404,14 +437,16 @@ function drawTelemetry(ctx: CanvasRenderingContext2D, input: ReplayCardInput): v
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Jumps + optional coherence tier badge
-  const jumpsStr = `${Math.max(0, Math.round(input.jumps))}J`;
+  // Single clean jumps metric + optional coherence tier badge
+  const jumpsVal = Math.max(0, Math.round(input.jumps));
+  const jumpsStr = `${jumpsVal}${t.replayCard.jumpSuffix}`;
   ctx.textAlign = 'left';
+  ctx.fillStyle = '#596270';
+  ctx.font = 'bold 20px "Inter", sans-serif';
+  ctx.fillText(t.replayCard.jumps, cardX + 36, cardY + 186);
   ctx.fillStyle = '#1F2733';
   ctx.font = 'bold 30px "JetBrains Mono", monospace';
-  ctx.fillText(`JUMPS: ${Math.max(0, Math.round(input.jumps))}`, cardX + 36, cardY + 186);
-  ctx.fillStyle = '#596270';
-  ctx.fillText(jumpsStr, cardX + 260, cardY + 186);
+  ctx.fillText(jumpsStr, cardX + 140, cardY + 186);
 
   if (input.coherenceTier) {
     const style = getCoherenceStyle(input.coherenceTier);
@@ -475,6 +510,7 @@ function drawQrCodeMiniature(
 }
 
 function drawFooter(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {
+  const t = getStrings(input.locale ?? 'en');
   const dividerY = 1152;
   ctx.beginPath();
   ctx.moveTo(88, dividerY);
@@ -491,7 +527,7 @@ function drawFooter(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void
 
   ctx.fillStyle = '#596270';
   ctx.font = 'bold 20px "JetBrains Mono", monospace';
-  ctx.fillText('ISOTOPE SPECIMEN CARD', 88, 1258);
+  ctx.fillText(t.replayCard.specimenCard, 88, 1258);
 
   if (input.shareUrl) {
     const qrSize = 112;
@@ -598,7 +634,7 @@ export async function shareReplayCard(
   const t = getStrings(locale);
   const shareText =
     options.text ??
-    `QUANTUM HERO — ${input.level.symbol} ${input.level.atom} • ${formatCardTime(input.timeMs)} • ${Math.max(0, Math.round(input.jumps))}J (${getMedalDisplayInfo(input.medal, locale).shortLabel})`;
+    `QUANTUM HERO — ${input.level.symbol} ${input.level.atom} • ${formatCardTime(input.timeMs)} • ${Math.max(0, Math.round(input.jumps))}${t.replayCard.jumpSuffix} (${getMedalDisplayInfo(input.medal, locale).shortLabel})`;
 
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     const canShareFiles =
@@ -615,7 +651,7 @@ export async function shareReplayCard(
         return 'shared';
       } catch (err) {
         if (err instanceof Error && err.name === 'AbortError') {
-          return 'shared';
+          return 'cancelled';
         }
         // Otherwise fall back cleanly to desktop download
       }

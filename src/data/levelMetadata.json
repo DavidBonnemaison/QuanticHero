@@ -6,14 +6,14 @@
     "hue": "#0a1128",
     "antiHue": "#e63946",
     "explanations": [
-      "Sprint and leap into the glowing neon flow across Cryo terraces.",
-      "Vault the final steps and dive straight into the Hydrogen singularity!"
+      "Sprint and leap across calibrated alabaster and Cryo terraces to preserve momentum.",
+      "Vault the final steps and enter the Hydrogen aperture."
     ],
     "authorTime": 7333,
     "discoveryBox": {
       "enabled": true,
       "mechanic": "Kinetic Momentum",
-      "hintSteps": ["Sprint & leap across neon ledges", "Skim Cryo ice to carry full speed"]
+      "hintSteps": ["Sprint & leap across alabaster ledges", "Skim Cryo ice to carry full speed"]
     },
     "parJumps": 6,
     "isSignature": true,
@@ -42,14 +42,17 @@
     "hue": "#20080e",
     "antiHue": "#ff4d6d",
     "explanations": [
-      "Ki — Step into the glowing vertical chimney and let neon wall-kicks launch you skyward.",
-      "Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!"
+      "Ki — Step into the vertical slate chimney and let wall-kicks launch you skyward.",
+      "Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft."
     ],
     "authorTime": 6483,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Neon Wall Chimney",
-      "hintSteps": ["Jump into a neon wall to auto-kick", "Zig-zag up both chimneys to the summit"]
+      "mechanic": "Wall-Kick Chimney",
+      "hintSteps": [
+        "Jump into a vertical slate wall to auto-kick",
+        "Zig-zag up both chimneys to the summit"
+      ]
     },
     "parJumps": 4,
     "isSignature": true,

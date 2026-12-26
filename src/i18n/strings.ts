@@ -142,9 +142,14 @@ export interface Strings {
     trajectoryCaption: string;
     plateEyebrow: string;
     coherentRunBadge: string;
+    patentPlateButton: string;
   };
   explanation: {
     gotIt: string;
+    patentPlateEyebrow: string;
+    plateCode: (z: number) => string;
+    backToResults: string;
+    mechanicCaption: (kind: string) => string;
   };
   hud: {
     restart: string;
@@ -214,6 +219,7 @@ export interface Strings {
     playLevel: string;
     bestLabel: (formatted: string) => string;
     notCleared: string;
+    difficultyLabel: (difficulty: string) => string;
     schrodingerTitle: string;
     schrodingerTag: string;
     schrodingerDesc: string;
@@ -239,6 +245,7 @@ export interface Strings {
     chooseMutationTitle: string;
     chooseMutationHint: string;
     keyHint: (idx: number) => string;
+    synergyBadge: string;
     synergyDetected: (name: string) => string;
     runOverTitle: string;
     newRecordBadge: string;
@@ -249,6 +256,9 @@ export interface Strings {
     synergiesSection: string;
     noMutations: string;
     downloadCard: string;
+    shareCard: string;
+    cardSharedToast: string;
+    cardDownloadedToast: string;
     copySummary: string;
     summaryCopied: string;
     newRun: string;
@@ -286,6 +296,26 @@ export interface Strings {
     copyLink: string;
     linkCopied: string;
     ghostIncluded: string;
+    closeLabel: string;
+    closeAria: string;
+    playChallenge: string;
+    qrGenerating: string;
+    qrHint: string;
+    duelUrlAria: string;
+    dailyBadge: (dateKey: string) => string;
+    shareTitleDuel: string;
+    shareTitleRevenge: string;
+    shareText: (name: string, timeStr: string) => string;
+  };
+  replayCard: {
+    elementSynthesized: string;
+    time: string;
+    jumps: string;
+    specimenCard: string;
+    acceleratorRecord: string;
+    dailyIsotope: string;
+    duelVictory: string;
+    jumpSuffix: string;
   };
 }
 
@@ -433,10 +463,15 @@ export const STRINGS: Record<Locale, Strings> = {
       objectivesProgress: (done, total) => `${done} / ${total}`,
       trajectoryCaption: 'RUN TRAJECTORY · SYNTHESIS COMPLETE',
       plateEyebrow: 'ELEMENT SYNTHESIZED',
-      coherentRunBadge: 'COHERENT RUN'
+      coherentRunBadge: 'COHERENT RUN',
+      patentPlateButton: 'Patent Plate'
     },
     explanation: {
-      gotIt: 'Got it'
+      gotIt: 'Got it',
+      patentPlateEyebrow: 'PATENT SPECIMEN PLATE',
+      plateCode: (z) => `PLATE Z=${z}`,
+      backToResults: 'Back',
+      mechanicCaption: (kind) => `FIG. 1 — ${kind.toUpperCase()}`
     },
     hud: {
       restart: '[RST]',
@@ -503,17 +538,18 @@ export const STRINGS: Record<Locale, Strings> = {
       chronoLoopTitle: 'CHRONO-LOOP',
       chronoLoopTag: 'CO-OP WITH YOUR PAST',
       chronoLoopDesc:
-        'Rewind time with [R] or [LOOP] to leave up to 3 physical echoes. Hold pressure plates, Ghost Surf on your past self, or trigger Temporal Pauli Blasts.',
+        'Rewind time with the Loop trigger to leave up to 3 physical echoes. Hold pressure plates, Ghost Surf on your past self, or trigger Temporal Pauli Blasts.',
       chronoCompletedCount: (done, total) => `${done} / ${total} CLEARED`,
       cycleLabel: (sec, maxEchoes) =>
         `${sec}s • ${maxEchoes} ${maxEchoes === 1 ? 'ECHO' : 'ECHOES'}`,
       playLevel: 'PLAY',
       bestLabel: (formatted) => `BEST ${formatted}`,
       notCleared: 'UNSOLVED',
+      difficultyLabel: (difficulty) => difficulty.toUpperCase(),
       schrodingerTitle: 'SCHRODINGER LABS',
       schrodingerTag: 'WAVEFUNCTION OBSERVER',
       schrodingerDesc:
-        'Superposed platforms and hazards collapse under direct observation ([E] / [SHIFT] / TAP) or sweeping observer beams.',
+        'Superposed platforms and hazards collapse under direct tap observation or sweeping observer beams.',
       schrodingerStatus: 'SECTOR 02 ONLINE — 6 EIGENSTATE CHAMBERS',
       schrodingerCompletedCount: (done, total) => `${done} / ${total} CLEARED`,
       observerSpecLabel: (superposedCount, beamCount) =>
@@ -525,7 +561,7 @@ export const STRINGS: Record<Locale, Strings> = {
       acceleratorDesc:
         'Chain rapid-fire micro-chambers from Z = 1 to 118+ with quantum mutations between rooms.',
       acceleratorStatus: 'SECTOR 03 ONLINE — ENDLESS FUSION SYNCHROTRON',
-      acceleratorAction: 'LAUNCH /ACCELERATOR',
+      acceleratorAction: 'ENTER ACCELERATOR',
       acceleratorBestRecord: (maxZ, symbol, rooms) =>
         `BEST Z = ${maxZ} (${symbol}) • ${rooms} ${rooms === 1 ? 'ROOM' : 'ROOMS'}`
     },
@@ -536,11 +572,12 @@ export const STRINGS: Record<Locale, Strings> = {
       livesLabel: 'QUANTA',
       mutationsLabel: (count) => `MUT ${count}`,
       synergiesLabel: (count) => `SYN ${count}`,
-      fusionHeader: (z, symbol, name) => `FUSION COMPLETE -> Z = ${z} (${symbol} · ${name})`,
+      fusionHeader: (z, symbol, name) => `FUSION COMPLETE → Z = ${z} (${symbol} · ${name})`,
       fusionSurgeBadge: 'PERIOD SURGE +2 Z',
       chooseMutationTitle: 'SELECT 1 QUANTUM MUTATION',
-      chooseMutationHint: 'PRESS [1] OR [2] / TAP A CARD FOR ZERO-CUT LAUNCH',
+      chooseMutationHint: 'TAP A CARD FOR ZERO-CUT LAUNCH',
       keyHint: (idx) => `[${idx}]`,
+      synergyBadge: 'SYNERGY !',
       synergyDetected: (name) => `SYNERGY: ${name}`,
       runOverTitle: 'BEAM COLLAPSED — RUN SUMMARY',
       newRecordBadge: '★ NEW RECORD ★',
@@ -551,6 +588,9 @@ export const STRINGS: Record<Locale, Strings> = {
       synergiesSection: 'UNLOCKED SYNERGIES',
       noMutations: 'NO MUTATIONS ACQUIRED',
       downloadCard: 'DOWNLOAD CARD',
+      shareCard: 'SHARE CARD',
+      cardSharedToast: 'Accelerator card shared!',
+      cardDownloadedToast: 'Accelerator card PNG downloaded!',
       copySummary: 'COPY SUMMARY',
       summaryCopied: 'SUMMARY COPIED!',
       newRun: 'NEW RUN',
@@ -584,15 +624,35 @@ export const STRINGS: Record<Locale, Strings> = {
       challengeFriend: 'Challenge a Friend',
       sendRevengeLink: 'SEND REVENGE LINK',
       rematch: 'Rematch',
-      modalTitleDuel: '=== GHOST TENNIS DUEL ===',
-      modalTitleRevenge: '=== SEND REVENGE LINK ===',
-      modalSubtitle: 'SEND THIS #DUEL LINK TO CHALLENGE A FRIEND',
+      modalTitleDuel: 'GHOST TENNIS DUEL',
+      modalTitleRevenge: 'SEND REVENGE LINK',
+      modalSubtitle: 'Send this duel link to challenge a friend',
       nicknameLabel: 'YOUR TAG',
       nicknamePlaceholder: 'ALPHA',
       shareNative: 'SHARE',
       copyLink: 'COPY LINK',
       linkCopied: '★ DUEL LINK COPIED TO CLIPBOARD! ★',
-      ghostIncluded: '★ YOUR GHOST TRAJECTORY IS ENCODED IN THIS LINK ★'
+      ghostIncluded: '★ YOUR GHOST TRAJECTORY IS ENCODED IN THIS LINK ★',
+      closeLabel: 'CLOSE',
+      closeAria: 'Close',
+      playChallenge: 'PLAY CHALLENGE ▶',
+      qrGenerating: 'GENERATING QR CODE...',
+      qrHint: 'SCAN WITH A SMARTPHONE CAMERA',
+      duelUrlAria: 'Duel URL',
+      dailyBadge: (dateKey) => `DAILY ISOTOPE ${dateKey}`,
+      shareTitleDuel: 'QuanticHero — Ghost Tennis Duel',
+      shareTitleRevenge: 'QuanticHero — Revenge Duel!',
+      shareText: (name, timeStr) => `Beat ${name}'s ${timeStr} ghost run in QuanticHero!`
+    },
+    replayCard: {
+      elementSynthesized: 'ELEMENT SYNTHESIZED',
+      time: 'TIME',
+      jumps: 'JUMPS',
+      specimenCard: 'ISOTOPE SPECIMEN CARD',
+      acceleratorRecord: 'ACCELERATOR RUN RECORD',
+      dailyIsotope: 'DAILY ISOTOPE',
+      duelVictory: 'DUEL VICTORY',
+      jumpSuffix: 'J'
     }
   },
   fr: {
@@ -739,10 +799,15 @@ export const STRINGS: Record<Locale, Strings> = {
       objectivesProgress: (done, total) => `${done} / ${total}`,
       trajectoryCaption: 'TRAJECTOIRE DU RUN · SYNTHÈSE TERMINÉE',
       plateEyebrow: 'ÉLÉMENT SYNTHÉTISÉ',
-      coherentRunBadge: 'RUN COHÉRENT'
+      coherentRunBadge: 'RUN COHÉRENT',
+      patentPlateButton: 'Planche de Brevet'
     },
     explanation: {
-      gotIt: 'Compris'
+      gotIt: 'Compris',
+      patentPlateEyebrow: 'PLANCHE DE BREVET',
+      plateCode: (z) => `PLANCHE Z=${z}`,
+      backToResults: 'Retour',
+      mechanicCaption: (kind) => `FIG. 1 — ${kind.toUpperCase()}`
     },
     hud: {
       restart: '[RST]',
@@ -809,17 +874,25 @@ export const STRINGS: Record<Locale, Strings> = {
       chronoLoopTitle: 'CHRONO-LOOP',
       chronoLoopTag: 'CO-OP AVEC TON PASSÉ',
       chronoLoopDesc:
-        'Rembobine avec [R] ou [BOUCLE] pour laisser jusqu’à 3 échos physiques. Maintiens les plaques, surfe sur ton passé ou déclenche la répulsion de Pauli temporelle.',
+        'Rembobine avec la commande Boucle pour laisser jusqu’à 3 échos physiques. Maintiens les plaques, surfe sur ton passé ou déclenche la répulsion de Pauli temporelle.',
       chronoCompletedCount: (done, total) => `${done} / ${total} RÉSOLUS`,
       cycleLabel: (sec, maxEchoes) =>
         `${sec}s • ${maxEchoes} ${maxEchoes === 1 ? 'ÉCHO' : 'ÉCHOS'}`,
       playLevel: 'JOUER',
       bestLabel: (formatted) => `RECORD ${formatted}`,
       notCleared: 'NON RÉSOLU',
+      difficultyLabel: (difficulty) => {
+        const lower = difficulty.toLowerCase();
+        if (lower === 'starter' || lower === 'easy') return 'INITIATION';
+        if (lower === 'standard' || lower === 'medium') return 'STANDARD';
+        if (lower === 'hard' || lower === 'expert') return 'EXPERT';
+        if (lower === 'master') return 'MAÎTRE';
+        return difficulty.toUpperCase();
+      },
       schrodingerTitle: 'LABOS SCHRODINGER',
       schrodingerTag: 'OBSERVATEUR QUANTIQUE',
       schrodingerDesc:
-        'Plateformes et piques en superposition : observer ([E] / [SHIFT] / TAP) ou un faisceau effondre la fonction d’onde dans l’état dominant.',
+        'Plateformes et piques en superposition : un tap d’observation ou un faisceau effondre la fonction d’onde dans l’état dominant.',
       schrodingerStatus: 'SECTEUR 02 ACTIF — 6 CHAMBRES D’ÉTATS PROPRES',
       schrodingerCompletedCount: (done, total) => `${done} / ${total} RÉSOLUS`,
       observerSpecLabel: (superposedCount, beamCount) =>
@@ -831,7 +904,7 @@ export const STRINGS: Record<Locale, Strings> = {
       acceleratorDesc:
         'Enchaîne des micro-salles nerveuses de Z = 1 à 118+ avec mutations quantiques entre chaque salle.',
       acceleratorStatus: 'SECTEUR 03 ACTIF — SYNCHROTRON DE FUSION INFINI',
-      acceleratorAction: 'OUVRIR /ACCELERATOR',
+      acceleratorAction: "LANCER L'ACCÉLÉRATEUR",
       acceleratorBestRecord: (maxZ, symbol, rooms) =>
         `RECORD Z = ${maxZ} (${symbol}) • ${rooms} ${rooms === 1 ? 'SALLE' : 'SALLES'}`
     },
@@ -842,11 +915,12 @@ export const STRINGS: Record<Locale, Strings> = {
       livesLabel: 'QUANTA',
       mutationsLabel: (count) => `MUT ${count}`,
       synergiesLabel: (count) => `SYN ${count}`,
-      fusionHeader: (z, symbol, name) => `FUSION RÉUSSIE -> Z = ${z} (${symbol} · ${name})`,
+      fusionHeader: (z, symbol, name) => `FUSION RÉUSSIE → Z = ${z} (${symbol} · ${name})`,
       fusionSurgeBadge: 'SAUT DE PÉRIODE +2 Z',
       chooseMutationTitle: 'CHOISIS 1 MUTATION QUANTIQUE',
-      chooseMutationHint: 'TOUCHE [1] OU [2] / TAP CARTE POUR ENCHAÎNER ZERO-CUT',
+      chooseMutationHint: 'TAPE UNE CARTE POUR ENCHAÎNER ZERO-CUT',
       keyHint: (idx) => `[${idx}]`,
+      synergyBadge: 'SYNERGIE !',
       synergyDetected: (name) => `SYNERGIE : ${name}`,
       runOverTitle: 'FAISCEAU EFFONDRÉ — RÉSUMÉ DU RUN',
       newRecordBadge: '★ NOUVEAU RECORD ★',
@@ -857,6 +931,9 @@ export const STRINGS: Record<Locale, Strings> = {
       synergiesSection: 'SYNERGIES DÉBLOQUÉES',
       noMutations: 'AUCUNE MUTATION ACQUISE',
       downloadCard: 'TÉLÉCHARGER CARTE',
+      shareCard: 'PARTAGER LA CARTE',
+      cardSharedToast: 'Carte accélérateur partagée !',
+      cardDownloadedToast: 'Carte accélérateur PNG téléchargée !',
       copySummary: 'COPIER RÉSUMÉ',
       summaryCopied: 'RÉSUMÉ COPIÉ !',
       newRun: 'NOUVEAU RUN',
@@ -891,15 +968,35 @@ export const STRINGS: Record<Locale, Strings> = {
       challengeFriend: 'Défier un ami',
       sendRevengeLink: 'ENVOYER LIEN REVANCHE',
       rematch: 'Revanche',
-      modalTitleDuel: '=== DUEL GHOST TENNIS ===',
-      modalTitleRevenge: '=== LIEN DE REVANCHE ===',
-      modalSubtitle: 'ENVOIE CE LIEN #DUEL POUR DÉFIER UN AMI',
+      modalTitleDuel: 'DUEL GHOST TENNIS',
+      modalTitleRevenge: 'LIEN DE REVANCHE',
+      modalSubtitle: 'Envoie ce lien de duel pour défier un ami',
       nicknameLabel: 'TON PSEUDO',
       nicknamePlaceholder: 'ALPHA',
       shareNative: 'PARTAGER',
       copyLink: 'COPIER LE LIEN',
       linkCopied: '★ LIEN DE DUEL COPIÉ ! ★',
-      ghostIncluded: '★ TA TRAJECTOIRE FANTÔME EST INCLUSE DANS CE LIEN ★'
+      ghostIncluded: '★ TA TRAJECTOIRE FANTÔME EST INCLUSE DANS CE LIEN ★',
+      closeLabel: 'FERMER',
+      closeAria: 'Fermer',
+      playChallenge: 'JOUER LE DÉFI ▶',
+      qrGenerating: 'GÉNÉRATION DU QR...',
+      qrHint: 'SCANNER AVEC UN SMARTPHONE',
+      duelUrlAria: 'Lien du duel',
+      dailyBadge: (dateKey) => `ISOTOPE DU JOUR ${dateKey}`,
+      shareTitleDuel: 'QuanticHero — Duel Ghost Tennis',
+      shareTitleRevenge: 'QuanticHero — Duel Revanche !',
+      shareText: (name, timeStr) => `Bats le run fantôme de ${name} (${timeStr}) sur QuanticHero !`
+    },
+    replayCard: {
+      elementSynthesized: 'ÉLÉMENT SYNTHÉTISÉ',
+      time: 'TEMPS',
+      jumps: 'SAUTS',
+      specimenCard: 'CARTE SPÉCIMEN ISOTOPE',
+      acceleratorRecord: 'ARCHIVE ACCÉLÉRATEUR',
+      dailyIsotope: 'ISOTOPE DU JOUR',
+      duelVictory: 'VICTOIRE DUEL',
+      jumpSuffix: 'S'
     }
   }
 };
