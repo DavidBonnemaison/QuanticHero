@@ -69,6 +69,8 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   public impactSquintRemainingMs = 0;
   public lastImpactStrength = 0;
   public wallSlideDir: -1 | 0 | 1 = 0;
+  public idleMs = 0;
+  public ledgeBalanceDir: -1 | 0 | 1 = 0;
   private lastWallSlideDustMs = Number.NEGATIVE_INFINITY;
   private squashVel = 0;
   private squashTargetNormal = 1;
@@ -583,7 +585,34 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         this.isDiving = false;
         this.lastDiveEndTimeMs = nowMs;
       }
+      if (Math.abs(this.body.velocity.x) < 12) {
+        this.idleMs += 16.6667;
+        const plat = this.lastLandedPlatform as {
+          x?: number;
+          width?: number;
+          displayWidth?: number;
+        } | null;
+        const platW = plat?.width ?? plat?.displayWidth ?? 0;
+        if (plat && typeof plat.x === 'number' && platW > 0) {
+          const leftEdge = plat.x - platW / 2;
+          const rightEdge = plat.x + platW / 2;
+          if (this.x - leftEdge < 6) {
+            this.ledgeBalanceDir = -1;
+          } else if (rightEdge - this.x < 6) {
+            this.ledgeBalanceDir = 1;
+          } else {
+            this.ledgeBalanceDir = 0;
+          }
+        } else {
+          this.ledgeBalanceDir = 0;
+        }
+      } else {
+        this.idleMs = 0;
+        this.ledgeBalanceDir = 0;
+      }
     } else {
+      this.idleMs = 0;
+      this.ledgeBalanceDir = 0;
       this.lastAirborneVy = this.body.velocity.y;
       this.lastLandedPlatform = null;
       this.onCryo = false;

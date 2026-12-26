@@ -532,6 +532,17 @@ export class HudController {
     levelIdText.setVisible(!hideTopHud);
     ctx.levelIdentifierText = levelIdText;
     ctx.hudContainer.add(levelIdText);
+    if (!hideTopHud && !useGameStore.getState().reducedEffects && ctx.tweens?.add) {
+      levelIdText.setY?.(33);
+      levelIdText.setAlpha?.(0);
+      ctx.tweens.add({
+        targets: levelIdText,
+        y: 25,
+        alpha: 1,
+        duration: 160,
+        ease: 'Cubic.easeOut'
+      });
+    }
 
     // Center telemetry row 1: Chrono (00.00s) + 3 colored objective chips
     ctx.timerText = ctx.add.text(metrics.centerLeft, 11, '00.00s', {
@@ -1284,21 +1295,42 @@ export class HudController {
   public updateThumbRibbon(): void {
     const ctx = this.ctx;
     if (!ctx.thumbRibbonGraphics) return;
-    ctx.thumbRibbonGraphics.clear();
-    if (ctx.touchController.isPointerDown && !useGameStore.getState().reducedEffects) {
-      const ax = ctx.touchController.anchorX;
-      const ay = ctx.touchController.anchorY;
-      const px = ctx.touchController.pointerX;
-      const py = ctx.touchController.pointerY;
-      ctx.thumbRibbonGraphics.lineStyle(2, 0x2f3a4d, 0.22);
-      ctx.thumbRibbonGraphics.beginPath();
-      ctx.thumbRibbonGraphics.moveTo(ax, ay);
-      ctx.thumbRibbonGraphics.lineTo(px, py);
-      ctx.thumbRibbonGraphics.strokePath();
-      ctx.thumbRibbonGraphics.fillStyle(0x52c4d6, 0.28);
-      ctx.thumbRibbonGraphics.fillCircle(ax, ay, 4);
-      ctx.thumbRibbonGraphics.lineStyle(1.5, 0x2f3a4d, 0.28);
-      ctx.thumbRibbonGraphics.strokeCircle(px, py, 7);
+    const g = ctx.thumbRibbonGraphics;
+    g.clear();
+    if (useGameStore.getState().reducedEffects) return;
+
+    const tc = ctx.touchController;
+    const now = typeof performance !== 'undefined' ? performance.now() : (ctx.time?.now ?? 0);
+    const fadeAge = tc.isPointerDown ? 0 : Math.max(0, now - tc.lastReleaseAtMs);
+    const fadeAlpha = tc.isPointerDown ? 1 : Math.max(0, 1 - fadeAge / 120);
+
+    if (fadeAlpha > 0.02) {
+      const ax = tc.anchorX;
+      const ay = tc.anchorY;
+      const px = tc.isPointerDown ? tc.pointerX : tc.lastReleaseX;
+      const py = tc.isPointerDown ? tc.pointerY : tc.lastReleaseY;
+      g.lineStyle(2, 0x2f3a4d, 0.22 * fadeAlpha);
+      g.beginPath();
+      g.moveTo(ax, ay);
+      g.lineTo(px, py);
+      g.strokePath();
+      g.fillStyle(0x52c4d6, 0.28 * fadeAlpha);
+      g.fillCircle(ax, ay, 4);
+      g.lineStyle(1.5, 0x2f3a4d, 0.28 * fadeAlpha);
+      g.strokeCircle(px, py, 7 + (1 - fadeAlpha) * 6);
+    }
+
+    const upAge = now - tc.lastFlickUpAtMs;
+    if (upAge >= 0 && upAge < 160) {
+      const t = upAge / 160;
+      g.lineStyle(2 * (1 - t * 0.5), 0x52c4d6, (1 - t) * 0.65);
+      g.strokeCircle(tc.lastFlickX, tc.lastFlickY, 8 + t * 20);
+    }
+    const downAge = now - tc.lastFlickDownAtMs;
+    if (downAge >= 0 && downAge < 160) {
+      const t = downAge / 160;
+      g.lineStyle(2 * (1 - t * 0.5), 0xd9a13b, (1 - t) * 0.72);
+      g.strokeCircle(tc.lastFlickX, tc.lastFlickY, 8 + t * 20);
     }
   }
 

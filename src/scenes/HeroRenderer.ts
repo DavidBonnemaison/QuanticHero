@@ -40,6 +40,8 @@ export interface HeroRenderOptions {
   contactShadow?: HeroContactShadow | null;
   materialBounce?: HeroMaterialBounce | null;
   resolveProximity?: (hero: Hero) => HeroProximityEffects;
+  portalX?: number;
+  portalY?: number;
 }
 
 export interface HeroVisualState {
@@ -82,6 +84,9 @@ export interface HeroVisualState {
   isLaunchStretch?: boolean;
   isSquinting?: boolean;
   wallSlideDir?: -1 | 0 | 1;
+  gazeOffsetX?: number;
+  gazeOffsetY?: number;
+  ledgeTiltRad?: number;
   vx?: number;
   vy?: number;
   superScale?: number;
@@ -142,6 +147,10 @@ export function computeHeroVisualState(
         | 'impactSquintUntilMs'
         | 'impactSquintRemainingMs'
         | 'wallSlideDir'
+        | 'x'
+        | 'y'
+        | 'idleMs'
+        | 'ledgeBalanceDir'
       >
     >,
   timeMs: number,
@@ -301,7 +310,28 @@ export function computeHeroVisualState(
   // Directional lean proportional to horizontal velocity (inverted when gravity is flipped)
   const wallSlideDir = hero.wallSlideDir ?? 0;
   const wallSlideTilt = wallSlideDir !== 0 ? -wallSlideDir * 0.1 * upsideDown : 0;
-  const leanRad = clamp(vx / 900, -0.3, 0.3) * upsideDown + wallSlideTilt;
+  const ledgeDir = hero.ledgeBalanceDir ?? 0;
+  const ledgeTiltRad =
+    !options.reducedEffects && ledgeDir !== 0 ? Math.sin(timeMs * 0.009) * 0.07 * ledgeDir : 0;
+  const leanRad = clamp(vx / 900, -0.3, 0.3) * upsideDown + wallSlideTilt + ledgeTiltRad;
+
+  let gazeOffsetX = 0;
+  let gazeOffsetY = 0;
+  if (wallSlideDir !== 0) {
+    gazeOffsetX = wallSlideDir * 1.4;
+  } else if (
+    (hero.idleMs ?? 0) > 900 &&
+    options.portalX !== undefined &&
+    options.portalY !== undefined &&
+    hero.x !== undefined &&
+    hero.y !== undefined
+  ) {
+    const pdx = options.portalX - hero.x;
+    const pdy = options.portalY - hero.y;
+    const pdist = Math.hypot(pdx, pdy) || 1;
+    gazeOffsetX = clamp((pdx / pdist) * 1.8, -1.8, 1.8);
+    gazeOffsetY = clamp((pdy / pdist) * 1.4 * upsideDown, -1.4, 1.4);
+  }
 
   return {
     coreColor,
@@ -313,6 +343,9 @@ export function computeHeroVisualState(
     leanRad,
     facingDir,
     upsideDown,
+    gazeOffsetX,
+    gazeOffsetY,
+    ledgeTiltRad,
     isDiving: Boolean(hero.isDiving),
     isRunning,
     isAirborne,
@@ -1835,9 +1868,11 @@ export function drawNucleusHeroShape(
     );
   }
 
-  // 2 Expressive Ivory Oval Eyes (#F6F3EC) anticipating velocity up to +/- 0.25 * R
-  const eyeShiftX = clamp((vx / 380) * 0.25, -0.25, 0.25);
-  const eyeShiftY = clamp((vy / 520) * 0.25 * upsideDown, -0.25, 0.25);
+  // 2 Expressive Ivory Oval Eyes (#F6F3EC) anticipating velocity, wall-slide, or idle portal gaze
+  const gazeNormX = (state.gazeOffsetX ?? 0) / Math.max(1, R);
+  const gazeNormY = (state.gazeOffsetY ?? 0) / Math.max(1, R);
+  const eyeShiftX = clamp((vx / 380) * 0.25 + gazeNormX, -0.28, 0.28);
+  const eyeShiftY = clamp((vy / 520) * 0.25 * upsideDown + gazeNormY, -0.28, 0.28);
   const eyeCenterL = toWorld(-0.27 + eyeShiftX, -0.34 + eyeShiftY);
   const eyeCenterR = toWorld(0.27 + eyeShiftX, -0.34 + eyeShiftY);
   // Natural varied eye blink every 3.5-5.5 s (110 ms closed slit)

@@ -1243,8 +1243,19 @@ export class QuantumSystems {
     const beatEnv = reducedEffects || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
     const ambientBreath = beatPulseTracker.getAmbientBreath();
     const dtSec = Math.min(0.05, Math.max(0, delta) * 0.001);
+    let portalProximity = 0;
+    const primaryHero = ctx.heroes?.find((h) => h.active && h.isFocused) ?? ctx.heroes?.[0];
+    if (primaryHero && ctx.portalSprite?.active) {
+      const dist = Math.hypot(
+        primaryHero.x - ctx.portalSprite.x,
+        primaryHero.y - ctx.portalSprite.y
+      );
+      if (dist < 130) {
+        portalProximity = Math.max(0, Math.min(1, 1 - dist / 130));
+      }
+    }
     if (!reducedEffects) {
-      this.portalSpinAngle += dtSec * 1.15 * (1 + beatEnv * 0.15);
+      this.portalSpinAngle += dtSec * 1.15 * (1 + beatEnv * 0.15 + portalProximity * 1.4);
     }
     const beatPulse = reducedEffects ? 0 : isMuted ? (ambientBreath - 0.5) * 0.25 : beatEnv;
 
@@ -1273,9 +1284,20 @@ export class QuantumSystems {
         accentColor: WALL_KICK_FACE,
         isLocked: hasLockedGate,
         reducedEffects,
-        beatPulse,
+        beatPulse: Math.min(1, beatPulse + portalProximity * 0.25),
         ringPhaseRad: this.portalSpinAngle
       });
+      if (!reducedEffects && portalProximity > 0.05 && typeof g.fillCircle === 'function') {
+        for (let m = 0; m < 4; m++) {
+          const pullT = (((time * 0.002 + m * 0.25) % 1) + 1) % 1;
+          const ang = this.portalSpinAngle * 0.8 + m * (Math.PI / 2) + pullT * 0.6;
+          const rad = (1 - pullT) * (58 - portalProximity * 12) + 14;
+          const mx = ctx.portalSprite.x + Math.cos(ang) * rad;
+          const my = ctx.portalSprite.y + Math.sin(ang) * rad;
+          g.fillStyle?.(WALL_KICK_FACE, (1 - pullT) * 0.62 * portalProximity);
+          g.fillCircle(mx, my, 1.8);
+        }
+      }
     }
 
     if (ctx.betaPortalSprite?.active) {

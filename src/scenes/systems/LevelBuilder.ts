@@ -392,6 +392,28 @@ export class LevelBuilder {
     }
 
     ctx.setupInitialCameraFraming(initialHero);
+    if (
+      !useGameStore.getState().reducedEffects &&
+      typeof ctx.add?.graphics === 'function' &&
+      typeof ctx.tweens?.add === 'function'
+    ) {
+      const ring = ctx.add.graphics();
+      ring.setDepth?.(18);
+      ring.setPosition?.(startX, startY);
+      ring.lineStyle?.(2.2, 0x52c4d6, 0.72);
+      ring.strokeCircle?.(0, 0, 14);
+      ring.lineStyle?.(1.4, 0xf6f3ec, 0.85);
+      ring.strokeCircle?.(0, 0, 9);
+      ctx.tweens.add({
+        targets: ring,
+        scaleX: 2.3,
+        scaleY: 2.3,
+        alpha: 0,
+        duration: 130,
+        ease: 'Quad.easeOut',
+        onComplete: () => ring.destroy?.()
+      });
+    }
     soundManager.setClonesCount(ctx.heroes.length);
   }
 

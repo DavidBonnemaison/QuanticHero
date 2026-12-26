@@ -25,6 +25,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const TOTAL_CAMPAIGN_STARS = TOTAL_PERIODIC_ELEMENTS * 3;
+let hasPlayedMenuIntro = false;
 
 function MiniPeriodicIcon(): React.ReactElement {
   return (
@@ -95,6 +96,7 @@ export default function Menu(): React.ReactElement {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [dailyCountdown, setDailyCountdown] = useState(() => getTimeUntilNextDailyUtc());
   const [audioActive, setAudioActive] = useState(() => soundManager.isAudioActive());
+  const [showIntro, setShowIntro] = useState(() => !hasPlayedMenuIntro && !reducedEffects);
 
   const t = getStrings(locale);
   const dailyPreview = getDailyIsotopePreview();
@@ -132,6 +134,13 @@ export default function Menu(): React.ReactElement {
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!showIntro) return;
+    hasPlayedMenuIntro = true;
+    const timer = window.setTimeout(() => setShowIntro(false), 380);
+    return () => window.clearTimeout(timer);
+  }, [showIntro]);
 
   useEffect(() => {
     const unsubAudio = soundManager.onAudioStateChange(setAudioActive);
@@ -249,8 +258,9 @@ export default function Menu(): React.ReactElement {
     <div
       className={`${styles.menuWrapper} ${reducedEffects ? styles.reducedMotion : ''}`}
       data-testid="menu-root"
+      onPointerDown={showIntro ? () => setShowIntro(false) : undefined}
     >
-      <div className={styles.maquetteFrame}>
+      <div className={`${styles.maquetteFrame} ${showIntro ? styles.boardIntro : ''}`}>
         <QuantumOrbitalBackground />
 
         {/* Clean Top Bar: SND (+ 3-bar engraved equalizer) and EN/FR (SKIN moved to Pause modal) */}

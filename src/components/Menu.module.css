@@ -38,6 +38,40 @@
   width: 100%;
 }
 
+.boardIntro .topControls {
+  animation: boardSettle 280ms var(--ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
+}
+
+.boardIntro .menuContent > * {
+  animation: boardSettle 320ms var(--ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1)) both;
+}
+
+.boardIntro .menuContent > *:nth-child(2) {
+  animation-delay: 55ms;
+}
+
+.boardIntro .menuContent > *:nth-child(3) {
+  animation-delay: 110ms;
+}
+
+@keyframes boardSettle {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boardIntro .topControls,
+  .boardIntro .menuContent > * {
+    animation: none;
+  }
+}
+
 .topSwitch {
   display: inline-flex;
   align-items: center;

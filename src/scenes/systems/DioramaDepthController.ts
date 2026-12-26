@@ -18,6 +18,8 @@ export interface DioramaUpdateInput {
   viewHeight: number;
   scrollX?: number;
   scrollY?: number;
+  tiltX?: number;
+  tiltY?: number;
   reducedMotion?: boolean;
 }
 
@@ -229,8 +231,18 @@ export class DioramaDepthController {
     const velNormX = clamp((input.heroVx ?? 0) / 360, -1, 1);
     const velNormY = clamp((input.heroVy ?? 0) / 480, -1, 1);
 
-    const targetX = clamp(heroNormX * 0.85 + camVelNormX * 0.4 + velNormX * 0.4, -1, 1);
-    const targetY = clamp(heroNormY * 0.85 + camVelNormY * 0.4 + velNormY * 0.35, -1, 1);
+    const tiltX = clamp(input.tiltX ?? 0, -0.25, 0.25);
+    const tiltY = clamp(input.tiltY ?? 0, -0.25, 0.25);
+    const targetX = clamp(
+      heroNormX * 0.85 + camVelNormX * 0.4 + velNormX * 0.4 + tiltX * 0.6,
+      -1,
+      1
+    );
+    const targetY = clamp(
+      heroNormY * 0.85 + camVelNormY * 0.4 + velNormY * 0.35 + tiltY * 0.6,
+      -1,
+      1
+    );
 
     const lerpFactor = 1 - (1 - 0.1) ** Math.min(3, dtMs / 16.6667);
     this.px = clamp(this.px + (targetX - this.px) * lerpFactor, -1, 1);
