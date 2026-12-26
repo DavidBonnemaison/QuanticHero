@@ -158,7 +158,7 @@ describe('RespawnTransitionController', () => {
     expect(ctx.dilatedElapsedMs).toBe(0);
     expect(ctx.jumpCount).toBe(0);
     expect(ctx.spawnHeroes).toHaveBeenCalledTimes(1);
-    expect(ctx.cameras.main.flash).toHaveBeenCalledWith(120, 0, 229, 255, false);
+    expect(ctx.cameras.main.flash).toHaveBeenCalledWith(95, 243, 239, 230, false);
     expect(ctx.isRespawning).toBe(false);
   });
 

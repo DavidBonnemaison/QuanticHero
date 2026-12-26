@@ -24,6 +24,7 @@ import {
 } from '../roguelite/mutations';
 import { SessionSwarmBuffer } from '../services/GhostManager';
 import { useGameStore } from '../store';
+import { DeviceTiltController } from '../tools/DeviceTiltController';
 import { type GhostFrame, GhostRecorder } from '../tools/GhostRecorder';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import { gameEvents } from '../tools/gameEvents';
@@ -243,6 +244,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public acceleratorReflexDilationUntil = 0;
 
   public readonly dioramaDepth: DioramaDepthController = new DioramaDepthController();
+  public readonly deviceTilt: DeviceTiltController = new DeviceTiltController();
   public readonly levelBuilder: LevelBuilder;
   public readonly hudController: HudController;
   public readonly ghostController: GhostController;
@@ -475,9 +477,11 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     });
 
     this.scale?.on?.('resize', this.handleResize, this);
+    this.deviceTilt.start();
 
     const cleanupScene = () => {
       this.scale?.off?.('resize', this.handleResize, this);
+      this.deviceTilt.dispose();
       this.coherenceSystem.detach();
       beatPulseTracker.destroy();
       this.unsubChallengeJump?.();
@@ -486,6 +490,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.unsubParticleCollect = null;
       this.juiceController.destroy();
       this.zeroButtonMechanicsController.destroy();
+      soundManager.setWallSlideActive(false);
+      soundManager.setPaused(false);
       soundManager.stopBgm();
       this.clearLevelObjects();
     };
@@ -926,6 +932,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       ambientBreath: beatPulseTracker.getAmbientBreath(),
       isMuted,
       tierUpPulse,
+      portalX: this.portalSprite?.x,
+      portalY: this.portalSprite?.y,
       resolveProximity: (hero) =>
         computeHeroProximityEffects(hero, this.maquettePlatforms, proximityBumpers)
     });
@@ -1039,6 +1047,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       const viewH = mainCam.worldView?.height || mainCam.height || 600;
       const viewCenterX = mainCam.worldView?.centerX ?? mainCam.scrollX + mainCam.width / 2;
       const viewCenterY = mainCam.worldView?.centerY ?? mainCam.scrollY + mainCam.height / 2;
+      const tilt = this.deviceTilt.getTilt(isReducedMotion);
       this.dioramaDepth.update(delta, {
         heroX: focusedHero?.x ?? viewCenterX,
         heroY: focusedHero?.y ?? viewCenterY,
@@ -1050,6 +1059,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         viewHeight: viewH,
         scrollX: mainCam.scrollX ?? 0,
         scrollY: mainCam.scrollY ?? 0,
+        tiltX: tilt.tiltX,
+        tiltY: tilt.tiltY,
         reducedMotion: isReducedMotion
       });
       this.syncViewportAoParallax();
@@ -1084,10 +1095,14 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
             : 1.0;
 
     const wrapAxes = getScreenWrapAxes(this.levelData.screenWrap);
+    let slidingHero: Hero | null = null;
     for (const hero of [...this.heroes]) {
       if (hero.active) {
         hero.coherenceSpeedMultiplier = flowSpeedBoost;
         hero.updateControl(this.cursors, this.wasd, this.touchController.state, delta);
+        if (!slidingHero && hero.wallSlideDir !== 0 && hero.body) {
+          slidingHero = hero;
+        }
         if (
           !wrapAxes.vertical &&
           (hero.y > this.levelData.height + 20 || (hero.upsideDown === -1 && hero.y < -10))
@@ -1097,13 +1112,27 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
             return;
           }
           if (hero.isFocused || this.heroes.length <= 1) {
-            gameEvents.emit('hero:death', { remaining: 0, entangledCollapse: this.isEntangled });
+            gameEvents.emit('hero:death', {
+              remaining: 0,
+              entangledCollapse: this.isEntangled,
+              x: hero.x,
+              y: hero.y
+            });
             this.quickRespawn({ x: hero.x, y: hero.y });
             return;
           }
           this.killHero(hero);
         }
       }
+    }
+    if (slidingHero?.body) {
+      soundManager.setWallSlideActive(
+        true,
+        Math.min(1, Math.abs(slidingHero.body.velocity.y) / 260),
+        soundManager.computePanFromWorldX(slidingHero.x, this.cameras?.main?.width || 800)
+      );
+    } else {
+      soundManager.setWallSlideActive(false);
     }
     this.touchController.consumeFrameFlags();
 

@@ -40,6 +40,8 @@ export interface HeroRenderOptions {
   contactShadow?: HeroContactShadow | null;
   materialBounce?: HeroMaterialBounce | null;
   resolveProximity?: (hero: Hero) => HeroProximityEffects;
+  portalX?: number;
+  portalY?: number;
 }
 
 export interface HeroVisualState {
@@ -82,6 +84,9 @@ export interface HeroVisualState {
   isLaunchStretch?: boolean;
   isSquinting?: boolean;
   wallSlideDir?: -1 | 0 | 1;
+  gazeOffsetX?: number;
+  gazeOffsetY?: number;
+  ledgeTiltRad?: number;
   vx?: number;
   vy?: number;
   superScale?: number;
@@ -142,6 +147,10 @@ export function computeHeroVisualState(
         | 'impactSquintUntilMs'
         | 'impactSquintRemainingMs'
         | 'wallSlideDir'
+        | 'x'
+        | 'y'
+        | 'idleMs'
+        | 'ledgeBalanceDir'
       >
     >,
   timeMs: number,
@@ -156,7 +165,15 @@ export function computeHeroVisualState(
   const hasPauliAura = Boolean(options.isPauliActive) || (hero.pauliGraceUntil ?? 0) > timeMs;
   const isPhaseB = Boolean(options.hasPhasePlatforms && options.activePhase === 'magenta');
   const hasPhaseRing = Boolean(options.hasPhasePlatforms && options.activePhase && hero.isFocused);
-  const phaseRingColor = options.activePhase === 'magenta' ? 0xff00e5 : 0x00e5ff;
+  const isNucleus = options.skin === 'nucleus';
+  const phaseRingColor =
+    options.activePhase === 'magenta'
+      ? isNucleus
+        ? 0x7e4e88
+        : 0xff00e5
+      : isNucleus
+        ? 0x52c4d6
+        : 0x00e5ff;
   const phaseElapsed =
     options.phaseShiftAtMs !== undefined && options.phaseShiftAtMs > 0
       ? Math.max(0, timeMs - options.phaseShiftAtMs)
@@ -293,7 +310,28 @@ export function computeHeroVisualState(
   // Directional lean proportional to horizontal velocity (inverted when gravity is flipped)
   const wallSlideDir = hero.wallSlideDir ?? 0;
   const wallSlideTilt = wallSlideDir !== 0 ? -wallSlideDir * 0.1 * upsideDown : 0;
-  const leanRad = clamp(vx / 900, -0.3, 0.3) * upsideDown + wallSlideTilt;
+  const ledgeDir = hero.ledgeBalanceDir ?? 0;
+  const ledgeTiltRad =
+    !options.reducedEffects && ledgeDir !== 0 ? Math.sin(timeMs * 0.009) * 0.07 * ledgeDir : 0;
+  const leanRad = clamp(vx / 900, -0.3, 0.3) * upsideDown + wallSlideTilt + ledgeTiltRad;
+
+  let gazeOffsetX = 0;
+  let gazeOffsetY = 0;
+  if (wallSlideDir !== 0) {
+    gazeOffsetX = wallSlideDir * 1.4;
+  } else if (
+    (hero.idleMs ?? 0) > 900 &&
+    options.portalX !== undefined &&
+    options.portalY !== undefined &&
+    hero.x !== undefined &&
+    hero.y !== undefined
+  ) {
+    const pdx = options.portalX - hero.x;
+    const pdy = options.portalY - hero.y;
+    const pdist = Math.hypot(pdx, pdy) || 1;
+    gazeOffsetX = clamp((pdx / pdist) * 1.8, -1.8, 1.8);
+    gazeOffsetY = clamp((pdy / pdist) * 1.4 * upsideDown, -1.4, 1.4);
+  }
 
   return {
     coreColor,
@@ -305,6 +343,9 @@ export function computeHeroVisualState(
     leanRad,
     facingDir,
     upsideDown,
+    gazeOffsetX,
+    gazeOffsetY,
+    ledgeTiltRad,
     isDiving: Boolean(hero.isDiving),
     isRunning,
     isAirborne,
@@ -389,7 +430,11 @@ function drawPowerupAuras(
     const dilR = 32 * maxS;
     const startAngle = -Math.PI / 2;
     const sweep = Math.max(0.2, state.timeDilationRatio ?? 1) * Math.PI * 2;
-    g.lineStyle(reducedEffects ? 2 : 2.8, 0x22d3ee, reducedEffects ? 0.75 : 0.94);
+    g.lineStyle(
+      reducedEffects ? 2 : 2.8,
+      state.nucleusBodyColor !== undefined ? 0x5d5499 : 0x22d3ee,
+      reducedEffects ? 0.75 : 0.94
+    );
     if (typeof g.arc === 'function') {
       g.beginPath();
       g.arc(x, y, dilR, startAngle, startAngle + sweep, false);
@@ -1823,9 +1868,11 @@ export function drawNucleusHeroShape(
     );
   }
 
-  // 2 Expressive Ivory Oval Eyes (#F6F3EC) anticipating velocity up to +/- 0.25 * R
-  const eyeShiftX = clamp((vx / 380) * 0.25, -0.25, 0.25);
-  const eyeShiftY = clamp((vy / 520) * 0.25 * upsideDown, -0.25, 0.25);
+  // 2 Expressive Ivory Oval Eyes (#F6F3EC) anticipating velocity, wall-slide, or idle portal gaze
+  const gazeNormX = (state.gazeOffsetX ?? 0) / Math.max(1, R);
+  const gazeNormY = (state.gazeOffsetY ?? 0) / Math.max(1, R);
+  const eyeShiftX = clamp((vx / 380) * 0.25 + gazeNormX, -0.28, 0.28);
+  const eyeShiftY = clamp((vy / 520) * 0.25 * upsideDown + gazeNormY, -0.28, 0.28);
   const eyeCenterL = toWorld(-0.27 + eyeShiftX, -0.34 + eyeShiftY);
   const eyeCenterR = toWorld(0.27 + eyeShiftX, -0.34 + eyeShiftY);
   // Natural varied eye blink every 3.5-5.5 s (110 ms closed slit)

@@ -11,6 +11,7 @@ import { HeroRenderer } from '../HeroRenderer';
 import { HUD_BOTTOM_FRAME_HEIGHT, HUD_TOP_BAR_HEIGHT } from './HudController';
 import { clearActiveOverlays } from './HudOverlayRenderer';
 import {
+  createStudioBackdropTexture,
   createViewportAoTexture,
   drawStudioBackdrop,
   drawViewportFrame,
@@ -177,8 +178,25 @@ export class LevelBuilder {
     ctx.cameras.main.setZoom(1);
     ctx.cameras.main.followOffset.set(0, 0);
 
-    // Viewport-locked sunlit studio wash Z0 surface with zero world-height seams (Section 3.4)
-    if (typeof ctx.add.graphics === 'function') {
+    // Viewport-locked smooth sunlit studio wash Z0 surface (band-free gradient + micro-grain)
+    const bgTexKey = `maquette_bg_z${atomicNumber}_${Math.round(camW)}x${Math.round(camH)}`;
+    const createdBgKey = createStudioBackdropTexture(
+      ctx as unknown as Phaser.Scene,
+      bgTexKey,
+      camW,
+      camH,
+      atmosphere.z0GradientTopHex,
+      atmosphere.z0Hex,
+      atmosphere.z0GradientBotHex
+    );
+    if (createdBgKey && typeof ctx.add.image === 'function') {
+      const bgImg = ctx.add.image(0, 0, createdBgKey);
+      bgImg.setOrigin?.(0, 0);
+      bgImg.setDisplaySize?.(camW, camH);
+      bgImg.setDepth?.(0);
+      bgImg.setScrollFactor?.(0);
+      ctx.arenaBackdrop = bgImg as unknown as Phaser.GameObjects.Graphics;
+    } else if (typeof ctx.add.graphics === 'function') {
       const bgGfx = ctx.add.graphics();
       bgGfx.setDepth?.(0);
       bgGfx.setScrollFactor?.(0);
@@ -374,6 +392,28 @@ export class LevelBuilder {
     }
 
     ctx.setupInitialCameraFraming(initialHero);
+    if (
+      !useGameStore.getState().reducedEffects &&
+      typeof ctx.add?.graphics === 'function' &&
+      typeof ctx.tweens?.add === 'function'
+    ) {
+      const ring = ctx.add.graphics();
+      ring.setDepth?.(18);
+      ring.setPosition?.(startX, startY);
+      ring.lineStyle?.(2.2, 0x52c4d6, 0.72);
+      ring.strokeCircle?.(0, 0, 14);
+      ring.lineStyle?.(1.4, 0xf6f3ec, 0.85);
+      ring.strokeCircle?.(0, 0, 9);
+      ctx.tweens.add({
+        targets: ring,
+        scaleX: 2.3,
+        scaleY: 2.3,
+        alpha: 0,
+        duration: 130,
+        ease: 'Quad.easeOut',
+        onComplete: () => ring.destroy?.()
+      });
+    }
     soundManager.setClonesCount(ctx.heroes.length);
   }
 

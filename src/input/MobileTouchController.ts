@@ -28,6 +28,13 @@ export class MobileTouchController {
   public pointerX = 0;
   public pointerY = 0;
   public minPointerY = 0;
+  public lastFlickUpAtMs = Number.NEGATIVE_INFINITY;
+  public lastFlickDownAtMs = Number.NEGATIVE_INFINITY;
+  public lastReleaseAtMs = Number.NEGATIVE_INFINITY;
+  public lastFlickX = 0;
+  public lastFlickY = 0;
+  public lastReleaseX = 0;
+  public lastReleaseY = 0;
 
   private lastPointerDownTime = Number.NEGATIVE_INFINITY;
   private anchorTimeMs = 0;
@@ -108,11 +115,17 @@ export class MobileTouchController {
       if (dy < -FLICK_JUMP_THRESHOLD_Y) {
         this.jumpActive = true;
         this.minPointerY = y;
+        this.lastFlickUpAtMs = timeMs;
+        this.lastFlickX = x;
+        this.lastFlickY = y;
         this.state.jump = true;
         this.state.jumpJustPressed = true;
         this.state.jumpHeld = true;
       } else if (dy > FLICK_DOWN_THRESHOLD_Y && timeMs - this.anchorTimeMs < FLICK_DOWN_WINDOW_MS) {
         this.state.diveRequested = true;
+        this.lastFlickDownAtMs = timeMs;
+        this.lastFlickX = x;
+        this.lastFlickY = y;
         this.anchorY = y;
         this.anchorTimeMs = timeMs;
         this.minPointerY = y;
@@ -138,7 +151,7 @@ export class MobileTouchController {
     return this.state;
   }
 
-  public onPointerUp(pointerId?: number): TouchInputState {
+  public onPointerUp(pointerId?: number, timeMs?: number): TouchInputState {
     if (
       pointerId !== undefined &&
       this.activePointerId !== null &&
@@ -147,6 +160,10 @@ export class MobileTouchController {
       return this.state;
     }
 
+    this.lastReleaseAtMs =
+      timeMs ?? (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    this.lastReleaseX = this.pointerX;
+    this.lastReleaseY = this.pointerY;
     this.isPointerDown = false;
     this.activePointerId = null;
     this.jumpActive = false;

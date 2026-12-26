@@ -1,0 +1,45 @@
+.trajectoryTray {
+  width: 100%;
+  background-color: #f6f3ec;
+  background-image: var(--paper-grain-overlay);
+  border: 1px solid rgba(38, 42, 54, 0.14);
+  border-radius: var(--radius-tight, 4px);
+  padding: 8px 10px 6px;
+  box-sizing: border-box;
+  box-shadow: inset 1px 2px 6px rgba(38, 42, 54, 0.08);
+}
+
+.trajectorySvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.trajectoryDraw {
+  stroke-dasharray: 1200;
+  stroke-dashoffset: 1200;
+  animation: drawTrajectory 650ms var(--ease-crisp, cubic-bezier(0.2, 0.8, 0.2, 1)) forwards;
+}
+
+.trajectoryCaption {
+  margin-top: 4px;
+  font-family: var(--font-mono, monospace);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted-engraved, #596270);
+  text-align: center;
+}
+
+@keyframes drawTrajectory {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trajectoryDraw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

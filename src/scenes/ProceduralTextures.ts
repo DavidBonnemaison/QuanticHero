@@ -265,31 +265,160 @@ function drawSpikeTexture(g: Phaser.GameObjects.Graphics): void {
   drawTwoFacetSpikes(g, 0, 0, SPIKE_TEXTURE_WIDTH, SPIKE_TEXTURE_HEIGHT, 'up', 2);
 }
 
+function tracePolygon(
+  g: Phaser.GameObjects.Graphics,
+  pts: ReadonlyArray<readonly [number, number]>,
+  fill: boolean
+): void {
+  if (
+    typeof g.beginPath !== 'function' ||
+    typeof g.moveTo !== 'function' ||
+    typeof g.lineTo !== 'function' ||
+    typeof g.closePath !== 'function'
+  ) {
+    return;
+  }
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    g.lineTo(pts[i][0], pts[i][1]);
+  }
+  g.closePath();
+  if (fill) {
+    g.fillPath?.();
+  } else {
+    g.strokePath?.();
+  }
+}
+
+function getSpecimenPolygon(
+  type: ParticleType,
+  cx: number,
+  cy: number,
+  r: number
+): ReadonlyArray<readonly [number, number]> | null {
+  switch (type) {
+    case 'speed':
+      return [
+        [cx - r * 0.78, cy - r * 0.72],
+        [cx + r * 0.96, cy],
+        [cx - r * 0.78, cy + r * 0.72],
+        [cx - r * 0.42, cy]
+      ];
+    case 'lowGravity':
+      return [
+        [cx, cy - r * 1.04],
+        [cx + r * 0.88, cy + r * 0.42],
+        [cx + r * 0.36, cy + r * 0.92],
+        [cx - r * 0.36, cy + r * 0.92],
+        [cx - r * 0.88, cy + r * 0.42]
+      ];
+    case 'antiGravity':
+      return [
+        [cx - r * 0.36, cy - r * 0.92],
+        [cx + r * 0.36, cy - r * 0.92],
+        [cx + r * 0.88, cy - r * 0.42],
+        [cx, cy + r * 1.04],
+        [cx - r * 0.88, cy - r * 0.42]
+      ];
+    case 'pauli':
+      return Array.from({ length: 6 }, (_, i) => {
+        const a = (Math.PI / 3) * i - Math.PI / 6;
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;
+      });
+    case 'timeDilation':
+      return Array.from({ length: 8 }, (_, i) => {
+        const a = (Math.PI / 4) * i + Math.PI / 8;
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;
+      });
+    case 'condense':
+      return [
+        [cx, cy - r * 1.06],
+        [cx + r * 0.84, cy - r * 0.25],
+        [cx + r * 0.84, cy + r * 0.25],
+        [cx, cy + r * 1.06],
+        [cx - r * 0.84, cy + r * 0.25],
+        [cx - r * 0.84, cy - r * 0.25]
+      ];
+    default:
+      return null;
+  }
+}
+
 function drawParticleBadgeFrame(g: Phaser.GameObjects.Graphics, spec: ParticleVisualSpec): void {
   const cx = PARTICLE_TEXTURE_SIZE / 2;
   const cy = PARTICLE_TEXTURE_SIZE / 2;
+  const poly = getSpecimenPolygon(spec.type, cx, cy, 24.5);
+  const canFillPoly = Boolean(poly && typeof g.fillPath === 'function');
 
-  // Soft 315° offset drop shadow (rgba(38, 42, 54, 0.24))
+  // Soft 315° offset drop shadow (preserves SHADOW_TINT @ 0.24 contract)
   g.fillStyle(SHADOW_TINT, 0.12);
-  g.fillCircle(cx + 3.5, cy + 4.5, 26.5);
+  if (canFillPoly && poly) {
+    tracePolygon(
+      g,
+      poly.map(([px, py]) => [px + 3.5, py + 4.5] as const),
+      true
+    );
+  } else {
+    g.fillCircle(cx + 3.5, cy + 4.5, 26.5);
+  }
   g.fillStyle(SHADOW_TINT, 0.24);
-  g.fillCircle(cx + 2.5, cy + 3.5, 25);
+  if (canFillPoly && poly) {
+    tracePolygon(
+      g,
+      poly.map(([px, py]) => [px + 2.5, py + 3.5] as const),
+      true
+    );
+  } else {
+    g.fillCircle(cx + 2.5, cy + 3.5, 25);
+  }
 
-  // Crisp pure white puck face for maximum pop on tinted Z0 backdrops
+  // Crisp pure white specimen face (preserves 0xffffff @ 1 contract)
   g.fillStyle(0xffffff, 1);
-  g.fillCircle(cx, cy, 24.5);
+  if (canFillPoly && poly) {
+    tracePolygon(g, poly, true);
+    g.lineStyle(4, spec.colorInt, 1);
+    tracePolygon(g, poly, false);
+    const outerPoly = getSpecimenPolygon(spec.type, cx, cy, 26.2);
+    if (outerPoly) {
+      g.lineStyle(1.4, INK_PRIMARY_HEX, 0.72);
+      tracePolygon(g, outerPoly, false);
+    }
+    return;
+  }
 
-  // Subtle top-left bevel highlight
+  if (spec.type === 'duplicate') {
+    // Bilobed double-capsule medallion
+    g.fillCircle(cx - 8, cy, 18.5);
+    g.fillCircle(cx + 8, cy, 18.5);
+    g.lineStyle(4, spec.colorInt, 1);
+    g.strokeCircle(cx - 8, cy, 17.5);
+    g.strokeCircle(cx + 8, cy, 17.5);
+    g.lineStyle(1.4, INK_PRIMARY_HEX, 0.7);
+    g.strokeCircle(cx - 8, cy, 19.5);
+    g.strokeCircle(cx + 8, cy, 19.5);
+    return;
+  }
+
+  // 'tunnel': split ring puck with lateral pass-through notch
+  g.fillCircle(cx, cy, 24.5);
   if (typeof g.arc === 'function') {
     g.lineStyle(1.5, 0xffffff, 0.8);
     g.beginPath();
     g.arc(cx, cy, 21.5, Math.PI * 0.85, Math.PI * 1.65, false);
     g.strokePath();
-  }
 
-  // Light-calibrated colored border ring + crisp dark-ink outer rim
-  g.lineStyle(4.2, spec.colorInt, 1);
-  g.strokeCircle(cx, cy, 23.5);
+    g.lineStyle(4.2, spec.colorInt, 1);
+    g.beginPath();
+    g.arc(cx, cy, 23.5, 0.35, Math.PI - 0.35, false);
+    g.strokePath();
+    g.beginPath();
+    g.arc(cx, cy, 23.5, Math.PI + 0.35, Math.PI * 2 - 0.35, false);
+    g.strokePath();
+  } else {
+    g.lineStyle(4.2, spec.colorInt, 1);
+    g.strokeCircle(cx, cy, 23.5);
+  }
   g.lineStyle(1.5, INK_PRIMARY_HEX, 0.72);
   g.strokeCircle(cx, cy, 25.5);
 }

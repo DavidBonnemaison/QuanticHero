@@ -44,6 +44,7 @@ import { PARTICLE_VISUAL_SPECS, drawPortalSingularity } from '../ProceduralTextu
 import { EntanglementSystem } from './EntanglementSystem';
 import {
   BUMPER_FACE,
+  BUMPER_SHADOW,
   DANGER_EDGE,
   DANGER_FACE,
   ENGRAVED_STONE_HEX,
@@ -109,6 +110,8 @@ export class QuantumSystems {
   private z2Dirty = true;
   private lastZ2LevelId: string | null = null;
   private portalSpinAngle = 0;
+  private gateExtrudeMap = new WeakMap<Phaser.GameObjects.Rectangle, number>();
+  private spikeExtrudeMap = new WeakMap<object, number>();
 
   constructor(private readonly ctx: GameSceneContext) {
     this.entanglement = new EntanglementSystem(ctx);
@@ -132,6 +135,30 @@ export class QuantumSystems {
     gameEvents.emit('particle:collect', { type });
     const collectColor = PARTICLE_VISUAL_SPECS[type]?.colorInt ?? WALL_KICK_FACE;
     ctx.quantumEffects?.spawnCollectWave?.(particle.x, particle.y, collectColor, 34, 160);
+    if (
+      !isReducedMotionActive(useGameStore.getState?.()?.reducedEffects) &&
+      ctx.tweens?.add &&
+      ctx.add?.rectangle
+    ) {
+      for (let f = 0; f < 5; f++) {
+        const ang = (Math.PI * 2 * f) / 5;
+        const fx = particle.x + Math.cos(ang) * 14;
+        const fy = particle.y + Math.sin(ang) * 14;
+        const filament = ctx.add.rectangle(fx, fy, 6, 2, collectColor, 0.92);
+        filament.setDepth?.(22);
+        filament.setRotation?.(Math.atan2(hero.y - fy, hero.x - fx));
+        ctx.tweens.add({
+          targets: filament,
+          x: hero.x,
+          y: hero.y,
+          scaleX: 0.2,
+          alpha: 0,
+          duration: 170 + f * 18,
+          ease: 'Cubic.easeIn',
+          onComplete: () => filament.destroy?.()
+        });
+      }
+    }
 
     const toasts = getStrings(useGameStore.getState().locale ?? 'en').hud.toasts;
     const powerUpNames: Record<ParticleType, string> = toasts.powerUps;
@@ -620,20 +647,26 @@ export class QuantumSystems {
       }
     }
 
-    // 2. Engraved 2 px rails for moving platforms
+    // 2. Engraved 2 px rails with brass endpoint stops for moving platforms
     for (const mp of ctx.movingPlatforms) {
       const startCx = mp.startX;
       const startCy = mp.startY;
       const endCx = mp.movesTo.x !== undefined ? mp.movesTo.x + mp.width / 2 : mp.startX;
       const endCy = mp.movesTo.y !== undefined ? mp.movesTo.y + mp.height / 2 : mp.startY;
-      z2.lineStyle(2, 0xb8b3a7, 0.9);
+      z2.lineStyle(4, 0xd8d2c4, 0.85);
       z2.lineBetween(startCx, startCy, endCx, endCy);
-      z2.fillStyle(hexToNumber(ENGRAVED_STONE_HEX), 0.9);
+      z2.lineStyle(2, 0x9b9589, 0.9);
+      z2.lineBetween(startCx, startCy, endCx, endCy);
+      // Brass end-stops
+      z2.fillStyle(BUMPER_SHADOW, 0.95);
+      z2.fillCircle?.(startCx, startCy, 4.5);
+      z2.fillCircle?.(endCx, endCy, 4.5);
+      z2.fillStyle(BUMPER_FACE, 0.98);
       z2.fillCircle?.(startCx, startCy, 3);
       z2.fillCircle?.(endCx, endCy, 3);
     }
 
-    // 3. 1 px engraved connection hairlines from each Pressure Plate to its targetGateId
+    // 3. Recessed chamfered Z2 conduits from each Pressure Plate to its targetGateId
     for (const plate of ctx.pressurePlatesList ?? []) {
       const gateEntry = ctx.gatesMap.get(plate.data.targetGateId);
       if (!gateEntry) continue;
@@ -641,9 +674,19 @@ export class QuantumSystems {
       const py = plate.data.y + plate.data.height / 2;
       const gx = gateEntry.data.x + gateEntry.data.width / 2;
       const gy = gateEntry.data.y + gateEntry.data.height / 2;
-      z2.lineStyle(1, SAGE_PLATE_HEX, 0.35);
-      z2.lineBetween(px, py, px, gy);
-      z2.lineBetween(px, gy, gx, gy);
+      const chamfer = Math.min(12, Math.abs(gx - px) * 0.4, Math.abs(gy - py) * 0.4);
+      const sx = gx >= px ? 1 : -1;
+      const sy = gy >= py ? 1 : -1;
+      // Outer recessed channel + inner sage trace
+      z2.lineStyle(4, 0xdad3c4, 0.8);
+      z2.lineBetween(px, py, px, gy - sy * chamfer);
+      z2.lineBetween(px, gy - sy * chamfer, px + sx * chamfer, gy);
+      z2.lineBetween(px + sx * chamfer, gy, gx, gy);
+
+      z2.lineStyle(1.5, SAGE_PLATE_HEX, 0.45);
+      z2.lineBetween(px, py, px, gy - sy * chamfer);
+      z2.lineBetween(px, gy - sy * chamfer, px + sx * chamfer, gy);
+      z2.lineBetween(px + sx * chamfer, gy, gx, gy);
     }
   }
 
@@ -822,6 +865,20 @@ export class QuantumSystems {
         landFlexY = Math.sin(flexProgress * Math.PI) * 3 * (pv.landFlexDir ?? 1);
       }
 
+      let decaySagY = 0;
+      let decayProgress = 0;
+      if (pv.hasDecay) {
+        const decayState = pv.rect.getData('decayState') as
+          | { triggered?: boolean; collapsed?: boolean; timerMs?: number; decayTimeMs?: number }
+          | undefined;
+        if (decayState?.triggered && !decayState.collapsed) {
+          const totalMs = Math.max(1, decayState.decayTimeMs ?? 1200);
+          decayProgress = Math.max(0, Math.min(1, (decayState.timerMs ?? 0) / totalMs));
+          decaySagY = 2.5 * decayProgress;
+        }
+      }
+      const visualOffsetY = landFlexY + decaySagY;
+
       const dx = -3 * pv.extrude;
       const dy = -4 * pv.extrude;
       const blockAlpha = pv.extrude < 0.99 ? Math.max(0.15, pv.extrude) : 1;
@@ -830,7 +887,7 @@ export class QuantumSystems {
         pv.z25ShadowImage.setVisible?.(true);
         pv.z25ShadowImage.setPosition?.(
           drawX + dx + shadowShift.dx * pv.extrude - (pv.z25PadLeft ?? 0),
-          drawY + dy + shadowShift.dy * pv.extrude + landFlexY * 0.5 - (pv.z25PadTop ?? 0)
+          drawY + dy + shadowShift.dy * pv.extrude + visualOffsetY * 0.5 - (pv.z25PadTop ?? 0)
         );
         pv.z25ShadowImage.setAlpha?.(blockAlpha);
       }
@@ -839,11 +896,11 @@ export class QuantumSystems {
         pv.z3Image.setVisible?.(true);
         pv.z3Image.setPosition?.(
           drawX + dx - (pv.z3PadLeft ?? 0),
-          drawY + dy + landFlexY - (pv.z3PadTop ?? 0)
+          drawY + dy + visualOffsetY - (pv.z3PadTop ?? 0)
         );
         pv.z3Image.setAlpha?.(blockAlpha);
       } else if (hasZ3Gfx && z3) {
-        const gfxY = drawY + landFlexY;
+        const gfxY = drawY + visualOffsetY;
         if (pv.isCracked) {
           drawCrackedTileBlock(z3, drawX, gfxY, drawW, drawH, pv.frontHex, pv.extrude);
           continue;
@@ -878,6 +935,24 @@ export class QuantumSystems {
             }
           }
         }
+      }
+
+      if (pv.hasDecay && decayProgress > 0 && !isReduced && hasZ3Gfx && z3) {
+        const baseY = drawY + dy + visualOffsetY + drawH;
+        for (let g = 0; g < 3; g++) {
+          const cycle = (((timeMs * 0.0022 + g * 0.37 + drawX * 0.01) % 1) + 1) % 1;
+          const gx = drawX + dx + drawW * (0.2 + g * 0.3) + Math.sin(g * 4.1 + drawY) * 3;
+          const gy = baseY + 1 + cycle * (10 + decayProgress * 10);
+          z3.fillStyle(
+            g === 1 ? BUMPER_FACE : 0xe4dfd4,
+            (1 - cycle) * (0.45 + decayProgress * 0.4)
+          );
+          z3.fillRect(gx, gy, 2, 2);
+        }
+      }
+
+      if (!pv.z3Image?.active && hasZ3Gfx && z3) {
+        const gfxY = drawY + visualOffsetY;
 
         // Matte Cryo specular chamfer highlight (#FFFFFF / #A3BCC8)
         if (pv.matterState === 'cryo') {
@@ -966,45 +1041,137 @@ export class QuantumSystems {
       }
     }
 
-    // Gates: non-lethal slate #2F3A4D barriers with decoupled Z2.5 shadows & 2 ochre #D9A13B stripes
+    // Active conduit signal pulses (sage/ochre traveling from pressed plate to gate)
+    if (!isReduced && z3 && typeof z3.fillCircle === 'function') {
+      for (const plate of ctx.pressurePlatesList ?? []) {
+        if (!plate.isPressed) continue;
+        const gateEntry = ctx.gatesMap.get(plate.data.targetGateId);
+        if (!gateEntry) continue;
+        const px = plate.data.x + plate.data.width / 2;
+        const py = plate.data.y + plate.data.height / 2;
+        const gx = gateEntry.data.x + gateEntry.data.width / 2;
+        const gy = gateEntry.data.y + gateEntry.data.height / 2;
+        const seg1 = Math.abs(gy - py);
+        const seg2 = Math.abs(gx - px);
+        const total = Math.max(1, seg1 + seg2);
+        const u = ((timeMs * 0.0014) % 1) * total;
+        const pulseX = u <= seg1 ? px : px + ((gx - px) * (u - seg1)) / Math.max(1, seg2);
+        const pulseY = u <= seg1 ? py + ((gy - py) * u) / Math.max(1, seg1) : gy;
+        z3.fillStyle(BUMPER_FACE, 0.9);
+        z3.fillCircle(pulseX, pulseY, 3.2);
+        z3.fillStyle(SAGE_PLATE_HEX, 0.65);
+        z3.fillCircle(pulseX, pulseY, 5.2);
+      }
+    }
+
+    // Gates: non-lethal slate #2F3A4D barriers retracting smoothly (140 ms) into recessed Z2 cavities
     for (const gateEntry of ctx.gatesMap.values()) {
       const body = gateEntry.rect?.body as Phaser.Physics.Arcade.StaticBody | null | undefined;
       const isClosed = body ? body.enable !== false : (gateEntry.rect?.alpha ?? 1) > 0.1;
+      const targetExt = isClosed ? 1 : 0;
+      const prevExt = this.gateExtrudeMap.get(gateEntry.rect) ?? targetExt;
+      const step = deltaMs > 0 ? Math.min(1, deltaMs / 140) : 1;
+      const nextExt =
+        isReduced || Math.abs(targetExt - prevExt) < 0.02
+          ? targetExt
+          : prevExt + (targetExt - prevExt) * step;
+      this.gateExtrudeMap.set(gateEntry.rect, nextExt);
+
       const g = gateEntry.data;
+      if (nextExt < 0.99 && hasZ3Gfx && z3) {
+        drawRecessedCavity(z3, g.x, g.y, g.width, g.height, '#E4DFD4');
+      }
+
       if (gateEntry.z25ShadowImage?.active) {
-        gateEntry.z25ShadowImage.setVisible?.(isClosed);
-        if (isClosed) {
+        gateEntry.z25ShadowImage.setVisible?.(nextExt > 0.04);
+        if (nextExt > 0.04) {
+          gateEntry.z25ShadowImage.setAlpha?.(nextExt);
           gateEntry.z25ShadowImage.setPosition?.(
-            g.x - 3 + shadowShift.dx - (gateEntry.z25PadLeft ?? 0),
-            g.y - 4 + shadowShift.dy - (gateEntry.z25PadTop ?? 0)
+            g.x - 3 * nextExt + shadowShift.dx - (gateEntry.z25PadLeft ?? 0),
+            g.y - 4 * nextExt + shadowShift.dy - (gateEntry.z25PadTop ?? 0)
           );
         }
       }
       if (gateEntry.z3Image?.active) {
-        gateEntry.z3Image.setVisible?.(isClosed);
+        gateEntry.z3Image.setVisible?.(nextExt > 0.04);
+        if (nextExt > 0.04) {
+          gateEntry.z3Image.setAlpha?.(nextExt);
+          gateEntry.z3Image.setPosition?.(
+            g.x - 3 * nextExt - (gateEntry.z3PadLeft ?? 0),
+            g.y - 4 * nextExt - (gateEntry.z3PadTop ?? 0)
+          );
+        }
         continue;
       }
-      if (!isClosed || !hasZ3Gfx || !z3) continue;
+      if (nextExt <= 0.04 || !hasZ3Gfx || !z3) continue;
       drawExtrudedBlock(z3, {
         x: g.x,
         y: g.y,
         width: g.width,
         height: g.height,
         frontHex: SLATE_DARK_HEX,
-        extrude: 1
+        extrude: nextExt
       });
-      const gx = g.x - 3;
-      const gy = g.y - 4;
+      const gx = g.x - 3 * nextExt;
+      const gy = g.y - 4 * nextExt;
       const gw = g.width;
       const gh = g.height;
       const stripeW = Math.max(2, Math.min(4, Math.min(gw, gh) * 0.14));
-      z3.lineStyle(stripeW, BUMPER_FACE, 0.95);
+      z3.lineStyle(stripeW, BUMPER_FACE, 0.95 * nextExt);
       if (gw > gh * 1.5) {
         z3.lineBetween(gx + gw * 0.25, gy + gh - 3, gx + gw * 0.4, gy + 3);
         z3.lineBetween(gx + gw * 0.6, gy + gh - 3, gx + gw * 0.75, gy + 3);
       } else {
         z3.lineBetween(gx + 3, gy + gh * 0.35, gx + gw - 3, gy + gh * 0.15);
         z3.lineBetween(gx + 3, gy + gh * 0.78, gx + gw - 3, gy + gh * 0.58);
+      }
+    }
+
+    // Phase spikes: smooth 110 ms vertical extrusion/retraction anchored to their base
+    for (const sp of ctx.phaseSpikes ?? []) {
+      const isActive = sp.phase === ctx.currentPhase;
+      const targetExt = isActive ? 1 : 0;
+      const key = sp.gfx ?? sp.rect;
+      const prevExt = this.spikeExtrudeMap.get(key) ?? targetExt;
+      const step = deltaMs > 0 ? Math.min(1, deltaMs / 110) : 1;
+      const nextExt =
+        isReduced || Math.abs(targetExt - prevExt) < 0.02
+          ? targetExt
+          : prevExt + (targetExt - prevExt) * step;
+      this.spikeExtrudeMap.set(key, nextExt);
+
+      const visible = nextExt > 0.04;
+      sp.gfx?.setVisible?.(visible);
+      sp.plinthImage?.setVisible?.(visible);
+      sp.recessedGfx?.setVisible?.(nextExt < 0.96);
+      if (visible) {
+        sp.gfx?.setAlpha?.(Math.max(0.2, nextExt));
+        sp.plinthImage?.setAlpha?.(Math.max(0.2, nextExt));
+        if (
+          Math.abs(nextExt - prevExt) > 0.001 &&
+          sp.gfx &&
+          typeof sp.gfx.clear === 'function' &&
+          typeof sp.gfx.fillTriangle === 'function' &&
+          typeof sp.gfx.fillRect === 'function'
+        ) {
+          const sw = sp.rect.width || 32;
+          const sh = sp.rect.height || 16;
+          const sx = sp.rect.x - sw / 2;
+          const sy = sp.rect.y - sh / 2;
+          const orient = sp.orientation ?? 'up';
+          sp.gfx.clear();
+          if (orient === 'down') {
+            drawTwoFacetSpikes(sp.gfx, sx, sy, sw, Math.max(2, sh * nextExt), 'down');
+          } else if (orient === 'left') {
+            const ew = Math.max(2, sw * nextExt);
+            drawTwoFacetSpikes(sp.gfx, sx + sw - ew, sy, ew, sh, 'left');
+          } else if (orient === 'right') {
+            drawTwoFacetSpikes(sp.gfx, sx, sy, Math.max(2, sw * nextExt), sh, 'right');
+          } else {
+            const eh = Math.max(2, sh * nextExt);
+            drawTwoFacetSpikes(sp.gfx, sx, sy + sh - eh, sw, eh, 'up');
+          }
+        }
       }
     }
 
@@ -1076,8 +1243,19 @@ export class QuantumSystems {
     const beatEnv = reducedEffects || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
     const ambientBreath = beatPulseTracker.getAmbientBreath();
     const dtSec = Math.min(0.05, Math.max(0, delta) * 0.001);
+    let portalProximity = 0;
+    const primaryHero = ctx.heroes?.find((h) => h.active && h.isFocused) ?? ctx.heroes?.[0];
+    if (primaryHero && ctx.portalSprite?.active) {
+      const dist = Math.hypot(
+        primaryHero.x - ctx.portalSprite.x,
+        primaryHero.y - ctx.portalSprite.y
+      );
+      if (dist < 130) {
+        portalProximity = Math.max(0, Math.min(1, 1 - dist / 130));
+      }
+    }
     if (!reducedEffects) {
-      this.portalSpinAngle += dtSec * 1.15 * (1 + beatEnv * 0.15);
+      this.portalSpinAngle += dtSec * 1.15 * (1 + beatEnv * 0.15 + portalProximity * 1.4);
     }
     const beatPulse = reducedEffects ? 0 : isMuted ? (ambientBreath - 0.5) * 0.25 : beatEnv;
 
@@ -1106,9 +1284,20 @@ export class QuantumSystems {
         accentColor: WALL_KICK_FACE,
         isLocked: hasLockedGate,
         reducedEffects,
-        beatPulse,
+        beatPulse: Math.min(1, beatPulse + portalProximity * 0.25),
         ringPhaseRad: this.portalSpinAngle
       });
+      if (!reducedEffects && portalProximity > 0.05 && typeof g.fillCircle === 'function') {
+        for (let m = 0; m < 4; m++) {
+          const pullT = (((time * 0.002 + m * 0.25) % 1) + 1) % 1;
+          const ang = this.portalSpinAngle * 0.8 + m * (Math.PI / 2) + pullT * 0.6;
+          const rad = (1 - pullT) * (58 - portalProximity * 12) + 14;
+          const mx = ctx.portalSprite.x + Math.cos(ang) * rad;
+          const my = ctx.portalSprite.y + Math.sin(ang) * rad;
+          g.fillStyle?.(WALL_KICK_FACE, (1 - pullT) * 0.62 * portalProximity);
+          g.fillCircle(mx, my, 1.8);
+        }
+      }
     }
 
     if (ctx.betaPortalSprite?.active) {
@@ -1131,8 +1320,24 @@ export class QuantumSystems {
       const children = ctx.particles.getChildren() as Phaser.Physics.Arcade.Sprite[];
       for (let i = 0; i < children.length; i++) {
         const part = children[i];
-        if (!part?.active || part.visible === false) continue;
+        const sx = (part?.getData?.('startX') as number | undefined) ?? part?.x ?? 0;
+        const sy = (part?.getData?.('startY') as number | undefined) ?? part?.y ?? 0;
+        if (!part?.active || part.visible === false) {
+          // Empty engraved cavity left behind after collection (clears on respawn)
+          g.lineStyle?.(1.4, 0x8c877b, 0.38);
+          g.strokeCircle?.(sx, sy, 10);
+          g.fillStyle?.(0x262a36, 0.06);
+          g.fillCircle?.(sx, sy, 9);
+          continue;
+        }
         const idx = (part.getData?.('particleIndex') as number | undefined) ?? i;
+        // Counter-phase ground shadow directly beneath levitating specimen
+        const lift = sy - part.y;
+        const shadScale = Math.max(0.75, Math.min(1.25, 1 + lift * 0.04));
+        const shadAlpha = Math.max(0.08, Math.min(0.22, 0.16 - lift * 0.01));
+        g.fillStyle?.(0x262a36, shadAlpha);
+        g.fillEllipse?.(part.x + 2, sy + 16, 16 * shadScale, 5 * shadScale);
+
         const spin = reducedEffects ? idx * 0.8 : time * 0.003 + idx * 1.1;
         const orbW = 18 + Math.cos(spin * 0.7) * 2.5;
         const orbH = 9 + Math.abs(Math.sin(spin * 0.5)) * 4;
@@ -1367,7 +1572,7 @@ export class QuantumSystems {
           hero.y = vertRes.exitY;
           syncBodyAfterTeleport(hero, 'y');
           hero.tunnelCharges--;
-          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
+          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, x: hero.x, y: hero.y });
           ctx.showRetroToast(
             getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.tunnelingLeft(
               hero.tunnelCharges
@@ -1396,7 +1601,7 @@ export class QuantumSystems {
           hero.x = result.exitX;
           syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
-          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges });
+          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, x: hero.x, y: hero.y });
           ctx.showRetroToast(
             getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.tunnelingLeft(
               hero.tunnelCharges
@@ -1420,7 +1625,12 @@ export class QuantumSystems {
           hero.x = edgeResult.exitX;
           syncBodyAfterTeleport(hero, 'x');
           hero.tunnelCharges--;
-          gameEvents.emit('tunnel:use', { remaining: hero.tunnelCharges, screenEdge: true });
+          gameEvents.emit('tunnel:use', {
+            remaining: hero.tunnelCharges,
+            screenEdge: true,
+            x: hero.x,
+            y: hero.y
+          });
           ctx.showRetroToast(
             getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.frameTunnelingLeft(
               hero.tunnelCharges
@@ -1492,7 +1702,12 @@ export class QuantumSystems {
         hB.setVelocityY(ev.impulseB.vy);
         hA.pauliGraceUntil = ev.newGraceUntil;
         hB.pauliGraceUntil = ev.newGraceUntil;
-        gameEvents.emit('pauli:blast', { hero1Id: hA.id, hero2Id: hB.id });
+        gameEvents.emit('pauli:blast', {
+          hero1Id: hA.id,
+          hero2Id: hB.id,
+          x: (hA.x + hB.x) * 0.5,
+          y: (hA.y + hB.y) * 0.5
+        });
         ctx.showRetroToast(
           getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.pauliBlast
         );

@@ -499,7 +499,7 @@ describe('GameScene Spec-05: Zero-Cut Loop & quickRespawn', () => {
     expect(scene.scene.restart).not.toHaveBeenCalled();
     expect(stopBgmSpy).not.toHaveBeenCalled();
     expect(scene.game.destroy).not.toHaveBeenCalled();
-    expect(scene.cameras.main.flash).toHaveBeenCalledWith(120, 0, 229, 255, false);
+    expect(scene.cameras.main.flash).toHaveBeenCalledWith(95, 243, 239, 230, false);
   });
 
   it('deposits persistent Death Echoes at death coordinates with alpha 0.14 and depth 2', () => {

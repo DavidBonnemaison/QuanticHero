@@ -10,6 +10,7 @@ import { getMedalDisplayInfo } from '../../services/MedalService';
 import { shareReplayCard } from '../../services/ReplayCardGenerator';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
+import { hapticFeedback } from '../../tools/HapticFeedback';
 import { formatScore } from '../../tools/formatScore';
 import {
   DEFAULT_CHALLENGER_NAME,
@@ -216,20 +217,41 @@ function drawChamferedButton(
 ): Phaser.GameObjects.Text {
   type PhaserPointerEvent = { stopPropagation?: () => void } | undefined;
 
+  let shadow: Phaser.GameObjects.Rectangle | null = null;
+  let bgRect: Phaser.GameObjects.Rectangle | null = null;
+  const setButtonOffset = (
+    dx: number,
+    dy: number,
+    sdx: number,
+    sdy: number,
+    shadowAlpha: number
+  ) => {
+    bgRect?.setPosition?.(x + dx, y + dy);
+    btn.setPosition?.(x + dx, y + dy);
+    shadow?.setPosition?.(x + sdx, y + sdy);
+    shadow?.setAlpha?.(shadowAlpha);
+  };
+
   if (typeof ctx.add.rectangle === 'function') {
-    const shadow = ctx.add.rectangle(x + 2, y + 3, w, h, COLOR_SHADOW, 0.14);
+    shadow = ctx.add.rectangle(x + 2, y + 3, w, h, COLOR_SHADOW, 0.14);
     shadow.setScrollFactor?.(0);
     overlay.add(shadow);
 
-    const bgRect = ctx.add.rectangle(x, y, w, h, opts.bg, 1);
+    bgRect = ctx.add.rectangle(x, y, w, h, opts.bg, 1);
     bgRect.setScrollFactor?.(0);
     bgRect.setStrokeStyle?.(1.5, opts.border ?? COLOR_SLATE, opts.border ? 0.9 : 0.25);
     bgRect.setInteractive?.({ useHandCursor: true });
+    bgRect.on?.('pointerover', () => setButtonOffset(-1, -1, 3.5, 4.5, 0.17));
+    bgRect.on?.('pointerout', () => setButtonOffset(0, 0, 2, 3, 0.14));
+    bgRect.on?.('pointerup', () => setButtonOffset(0, 0, 2, 3, 0.14));
     bgRect.on?.(
       'pointerdown',
       (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
         ctx.uiPointerConsumed = true;
         ev?.stopPropagation?.();
+        setButtonOffset(2, 2, 1, 1, 0.1);
+        soundManager.playUiClick('press');
+        hapticFeedback.triggerUiTap();
         opts.onClick(btn);
       }
     );
@@ -247,9 +269,13 @@ function drawChamferedButton(
   btn.setOrigin(0.5);
   btn.setScrollFactor?.(0);
   btn.setInteractive({ useHandCursor: true });
+  btn.on?.('pointerover', () => setButtonOffset(-1, -1, 3.5, 4.5, 0.17));
+  btn.on?.('pointerout', () => setButtonOffset(0, 0, 2, 3, 0.14));
+  btn.on?.('pointerup', () => setButtonOffset(0, 0, 2, 3, 0.14));
   btn.on('pointerdown', (_p: unknown, _lx: unknown, _ly: unknown, ev?: PhaserPointerEvent) => {
     ctx.uiPointerConsumed = true;
     ev?.stopPropagation?.();
+    setButtonOffset(2, 2, 1, 1, 0.1);
     opts.onClick(btn);
   });
   overlay.add(btn);

@@ -418,8 +418,9 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     expect(hero.visualScaleY).toBeCloseTo(hero.squashNormal, 4);
     expect(hero.impactSquintRemainingMs).toBeGreaterThanOrEqual(90);
     expect(hero.impactSquintRemainingMs).toBeLessThanOrEqual(120);
-    // Impact shards use matte rectangles (zero glowing circles)
-    expect(rectSpy).toHaveBeenCalledTimes(4);
+    // Impact shards use matte rectangles (zero glowing circles), scaled by impact strength (4..7)
+    expect(rectSpy.mock.calls.length).toBeGreaterThanOrEqual(4);
+    expect(rectSpy.mock.calls.length).toBeLessThanOrEqual(7);
     expect(circleSpy).not.toHaveBeenCalled();
   });
 

@@ -20,7 +20,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: screenEnter var(--duration-screen, 160ms) var(--ease-crisp) both;
+  animation: screenEnter var(--duration-screen, 180ms) var(--ease-crisp) both;
+}
+
+.screenTransitionForward {
+  animation-name: screenEnterForward;
+}
+
+.screenTransitionBack {
+  animation-name: screenEnterBack;
 }
 
 .screenStatic {
@@ -50,8 +58,32 @@
   }
 }
 
+@keyframes screenEnterForward {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes screenEnterBack {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .screenTransition {
+  .screenTransition,
+  .screenTransitionForward,
+  .screenTransitionBack {
     animation: none;
   }
 }

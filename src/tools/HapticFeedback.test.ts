@@ -125,6 +125,42 @@ describe('HapticFeedback', () => {
 
       haptics.triggerComplete();
       expect(vibrateMock).toHaveBeenCalledWith([30, 50, 60, 50, 100]);
+
+      haptics.triggerBumper();
+      expect(vibrateMock).toHaveBeenCalledWith([12, 18, 8]);
+
+      haptics.triggerUiTap();
+      expect(vibrateMock).toHaveBeenCalledWith(5);
+
+      haptics.triggerMedalStamp();
+      expect(vibrateMock).toHaveBeenCalledWith([14, 24, 18]);
+    });
+
+    it('triggers tactile patterns for Wave 4 gameplay events and upward-only coherence tier-ups', () => {
+      gameEvents.emit('hero:wall_bounce', { x: 10, y: 10 });
+      expect(vibrateMock).toHaveBeenCalledWith(8);
+
+      gameEvents.emit('bumper:hit', { x: 10, y: 10 });
+      expect(vibrateMock).toHaveBeenCalledWith([12, 18, 8]);
+
+      gameEvents.emit('phase:shift', { phase: 'magenta' });
+      expect(vibrateMock).toHaveBeenCalledWith(6);
+
+      gameEvents.emit('plate:trigger', { plateId: 'p1', gateId: 'g1' });
+      expect(vibrateMock).toHaveBeenCalledWith([10, 14, 6]);
+
+      gameEvents.emit('platform:shatter', { x: 10, y: 10 });
+      expect(vibrateMock).toHaveBeenCalledWith(20);
+
+      gameEvents.emit('hero:dive', { x: 10, y: 10 });
+      expect(vibrateMock).toHaveBeenCalledWith(14);
+
+      vibrateMock.mockClear();
+      gameEvents.emit('coherence:changed', { value: 0.4, tier: 'x2', raw: 40, styleScore: 10 });
+      expect(vibrateMock).toHaveBeenCalledWith([8, 24, 14]);
+      vibrateMock.mockClear();
+      gameEvents.emit('coherence:changed', { value: 0.35, tier: 'x2', raw: 35, styleScore: 10 });
+      expect(vibrateMock).not.toHaveBeenCalled();
     });
   });
 

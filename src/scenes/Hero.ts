@@ -69,6 +69,9 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   public impactSquintRemainingMs = 0;
   public lastImpactStrength = 0;
   public wallSlideDir: -1 | 0 | 1 = 0;
+  public idleMs = 0;
+  public ledgeBalanceDir: -1 | 0 | 1 = 0;
+  private lastWallSlideDustMs = Number.NEGATIVE_INFINITY;
   private squashVel = 0;
   private squashTargetNormal = 1;
   private wasTouchingCeiling = false;
@@ -242,39 +245,110 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     this.syncVisualScale();
   }
 
-  private spawnLandingDust(): void {
+  private resolveLandingMaterial(): 'solid' | 'cryo' | 'plasma' | 'decay' | 'plate' {
+    if (this.onPressurePlate) return 'plate';
+    if (this.onCryo) return 'cryo';
+    const plat = this.lastLandedPlatform as
+      | (Phaser.GameObjects.GameObject & { getData?: (k: string) => unknown })
+      | null;
+    if (plat && typeof plat.getData === 'function') {
+      if (plat.getData('decayState')) return 'decay';
+      const ms = plat.getData('matterState');
+      if (ms === 'cryo') return 'cryo';
+      if (ms === 'plasma') return 'plasma';
+    }
+    return 'solid';
+  }
+
+  private spawnLandingDust(impactStrength = 0.6): void {
+    const mat = this.resolveLandingMaterial();
+    const strength = Math.max(0.25, Math.min(1, impactStrength));
+    gameEvents.emit('hero:land', {
+      material: mat,
+      impactStrength: strength,
+      x: this.x,
+      y: this.y
+    });
     if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
+    if (useGameStore.getState?.()?.reducedEffects) return;
+
     const footY = this.y + PHYSICS.HERO_HITBOX_HALF_H * this.upsideDown;
-    const chipColors = [0x52c4d6, 0x2f3a4d, 0xddd7ca, 0x52c4d6];
-    for (let i = 0; i < 4; i++) {
+    const count = Math.min(7, Math.max(2, Math.round(2 + strength * 4.5)));
+
+    const paletteByMat: Record<typeof mat, readonly number[]> = {
+      solid: [0x2f3a4d, 0xddd7ca, 0x8c877b, 0x52c4d6],
+      cryo: [0xedf9ff, 0x8ed3ed, 0x5eb6d9, 0xffffff],
+      plasma: [0xffd166, 0xe68a1e, 0xc94b32, 0xf5a43b],
+      decay: [0xa86f43, 0x8c877b, 0xddd7ca, 0x6f4b30],
+      plate: [0x2e8b6e, 0x4ea88a, 0xddd7ca, 0x2f3a4d]
+    };
+    const chipColors = paletteByMat[mat];
+
+    for (let i = 0; i < count; i++) {
       const dir = i % 2 === 0 ? -1 : 1;
-      const spreadX = dir * (10 + Math.floor(i / 2) * 10);
-      const liftY = -this.upsideDown * (3 + (i % 2) * 4);
+      const tier = Math.floor(i / 2);
+      const spreadX = dir * ((8 + tier * 9) * (0.65 + strength * 0.65));
+      const liftY =
+        mat === 'decay'
+          ? this.upsideDown * (4 + (i % 3) * 4)
+          : -this.upsideDown * ((3 + (i % 3) * 3.5) * (0.6 + strength * 0.7));
+      const w = mat === 'cryo' ? 3 : 4;
+      const h = mat === 'cryo' ? 5 : 3;
       const chip = this.scene.add.rectangle(
-        this.x + dir * (4 + (i % 2) * 4),
+        this.x + dir * (4 + tier * 3.5),
         footY - this.upsideDown * 1.5,
-        4,
-        3,
-        chipColors[i],
+        w,
+        h,
+        chipColors[i % chipColors.length],
         0.92
       );
       chip.setDepth(19);
       if (typeof (chip as { setAngle?: (a: number) => unknown }).setAngle === 'function') {
-        (chip as { setAngle: (a: number) => unknown }).setAngle(dir * (25 + i * 18));
+        (chip as { setAngle: (a: number) => unknown }).setAngle(
+          dir * (mat === 'cryo' ? 45 : 22 + i * 16)
+        );
       }
       this.scene.tweens.add({
         targets: chip,
         x: chip.x + spreadX,
         y: chip.y + liftY,
-        angle: dir * 95,
+        angle: dir * (mat === 'cryo' ? 135 : 95 + i * 12),
         alpha: 0,
-        scaleX: 0.4,
-        scaleY: 0.4,
-        duration: 120,
+        scaleX: 0.35,
+        scaleY: 0.35,
+        duration: Math.round(115 + strength * 65),
         ease: 'Quad.easeOut',
         onComplete: () => chip.destroy()
       });
     }
+  }
+
+  private spawnWallSlideDust(wallSide: -1 | 1): void {
+    if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
+    if (useGameStore.getState?.()?.reducedEffects) return;
+
+    const contactX = this.x + wallSide * (PHYSICS.HERO_HITBOX_HALF_W + 1);
+    const chip = this.scene.add.rectangle(
+      contactX,
+      this.y + PHYSICS.HERO_HITBOX_HALF_H * 0.35 * this.upsideDown,
+      3,
+      3,
+      Math.random() > 0.45 ? 0x52c4d6 : 0xf3efe6,
+      0.78
+    );
+    chip.setDepth(19);
+    this.scene.tweens.add({
+      targets: chip,
+      x: chip.x - wallSide * (7 + Math.random() * 6),
+      y: chip.y - this.upsideDown * (6 + Math.random() * 8),
+      angle: wallSide * 70,
+      alpha: 0,
+      scaleX: 0.3,
+      scaleY: 0.3,
+      duration: 135,
+      ease: 'Quad.easeOut',
+      onComplete: () => chip.destroy()
+    });
   }
 
   private spawnWallSparks(normalDir: 1 | -1): void {
@@ -484,7 +558,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       const impactSpeed = Math.abs(this.lastAirborneVy);
       if (impactSpeed >= 80) {
         this.triggerImpactSquash(0, this.upsideDown === 1 ? -1 : 1, impactSpeed);
-        this.spawnLandingDust();
+        this.spawnLandingDust(Math.min(1, impactSpeed / 480));
       } else {
         this.contactNormalX = 0;
         this.contactNormalY = this.upsideDown === 1 ? -1 : 1;
@@ -511,7 +585,34 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         this.isDiving = false;
         this.lastDiveEndTimeMs = nowMs;
       }
+      if (Math.abs(this.body.velocity.x) < 12) {
+        this.idleMs += 16.6667;
+        const plat = this.lastLandedPlatform as {
+          x?: number;
+          width?: number;
+          displayWidth?: number;
+        } | null;
+        const platW = plat?.width ?? plat?.displayWidth ?? 0;
+        if (plat && typeof plat.x === 'number' && platW > 0) {
+          const leftEdge = plat.x - platW / 2;
+          const rightEdge = plat.x + platW / 2;
+          if (this.x - leftEdge < 6) {
+            this.ledgeBalanceDir = -1;
+          } else if (rightEdge - this.x < 6) {
+            this.ledgeBalanceDir = 1;
+          } else {
+            this.ledgeBalanceDir = 0;
+          }
+        } else {
+          this.ledgeBalanceDir = 0;
+        }
+      } else {
+        this.idleMs = 0;
+        this.ledgeBalanceDir = 0;
+      }
     } else {
+      this.idleMs = 0;
+      this.ledgeBalanceDir = 0;
       this.lastAirborneVy = this.body.velocity.y;
       this.lastLandedPlatform = null;
       this.onCryo = false;
@@ -537,6 +638,10 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
           this.squashNormal = 0.88;
           this.squashVel = 0;
           this.syncVisualScale();
+        }
+        if (nowMs - this.lastWallSlideDustMs >= 70) {
+          this.lastWallSlideDustMs = nowMs;
+          this.spawnWallSlideDust(wallSide);
         }
       } else if (this.wallSlideDir !== 0) {
         this.wallSlideDir = 0;

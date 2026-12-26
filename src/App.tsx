@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styles from './App.module.css';
 import Game from './Game';
@@ -14,6 +14,13 @@ import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { setNavigator } from './shims/navigation';
 import { useGameStore } from './store';
 import { decodeDuelFromUrl } from './tools/levelCodec';
+
+function getRouteDepth(pathname: string): number {
+  if (pathname === '/') return 0;
+  if (pathname === '/levels' || pathname === '/modes') return 1;
+  if (pathname === '/done') return 3;
+  return 2;
+}
 
 const DEFAULT_ATOM_HUE = '#52C4D6';
 const DEFAULT_ATOM_ANTI_HUE = '#D9A13B';
@@ -85,12 +92,23 @@ const SharedLevelSync: React.FC = () => {
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
   const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const prevDepthRef = useRef<number>(getRouteDepth(location.pathname));
+  const currentDepth = getRouteDepth(location.pathname);
+  const directionClass =
+    currentDepth < prevDepthRef.current
+      ? styles.screenTransitionBack
+      : styles.screenTransitionForward;
+  useEffect(() => {
+    prevDepthRef.current = currentDepth;
+  }, [currentDepth]);
 
   return (
     <div
       key={location.pathname}
       data-testid="screen-transition"
-      className={reducedEffects ? styles.screenStatic : styles.screenTransition}
+      className={
+        reducedEffects ? styles.screenStatic : `${styles.screenTransition} ${directionClass}`
+      }
     >
       <Routes location={location}>
         <Route path="/" element={<Menu />} />

@@ -158,6 +158,9 @@ export interface Strings {
     objectiveGold: (parTimeFormatted?: string) => string;
     objectiveChallengePrefix: string;
     objectivesProgress: (done: number, total: number) => string;
+    trajectoryCaption: string;
+    plateEyebrow: string;
+    coherentRunBadge: string;
   };
   explanation: {
     gotIt: string;
@@ -463,7 +466,10 @@ export const STRINGS: Record<Locale, Strings> = {
       objectiveGold: (parTimeFormatted) =>
         parTimeFormatted ? `Gold Medal (≤ ${parTimeFormatted})` : 'Gold Medal',
       objectiveChallengePrefix: 'CHALLENGE:',
-      objectivesProgress: (done, total) => `${done} / ${total}`
+      objectivesProgress: (done, total) => `${done} / ${total}`,
+      trajectoryCaption: 'RUN TRAJECTORY · SYNTHESIS COMPLETE',
+      plateEyebrow: 'ELEMENT SYNTHESIZED',
+      coherentRunBadge: 'COHERENT RUN'
     },
     explanation: {
       gotIt: 'Got it'
@@ -663,7 +669,7 @@ export const STRINGS: Record<Locale, Strings> = {
         'Réinitialiser toute la progression, les médailles et les molécules débloquées ?',
       confirmResetAction: 'Réinitialiser',
       cancel: 'Annuler',
-      dailyIsotopeTitle: (symbol, atom) => `DAILY ISOTOPE — ${symbol} ${atom}`,
+      dailyIsotopeTitle: (symbol, atom) => `ISOTOPE DU JOUR — ${symbol} ${atom}`,
       dailyStreak: (days) => `🔥 ${days} ${days === 1 ? 'jour' : 'jours'}`,
       dailyCompleted: 'Complété ✓',
       dailyBestTime: (formattedTime) => `Record ${formattedTime}`,
@@ -784,7 +790,10 @@ export const STRINGS: Record<Locale, Strings> = {
       objectiveGold: (parTimeFormatted) =>
         parTimeFormatted ? `Médaille Or (≤ ${parTimeFormatted})` : 'Médaille Or',
       objectiveChallengePrefix: 'DÉFI :',
-      objectivesProgress: (done, total) => `${done} / ${total}`
+      objectivesProgress: (done, total) => `${done} / ${total}`,
+      trajectoryCaption: 'TRAJECTOIRE DU RUN · SYNTHÈSE TERMINÉE',
+      plateEyebrow: 'ÉLÉMENT SYNTHÉTISÉ',
+      coherentRunBadge: 'RUN COHÉRENT'
     },
     explanation: {
       gotIt: 'Compris'

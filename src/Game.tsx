@@ -130,6 +130,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
       const gameConfig: Phaser.Types.Core.GameConfig = {
         type: Phaser.AUTO,
         parent: stageRef.current ?? 'game',
+        backgroundColor: '#F3EFE6',
         width,
         height,
         scale: {

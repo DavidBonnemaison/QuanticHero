@@ -18,6 +18,12 @@ export interface JuiceGraphicsLike {
   setDepth?(depth: number): unknown;
   fillStyle(color: number, alpha?: number): unknown;
   fillRect(x: number, y: number, width: number, height: number): unknown;
+  fillTriangle?(x1: number, y1: number, x2: number, y2: number, x3: number, y3: number): unknown;
+  beginPath?(): unknown;
+  moveTo?(x: number, y: number): unknown;
+  lineTo?(x: number, y: number): unknown;
+  closePath?(): unknown;
+  fillPath?(): unknown;
   lineStyle(lineWidth: number, color: number, alpha?: number): unknown;
   strokeCircle(x: number, y: number, radius: number): unknown;
   destroy?(): unknown;
@@ -38,6 +44,8 @@ export interface JuiceSceneLike {
   };
 }
 
+type BurstShape = 'shard' | 'diamond' | 'droplet' | 'tile';
+
 interface BurstParticle {
   x: number;
   y: number;
@@ -48,6 +56,10 @@ interface BurstParticle {
   lifeMs: number;
   maxLifeMs: number;
   gravity: number;
+  angle: number;
+  angularVel: number;
+  drag: number;
+  shape: BurstShape;
 }
 
 interface ShockwaveRing {
@@ -71,7 +83,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 140,
     axis: 'radial',
     particleCount: 14,
-    color: 0xf472b6,
+    color: 0x7e4e88,
     ringRadius: 56
   },
   'tunnel:use': {
@@ -80,7 +92,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'velocity',
     particleCount: 6,
-    color: 0x22d3ee,
+    color: 0x52c4d6,
     ringRadius: 0
   },
   'hero:wormhole': {
@@ -89,7 +101,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 90,
     axis: 'exit',
     particleCount: 8,
-    color: 0xa855f7,
+    color: 0x5d5499,
     ringRadius: 40
   },
   'platform:shatter': {
@@ -98,7 +110,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 120,
     axis: 'vertical',
     particleCount: 10,
-    color: 0xfbbf24,
+    color: 0xd9a13b,
     ringRadius: 0
   },
   'liquid:bounce': {
@@ -107,7 +119,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'vertical',
     particleCount: 8,
-    color: 0x38bdf8,
+    color: 0x2b7a9b,
     ringRadius: 0
   },
   'plasma:bounce': {
@@ -116,7 +128,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'vertical',
     particleCount: 8,
-    color: 0xf97316,
+    color: 0xe68a1e,
     ringRadius: 0
   },
   'hero:death': {
@@ -125,7 +137,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 150,
     axis: 'radial',
     particleCount: 12,
-    color: 0xf43f5e,
+    color: 0xc94b32,
     ringRadius: 48
   },
   'bumper:hit': {
@@ -134,7 +146,7 @@ export const JUICE_PRESETS = {
     shakeDurationMs: 80,
     axis: 'radial',
     particleCount: 8,
-    color: 0x34d399,
+    color: 0xd9a13b,
     ringRadius: 34
   }
 } as const satisfies Record<string, JuicePreset>;
@@ -175,13 +187,26 @@ export class JuiceController {
     }
   }
 
+  private resolveOrigin(payload?: { x?: number; y?: number }): { x: number; y: number } {
+    if (
+      payload &&
+      typeof payload.x === 'number' &&
+      Number.isFinite(payload.x) &&
+      typeof payload.y === 'number' &&
+      Number.isFinite(payload.y)
+    ) {
+      return { x: payload.x, y: payload.y };
+    }
+    return this.getDefaultOrigin();
+  }
+
   private subscribeEvents(): void {
     this.unsubEvents.push(
-      gameEvents.on('pauli:blast', () => {
-        this.applyPreset('pauli:blast', this.getDefaultOrigin());
+      gameEvents.on('pauli:blast', (payload) => {
+        this.applyPreset('pauli:blast', this.resolveOrigin(payload));
       }),
-      gameEvents.on('tunnel:use', () => {
-        this.applyPreset('tunnel:use', this.getDefaultOrigin());
+      gameEvents.on('tunnel:use', (payload) => {
+        this.applyPreset('tunnel:use', this.resolveOrigin(payload));
       }),
       gameEvents.on('hero:wormhole', ({ outX, outY }) => {
         this.applyPreset('hero:wormhole', { x: outX, y: outY });
@@ -201,8 +226,8 @@ export class JuiceController {
       gameEvents.on('platform:plasma_bounce', ({ x, y }) => {
         this.applyPreset('plasma:bounce', { x, y });
       }),
-      gameEvents.on('hero:death', () => {
-        this.applyPreset('hero:death', this.getDefaultOrigin());
+      gameEvents.on('hero:death', (payload) => {
+        this.applyPreset('hero:death', this.resolveOrigin(payload));
       }),
       gameEvents.on('bumper:hit', ({ x, y }) => {
         this.applyPreset('bumper:hit', { x, y });
@@ -247,7 +272,7 @@ export class JuiceController {
 
     if (key === 'hero:death' && this.camera && typeof this.camera.flash === 'function') {
       try {
-        this.camera.flash(90, 244, 63, 94, false);
+        this.camera.flash(80, 201, 75, 50, false);
       } catch {
         // safe fallback
       }
@@ -273,33 +298,41 @@ export class JuiceController {
     const count = preset.particleCount;
     for (let i = 0; i < count; i++) {
       const ratio = count > 0 ? i / count : 0;
+      const jitter = Math.sin((i + 1) * 12.9898 + x * 0.013 + y * 0.017);
+      const jitter2 = Math.cos((i + 1) * 78.233 + x * 0.019);
       let vx: number;
       let vy: number;
       let gravity = 0;
+      let shape: BurstShape = 'shard';
+      let drag = 1.8;
 
       if (key === 'platform:shatter') {
-        // Downward pixelated debris
-        const spread = (ratio - 0.5) * 180;
+        const spread = (ratio - 0.5) * 190 + jitter * 28;
         vx = spread;
-        vy = 60 + (i % 4) * 35;
-        gravity = 420;
+        vy = 50 + (i % 4) * 32 + jitter2 * 18;
+        gravity = 460;
+        shape = 'tile';
+        drag = 0.8;
       } else if (key === 'liquid:bounce' || key === 'plasma:bounce') {
-        // Upward spray of droplets / sparks
-        const angle = -Math.PI * (0.2 + ratio * 0.6);
-        const speed = 95 + (i % 3) * 35;
+        const angle = -Math.PI * (0.18 + ratio * 0.64) + jitter * 0.16;
+        const speed = 95 + (i % 3) * 36 + jitter2 * 18;
         vx = Math.cos(angle) * speed;
         vy = Math.sin(angle) * speed;
-        gravity = 320;
+        gravity = 340;
+        shape = 'droplet';
+        drag = 1.0;
       } else if (key === 'tunnel:use') {
-        // Spectral cyan horizontal streak
-        vx = (i % 2 === 0 ? 1 : -1) * (110 + i * 18);
-        vy = (ratio - 0.5) * 40;
+        vx = (i % 2 === 0 ? 1 : -1) * (115 + i * 18 + Math.abs(jitter) * 24);
+        vy = (ratio - 0.5) * 46 + jitter2 * 14;
+        shape = 'diamond';
+        drag = 2.6;
       } else {
-        // Radial burst
-        const angle = ratio * Math.PI * 2;
-        const speed = 110 + (i % 3) * 45;
+        const angle = ratio * Math.PI * 2 + jitter * 0.24;
+        const speed = 105 + (i % 3) * 48 + jitter2 * 22;
         vx = Math.cos(angle) * speed;
         vy = Math.sin(angle) * speed;
+        shape = i % 2 === 0 ? 'shard' : 'diamond';
+        drag = 2.2;
       }
 
       this.particles.push({
@@ -307,11 +340,15 @@ export class JuiceController {
         y,
         vx,
         vy,
-        size: key === 'platform:shatter' ? 4 : 3,
+        size: key === 'platform:shatter' ? 5.5 : 4 + (i % 2) * 1.4,
         color: preset.color,
         lifeMs: 0,
-        maxLifeMs: 200 + (i % 3) * 45,
-        gravity
+        maxLifeMs: 210 + (i % 3) * 50,
+        gravity,
+        angle: jitter * Math.PI,
+        angularVel: (i % 2 === 0 ? 1 : -1) * (4 + Math.abs(jitter2) * 6),
+        drag,
+        shape
       });
     }
   }
@@ -368,9 +405,12 @@ export class JuiceController {
       for (const p of this.particles) {
         p.lifeMs += deltaMs;
         if (p.lifeMs < p.maxLifeMs) {
-          p.vy += p.gravity * dtSec;
+          const damp = Math.exp(-p.drag * dtSec);
+          p.vx *= damp;
+          p.vy = p.vy * damp + p.gravity * dtSec;
           p.x += p.vx * dtSec;
           p.y += p.vy * dtSec;
+          p.angle += p.angularVel * dtSec;
           alive.push(p);
         }
       }
@@ -383,7 +423,8 @@ export class JuiceController {
         r.lifeMs += deltaMs;
         if (r.lifeMs < r.maxLifeMs) {
           const t = r.lifeMs / r.maxLifeMs;
-          r.radius = 6 + (r.maxRadius - 6) * t;
+          const eased = 1 - (1 - t) ** 2;
+          r.radius = 6 + (r.maxRadius - 6) * eased;
           aliveRings.push(r);
         }
       }
@@ -398,10 +439,44 @@ export class JuiceController {
         this.graphics.lineStyle(r.lineWidth, r.color, alpha);
         this.graphics.strokeCircle(r.x, r.y, r.radius);
       }
+      const g = this.graphics;
+      const canPoly =
+        typeof g.beginPath === 'function' &&
+        typeof g.moveTo === 'function' &&
+        typeof g.lineTo === 'function' &&
+        typeof g.closePath === 'function' &&
+        typeof g.fillPath === 'function';
       for (const p of this.particles) {
-        const alpha = Math.max(0, 1 - p.lifeMs / p.maxLifeMs);
-        this.graphics.fillStyle(p.color, alpha);
-        this.graphics.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+        const lifeT = p.lifeMs / p.maxLifeMs;
+        const alpha = Math.max(0, 1 - lifeT);
+        const s = p.size * (1 - lifeT * 0.55);
+        g.fillStyle(p.color, alpha);
+        if (canPoly && p.shape !== 'tile') {
+          const cos = Math.cos(p.angle);
+          const sin = Math.sin(p.angle);
+          const len = p.shape === 'diamond' ? s * 1.15 : s * 1.25;
+          const wid = p.shape === 'droplet' ? s * 0.52 : s * 0.62;
+          g.beginPath?.();
+          g.moveTo?.(p.x + cos * len, p.y + sin * len);
+          g.lineTo?.(p.x - sin * wid, p.y + cos * wid);
+          g.lineTo?.(p.x - cos * (len * 0.72), p.y - sin * (len * 0.72));
+          g.lineTo?.(p.x + sin * wid, p.y - cos * wid);
+          g.closePath?.();
+          g.fillPath?.();
+        } else if (typeof g.fillTriangle === 'function' && p.shape === 'shard') {
+          const cos = Math.cos(p.angle);
+          const sin = Math.sin(p.angle);
+          g.fillTriangle(
+            p.x + cos * s,
+            p.y + sin * s,
+            p.x - sin * s * 0.7,
+            p.y + cos * s * 0.7,
+            p.x - cos * s * 0.8,
+            p.y - sin * s * 0.8
+          );
+        } else {
+          g.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+        }
       }
     } catch {
       // safe fallback

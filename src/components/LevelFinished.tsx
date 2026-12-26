@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { soundManager } from '../audio/SoundManager';
 import { getCachedLevel, getLevelMetadata, loadLevel } from '../data/levels';
 import { getCalibratedSpectralLines, getElementSpectroscopy } from '../data/spectroscopy';
 import { getStrings } from '../i18n/strings';
@@ -8,7 +9,7 @@ import { getQuantumChallengeLabel } from '../mechanics/quantumChallenges';
 import { getMedalDisplayInfo } from '../services/MedalService';
 import { shareReplayCard } from '../services/ReplayCardGenerator';
 import { useGameStore } from '../store';
-import { decompressTrajectory } from '../tools/GhostRecorder';
+import { hapticFeedback } from '../tools/HapticFeedback';
 import formatScore from '../tools/formatScore';
 import {
   DEFAULT_CHALLENGER_NAME,
@@ -20,126 +21,7 @@ import { getNextLevelId } from '../tools/levelProgression';
 import type { DuelChallenge, LevelData, ScoreItem } from '../types';
 import styles from './LevelFinished.module.css';
 import ShareModal from './ShareModal';
-
-function TrajectoryPreview({
-  level,
-  ghostTrajectory,
-  reducedEffects
-}: {
-  level: LevelData | null | undefined;
-  ghostTrajectory?: string;
-  reducedEffects: boolean;
-}): React.ReactElement {
-  const { pathD, startPt, endPt, rects } = useMemo(() => {
-    const w = Math.max(1, level?.width || 800);
-    const h = Math.max(1, level?.height || 600);
-    const viewW = 320;
-    const viewH = 128;
-    const pad = 12;
-    const scale = Math.min((viewW - pad * 2) / w, (viewH - pad * 2) / h);
-    const ox = (viewW - w * scale) / 2;
-    const oy = (viewH - h * scale) / 2;
-    const mx = (wx: number) => ox + wx * scale;
-    const my = (wy: number) => oy + wy * scale;
-
-    const platRects = (level?.platforms ?? []).map((p, idx) => ({
-      key: idx,
-      x: mx(p.x),
-      y: my(p.y),
-      width: Math.max(4, p.width * scale),
-      height: Math.max(2.5, p.height * scale),
-      phase: p.phase
-    }));
-
-    let frames: Array<{ x: number; y: number }> = [];
-    if (ghostTrajectory && ghostTrajectory.trim().length > 0) {
-      try {
-        frames = decompressTrajectory(ghostTrajectory);
-      } catch {
-        frames = [];
-      }
-    }
-
-    const d =
-      frames.length >= 2
-        ? frames
-            .map((f, idx) => `${idx === 0 ? 'M' : 'L'} ${mx(f.x).toFixed(1)} ${my(f.y).toFixed(1)}`)
-            .join(' ')
-        : '';
-
-    const sPt = level?.player?.position
-      ? { x: mx(level.player.position.x), y: my(level.player.position.y) }
-      : null;
-    const ePt = level?.door ? { x: mx(level.door.x - 48), y: my(level.door.y - 64) } : null;
-    return { pathD: d, startPt: sPt, endPt: ePt, rects: platRects };
-  }, [level, ghostTrajectory]);
-
-  return (
-    <div className={styles.trajectoryTray} aria-label="Run trajectory preview">
-      <svg viewBox="0 0 320 128" className={styles.trajectorySvg} aria-hidden="true">
-        <circle cx="160" cy="64" r="46" fill="none" stroke="rgba(38,42,54,0.08)" strokeWidth="1" />
-        <circle cx="160" cy="64" r="76" fill="none" stroke="rgba(38,42,54,0.06)" strokeWidth="1" />
-        {rects.map((r) => (
-          <rect
-            key={r.key}
-            x={r.x}
-            y={r.y}
-            width={r.width}
-            height={r.height}
-            rx="1"
-            fill={r.phase === 'cyan' ? '#52C4D6' : r.phase === 'magenta' ? '#9A3D94' : '#F6F3EC'}
-            stroke="rgba(38,42,54,0.22)"
-            strokeWidth="0.7"
-          />
-        ))}
-        {pathD && (
-          <>
-            <path
-              d={pathD}
-              fill="none"
-              stroke="#2F3A4D"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={reducedEffects ? '' : styles.trajectoryDraw}
-            />
-            <path
-              d={pathD}
-              fill="none"
-              stroke="#D9A13B"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={reducedEffects ? '' : styles.trajectoryDraw}
-            />
-          </>
-        )}
-        {startPt && <circle cx={startPt.x} cy={startPt.y} r="3.5" fill="#52C4D6" />}
-        {endPt && (
-          <>
-            <circle
-              cx={endPt.x}
-              cy={endPt.y}
-              r="7"
-              fill="none"
-              stroke="#2F3A4D"
-              strokeWidth="1.8"
-            />
-            <circle
-              cx={endPt.x}
-              cy={endPt.y}
-              r="3.8"
-              fill="none"
-              stroke="#52C4D6"
-              strokeWidth="1.4"
-            />
-          </>
-        )}
-      </svg>
-      <div className={styles.trajectoryCaption}>RUN TRAJECTORY · SYNTHESIS COMPLETE</div>
-    </div>
-  );
-}
+import TrajectoryPreview from './TrajectoryPreview';
 
 export default function LevelFinished(): React.ReactElement {
   const navigate = useNavigate();
@@ -302,7 +184,17 @@ export default function LevelFinished(): React.ReactElement {
     );
   };
 
+  useEffect(() => {
+    if (medal === 'none') return;
+    const timer = window.setTimeout(() => {
+      hapticFeedback.triggerMedalStamp();
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [medal]);
+
   const handleOpenDuelShare = (isRevenge: boolean) => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     setDuelShareState({
       duel: buildCurrentDuelChallenge(),
       isRevenge
@@ -310,6 +202,8 @@ export default function LevelFinished(): React.ReactElement {
   };
 
   const handleNextLevel = () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     setActiveDuel(null);
     if (nextLevelId === null) {
       navigate('/levels');
@@ -329,6 +223,8 @@ export default function LevelFinished(): React.ReactElement {
   };
 
   const handleRetry = () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     if (!isShared) {
       updateCurrentLevel(levelIndex);
     }
@@ -336,6 +232,8 @@ export default function LevelFinished(): React.ReactElement {
   };
 
   const handleGoToMenu = () => {
+    soundManager.playUiClick('back');
+    hapticFeedback.triggerUiTap();
     setActiveDuel(null);
     if (isShared) {
       setSharedLevel(null);
@@ -453,7 +351,7 @@ export default function LevelFinished(): React.ReactElement {
       )}
 
       <div className={styles.specimenPlate}>
-        <div className={styles.plateEyebrow}>ELEMENT SYNTHESIZED</div>
+        <div className={styles.plateEyebrow}>{t.levelFinished.plateEyebrow}</div>
 
         {activeDuel && (
           <div
@@ -510,7 +408,9 @@ export default function LevelFinished(): React.ReactElement {
         <TrajectoryPreview
           level={resolvedLevelForObjectives}
           ghostTrajectory={lastRun?.ghostTrajectory || currentLevelScore.ghostTrajectory}
+          rivalTrajectory={activeDuel?.ghostTrajectory}
           reducedEffects={reducedEffects}
+          caption={t.levelFinished.trajectoryCaption}
         />
 
         {/* Telemetry & Brass Stars */}
@@ -544,7 +444,7 @@ export default function LevelFinished(): React.ReactElement {
 
         {coherentRun && (
           <div data-testid="coherent-run-badge" className={styles.coherentBadge}>
-            COHERENT RUN
+            {t.levelFinished.coherentRunBadge}
             {displayStyleScore !== undefined && displayStyleScore > 0
               ? ` • FLOW ${displayStyleScore}`
               : ''}

@@ -281,7 +281,7 @@ export class RespawnTransitionController {
       ctx.lastSplitUpdateMs = 0;
       if (ctx.timerText?.active) {
         ctx.timerText.setText('00.00s');
-        ctx.timerText.setColor('#ffffff');
+        ctx.timerText.setColor('#1F2733');
       }
       if (ctx.splitDeltaText?.active) {
         ctx.splitDeltaText.setText('--');
@@ -324,7 +324,7 @@ export class RespawnTransitionController {
         onComplete: () => implosionRing.destroy()
       });
     }
-    ctx.cameras?.main?.flash?.(120, 0, 229, 255, false);
+    ctx.cameras?.main?.flash?.(95, 243, 239, 230, false);
 
     if (ctx.time?.delayedCall) {
       ctx.time.delayedCall(120, () => {
@@ -358,7 +358,12 @@ export class RespawnTransitionController {
     }
 
     if (ctx.isEntangled) {
-      gameEvents.emit('hero:death', { remaining: 0, entangledCollapse: true });
+      gameEvents.emit('hero:death', {
+        remaining: 0,
+        entangledCollapse: true,
+        x: deathPos.x,
+        y: deathPos.y
+      });
       if (ctx.acceleratorMode) {
         gameEvents.emit('accelerator:life_lost', { deathPos });
         return;
@@ -370,7 +375,7 @@ export class RespawnTransitionController {
 
     hero.destroy();
     ctx.heroes = ctx.heroes.filter((h) => h !== hero && h.active);
-    gameEvents.emit('hero:death', { remaining: ctx.heroes.length });
+    gameEvents.emit('hero:death', { remaining: ctx.heroes.length, x: deathPos.x, y: deathPos.y });
 
     if (ctx.heroes.length === 0) {
       if (ctx.acceleratorMode) {
@@ -596,6 +601,45 @@ export class RespawnTransitionController {
       ctx.spawnSwarmGhosts(2);
     }
 
+    // Golden Death Echo redemption wave: dissolve past-attempt silhouettes into warm ochre motes
+    const reducedFx = Boolean(useGameStore.getState().reducedEffects);
+    if (ctx.deathEchoes && ctx.deathEchoes.length > 0) {
+      for (let i = 0; i < ctx.deathEchoes.length; i++) {
+        const echo = ctx.deathEchoes[i];
+        if (!echo) continue;
+        if (reducedFx || !ctx.tweens?.add) {
+          echo.setVisible?.(false);
+          echo.setAlpha?.(0);
+          continue;
+        }
+        if (typeof ctx.add?.graphics === 'function') {
+          const ring = ctx.add.graphics();
+          ring.setDepth?.(18);
+          ring.setPosition?.(echo.x ?? 0, echo.y ?? 0);
+          ring.lineStyle?.(2, 0xd9a13b, 0.78);
+          ring.strokeCircle?.(0, 0, 10);
+          ctx.tweens.add({
+            targets: ring,
+            scaleX: 2.2,
+            scaleY: 2.2,
+            alpha: 0,
+            delay: Math.min(180, i * 28),
+            duration: 240,
+            ease: 'Quad.easeOut',
+            onComplete: () => ring.destroy?.()
+          });
+        }
+        ctx.tweens.add({
+          targets: echo,
+          y: (echo.y ?? 0) - 22,
+          alpha: 0,
+          delay: Math.min(180, i * 28),
+          duration: 260,
+          ease: 'Cubic.easeOut'
+        });
+      }
+    }
+
     ctx.showLevelCompleteOverlay(
       elapsedMs,
       newBest,
@@ -667,6 +711,35 @@ export class RespawnTransitionController {
     });
   }
 
+  private playIrisRing(mode: 'close' | 'open', worldX: number, worldY: number): void {
+    const ctx = this.ctx;
+    if (useGameStore.getState().reducedEffects) return;
+    if (typeof ctx.add?.graphics !== 'function' || typeof ctx.tweens?.add !== 'function') return;
+    const cam = ctx.cameras?.main;
+    const w = cam?.width ?? 800;
+    const h = cam?.height ?? 600;
+    const sx = Phaser.Math.Clamp(worldX - (cam?.scrollX ?? 0), 0, w);
+    const sy = Phaser.Math.Clamp(worldY - (cam?.scrollY ?? 0), 0, h);
+    const iris = ctx.add.graphics();
+    iris.setScrollFactor?.(0);
+    iris.setDepth?.(180);
+    iris.setPosition?.(sx, sy);
+    const maxR = Math.hypot(w, h) * 0.72;
+    iris.lineStyle?.(mode === 'close' ? 26 : 18, 0xf3efe6, mode === 'close' ? 0.92 : 0.85);
+    iris.strokeCircle?.(0, 0, mode === 'close' ? maxR : 22);
+    iris.lineStyle?.(2.5, 0x52c4d6, 0.75);
+    iris.strokeCircle?.(0, 0, mode === 'close' ? maxR - 14 : 22);
+    ctx.tweens.add({
+      targets: iris,
+      scaleX: mode === 'close' ? 0.04 : maxR / 22,
+      scaleY: mode === 'close' ? 0.04 : maxR / 22,
+      alpha: mode === 'close' ? 1 : 0,
+      duration: mode === 'close' ? 200 : 220,
+      ease: mode === 'close' ? 'Cubic.easeIn' : 'Cubic.easeOut',
+      onComplete: () => iris.destroy?.()
+    });
+  }
+
   public performLevelTransition(nextData: LevelData, nextNumber: number): void {
     const ctx = this.ctx;
     ctx.isTransitioningLevel = true;
@@ -677,8 +750,14 @@ export class RespawnTransitionController {
     }
 
     if (ctx.cameras?.main?.fadeOut && ctx.cameras?.main?.once) {
+      const exitX = ctx.portalSprite?.x ?? ctx.levelData.door?.x ?? 400;
+      const exitY = ctx.portalSprite?.y ?? ctx.levelData.door?.y ?? 300;
+      this.playIrisRing('close', exitX, exitY);
       ctx.cameras.main.once('camerafadeoutcomplete', () => {
         this.rebuildForLevel(nextData);
+        const spawnX = nextData.player?.position?.x ?? 100;
+        const spawnY = nextData.player?.position?.y ?? 100;
+        this.playIrisRing('open', spawnX, spawnY);
         ctx.cameras.main.fadeIn(220, 243, 239, 230);
       });
       ctx.cameras.main.fadeOut(220, 243, 239, 230);

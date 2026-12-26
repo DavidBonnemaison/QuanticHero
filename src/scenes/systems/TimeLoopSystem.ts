@@ -828,7 +828,12 @@ export class TimeLoopSystem {
           hero.setVelocityY(heroImpulse.vy);
           hero.pauliGraceUntil = ev.newGraceUntil;
           echo.pauliGraceUntil = ev.newGraceUntil;
-          gameEvents.emit('pauli:blast', { hero1Id: hero.id, hero2Id: echo.echoId });
+          gameEvents.emit('pauli:blast', {
+            hero1Id: hero.id,
+            hero2Id: echo.echoId,
+            x: (hero.x + echo.x) * 0.5,
+            y: (hero.y + echo.y) * 0.5
+          });
           ctx.showRetroToast(
             getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.pauliBlast
           );

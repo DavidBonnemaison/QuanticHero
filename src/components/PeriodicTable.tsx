@@ -1,5 +1,7 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { soundManager } from '../audio/SoundManager';
+import { getCachedLevel, loadLevel } from '../data/levels';
 import {
   type ChemicalFamily,
   type PeriodicPosition,
@@ -8,8 +10,11 @@ import {
 } from '../data/spectroscopy';
 import { type Locale, getStrings } from '../i18n/strings';
 import { getMedalDisplayInfo } from '../services/MedalService';
-import type { IsotopeMedal } from '../types';
+import { useGameStore } from '../store';
+import { hapticFeedback } from '../tools/HapticFeedback';
+import type { IsotopeMedal, LevelData } from '../types';
 import styles from './PeriodicTable.module.css';
+import TrajectoryPreview from './TrajectoryPreview';
 
 export type PeriodicFilter = 'all' | 'incomplete' | 'no_gold' | 'noble_gases';
 export type MobileViewMode = 'table' | 'period';
@@ -153,6 +158,29 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const [zoom, setZoom] = useState<number>(1);
   const [previewZ, setPreviewZ] = useState<number | null>(elements[0]?.id ?? null);
   const [covalentArc, setCovalentArc] = useState<CovalentArcState | null>(null);
+  const [previewLevelData, setPreviewLevelData] = useState<LevelData | null>(null);
+  const scores = useGameStore((state) => state.scores);
+  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const previewGhostTrajectory = previewZ !== null ? scores[previewZ]?.ghostTrajectory : undefined;
+
+  useEffect(() => {
+    if (previewZ === null || !previewGhostTrajectory) {
+      setPreviewLevelData(null);
+      return;
+    }
+    const cached = getCachedLevel(previewZ);
+    if (cached) {
+      setPreviewLevelData(cached);
+      return;
+    }
+    let cancelled = false;
+    void loadLevel(previewZ).then((lvl) => {
+      if (!cancelled) setPreviewLevelData(lvl ?? null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [previewZ, previewGhostTrajectory]);
 
   const tileRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -337,6 +365,8 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   };
 
   const handlePeriodChipClick = (period: number) => {
+    soundManager.playUiClick('toggle');
+    hapticFeedback.triggerUiTap();
     setSelectedPeriod(period);
     if (viewMode === 'table') {
       setHighlightedPeriod((prev) => (prev === period ? null : period));
@@ -523,6 +553,8 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
       e.preventDefault();
       return;
     }
+    soundManager.playElementSpectroNote(id);
+    hapticFeedback.triggerUiTap();
     onAtomClick(id, e);
   };
 
@@ -561,7 +593,11 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
               data-filter={key}
               aria-pressed={filter === key}
               className={`${styles.filterButton} ${filter === key ? styles.filterButtonActive : ''}`}
-              onClick={() => setFilter(key)}
+              onClick={() => {
+                soundManager.playUiClick('toggle');
+                hapticFeedback.triggerUiTap();
+                setFilter(key);
+              }}
             >
               {label}
             </button>
@@ -1151,6 +1187,15 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
               </div>
             </div>
           </div>
+
+          {previewEntry.item.cleared && previewGhostTrajectory && previewLevelData && (
+            <TrajectoryPreview
+              level={previewLevelData}
+              ghostTrajectory={previewGhostTrajectory}
+              reducedEffects={reducedEffects}
+              compact
+            />
+          )}
 
           <button
             type="button"

@@ -357,7 +357,11 @@ function drawMinimapAndTrajectory(ctx: CanvasRenderingContext2D, input: ReplayCa
   ctx.fillStyle = '#596270';
   ctx.font = 'bold 18px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('RUN TRAJECTORY · SYNTHESIS COMPLETE', mapX + mapW / 2, mapY + mapH - 22);
+  ctx.fillText(
+    getStrings(input.locale ?? 'en').levelFinished.trajectoryCaption,
+    mapX + mapW / 2,
+    mapY + mapH - 22
+  );
 }
 
 function drawTelemetry(ctx: CanvasRenderingContext2D, input: ReplayCardInput): void {

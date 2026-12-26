@@ -49,7 +49,9 @@ export interface ZeroButtonMechanicsCallbacks {
 const COSMIC_CLONE_HIT_RADIUS = 22;
 const COSMIC_CLONE_MAX_SAMPLES = 720;
 const HERO_BUMPER_PAD = 14;
-const BUMPER_COMPRESS_MS = 90;
+const BUMPER_COMPRESS_MS = 160;
+const BUMPER_TELEGRAPH_DIST_PX = 115;
+const LASER_IGNITION_FLASH_MS = 75;
 
 /**
  * Phaser controller for the 5 "Zero Extra Button" portrait mechanics (Spec-04B):
@@ -57,7 +59,7 @@ const BUMPER_COMPRESS_MS = 90;
  * 2. Attract / Repel Gravity Wells (`gravityWells`)
  * 3. Local Gravity Zones (`localGravityZones`)
  * 4. Cosmic Clone Hunter (`cosmicClone`)
- * 5. Neon Directional Bumpers (`directionalBumpers`)
+ * 5. Brass Piston Directional Bumpers (`directionalBumpers`)
  */
 export class ZeroButtonMechanicsController {
   private readonly scene: ZeroButtonSceneLike;
@@ -70,11 +72,13 @@ export class ZeroButtonMechanicsController {
   private directionalBumpers: DirectionalBumper[] = [];
 
   private laserPhases = new Map<string, RhythmLaserPhase>();
+  private laserActivatedAtMs = new Map<string, number>();
   private heroBaseUpsideDown = new Map<Hero, 1 | -1>();
   private cloneHistory: CosmicCloneSample[] = [];
   private cosmicClonePos: CosmicClonePosition = { x: 0, y: 0, active: false };
   private bumperCooldowns = new Map<string, number>();
   private bumperFlashUntil: number[] = [];
+  private bumperMinHeroDist: number[] = [];
 
   constructor(scene: ZeroButtonSceneLike) {
     this.scene = scene;
@@ -157,10 +161,12 @@ export class ZeroButtonMechanicsController {
     }
     this.heroBaseUpsideDown.clear();
     this.laserPhases.clear();
+    this.laserActivatedAtMs.clear();
     this.cloneHistory = [];
     this.cosmicClonePos = { x: 0, y: 0, active: false };
     this.bumperCooldowns.clear();
     this.bumperFlashUntil = this.directionalBumpers.map(() => 0);
+    this.bumperMinHeroDist = this.directionalBumpers.map(() => Number.POSITIVE_INFINITY);
     this.graphics?.clear();
   }
 
@@ -260,10 +266,12 @@ export class ZeroButtonMechanicsController {
     for (let i = 0; i < this.directionalBumpers.length; i++) {
       const bumper = this.directionalBumpers[i];
       const hitRadius = bumper.radius + HERO_BUMPER_PAD;
+      let minDist = Number.POSITIVE_INFINITY;
 
       for (let hIdx = 0; hIdx < heroes.length; hIdx++) {
         const hero = heroes[hIdx];
         const dist = Math.hypot(hero.x - bumper.x, hero.y - bumper.y);
+        if (dist < minDist) minDist = dist;
         if (dist > hitRadius) continue;
 
         const key = `${i}:${hero.id ?? hIdx}`;
@@ -280,6 +288,7 @@ export class ZeroButtonMechanicsController {
 
         callbacks.onBumperHit(hero, bumper, vx, vy);
       }
+      this.bumperMinHeroDist[i] = minDist;
     }
   }
 
@@ -298,6 +307,9 @@ export class ZeroButtonMechanicsController {
       const prevPhase = this.laserPhases.get(laser.id);
       if (state.telegraph && prevPhase !== 'telegraph') {
         callbacks.onLaserTelegraphTick?.(laser);
+      }
+      if (state.active && prevPhase !== 'active') {
+        this.laserActivatedAtMs.set(laser.id, elapsedMs);
       }
       this.laserPhases.set(laser.id, state.state);
 
@@ -492,51 +504,103 @@ export class ZeroButtonMechanicsController {
 
     for (let i = 0; i < this.directionalBumpers.length; i++) {
       const bumper = this.directionalBumpers[i];
-      const hitRemaining = (this.bumperFlashUntil[i] ?? 0) - elapsedMs;
-      const compressing = hitRemaining > 0;
-      const compressPx = compressing
-        ? Math.sin(Math.max(0, Math.min(1, hitRemaining / BUMPER_COMPRESS_MS)) * Math.PI) * 3
-        : 0;
-      const r = Math.max(8, bumper.radius - compressPx);
-
-      // Drop shadow + beveled ochre disc (#D9A13B / #ECC26B / #B07D20)
-      g.fillStyle(SHADOW_TINT, 0.22);
-      g.fillCircle(bumper.x + 2.5, bumper.y + 3.5, r);
-      g.fillStyle(BUMPER_FACE, 0.96);
-      g.fillCircle(bumper.x, bumper.y, r);
-      g.lineStyle(2, BUMPER_SHADOW, 0.95);
-      g.strokeCircle(bumper.x, bumper.y, r);
-      g.lineStyle(1.5, BUMPER_EDGE, 0.9);
-      g.strokeCircle(bumper.x, bumper.y, Math.max(4, r - 2.5));
-
-      if (isHighTier && downbeatImpulse > 0.05 && typeof g.arc === 'function') {
-        g.lineStyle(2, BUMPER_EDGE, Math.min(0.18, 0.08 * downbeatImpulse));
-        g.beginPath();
-        g.arc(bumper.x, bumper.y, Math.max(4, r - 2), Math.PI * 0.9, Math.PI * 1.65, false);
-        g.strokePath();
-      }
-
-      // Ivory #F6F3EC directional arrow along angleDeg
       const rad = (bumper.angleDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-      const arrowLen = Math.max(8, r * 0.6);
-      const tipX = bumper.x + cos * arrowLen;
-      const tipY = bumper.y + sin * arrowLen;
-      const tailX = bumper.x - cos * (arrowLen * 0.55);
-      const tailY = bumper.y - sin * (arrowLen * 0.55);
+
+      const hitRemaining = (this.bumperFlashUntil[i] ?? 0) - elapsedMs;
+      const firing = hitRemaining > 0;
+      const progress = firing ? 1 - Math.max(0, Math.min(1, hitRemaining / BUMPER_COMPRESS_MS)) : 1;
+      // Elastic recoil-then-thrust piston curve (recoil -4.5px -> overshoot +5.5px -> settle 0)
+      const pistonOffset =
+        firing && !reducedEffects
+          ? progress < 0.28
+            ? -Math.sin((progress / 0.28) * Math.PI * 0.5) * 4.5
+            : Math.sin(((progress - 0.28) / 0.72) * Math.PI * 1.35) *
+              5.5 *
+              (1 - (progress - 0.28) / 0.72)
+          : 0;
+      const r = Math.max(8, bumper.radius);
+      const slateDark = hexToNumber(SLATE_DARK_HEX);
+
+      // Approach telegraph chevrons in impulse axis (< 115 px)
+      const heroDist = this.bumperMinHeroDist[i] ?? Number.POSITIVE_INFINITY;
+      const approach = Math.max(0, Math.min(1, 1 - heroDist / BUMPER_TELEGRAPH_DIST_PX));
+      if (approach > 0.05 || firing) {
+        const chevAlpha = Math.min(0.9, Math.max(approach * 0.72, firing ? 1 - progress : 0));
+        const chevPulse = reducedEffects ? 0 : Math.sin(elapsedMs * 0.012) * 2.2;
+        g.lineStyle(2, BUMPER_FACE, chevAlpha);
+        for (let c = 0; c < 3; c++) {
+          const distAhead = r + 10 + c * 9 + chevPulse;
+          const cx = bumper.x + cos * distAhead;
+          const cy = bumper.y + sin * distAhead;
+          const span = 5.5 - c * 0.8;
+          g.beginPath();
+          g.moveTo(cx - Math.cos(rad - 0.75) * span, cy - Math.sin(rad - 0.75) * span);
+          g.lineTo(cx, cy);
+          g.lineTo(cx - Math.cos(rad + 0.75) * span, cy - Math.sin(rad + 0.75) * span);
+          g.strokePath();
+        }
+      }
+
+      // Recessed Z2 slate mounting collar + 315° drop shadow
+      g.fillStyle(SHADOW_TINT, 0.24);
+      g.fillCircle(bumper.x + 2.5, bumper.y + 3.5, r + 3);
+      g.fillStyle(slateDark, 0.96);
+      g.fillCircle(bumper.x, bumper.y, r + 3);
+      g.lineStyle(1.5, 0x4b5970, 0.7);
+      g.strokeCircle(bumper.x, bumper.y, r + 3);
+
+      // Directional impact wave ring on thrust
+      if (firing && !reducedEffects && typeof g.strokeEllipse === 'function') {
+        const ringAlpha = (1 - progress) * 0.65;
+        g.lineStyle(2, BUMPER_EDGE, ringAlpha);
+        g.strokeEllipse(
+          bumper.x + cos * (r * 0.8 + progress * 18),
+          bumper.y + sin * (r * 0.8 + progress * 18),
+          14 + progress * 24,
+          6 + progress * 10
+        );
+      }
+
+      // Brushed-brass piston cap moving along angleDeg
+      const px = bumper.x + cos * pistonOffset;
+      const py = bumper.y + sin * pistonOffset;
+      g.fillStyle(SHADOW_TINT, 0.22);
+      g.fillCircle(px + 1.5, py + 2, r - 1);
+      g.fillStyle(BUMPER_FACE, 0.98);
+      g.fillCircle(px, py, r - 1);
+      g.lineStyle(2, BUMPER_SHADOW, 0.95);
+      g.strokeCircle(px, py, r - 1);
+      g.lineStyle(1.5, BUMPER_EDGE, 0.92);
+      g.strokeCircle(px, py, Math.max(4, r - 4));
+
+      // Specular 315° brass rim highlight
+      if (typeof g.arc === 'function') {
+        g.lineStyle(2, ivory, isHighTier && downbeatImpulse > 0.05 ? 0.82 : 0.48);
+        g.beginPath();
+        g.arc(px, py, Math.max(4, r - 3.5), Math.PI * 0.92, Math.PI * 1.62, false);
+        g.strokePath();
+      }
+
+      // Ivory #F6F3EC directional impulse arrow engraved on piston face
+      const arrowLen = Math.max(8, r * 0.56);
+      const tipX = px + cos * arrowLen;
+      const tipY = py + sin * arrowLen;
+      const tailX = px - cos * (arrowLen * 0.52);
+      const tailY = py - sin * (arrowLen * 0.52);
       const headSize = 6.5;
 
-      g.lineStyle(2.5, ivory, 0.98);
+      g.lineStyle(2.6, ivory, 0.98);
       g.beginPath();
       g.moveTo(tailX, tailY);
       g.lineTo(tipX, tipY);
       g.strokePath();
 
       g.beginPath();
-      g.moveTo(tipX - Math.cos(rad - 0.55) * headSize, tipY - Math.sin(rad - 0.55) * headSize);
+      g.moveTo(tipX - Math.cos(rad - 0.58) * headSize, tipY - Math.sin(rad - 0.58) * headSize);
       g.lineTo(tipX, tipY);
-      g.lineTo(tipX - Math.cos(rad + 0.55) * headSize, tipY - Math.sin(rad + 0.55) * headSize);
+      g.lineTo(tipX - Math.cos(rad + 0.58) * headSize, tipY - Math.sin(rad + 0.58) * headSize);
       g.strokePath();
     }
   }
@@ -553,28 +617,51 @@ export class ZeroButtonMechanicsController {
       const laser = this.rhythmLasers[i];
       const phase = laserStates[i] ?? 'off';
       const horizontal = laser.width >= laser.height;
+      const activatedAt = this.laserActivatedAtMs.get(laser.id) ?? Number.NEGATIVE_INFINITY;
+      const ignitionElapsed = Math.max(0, elapsedMs - activatedAt);
+      const ignitionRatio =
+        phase === 'active' && !reducedEffects && ignitionElapsed < LASER_IGNITION_FLASH_MS
+          ? 1 - ignitionElapsed / LASER_IGNITION_FLASH_MS
+          : 0;
+      const recoilPx = ignitionRatio * 2.5;
       const tremor =
         phase === 'telegraph' && !reducedEffects ? Math.sin(elapsedMs * 0.08 + i) * 1 : 0;
 
-      // #2F3A4D matte emitter housings at both ends
+      // Beveled #2F3A4D emitter housings with charging brass/terracotta lens
       g.fillStyle(slateDark, 0.98);
       if (horizontal) {
         const cy = laser.y + laser.height / 2 + tremor;
-        g.fillRect(laser.x - 5, cy - 7, 10, 14);
-        g.fillRect(laser.x + laser.width - 5, cy - 7, 10, 14);
+        g.fillStyle(SHADOW_TINT, 0.22);
+        g.fillRect(laser.x - 5 - recoilPx + 2, cy - 6, 12, 16);
+        g.fillRect(laser.x + laser.width - 5 + recoilPx + 2, cy - 6, 12, 16);
+        g.fillStyle(slateDark, 0.98);
+        g.fillRect(laser.x - 6 - recoilPx, cy - 8, 12, 16);
+        g.fillRect(laser.x + laser.width - 6 + recoilPx, cy - 8, 12, 16);
+        g.fillStyle(0x4b5970, 0.85);
+        g.fillRect(laser.x - 6 - recoilPx, cy - 8, 12, 2);
+        g.fillRect(laser.x + laser.width - 6 + recoilPx, cy - 8, 12, 2);
         if (phase !== 'off') {
-          g.fillStyle(phase === 'active' ? DANGER_FACE : BUMPER_FACE, 0.95);
-          g.fillRect(laser.x - 3, cy - 3, 4, 6);
-          g.fillRect(laser.x + laser.width - 1, cy - 3, 4, 6);
+          const lensR = phase === 'telegraph' ? 4 + (Math.sin(elapsedMs * 0.02) + 1) * 1.2 : 5.5;
+          g.fillStyle(phase === 'active' ? DANGER_FACE : BUMPER_FACE, 0.98);
+          g.fillCircle(laser.x + 2 - recoilPx, cy, lensR);
+          g.fillCircle(laser.x + laser.width - 2 + recoilPx, cy, lensR);
         }
       } else {
         const cx = laser.x + laser.width / 2 + tremor;
-        g.fillRect(cx - 7, laser.y - 5, 14, 10);
-        g.fillRect(cx - 7, laser.y + laser.height - 5, 14, 10);
+        g.fillStyle(SHADOW_TINT, 0.22);
+        g.fillRect(cx - 6, laser.y - 5 - recoilPx + 2, 16, 12);
+        g.fillRect(cx - 6, laser.y + laser.height - 5 + recoilPx + 2, 16, 12);
+        g.fillStyle(slateDark, 0.98);
+        g.fillRect(cx - 8, laser.y - 6 - recoilPx, 16, 12);
+        g.fillRect(cx - 8, laser.y + laser.height - 6 + recoilPx, 16, 12);
+        g.fillStyle(0x4b5970, 0.85);
+        g.fillRect(cx - 8, laser.y - 6 - recoilPx, 2, 12);
+        g.fillRect(cx - 8, laser.y + laser.height - 6 + recoilPx, 2, 12);
         if (phase !== 'off') {
-          g.fillStyle(phase === 'active' ? DANGER_FACE : BUMPER_FACE, 0.95);
-          g.fillRect(cx - 3, laser.y - 3, 6, 4);
-          g.fillRect(cx - 3, laser.y + laser.height - 1, 6, 4);
+          const lensR = phase === 'telegraph' ? 4 + (Math.sin(elapsedMs * 0.02) + 1) * 1.2 : 5.5;
+          g.fillStyle(phase === 'active' ? DANGER_FACE : BUMPER_FACE, 0.98);
+          g.fillCircle(cx, laser.y + 2 - recoilPx, lensR);
+          g.fillCircle(cx, laser.y + laser.height - 2 + recoilPx, lensR);
         }
       }
 
@@ -624,16 +711,23 @@ export class ZeroButtonMechanicsController {
           }
         }
       } else if (phase === 'active') {
-        // Crisp lethal #C94B32 beam + thin #F6F3EC ivory core
-        g.fillStyle(DANGER_FACE, reducedEffects ? 0.82 : 0.95);
-        g.fillRect(laser.x, laser.y, laser.width, laser.height);
-
-        g.fillStyle(ivory, 0.94);
+        // 2-frame ignition flash (1.5x thickness contracting cleanly to crisp lethal #C94B32 beam)
+        const thickMult = 1 + ignitionRatio * 0.5;
+        g.fillStyle(ignitionRatio > 0.35 ? BUMPER_EDGE : DANGER_FACE, reducedEffects ? 0.82 : 0.96);
         if (horizontal) {
-          const coreH = Math.max(2, laser.height * 0.28);
+          const bh = laser.height * thickMult;
+          g.fillRect(laser.x, laser.y + (laser.height - bh) / 2, laser.width, bh);
+        } else {
+          const bw = laser.width * thickMult;
+          g.fillRect(laser.x + (laser.width - bw) / 2, laser.y, bw, laser.height);
+        }
+
+        g.fillStyle(ivory, 0.96);
+        if (horizontal) {
+          const coreH = Math.max(2, laser.height * (0.28 + ignitionRatio * 0.25));
           g.fillRect(laser.x, laser.y + (laser.height - coreH) / 2, laser.width, coreH);
         } else {
-          const coreW = Math.max(2, laser.width * 0.28);
+          const coreW = Math.max(2, laser.width * (0.28 + ignitionRatio * 0.25));
           g.fillRect(laser.x + (laser.width - coreW) / 2, laser.y, coreW, laser.height);
         }
       }

@@ -2,14 +2,20 @@ import type { CoherenceTier, ParticleType, PlatformPhase } from '../types';
 
 export interface GameEventPayloads {
   'hero:jump': undefined;
+  'hero:land': {
+    material: 'solid' | 'cryo' | 'plasma' | 'decay' | 'plate';
+    impactStrength: number;
+    x: number;
+    y: number;
+  };
   'hero:duplicate': { count: number };
   'particle:collect': { type: ParticleType };
-  'hero:death': { remaining: number; entangledCollapse?: boolean };
+  'hero:death': { remaining: number; entangledCollapse?: boolean; x?: number; y?: number };
   'hero:portal_docked': { isBeta: boolean };
   'level:complete': { level: number };
   'phase:shift': { phase: PlatformPhase };
-  'tunnel:use': { remaining: number; screenEdge?: boolean };
-  'pauli:blast': { hero1Id: number; hero2Id: number };
+  'tunnel:use': { remaining: number; screenEdge?: boolean; x?: number; y?: number };
+  'pauli:blast': { hero1Id: number; hero2Id: number; x?: number; y?: number };
   'time:dilation': { active: boolean; durationMs: number };
   'platform:decay': { x: number; y: number };
   'hero:wall_bounce': { x: number; y: number };
