@@ -47,8 +47,13 @@ export const QuantumOrbitalBackground: React.FC = () => {
     let height = typeof window !== 'undefined' ? window.innerHeight : 768;
 
     const syncSize = () => {
-      width = typeof window !== 'undefined' ? window.innerWidth || 1024 : 1024;
-      height = typeof window !== 'undefined' ? window.innerHeight || 768 : 768;
+      const parent = canvas.parentElement;
+      width =
+        (parent && parent.clientWidth > 0 ? parent.clientWidth : 0) ||
+        (typeof window !== 'undefined' ? window.innerWidth || 1024 : 1024);
+      height =
+        (parent && parent.clientHeight > 0 ? parent.clientHeight : 0) ||
+        (typeof window !== 'undefined' ? window.innerHeight || 768 : 768);
       const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
       canvas.width = Math.max(1, Math.round(width * dpr));
       canvas.height = Math.max(1, Math.round(height * dpr));
@@ -247,7 +252,7 @@ export const QuantumOrbitalBackground: React.FC = () => {
       ref={canvasRef}
       data-testid="quantum-orbital-bg"
       style={{
-        position: 'fixed',
+        position: 'absolute',
         inset: 0,
         width: '100%',
         height: '100%',

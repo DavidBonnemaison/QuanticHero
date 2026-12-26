@@ -669,7 +669,7 @@ export const STRINGS: Record<Locale, Strings> = {
         'Réinitialiser toute la progression, les médailles et les molécules débloquées ?',
       confirmResetAction: 'Réinitialiser',
       cancel: 'Annuler',
-      dailyIsotopeTitle: (symbol, atom) => `DAILY ISOTOPE — ${symbol} ${atom}`,
+      dailyIsotopeTitle: (symbol, atom) => `ISOTOPE DU JOUR — ${symbol} ${atom}`,
       dailyStreak: (days) => `🔥 ${days} ${days === 1 ? 'jour' : 'jours'}`,
       dailyCompleted: 'Complété ✓',
       dailyBestTime: (formattedTime) => `Record ${formattedTime}`,
