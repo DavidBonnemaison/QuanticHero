@@ -29,6 +29,9 @@ import type { GameSceneContext } from './types';
 export class CameraDirector {
   private towerCamY = 0;
   private towerLookAheadY = 0;
+  private revealHoldUntilMs = 0;
+  private lastPipIgnoreHudId: unknown = null;
+  private lastPipStateKey = '';
 
   constructor(
     private readonly ctx: GameSceneContext,
@@ -38,7 +41,7 @@ export class CameraDirector {
   public static readonly MIN_FIT_ZOOM = 0.56;
   public static readonly MAX_FIT_ZOOM = 1.25;
   public static readonly MAX_TOWER_ZOOM = 1.15;
-  public static readonly TOP_HUD_HEIGHT = 44;
+  public static readonly TOP_HUD_HEIGHT = HUD_TOP_BAR_HEIGHT;
 
   private static readonly ENTER_PIP_ZOOM = 0.42;
   private static readonly EXIT_PIP_ZOOM = 0.48;
@@ -46,7 +49,7 @@ export class CameraDirector {
   private static readonly BETA_PIP_WIDTH = 124;
   private static readonly BETA_PIP_HEIGHT = 96;
   private static readonly BETA_PIP_MARGIN_X = 10;
-  private static readonly BETA_PIP_TOP_Y = 52;
+  private static readonly BETA_PIP_TOP_Y = HUD_TOP_BAR_HEIGHT + 8;
   private static readonly BETA_PIP_ZOOM = 0.42;
 
   public resolveCameraMode(): RoomCameraMode {
@@ -162,10 +165,6 @@ export class CameraDirector {
       ctx.cameras?.remove?.(ctx.betaPipCamera);
       ctx.betaPipCamera = null;
     }
-    if (ctx.betaPipFrame) {
-      ctx.betaPipFrame.destroy();
-      ctx.betaPipFrame = null;
-    }
     if (ctx.betaPipFrameGraphics) {
       ctx.betaPipFrameGraphics.destroy();
       ctx.betaPipFrameGraphics = null;
@@ -174,6 +173,9 @@ export class CameraDirector {
       ctx.betaPipLabel.destroy();
       ctx.betaPipLabel = null;
     }
+    this.betaPipEnteredAtMs = null;
+    this.lastPipIgnoreHudId = null;
+    this.lastPipStateKey = '';
   }
 
   private betaPipEnteredAtMs: number | null = null;
@@ -269,15 +271,18 @@ export class CameraDirector {
 
     if (!ctx.betaPipCamera) {
       this.betaPipEnteredAtMs = nowMs;
+      this.lastPipIgnoreHudId = null;
+      this.lastPipStateKey = '';
     }
     const reduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
     const enterElapsed =
       this.betaPipEnteredAtMs === null ? 999 : Math.max(0, nowMs - this.betaPipEnteredAtMs);
     const enterT = reduced ? 1 : Math.min(1, enterElapsed / 120);
     const easedEnter = 1 - (1 - enterT) ** 3;
-    const pipX = targetPipX + (1 - easedEnter) * 28;
+    const pipX = Math.round(targetPipX + (1 - easedEnter) * 28);
 
-    if (!ctx.betaPipCamera && typeof ctx.cameras?.add === 'function') {
+    const createdNow = !ctx.betaPipCamera && typeof ctx.cameras?.add === 'function';
+    if (createdNow) {
       const pipCam = ctx.cameras.add(pipX, pipY, pipW, pipH);
       pipCam.setZoom?.(CameraDirector.BETA_PIP_ZOOM);
       const z = getElementSpectroscopy(ctx.levelData?.symbol || ctx.levelData?.id || 1).z;
@@ -288,41 +293,53 @@ export class CameraDirector {
       ctx.betaPipCamera = pipCam;
     }
 
-    if (ctx.betaPipCamera) {
-      ctx.betaPipCamera.setViewport?.(pipX, pipY, pipW, pipH);
-      ctx.betaPipCamera.setZoom?.(CameraDirector.BETA_PIP_ZOOM);
-      if (ctx.hudContainer) {
-        ctx.betaPipCamera.ignore?.(ctx.hudContainer);
-      }
-      if (ctx.viewportAoOverlay) {
-        ctx.betaPipCamera.ignore?.(ctx.viewportAoOverlay);
-      }
-      if (ctx.viewportFrameGraphics) {
-        ctx.betaPipCamera.ignore?.(ctx.viewportFrameGraphics);
-      }
-      for (const obj of ctx.bohrBackground?.getViewportLockedObjects?.() ?? []) {
-        ctx.betaPipCamera.ignore?.(obj);
-      }
-      if (ctx.arenaBackdrop) {
-        const bg = ctx.arenaBackdrop as { scrollFactorX?: number };
-        if (bg.scrollFactorX === 0) {
-          ctx.betaPipCamera.ignore?.(ctx.arenaBackdrop);
-        }
-      }
-      if (ctx.levelCompleteOverlay) {
-        ctx.betaPipCamera.ignore?.(ctx.levelCompleteOverlay);
-      }
-      ctx.betaPipCamera.centerOn?.(beta.x, beta.y);
-    }
-
     const alphaHero = ctx.heroes?.find?.((h) => !h.isBeta && h.active) ?? ctx.heroes?.[0];
     const dirAngleRad =
       alphaHero && alphaHero !== beta
         ? Math.atan2(beta.y - alphaHero.y, beta.x - alphaHero.x)
         : undefined;
+    const dirBucket =
+      dirAngleRad !== undefined && Number.isFinite(dirAngleRad)
+        ? Math.round(dirAngleRad * 20)
+        : 'none';
+    const stateKey = `${pipX}|${pipY}|${Math.round(easedEnter * 100)}|${dirBucket}`;
+    const geometryDirty = stateKey !== this.lastPipStateKey;
+
+    if (ctx.betaPipCamera) {
+      if (createdNow || geometryDirty) {
+        ctx.betaPipCamera.setViewport?.(pipX, pipY, pipW, pipH);
+        ctx.betaPipCamera.setZoom?.(CameraDirector.BETA_PIP_ZOOM);
+      }
+      if (createdNow || this.lastPipIgnoreHudId !== ctx.hudContainer) {
+        this.lastPipIgnoreHudId = ctx.hudContainer ?? true;
+        if (ctx.hudContainer) {
+          ctx.betaPipCamera.ignore?.(ctx.hudContainer);
+        }
+        if (ctx.viewportAoOverlay) {
+          ctx.betaPipCamera.ignore?.(ctx.viewportAoOverlay);
+        }
+        if (ctx.viewportFrameGraphics) {
+          ctx.betaPipCamera.ignore?.(ctx.viewportFrameGraphics);
+        }
+        for (const obj of ctx.bohrBackground?.getViewportLockedObjects?.() ?? []) {
+          ctx.betaPipCamera.ignore?.(obj);
+        }
+        if (ctx.arenaBackdrop) {
+          const bg = ctx.arenaBackdrop as { scrollFactorX?: number };
+          if (bg.scrollFactorX === 0) {
+            ctx.betaPipCamera.ignore?.(ctx.arenaBackdrop);
+          }
+        }
+        if (ctx.levelCompleteOverlay) {
+          ctx.betaPipCamera.ignore?.(ctx.levelCompleteOverlay);
+        }
+      }
+      ctx.betaPipCamera.centerOn?.(beta.x, beta.y);
+    }
 
     if (typeof ctx.add?.graphics === 'function') {
-      if (!ctx.betaPipFrameGraphics) {
+      const createdFrame = !ctx.betaPipFrameGraphics;
+      if (createdFrame) {
         const fg = ctx.add.graphics();
         fg.setScrollFactor?.(0);
         fg.setDepth?.(105);
@@ -333,9 +350,12 @@ export class CameraDirector {
           ctx.betaPipCamera?.ignore?.(fg);
         }
       }
-      ctx.betaPipFrameGraphics.setAlpha?.(easedEnter);
-      this.drawBetaPipChamferFrame(ctx.betaPipFrameGraphics, pipX, pipY, pipW, pipH, dirAngleRad);
+      if (createdFrame || geometryDirty) {
+        ctx.betaPipFrameGraphics.setAlpha?.(easedEnter);
+        this.drawBetaPipChamferFrame(ctx.betaPipFrameGraphics, pipX, pipY, pipW, pipH, dirAngleRad);
+      }
     }
+    this.lastPipStateKey = stateKey;
 
     if (!ctx.betaPipLabel && typeof ctx.add?.text === 'function') {
       const label = ctx.add.text(pipX + 6, pipY + 4, 'β', {
@@ -451,27 +471,37 @@ export class CameraDirector {
         const currentZoom = ctx.cameras.main.zoom;
         const currentMid = ctx.cameras.main.midPoint;
 
+        const dtSec = Math.max(0.001, Math.min(0.1, delta / 1000));
+        const zoomLerp = 1 - Math.exp(-5.0 * dtSec);
+        const posLerp = 1 - Math.exp(-7.6 * dtSec);
+        const fastZoomLerp = 1 - Math.exp(-17.0 * dtSec);
+        const inRevealHold = (ctx.time?.now ?? 0) < this.revealHoldUntilMs;
+
         // If one hero has already docked in their portal, focus cleanly on the remaining hero
         if (alpha.enteredPortal && !beta.enteredPortal) {
           this.destroyBetaPipCamera();
           const targetZoom = this.getSingleHeroZoom(viewW);
-          ctx.cameras.main.setZoom(Phaser.Math.Linear(currentZoom, targetZoom, 0.08));
+          ctx.cameras.main.setZoom(Phaser.Math.Linear(currentZoom, targetZoom, zoomLerp));
           ctx.syncHudTransform();
           ctx.cameras.main.centerOn(
-            Phaser.Math.Linear(currentMid.x, beta.x, 0.12),
-            Phaser.Math.Linear(currentMid.y, beta.y, 0.12)
+            Phaser.Math.Linear(currentMid.x, beta.x, posLerp),
+            Phaser.Math.Linear(currentMid.y, beta.y, posLerp)
           );
           return;
         }
         if (beta.enteredPortal && !alpha.enteredPortal) {
           this.destroyBetaPipCamera();
           const targetZoom = this.getSingleHeroZoom(viewW);
-          ctx.cameras.main.setZoom(Phaser.Math.Linear(currentZoom, targetZoom, 0.08));
+          ctx.cameras.main.setZoom(Phaser.Math.Linear(currentZoom, targetZoom, zoomLerp));
           ctx.syncHudTransform();
           ctx.cameras.main.centerOn(
-            Phaser.Math.Linear(currentMid.x, alpha.x, 0.12),
-            Phaser.Math.Linear(currentMid.y, alpha.y, 0.12)
+            Phaser.Math.Linear(currentMid.x, alpha.x, posLerp),
+            Phaser.Math.Linear(currentMid.y, alpha.y, posLerp)
           );
+          return;
+        }
+
+        if (inRevealHold) {
           return;
         }
 
@@ -492,12 +522,12 @@ export class CameraDirector {
           const targetX = (alpha.x + beta.x) / 2;
           const targetY = (alpha.y + beta.y) / 2;
 
-          const newZoom = Phaser.Math.Linear(currentZoom, targetZoom, 0.08);
+          const newZoom = Phaser.Math.Linear(currentZoom, targetZoom, zoomLerp);
           ctx.cameras.main.setZoom(newZoom);
           ctx.syncHudTransform();
 
-          const newCamX = Phaser.Math.Linear(currentMid.x, targetX, 0.12);
-          const newCamY = Phaser.Math.Linear(currentMid.y, targetY, 0.12);
+          const newCamX = Phaser.Math.Linear(currentMid.x, targetX, posLerp);
+          const newCamY = Phaser.Math.Linear(currentMid.y, targetY, posLerp);
           ctx.cameras.main.centerOn(newCamX, newCamY);
         } else {
           // Keep Alpha firmly centered when both heroes cannot fit on screen,
@@ -505,11 +535,15 @@ export class CameraDirector {
           const targetZoom = this.getSingleHeroZoom(viewW);
           this.ensureBetaPipCamera(beta, viewW);
 
-          const newZoom = Phaser.Math.Linear(currentZoom, targetZoom, wasPipActive ? 0.12 : 0.25);
+          const newZoom = Phaser.Math.Linear(
+            currentZoom,
+            targetZoom,
+            wasPipActive ? posLerp : fastZoomLerp
+          );
           ctx.cameras.main.setZoom(newZoom);
           ctx.syncHudTransform();
 
-          const followLerp = wasPipActive ? 1 - Math.exp(-18 * Math.max(0.016, delta / 1000)) : 1;
+          const followLerp = wasPipActive ? 1 - Math.exp(-18 * dtSec) : 1;
           const lerpedX = Phaser.Math.Linear(currentMid.x, alpha.x, followLerp);
           const lerpedY = Phaser.Math.Linear(currentMid.y, alpha.y, followLerp);
 
@@ -572,6 +606,7 @@ export class CameraDirector {
     const alphaHero = ctx.heroes.find((h) => !h.isBeta && h.active);
     if (alphaHero && alphaHero.x >= revealAtX) {
       ctx.entanglementRevealed = true;
+      this.revealHoldUntilMs = (ctx.time?.now ?? 0) + 950;
       const cam = ctx.cameras?.main as unknown as {
         zoomTo?: (zoom: number, duration?: number, ease?: string) => void;
         setZoom?: (zoom: number) => void;

@@ -53,31 +53,12 @@ export interface Strings {
     title: string;
     goldIsotopes: string;
     totalStars: string;
-    chemicalBond: string;
-    chemicalBondOn: string;
-    chemicalBondHint: string;
-    alchemyDragHint: string;
-    alchemySelectPartner: (symbol: string) => string;
-    noStableBond: string;
-    codexButton: (unlocked: number, total: number) => string;
     classicTab: string;
     entanglementTab: string;
     ghostModeTitle: (mode: GhostMode) => string;
     ghostDisabled: string;
     ghostEnabled: (mode: GhostMode) => string;
     jumpSuffix: string;
-  };
-  codex: {
-    title: string;
-    subtitle: string;
-    unlockedCounter: (unlocked: number, total: number) => string;
-    close: string;
-    undiscovered: string;
-    hintLabel: string;
-    bestTime: string;
-    medal: string;
-    noRecord: string;
-    play: string;
   };
   periodicTable: {
     viewTable: string;
@@ -342,7 +323,7 @@ export const STRINGS: Record<Locale, Strings> = {
       switchToQuantumSkin: 'Switch to Procedural Quantum Hero',
       switchLanguageLabel: 'Switch language to French',
       confirmResetTitle: 'New Game',
-      confirmResetMessage: 'Reset all progress, medals and unlocked molecules?',
+      confirmResetMessage: 'Reset all progress and medals?',
       confirmResetAction: 'Reset & Start',
       cancel: 'Cancel',
       dailyIsotopeTitle: (symbol, atom) => `DAILY ISOTOPE — ${symbol} ${atom}`,
@@ -357,32 +338,12 @@ export const STRINGS: Record<Locale, Strings> = {
       title: 'Level Selection',
       goldIsotopes: 'Gold Isotopes:',
       totalStars: 'Stars:',
-      chemicalBond: 'Chemical Bond',
-      chemicalBondOn: '(ON)',
-      chemicalBondHint: '(Drag / Tap)',
-      alchemyDragHint: 'Drag an atom onto another or tap Alchemy',
-      alchemySelectPartner: (symbol) => `Select partner for ${symbol}...`,
-      noStableBond: 'No stable bond found',
-      codexButton: (unlocked, total) => `Codex (${unlocked} / ${total})`,
       classicTab: '[ CLASSIC ATOMS ]',
       entanglementTab: '[ ENTANGLEMENT Ψ ⊗ Ψ ]',
       ghostModeTitle: (mode) => `Ghost replay mode: ${mode}`,
       ghostDisabled: 'Ghost disabled',
       ghostEnabled: (mode) => `Ghost enabled (${mode})`,
       jumpSuffix: 'J'
-    },
-    codex: {
-      title: 'Molecular Codex',
-      subtitle:
-        'Combine two unlocked atoms on the Periodic Table via drag-and-drop or Alchemy mode.',
-      unlockedCounter: (unlocked, total) => `Unlocked: ${unlocked} / ${total}`,
-      close: 'Close',
-      undiscovered: 'Undiscovered Molecule',
-      hintLabel: 'Alchemical Hint',
-      bestTime: 'Best Time',
-      medal: 'Isotope',
-      noRecord: '--:--:--',
-      play: 'PLAY ►'
     },
     periodicTable: {
       viewTable: 'Table View',
@@ -665,8 +626,7 @@ export const STRINGS: Record<Locale, Strings> = {
       switchToQuantumSkin: 'Passer au héros quantique procédural',
       switchLanguageLabel: 'Passer la langue en anglais',
       confirmResetTitle: 'Nouvelle Partie',
-      confirmResetMessage:
-        'Réinitialiser toute la progression, les médailles et les molécules débloquées ?',
+      confirmResetMessage: 'Réinitialiser toute la progression et les médailles ?',
       confirmResetAction: 'Réinitialiser',
       cancel: 'Annuler',
       dailyIsotopeTitle: (symbol, atom) => `ISOTOPE DU JOUR — ${symbol} ${atom}`,
@@ -681,32 +641,12 @@ export const STRINGS: Record<Locale, Strings> = {
       title: 'Sélection des Niveaux',
       goldIsotopes: "Isotopes d'Or :",
       totalStars: 'Étoiles :',
-      chemicalBond: 'Liaison Chimique',
-      chemicalBondOn: '(ON)',
-      chemicalBondHint: '(Glisser / Tap)',
-      alchemyDragHint: 'Glissez un atome sur un autre ou activez Alchimie',
-      alchemySelectPartner: (symbol) => `Choisissez un partenaire pour ${symbol}...`,
-      noStableBond: 'Aucune liaison stable trouvée',
-      codexButton: (unlocked, total) => `Codex (${unlocked} / ${total})`,
       classicTab: '[ ATOMES CLASSIQUES ]',
       entanglementTab: '[ INTRICATION Ψ ⊗ Ψ ]',
       ghostModeTitle: (mode) => `Mode fantôme : ${mode}`,
       ghostDisabled: 'Fantôme désactivé',
       ghostEnabled: (mode) => `Fantôme activé (${mode})`,
       jumpSuffix: 'S'
-    },
-    codex: {
-      title: 'Codex Moléculaire',
-      subtitle:
-        'Combinez deux atomes débloqués sur le Tableau Périodique par glisser-déposer ou en mode Alchimie.',
-      unlockedCounter: (unlocked, total) => `Débloquées : ${unlocked} / ${total}`,
-      close: 'Fermer',
-      undiscovered: 'Molécule non découverte',
-      hintLabel: 'Indice alchimique',
-      bestTime: 'Meilleur temps',
-      medal: 'Isotope',
-      noRecord: '--:--:--',
-      play: 'JOUER ►'
     },
     periodicTable: {
       viewTable: 'Vue Tableau',

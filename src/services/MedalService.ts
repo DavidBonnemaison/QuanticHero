@@ -166,7 +166,7 @@ export function getMedalDisplayInfo(medal?: IsotopeMedal, locale: Locale = 'en')
         label: m.bronze.label,
         shortLabel: m.bronze.shortLabel,
         symbol: '●',
-        color: '#d97706'
+        color: '#d9a13b'
       };
     default:
       return {

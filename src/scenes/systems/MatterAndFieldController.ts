@@ -176,10 +176,11 @@ export class MatterAndFieldController {
   public updateBroglieCrystals(time: number): void {
     const ctx = this.ctx;
     if (ctx.broglieCrystals.length === 0) return;
-    const remaining: BroglieCrystal[] = [];
+    let writeIdx = 0;
     const mg = ctx.matterGraphics;
     const canDraw = Boolean(mg && typeof mg.fillRect === 'function');
-    for (const item of ctx.broglieCrystals) {
+    for (let i = 0; i < ctx.broglieCrystals.length; i++) {
+      const item = ctx.broglieCrystals[i];
       if (time >= item.expiresAtMs) {
         item.image?.destroy?.();
         item.rect.destroy();
@@ -205,10 +206,10 @@ export class MatterAndFieldController {
           mg.fillStyle(0x4aa8b8, alpha);
           mg.fillRect(cx, cy + h - 2, w, 2);
         }
-        remaining.push(item);
+        ctx.broglieCrystals[writeIdx++] = item;
       }
     }
-    ctx.broglieCrystals = remaining;
+    ctx.broglieCrystals.length = writeIdx;
   }
 
   public updateMatterStates(time: number, delta: number): void {
@@ -482,7 +483,10 @@ export class MatterAndFieldController {
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
             hero.dolphinLeap = true;
             const emergeSurface = this.liquidSurfaces.get(overlappingLiquid.rect);
-            if (emergeSurface) {
+            if (
+              emergeSurface &&
+              !isReducedMotionActive(useGameStore.getState?.()?.reducedEffects)
+            ) {
               const lw = overlappingLiquid.rect.width || 120;
               splashLiquidSurface(
                 emergeSurface,
@@ -521,16 +525,23 @@ export class MatterAndFieldController {
     if (!wormholes || wormholes.length === 0) return;
     const reduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
 
-    // Prune expired traversal arcs
+    // Prune expired traversal arcs in-place
     if (this.wormholeArcs.length > 0) {
-      this.wormholeArcs = this.wormholeArcs.filter((arc) => arc.untilMs > time);
+      let writeIdx = 0;
+      for (let i = 0; i < this.wormholeArcs.length; i++) {
+        const arc = this.wormholeArcs[i];
+        if (arc.untilMs > time) {
+          this.wormholeArcs[writeIdx++] = arc;
+        }
+      }
+      this.wormholeArcs.length = writeIdx;
     }
 
     if (ctx.wormholeGraphics) {
       const g = ctx.wormholeGraphics;
       g.clear();
       const slateDark = hexToNumber(SLATE_DARK_HEX);
-      const pulse = 0.72 + 0.16 * Math.sin(time * 0.005);
+      const pulse = reduced ? 0.78 : 0.72 + 0.16 * Math.sin(time * 0.005);
       const r = PHYSICS.WORMHOLE_RADIUS;
       const multiPair = wormholes.length > 1;
 

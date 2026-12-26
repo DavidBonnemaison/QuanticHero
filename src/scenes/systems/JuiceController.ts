@@ -401,8 +401,9 @@ export class JuiceController {
     const dtSec = deltaMs / 1000;
 
     if (this.particles.length > 0) {
-      const alive: BurstParticle[] = [];
-      for (const p of this.particles) {
+      let writeIdx = 0;
+      for (let i = 0; i < this.particles.length; i++) {
+        const p = this.particles[i];
         p.lifeMs += deltaMs;
         if (p.lifeMs < p.maxLifeMs) {
           const damp = Math.exp(-p.drag * dtSec);
@@ -411,24 +412,25 @@ export class JuiceController {
           p.x += p.vx * dtSec;
           p.y += p.vy * dtSec;
           p.angle += p.angularVel * dtSec;
-          alive.push(p);
+          this.particles[writeIdx++] = p;
         }
       }
-      this.particles = alive;
+      this.particles.length = writeIdx;
     }
 
     if (this.rings.length > 0) {
-      const aliveRings: ShockwaveRing[] = [];
-      for (const r of this.rings) {
+      let writeIdx = 0;
+      for (let i = 0; i < this.rings.length; i++) {
+        const r = this.rings[i];
         r.lifeMs += deltaMs;
         if (r.lifeMs < r.maxLifeMs) {
           const t = r.lifeMs / r.maxLifeMs;
           const eased = 1 - (1 - t) ** 2;
           r.radius = 6 + (r.maxRadius - 6) * eased;
-          aliveRings.push(r);
+          this.rings[writeIdx++] = r;
         }
       }
-      this.rings = aliveRings;
+      this.rings.length = writeIdx;
     }
 
     if (!this.graphics) return;

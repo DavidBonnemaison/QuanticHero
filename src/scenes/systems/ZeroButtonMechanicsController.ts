@@ -117,6 +117,9 @@ export class ZeroButtonMechanicsController {
     return this.cloneHistory.length;
   }
 
+  private activeHeroesScratch: Hero[] = [];
+  private laserPhasesScratch: RhythmLaserPhase[] = [];
+
   public update(
     deltaMs: number,
     elapsedMs: number,
@@ -131,7 +134,14 @@ export class ZeroButtonMechanicsController {
 
     const dtSec = Math.max(0, deltaMs) / 1000;
     const reducedEffects = isReducedMotionActive();
-    const activeHeroes = heroes.filter((h) => h?.active && !h.enteredPortal);
+    const activeHeroes = this.activeHeroesScratch;
+    activeHeroes.length = 0;
+    for (let i = 0; i < heroes.length; i++) {
+      const h = heroes[i];
+      if (h?.active && !h.enteredPortal) {
+        activeHeroes.push(h);
+      }
+    }
 
     // 1. Local Gravity Zones
     this.updateLocalGravityZones(activeHeroes, dtSec);
@@ -298,7 +308,8 @@ export class ZeroButtonMechanicsController {
     bpm: number,
     callbacks: ZeroButtonMechanicsCallbacks
   ): RhythmLaserPhase[] {
-    const phases: RhythmLaserPhase[] = [];
+    const phases = this.laserPhasesScratch;
+    phases.length = 0;
 
     for (const laser of this.rhythmLasers) {
       const state = isRhythmLaserActive(laser, elapsedMs, bpm);

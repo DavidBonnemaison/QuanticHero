@@ -55,8 +55,6 @@ export interface GameStoreState {
   activeDuel: DuelChallenge | null;
   lastRun: LastRunSummary | null;
   pendingDuelShare: PendingDuelShare | null;
-  unlockedMolecules: string[];
-  moleculeScores: Record<string, ScoreItem>;
   customModeScores: Record<string, ScoreItem>;
   dailyHistory: Record<string, DailyScoreEntry>;
   dailyStreak: DailyStreakState;
@@ -79,12 +77,6 @@ export interface GameStoreActions {
   resetGame: () => void;
   recordScore: (
     level: number,
-    score: number,
-    ghostTrajectory?: string,
-    meta?: RecordScoreMeta
-  ) => void;
-  recordMoleculeScore: (
-    moleculeId: string,
     score: number,
     ghostTrajectory?: string,
     meta?: RecordScoreMeta
@@ -121,7 +113,6 @@ export interface GameStoreActions {
   setGhostEnabled: (enabled: boolean) => void;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
-  unlockMolecule: (moleculeId: string) => void;
   unlockBellSync: (level: number) => void;
   recordAcceleratorRun: (run: {
     maxZ: number;
@@ -231,8 +222,6 @@ export const useGameStore = create<GameStore>()(
       ghostMode: 'swarm',
       ghostEnabled: true,
       locale: 'en',
-      unlockedMolecules: [],
-      moleculeScores: {},
       customModeScores: {},
       dailyHistory: {},
       dailyStreak: {
@@ -298,14 +287,6 @@ export const useGameStore = create<GameStore>()(
           ghostMode: enabled ? 'swarm' : 'off'
         }),
 
-      unlockMolecule: (moleculeId: string) =>
-        set((state) => {
-          if (state.unlockedMolecules.includes(moleculeId)) return state;
-          return {
-            unlockedMolecules: [...state.unlockedMolecules, moleculeId]
-          };
-        }),
-
       unlockBellSync: (level: number) =>
         set((state) => {
           const prevItem = state.scores[level] ?? { best: 0, last: 0 };
@@ -339,8 +320,6 @@ export const useGameStore = create<GameStore>()(
           activeDuel: null,
           lastRun: null,
           pendingDuelShare: null,
-          unlockedMolecules: [],
-          moleculeScores: {},
           customModeScores: {},
           dailyHistory: {},
           dailyStreak: {
@@ -455,78 +434,6 @@ export const useGameStore = create<GameStore>()(
               }
             },
             dailyStreak: nextStreak
-          };
-        }),
-
-      recordMoleculeScore: (
-        moleculeId: string,
-        score: number,
-        ghostTrajectory?: string,
-        meta?: RecordScoreMeta
-      ) =>
-        set((state) => {
-          const currentMap = state.moleculeScores ?? {};
-          const prevItem = currentMap[moleculeId];
-          const currentBest = prevItem?.best ?? 0;
-          const isNewBest = currentBest === 0 || score < currentBest;
-          const best = currentBest === 0 ? score : Math.min(currentBest, score);
-          const trajectoryToSave = isNewBest
-            ? (ghostTrajectory ?? prevItem?.ghostTrajectory)
-            : prevItem?.ghostTrajectory;
-
-          const bestJumps =
-            meta?.jumpCount !== undefined
-              ? prevItem?.bestJumps !== undefined
-                ? Math.min(prevItem.bestJumps, meta.jumpCount)
-                : meta.jumpCount
-              : prevItem?.bestJumps;
-
-          const lastJumps = meta?.jumpCount !== undefined ? meta.jumpCount : prevItem?.lastJumps;
-
-          const bestSwitches =
-            meta?.switchCount !== undefined
-              ? prevItem?.bestSwitches !== undefined
-                ? Math.min(prevItem.bestSwitches, meta.switchCount)
-                : meta.switchCount
-              : prevItem?.bestSwitches;
-
-          const medal =
-            meta?.medal !== undefined ? bestMedal(prevItem?.medal, meta.medal) : prevItem?.medal;
-
-          const coherentRun = Boolean(prevItem?.coherentRun || meta?.coherentRun);
-          const challengeCleared = Boolean(prevItem?.challengeCleared || meta?.challengeCleared);
-          const bestStyleScore =
-            meta?.styleScore !== undefined
-              ? Math.max(prevItem?.bestStyleScore ?? 0, meta.styleScore)
-              : prevItem?.bestStyleScore;
-          const lastStyleScore =
-            meta?.styleScore !== undefined ? meta.styleScore : prevItem?.lastStyleScore;
-
-          const unlockedMolecules = state.unlockedMolecules.includes(moleculeId)
-            ? state.unlockedMolecules
-            : [...state.unlockedMolecules, moleculeId];
-
-          const nextItem: ScoreItem = {
-            last: score,
-            best,
-            ...(trajectoryToSave ? { ghostTrajectory: trajectoryToSave } : {}),
-            ...(bestJumps !== undefined ? { bestJumps } : {}),
-            ...(lastJumps !== undefined ? { lastJumps } : {}),
-            ...(bestSwitches !== undefined ? { bestSwitches } : {}),
-            ...(medal !== undefined ? { medal } : {}),
-            ...(coherentRun ? { coherentRun: true } : {}),
-            ...(bestStyleScore !== undefined && bestStyleScore > 0 ? { bestStyleScore } : {}),
-            ...(lastStyleScore !== undefined && lastStyleScore > 0 ? { lastStyleScore } : {}),
-            ...(challengeCleared ? { challengeCleared: true } : {})
-          };
-          nextItem.objectivesCount = computeObjectivesCount(nextItem);
-
-          return {
-            unlockedMolecules,
-            moleculeScores: {
-              ...currentMap,
-              [moleculeId]: nextItem
-            }
           };
         }),
 
@@ -753,8 +660,6 @@ export const useGameStore = create<GameStore>()(
         ghostMode: state.ghostMode,
         ghostEnabled: state.ghostEnabled,
         locale: state.locale,
-        unlockedMolecules: state.unlockedMolecules,
-        moleculeScores: state.moleculeScores,
         customModeScores: state.customModeScores,
         dailyHistory: state.dailyHistory,
         dailyStreak: state.dailyStreak,

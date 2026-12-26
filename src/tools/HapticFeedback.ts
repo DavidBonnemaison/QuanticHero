@@ -88,6 +88,9 @@ export class HapticFeedback {
       gameEvents.on('platform:shatter', () => {
         this.vibrate(HAPTIC_PATTERNS.shatter);
       }),
+      gameEvents.on('platform:cracked_break', () => {
+        this.vibrate(HAPTIC_PATTERNS.shatter);
+      }),
       gameEvents.on('hero:dive', () => {
         this.vibrate(HAPTIC_PATTERNS.dive);
       }),

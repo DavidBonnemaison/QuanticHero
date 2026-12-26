@@ -292,6 +292,8 @@ export class BohrBackgroundRenderer {
     }
   }
 
+  private lastReducedValenceDrawn = false;
+
   private configureBlockTokens(): void {
     const { block, period, isActinide } = this.positionInfo;
     const isDenseBlock = block === 'd' || block === 'f';
@@ -1188,9 +1190,13 @@ export class BohrBackgroundRenderer {
       this.reliefGraphics?.setPosition?.(wrappedX, wrappedY);
       this.reliefGraphics?.setScale?.(1);
       this.valenceGraphics?.setPosition?.(wrappedX, wrappedY);
-      this.drawValenceNodes(true);
+      if (!this.lastReducedValenceDrawn) {
+        this.drawValenceNodes(true);
+        this.lastReducedValenceDrawn = true;
+      }
       return;
     }
+    this.lastReducedValenceDrawn = false;
 
     const px = this.dioramaPx;
     const py = this.dioramaPy;

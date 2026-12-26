@@ -1,3 +1,4 @@
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
 import { getNextChronoLoopLevel } from '../../data/chronoLoopLevels';
 import { getNarrativeForLevel } from '../../data/cosmicNarrative';
@@ -90,9 +91,8 @@ export function showLevelTitle(ctx: GameSceneContext): void {
     activeLevelTitleMap.delete(ctx);
   }
 
-  const reduced = Boolean(useGameStore.getState().reducedEffects);
-  const hudLevelObj = (ctx as unknown as { hudLevelText?: Phaser.GameObjects.Text | null })
-    .hudLevelText;
+  const reduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
+  const hudLevelObj = ctx.levelIdentifierText;
   if (!reduced && hudLevelObj && ctx.tweens?.add) {
     ctx.tweens.add({
       targets: hudLevelObj,
@@ -276,6 +276,8 @@ function drawChamferedButton(
     ctx.uiPointerConsumed = true;
     ev?.stopPropagation?.();
     setButtonOffset(2, 2, 1, 1, 0.1);
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     opts.onClick(btn);
   });
   overlay.add(btn);
@@ -737,7 +739,10 @@ export function showLevelCompleteOverlay(
     const isCoherentRun = ctx.coherenceSystem?.isCoherentRun?.() ?? false;
     const styleScore = ctx.coherenceSystem?.getStyleScore?.() ?? 0;
     if (isCoherentRun) {
-      const coherentLabel = styleScore > 0 ? `COHERENT RUN · FLOW ${styleScore}` : 'COHERENT RUN';
+      const isFr = (store.locale ?? 'en') === 'fr';
+      const baseCoherent = isFr ? 'SÉQUENCE COHÉRENTE' : 'COHERENT RUN';
+      const coherentLabel =
+        styleScore > 0 ? `${baseCoherent} · ${isFr ? 'FLUX' : 'FLOW'} ${styleScore}` : baseCoherent;
       const coherentBadge = ctx.add.text(cx, cursorY, coherentLabel, {
         fontFamily: MONO_FONT,
         fontSize: '11px',
@@ -1067,7 +1072,8 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   };
 
   const locale = useGameStore.getState().locale ?? 'en';
-  const titleText = ctx.add.text(cx, cy - cardH / 2 + 34, locale === 'fr' ? 'PAUSE' : 'PAUSED', {
+  const isFr = locale === 'fr';
+  const titleText = ctx.add.text(cx, cy - cardH / 2 + 34, isFr ? 'PAUSE' : 'PAUSED', {
     fontFamily: DISPLAY_FONT,
     fontSize: '22px',
     fontStyle: 'bold',
@@ -1084,20 +1090,29 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   const colW = Math.floor((fullW - 10) / 2);
   const colOffset = colW / 2 + 5;
 
-  drawChamferedButton(ctx, overlay, cx, topY, fullW, 42, '▶ RESUME', {
+  drawChamferedButton(ctx, overlay, cx, topY, fullW, 42, isFr ? '▶ REPRENDRE' : '▶ RESUME', {
     bg: COLOR_SLATE,
     textHex: '#F6F3EC',
     fontSize: '15px',
     onClick: () => callbacks.onResume()
   });
 
-  drawChamferedButton(ctx, overlay, cx, topY + rowStep, fullW, 40, '↻ RESTART', {
-    bg: COLOR_STONE,
-    textHex: '#1F2733',
-    border: COLOR_SLATE,
-    fontSize: '14px',
-    onClick: () => callbacks.onRestart()
-  });
+  drawChamferedButton(
+    ctx,
+    overlay,
+    cx,
+    topY + rowStep,
+    fullW,
+    40,
+    isFr ? '↻ RECOMMENCER' : '↻ RESTART',
+    {
+      bg: COLOR_STONE,
+      textHex: '#1F2733',
+      border: COLOR_SLATE,
+      fontSize: '14px',
+      onClick: () => callbacks.onRestart()
+    }
+  );
 
   drawChamferedButton(ctx, overlay, cx - colOffset, topY + rowStep * 2, colW, 38, getSoundLabel(), {
     bg: 0xe7e2d7,
@@ -1165,11 +1180,20 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
     }
   });
 
-  drawChamferedButton(ctx, overlay, cx, topY + rowStep * 5, fullW, 40, '◄ EXIT', {
-    bg: COLOR_CARD,
-    textHex: '#C94B32',
-    border: COLOR_DANGER,
-    fontSize: '14px',
-    onClick: () => callbacks.onExit()
-  });
+  drawChamferedButton(
+    ctx,
+    overlay,
+    cx,
+    topY + rowStep * 5,
+    fullW,
+    40,
+    isFr ? '◄ QUITTER' : '◄ EXIT',
+    {
+      bg: COLOR_CARD,
+      textHex: '#C94B32',
+      border: COLOR_DANGER,
+      fontSize: '14px',
+      onClick: () => callbacks.onExit()
+    }
+  );
 }

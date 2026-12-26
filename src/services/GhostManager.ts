@@ -77,9 +77,9 @@ export function getSwarmSpectrumTint(
     return 0x38bdf8;
   }
 
-  const cleaned = (baseHex || '#00e5ff').replace('#', '');
+  const cleaned = (baseHex || '#52c4d6').replace('#', '');
   const parsed = Number.parseInt(cleaned, 16);
-  const baseColor = Number.isNaN(parsed) ? 0x00e5ff : parsed;
+  const baseColor = Number.isNaN(parsed) ? 0x52c4d6 : parsed;
 
   const baseR = (baseColor >> 16) & 0xff;
   const baseG = (baseColor >> 8) & 0xff;

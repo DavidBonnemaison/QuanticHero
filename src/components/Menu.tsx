@@ -16,6 +16,7 @@ import { useGameStore } from '../store';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import formatScore from '../tools/formatScore';
 import { MAX_CLASSIC_LEVEL } from '../tools/levelProgression';
+import { useReducedMotion } from '../tools/useReducedMotion';
 import styles from './Menu.module.css';
 import QuantumOrbitalBackground from './QuantumOrbitalBackground';
 
@@ -89,7 +90,7 @@ export default function Menu(): React.ReactElement {
   const setSharedLevel = useGameStore((state) => state.setSharedLevel);
   const isMuted = useGameStore((state) => state.isMuted);
   const toggleMute = useGameStore((state) => state.toggleMute);
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const reducedEffects = useReducedMotion();
   const locale = useGameStore((state) => state.locale ?? 'en');
   const toggleLocale = useGameStore((state) => state.toggleLocale);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);

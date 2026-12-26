@@ -498,26 +498,6 @@ describe('SoundManager', () => {
     });
   });
 
-  describe('Alchemy SFX (Epic 03 Spec-02)', () => {
-    it('plays harmonic synthesis chord via playAlchemySynthesis()', () => {
-      mockCtx.createOscillator.mockClear();
-      mockCtx.createBiquadFilter.mockClear();
-
-      soundManager.playAlchemySynthesis();
-
-      expect(mockCtx.createBiquadFilter).toHaveBeenCalledTimes(1);
-      expect(mockCtx.createOscillator).toHaveBeenCalledTimes(6);
-    });
-
-    it('plays soft descending bounce via playAlchemyReject()', () => {
-      mockCtx.createOscillator.mockClear();
-
-      soundManager.playAlchemyReject();
-
-      expect(mockCtx.createOscillator).toHaveBeenCalledTimes(2);
-    });
-  });
-
   describe('Spec-03 (Epic 07): Flow Harmonic Escalation, 4-Layer BGM Mix & BPM', () => {
     it('exposes getCurrentBpm() from active chemical family profile (plus clone tempo boost)', () => {
       soundManager.setAtomicNumber(2); // Noble Gas -> 108 BPM

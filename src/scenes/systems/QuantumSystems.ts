@@ -506,7 +506,8 @@ export class QuantumSystems {
 
     if (ctx.fusionHaloGraphics) {
       ctx.fusionHaloGraphics.clear();
-      const pulse = 0.45 + 0.2 * Math.sin(time * 0.006);
+      const reducedHalo = isReducedMotionActive(useGameStore.getState().reducedEffects);
+      const pulse = reducedHalo ? 0.55 : 0.45 + 0.2 * Math.sin(time * 0.006);
       for (const hero of ctx.heroes) {
         if (hero.active && hero.fusionStack >= 2) {
           ctx.fusionHaloGraphics.lineStyle(2.5, BUMPER_FACE, pulse);
@@ -519,7 +520,7 @@ export class QuantumSystems {
 
     if (ctx.diveTrailGraphics) {
       ctx.diveTrailGraphics.clear();
-      const isReduced = useGameStore.getState().reducedEffects;
+      const isReduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
       const slateDark = hexToNumber(SLATE_DARK_HEX);
       for (const hero of ctx.heroes) {
         if (hero.active && hero.isDiving) {
@@ -854,7 +855,7 @@ export class QuantumSystems {
       const drawX = pv.rect.x - drawW / 2;
       let drawY = pv.rect.y - drawH / 2;
 
-      if (pv.matterState === 'plasma' && pv.plasmaBounceUntilMs > timeMs) {
+      if (!isReduced && pv.matterState === 'plasma' && pv.plasmaBounceUntilMs > timeMs) {
         const bounceProgress = Math.max(0, Math.min(1, (pv.plasmaBounceUntilMs - timeMs) / 110));
         drawY += Math.sin(bounceProgress * Math.PI) * 4;
       }
@@ -869,10 +870,16 @@ export class QuantumSystems {
       let decayProgress = 0;
       if (pv.hasDecay) {
         const decayState = pv.rect.getData('decayState') as
-          | { triggered?: boolean; collapsed?: boolean; timerMs?: number; decayTimeMs?: number }
+          | {
+              triggered?: boolean;
+              collapsed?: boolean;
+              timerMs?: number;
+              decayMs?: number;
+              decayTimeMs?: number;
+            }
           | undefined;
         if (decayState?.triggered && !decayState.collapsed) {
-          const totalMs = Math.max(1, decayState.decayTimeMs ?? 1200);
+          const totalMs = Math.max(1, decayState.decayMs ?? decayState.decayTimeMs ?? 1200);
           decayProgress = Math.max(0, Math.min(1, (decayState.timerMs ?? 0) / totalMs));
           decaySagY = 2.5 * decayProgress;
         }
@@ -974,15 +981,15 @@ export class QuantumSystems {
       if (pv.matterState === 'cryo' && hasZ3Gfx && z3) {
         const bx = drawX + dx;
         const by = drawY + dy + landFlexY;
-        const sweepT = ((((timeMs + bx * 5) % 2600) + 2600) % 2600) / 2600;
-        const glintCenter = bx + 6 + sweepT * Math.max(4, drawW - 12);
-        const gx0 = Math.max(bx + 2, glintCenter - 8);
-        const gx1 = Math.min(bx + drawW - 3, glintCenter + 6);
-        if (gx1 > gx0 + 1) {
-          z3.lineStyle(2, 0xffffff, 0.65);
-          z3.lineBetween(gx0, by + 2, gx1, by + Math.min(6, drawH - 2));
-        }
         if (!isReduced) {
+          const sweepT = ((((timeMs + bx * 5) % 2600) + 2600) % 2600) / 2600;
+          const glintCenter = bx + 6 + sweepT * Math.max(4, drawW - 12);
+          const gx0 = Math.max(bx + 2, glintCenter - 8);
+          const gx1 = Math.min(bx + drawW - 3, glintCenter + 6);
+          if (gx1 > gx0 + 1) {
+            z3.lineStyle(2, 0xffffff, 0.65);
+            z3.lineBetween(gx0, by + 2, gx1, by + Math.min(6, drawH - 2));
+          }
           for (let f = 0; f < 2; f++) {
             const fx = bx + drawW * (0.28 + f * 0.44) + Math.sin(timeMs * 0.002 + f * 2.1 + bx) * 3;
             const fy = by - 5 - (Math.sin(timeMs * 0.003 + f * 1.7 + bx) + 1) * 0.5 * 5;
@@ -1051,12 +1058,31 @@ export class QuantumSystems {
         const py = plate.data.y + plate.data.height / 2;
         const gx = gateEntry.data.x + gateEntry.data.width / 2;
         const gy = gateEntry.data.y + gateEntry.data.height / 2;
-        const seg1 = Math.abs(gy - py);
-        const seg2 = Math.abs(gx - px);
-        const total = Math.max(1, seg1 + seg2);
+        const chamfer = Math.min(12, Math.abs(gx - px) * 0.4, Math.abs(gy - py) * 0.4);
+        const sx = gx >= px ? 1 : -1;
+        const sy = gy >= py ? 1 : -1;
+        const bend1Y = gy - sy * chamfer;
+        const bend2X = px + sx * chamfer;
+        const seg1 = Math.abs(bend1Y - py);
+        const seg2 = Math.hypot(bend2X - px, gy - bend1Y);
+        const seg3 = Math.abs(gx - bend2X);
+        const total = Math.max(1, seg1 + seg2 + seg3);
         const u = ((timeMs * 0.0014) % 1) * total;
-        const pulseX = u <= seg1 ? px : px + ((gx - px) * (u - seg1)) / Math.max(1, seg2);
-        const pulseY = u <= seg1 ? py + ((gy - py) * u) / Math.max(1, seg1) : gy;
+        let pulseX = px;
+        let pulseY = py;
+        if (u <= seg1) {
+          const t = seg1 > 0 ? u / seg1 : 0;
+          pulseX = px;
+          pulseY = py + (bend1Y - py) * t;
+        } else if (u <= seg1 + seg2) {
+          const t = seg2 > 0 ? (u - seg1) / seg2 : 0;
+          pulseX = px + (bend2X - px) * t;
+          pulseY = bend1Y + (gy - bend1Y) * t;
+        } else {
+          const t = seg3 > 0 ? (u - seg1 - seg2) / seg3 : 0;
+          pulseX = bend2X + (gx - bend2X) * t;
+          pulseY = gy;
+        }
         z3.fillStyle(BUMPER_FACE, 0.9);
         z3.fillCircle(pulseX, pulseY, 3.2);
         z3.fillStyle(SAGE_PLATE_HEX, 0.65);
@@ -1592,7 +1618,13 @@ export class QuantumSystems {
         (ctx.cursors?.right?.isDown ?? false) ||
         (ctx.wasd?.D?.isDown ?? false) ||
         ctx.touchController.state.right;
-      const dir = rawLeft ? 'left' : rawRight ? 'right' : null;
+      const shouldMirrorX =
+        hero.isEntangled &&
+        hero.isBeta &&
+        (hero.entanglementMode === 'mirror_x' || hero.entanglementMode === 'mirror_and_gravity');
+      const goLeft = shouldMirrorX ? rawRight : rawLeft;
+      const goRight = shouldMirrorX ? rawLeft : rawRight;
+      const dir = goLeft ? 'left' : goRight ? 'right' : null;
       if (!dir) continue;
 
       for (const p of ctx.levelData.platforms) {
@@ -1664,7 +1696,8 @@ export class QuantumSystems {
       const g = ctx.checkpointGraphics;
       g.clear();
       const stoneHex = hexToNumber(ENGRAVED_STONE_HEX);
-      const pulse = 0.65 + 0.2 * Math.sin(time * 0.005);
+      const reducedCp = isReducedMotionActive(useGameStore.getState().reducedEffects);
+      const pulse = reducedCp ? 0.7 : 0.65 + 0.2 * Math.sin(time * 0.005);
       for (let i = 0; i < checkpoints.length; i++) {
         const cp = checkpoints[i];
         const isReached = i <= (ctx.activeCheckpointIndex ?? -1);
@@ -2189,14 +2222,16 @@ export class QuantumSystems {
           rectA,
           alphaA,
           dominantA ? BUMPER_FACE : DANGER_FACE,
-          dominantA ? 2 : 1
+          dominantA ? 2 : 1,
+          entry.orientation ?? 'up'
         );
         this.drawSpikeTeeth(
           g,
           rectB,
           alphaB,
           !dominantA ? BUMPER_FACE : DANGER_FACE,
-          !dominantA ? 2 : 1
+          !dominantA ? 2 : 1,
+          entry.orientation ?? 'up'
         );
       } else {
         const activeRect = locked === 'A' ? rectA : rectB;
@@ -2219,7 +2254,7 @@ export class QuantumSystems {
             entry.orientation ?? 'up'
           );
         } else {
-          this.drawSpikeTeeth(g, activeRect, 0.96, DANGER_EDGE, 1.5);
+          this.drawSpikeTeeth(g, activeRect, 0.96, DANGER_EDGE, 1.5, entry.orientation ?? 'up');
         }
 
         const barH = 3;
@@ -2236,22 +2271,51 @@ export class QuantumSystems {
     rect: { x: number; y: number; width: number; height: number },
     alpha: number,
     strokeColor: number,
-    strokeWidth: number
+    strokeWidth: number,
+    orientation: 'up' | 'down' | 'left' | 'right' = 'up'
   ): void {
-    const toothWidth = rect.width <= 40 ? Math.max(10, Math.round(rect.width / 2)) : 16;
-    const count = Math.max(1, Math.floor(rect.width / toothWidth));
-    const actualToothW = rect.width / count;
+    const vertical = orientation === 'left' || orientation === 'right';
+    const span = vertical ? rect.height : rect.width;
+    const toothSize = span <= 40 ? Math.max(10, Math.round(span / 2)) : 16;
+    const count = Math.max(1, Math.floor(span / toothSize));
+    const step = span / count;
 
     g.fillStyle(DANGER_FACE, alpha);
     g.lineStyle(strokeWidth, strokeColor, Math.min(1, alpha + 0.2));
     for (let i = 0; i < count; i++) {
-      const x0 = rect.x + i * actualToothW;
-      const xMid = x0 + actualToothW / 2;
-      const x1 = x0 + actualToothW;
-      const yBase = rect.y + rect.height;
-      const yTip = rect.y;
-      g.fillTriangle?.(x0, yBase, xMid, yTip, x1, yBase);
-      g.strokeTriangle?.(x0, yBase, xMid, yTip, x1, yBase);
+      if (orientation === 'down') {
+        const x0 = rect.x + i * step;
+        const xMid = x0 + step / 2;
+        const x1 = x0 + step;
+        const yBase = rect.y;
+        const yTip = rect.y + rect.height;
+        g.fillTriangle?.(x0, yBase, xMid, yTip, x1, yBase);
+        g.strokeTriangle?.(x0, yBase, xMid, yTip, x1, yBase);
+      } else if (orientation === 'left') {
+        const y0 = rect.y + i * step;
+        const yMid = y0 + step / 2;
+        const y1 = y0 + step;
+        const xBase = rect.x + rect.width;
+        const xTip = rect.x;
+        g.fillTriangle?.(xBase, y0, xTip, yMid, xBase, y1);
+        g.strokeTriangle?.(xBase, y0, xTip, yMid, xBase, y1);
+      } else if (orientation === 'right') {
+        const y0 = rect.y + i * step;
+        const yMid = y0 + step / 2;
+        const y1 = y0 + step;
+        const xBase = rect.x;
+        const xTip = rect.x + rect.width;
+        g.fillTriangle?.(xBase, y0, xTip, yMid, xBase, y1);
+        g.strokeTriangle?.(xBase, y0, xTip, yMid, xBase, y1);
+      } else {
+        const x0 = rect.x + i * step;
+        const xMid = x0 + step / 2;
+        const x1 = x0 + step;
+        const yBase = rect.y + rect.height;
+        const yTip = rect.y;
+        g.fillTriangle?.(x0, yBase, xMid, yTip, x1, yBase);
+        g.strokeTriangle?.(x0, yBase, xMid, yTip, x1, yBase);
+      }
     }
   }
 

@@ -137,7 +137,7 @@ describe('Hero Quantum Entanglement Mechanics', () => {
     expect(beta.isEntangled).toBe(true);
     expect(beta.isBeta).toBe(true);
     expect(beta.entanglementMode).toBe('inverted_gravity');
-    expect(beta.tint).toBe(0xec4899);
+    expect(beta.tint).toBe(0x7e4e88);
     expect(beta.upsideDown).toBe(-1);
     expect(beta.flipY).toBe(true);
   });

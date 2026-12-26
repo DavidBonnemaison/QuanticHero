@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../audio/BeatPulseTracker';
 import type { TouchInputState } from '../input/MobileTouchController';
 import { PHYSICS } from '../physics/constants';
 import {
@@ -111,7 +112,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     this.isBeta = isBeta;
     this.entanglementMode = mode;
     if (isBeta) {
-      this.setTint(0xec4899);
+      this.setTint(0x7e4e88);
       if (mode === 'inverted_gravity' || mode === 'mirror_and_gravity') {
         this.setGravityInverted(true);
       }
@@ -127,7 +128,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       this.setScale(baseScale, baseScale);
     }
     if (this.fusionStack >= 2) {
-      this.setTint(0xfbbf24);
+      this.setTint(0xd9a13b);
     } else if (!this.isEntangled) {
       this.clearTint();
     }
@@ -138,7 +139,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     this.setTexture(focused ? 'hero' : 'disabled');
     this.play(this.getAnimKey('idle'), true);
     if (this.fusionStack >= 2) {
-      this.setTint(0xfbbf24);
+      this.setTint(0xd9a13b);
     } else if (!this.isEntangled) {
       this.clearTint();
     }
@@ -270,7 +271,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
       y: this.y
     });
     if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
-    if (useGameStore.getState?.()?.reducedEffects) return;
+    if (isReducedMotionActive(useGameStore.getState?.()?.reducedEffects)) return;
 
     const footY = this.y + PHYSICS.HERO_HITBOX_HALF_H * this.upsideDown;
     const count = Math.min(7, Math.max(2, Math.round(2 + strength * 4.5)));
@@ -325,7 +326,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
 
   private spawnWallSlideDust(wallSide: -1 | 1): void {
     if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
-    if (useGameStore.getState?.()?.reducedEffects) return;
+    if (isReducedMotionActive(useGameStore.getState?.()?.reducedEffects)) return;
 
     const contactX = this.x + wallSide * (PHYSICS.HERO_HITBOX_HALF_W + 1);
     const chip = this.scene.add.rectangle(
@@ -353,6 +354,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
 
   private spawnWallSparks(normalDir: 1 | -1): void {
     if (!this.scene?.add?.rectangle || !this.scene?.tweens?.add) return;
+    if (isReducedMotionActive(useGameStore.getState?.()?.reducedEffects)) return;
     const contactX = this.x - normalDir * PHYSICS.HERO_HITBOX_HALF_W;
     const chipColors = [0x52c4d6, 0xddd7ca, 0x2f3a4d, 0x52c4d6];
     const yOffsets = [-10, -4, 4, 10];
@@ -389,7 +391,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   private triggerNeonWallHitStop(normalDir: 1 | -1): void {
     this.triggerImpactSquash(normalDir, 0, 520);
     this.spawnWallSparks(normalDir);
-    if (!useGameStore.getState().reducedEffects) {
+    if (!isReducedMotionActive(useGameStore.getState().reducedEffects)) {
       this.scene?.cameras?.main?.shake?.(75, 0.004);
     }
     if (this.body && 'moves' in this.body && this.scene?.time?.delayedCall) {
@@ -530,7 +532,8 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     const dive =
       (cursors?.down?.isDown ?? false) ||
       (wasd?.S?.isDown ?? false) ||
-      Boolean(touch.diveRequested);
+      Boolean(touch.diveRequested) ||
+      Boolean(touch.isHoldingDown);
 
     let goLeft = rawLeft;
     let goRight = rawRight;
@@ -586,7 +589,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
         this.lastDiveEndTimeMs = nowMs;
       }
       if (Math.abs(this.body.velocity.x) < 12) {
-        this.idleMs += 16.6667;
+        this.idleMs += Math.max(0, Math.min(100, delta || 16.6667));
         const plat = this.lastLandedPlatform as {
           x?: number;
           width?: number;

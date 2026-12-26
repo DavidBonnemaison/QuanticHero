@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
 import { getNextChronoLoopLevel } from '../../data/chronoLoopLevels';
 import { getLevelMetadata, loadLevel, preloadLevel } from '../../data/levels';
@@ -285,7 +286,7 @@ export class RespawnTransitionController {
       }
       if (ctx.splitDeltaText?.active) {
         ctx.splitDeltaText.setText('--');
-        ctx.splitDeltaText.setColor('#94a3b8');
+        ctx.splitDeltaText.setColor('#596270');
       }
       ctx.jumpCount = 0;
       ctx.switchCount = 0;
@@ -451,8 +452,6 @@ export class RespawnTransitionController {
     const rawLevelId = String(ctx.levelData.id ?? '');
     const dailyMatch = /^daily:(\d{4}-\d{2}-\d{2})$/.exec(rawLevelId);
     const dailyDateKey = dailyMatch ? dailyMatch[1] : null;
-    const moleculeMatch = /^molecule-(.+)$/i.exec(rawLevelId);
-    const moleculeId = moleculeMatch ? moleculeMatch[1] : null;
     const isCustomModeLevel = /^(?:chrono|schrodinger)-\d+$/i.test(rawLevelId);
     const customModeId = isCustomModeLevel ? rawLevelId.toLowerCase() : null;
     const currentLvl = Number(ctx.levelData.id);
@@ -466,13 +465,11 @@ export class RespawnTransitionController {
     }
     const prevBest = dailyDateKey
       ? (store.dailyHistory?.[dailyDateKey]?.bestMs ?? 0)
-      : moleculeId
-        ? (store.moleculeScores?.[moleculeId]?.best ?? 0)
-        : customModeId
-          ? (store.customModeScores?.[customModeId]?.best ?? 0)
-          : isShared
-            ? (store.scores[0]?.best ?? 0)
-            : (store.scores[currentLvl]?.best ?? 0);
+      : customModeId
+        ? (store.customModeScores?.[customModeId]?.best ?? 0)
+        : isShared
+          ? (store.scores[0]?.best ?? 0)
+          : (store.scores[currentLvl]?.best ?? 0);
 
     const challengeCleared = ctx.challengeTracker
       ? ctx.challengeTracker.evaluateAtFinish(
@@ -485,16 +482,6 @@ export class RespawnTransitionController {
     if (dailyDateKey) {
       store.recordDailyScore(dailyDateKey, elapsedMs, ctx.jumpCount, medal, trajectory);
     } else {
-      if (moleculeId) {
-        store.recordMoleculeScore(moleculeId, elapsedMs, trajectory, {
-          jumpCount: ctx.jumpCount,
-          switchCount: ctx.switchCount,
-          medal,
-          coherentRun: ctx.coherenceSystem?.isCoherentRun?.() ?? false,
-          styleScore: ctx.coherenceSystem?.getStyleScore?.() ?? 0,
-          challengeCleared
-        });
-      }
       if (customModeId) {
         store.recordCustomModeScore(customModeId, elapsedMs, trajectory, {
           jumpCount: ctx.jumpCount,
@@ -540,13 +527,11 @@ export class RespawnTransitionController {
 
     const newBest = dailyDateKey
       ? (useGameStore.getState().dailyHistory?.[dailyDateKey]?.bestMs ?? elapsedMs)
-      : moleculeId
-        ? (useGameStore.getState().moleculeScores?.[moleculeId]?.best ?? elapsedMs)
-        : customModeId
-          ? (useGameStore.getState().customModeScores?.[customModeId]?.best ?? elapsedMs)
-          : isShared
-            ? (useGameStore.getState().scores[0]?.best ?? elapsedMs)
-            : (useGameStore.getState().scores[currentLvl]?.best ?? elapsedMs);
+      : customModeId
+        ? (useGameStore.getState().customModeScores?.[customModeId]?.best ?? elapsedMs)
+        : isShared
+          ? (useGameStore.getState().scores[0]?.best ?? elapsedMs)
+          : (useGameStore.getState().scores[currentLvl]?.best ?? elapsedMs);
 
     store.setLastRun(
       dailyDateKey
@@ -602,7 +587,7 @@ export class RespawnTransitionController {
     }
 
     // Golden Death Echo redemption wave: dissolve past-attempt silhouettes into warm ochre motes
-    const reducedFx = Boolean(useGameStore.getState().reducedEffects);
+    const reducedFx = isReducedMotionActive(useGameStore.getState().reducedEffects);
     if (ctx.deathEchoes && ctx.deathEchoes.length > 0) {
       for (let i = 0; i < ctx.deathEchoes.length; i++) {
         const echo = ctx.deathEchoes[i];
@@ -640,20 +625,30 @@ export class RespawnTransitionController {
       }
     }
 
-    ctx.showLevelCompleteOverlay(
-      elapsedMs,
-      newBest,
-      prevBest,
-      nextLevelNumber,
-      medal,
-      challengeCleared
-    );
+    const showOverlay = () => {
+      if (!ctx.isLevelCompleted) return;
+      ctx.showLevelCompleteOverlay(
+        elapsedMs,
+        newBest,
+        prevBest,
+        nextLevelNumber,
+        medal,
+        challengeCleared
+      );
+      ctx.canAdvanceLevel = true;
+    };
 
-    if (ctx.time?.delayedCall) {
-      ctx.time.delayedCall(280, () => {
-        ctx.canAdvanceLevel = true;
-      });
+    if (!reducedFx && ctx.time?.delayedCall) {
+      ctx.time.delayedCall(360, showOverlay);
     } else {
+      ctx.showLevelCompleteOverlay(
+        elapsedMs,
+        newBest,
+        prevBest,
+        nextLevelNumber,
+        medal,
+        challengeCleared
+      );
       ctx.canAdvanceLevel = true;
     }
   }
@@ -713,13 +708,18 @@ export class RespawnTransitionController {
 
   private playIrisRing(mode: 'close' | 'open', worldX: number, worldY: number): void {
     const ctx = this.ctx;
-    if (useGameStore.getState().reducedEffects) return;
+    if (isReducedMotionActive(useGameStore.getState().reducedEffects)) return;
     if (typeof ctx.add?.graphics !== 'function' || typeof ctx.tweens?.add !== 'function') return;
     const cam = ctx.cameras?.main;
     const w = cam?.width ?? 800;
     const h = cam?.height ?? 600;
-    const sx = Phaser.Math.Clamp(worldX - (cam?.scrollX ?? 0), 0, w);
-    const sy = Phaser.Math.Clamp(worldY - (cam?.scrollY ?? 0), 0, h);
+    const zoom = cam?.zoom ?? 1;
+    const originX = cam?.worldView?.x ?? cam?.scrollX ?? 0;
+    const originY = cam?.worldView?.y ?? cam?.scrollY ?? 0;
+    const rawSx = (worldX - originX) * zoom + (cam?.x ?? 0);
+    const rawSy = (worldY - originY) * zoom + (cam?.y ?? 0);
+    const sx = Phaser.Math.Clamp(rawSx, 0, w);
+    const sy = Phaser.Math.Clamp(rawSy, 0, h);
     const iris = ctx.add.graphics();
     iris.setScrollFactor?.(0);
     iris.setDepth?.(180);

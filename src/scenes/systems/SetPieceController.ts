@@ -162,6 +162,13 @@ export class SetPieceController {
         (
           ctx.platforms as unknown as { getChildren?: () => Phaser.GameObjects.Rectangle[] }
         )?.getChildren?.() ?? [];
+      let lastSupernovaSyncMs = -1;
+      const syncOncePerFrame = () => {
+        const nowMs = ctx.time?.now ?? 0;
+        if (nowMs === lastSupernovaSyncMs) return;
+        lastSupernovaSyncMs = nowMs;
+        ctx.syncMaquetteVisuals?.(nowMs);
+      };
       for (const plat of platChildren) {
         if (!plat) continue;
         plat.setAlpha(0);
@@ -173,14 +180,14 @@ export class SetPieceController {
           scaleY: 1,
           duration: 380,
           ease: 'Back.easeOut',
-          onUpdate: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0),
+          onUpdate: syncOncePerFrame,
           onComplete: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0)
         });
       }
     }
     if (ctx.shakeCamera) {
       ctx.shakeCamera(280, 0.014);
-    } else if (!useGameStore.getState().reducedEffects) {
+    } else if (!isReducedMotionActive(useGameStore.getState().reducedEffects)) {
       ctx.cameras?.main?.shake?.(280, 0.014);
     }
     gameEvents.emit('wow:supernova_shockwave', { level: 27 });
@@ -294,29 +301,29 @@ export class SetPieceController {
 
     if (!reduced) {
       ctx.quantumEffects?.spawnCollectWave?.(impactX, impactY, 0x52c4d6, 22, 130);
+
+      const leftWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xf6f3ec, 0.72);
+      leftWave.setDepth(14);
+      ctx.tweens.add({
+        targets: leftWave,
+        x: leftX,
+        alpha: 0,
+        duration: 200,
+        ease: 'Sine.easeOut',
+        onComplete: () => leftWave.destroy()
+      });
+
+      const rightWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xd9d4c8, 0.72);
+      rightWave.setDepth(14);
+      ctx.tweens.add({
+        targets: rightWave,
+        x: rightX,
+        alpha: 0,
+        duration: 200,
+        ease: 'Sine.easeOut',
+        onComplete: () => rightWave.destroy()
+      });
     }
-
-    const leftWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xf6f3ec, 0.72);
-    leftWave.setDepth(14);
-    ctx.tweens.add({
-      targets: leftWave,
-      x: leftX,
-      alpha: 0,
-      duration: 200,
-      ease: 'Sine.easeOut',
-      onComplete: () => leftWave.destroy()
-    });
-
-    const rightWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xd9d4c8, 0.72);
-    rightWave.setDepth(14);
-    ctx.tweens.add({
-      targets: rightWave,
-      x: rightX,
-      alpha: 0,
-      duration: 200,
-      ease: 'Sine.easeOut',
-      onComplete: () => rightWave.destroy()
-    });
   }
 
   public drawPauliFlash(x1: number, y1: number, x2: number, y2: number): void {
@@ -327,16 +334,19 @@ export class SetPieceController {
     }
     const g = ctx.pauliGraphics;
     g.clear();
-    g.lineStyle(2.5, 0xd9a13b, 0.9);
-    const midX = (x1 + x2) / 2 + (Math.random() * 20 - 10);
-    const midY = (y1 + y2) / 2 + (Math.random() * 20 - 10);
+    const reduced = isReducedMotionActive();
+    g.lineStyle(2.5, 0xd9a13b, reduced ? 0.55 : 0.9);
     g.beginPath();
     g.moveTo(x1, y1);
-    g.lineTo(midX, midY);
+    if (!reduced) {
+      const midX = (x1 + x2) / 2 + (Math.random() * 20 - 10);
+      const midY = (y1 + y2) / 2 + (Math.random() * 20 - 10);
+      g.lineTo(midX, midY);
+    }
     g.lineTo(x2, y2);
     g.strokePath();
 
-    ctx.time.delayedCall(150, () => {
+    ctx.time.delayedCall(reduced ? 90 : 150, () => {
       g.clear();
     });
   }

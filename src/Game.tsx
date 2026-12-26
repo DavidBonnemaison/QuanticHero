@@ -7,7 +7,6 @@ import ShareModal from './components/ShareModal';
 import { computeViewportSize, getInitialViewportSize } from './config';
 import { getChronoLoopLevelById } from './data/chronoLoopLevels';
 import { loadLevel, preloadLevel } from './data/levels';
-import { getMoleculeById } from './data/molecules';
 import { getSchrodingerLevelById } from './data/schrodingerLevels';
 import BootScene from './scenes/BootScene';
 import GameScene from './scenes/GameScene';
@@ -29,8 +28,7 @@ export interface GameContainerProps {
 export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false }) => {
   const gameRef = useRef<Phaser.Game | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const { moleculeId, chronoId, schrodingerId } = useParams<{
-    moleculeId?: string;
+  const { chronoId, schrodingerId } = useParams<{
     chronoId?: string;
     schrodingerId?: string;
   }>();
@@ -53,13 +51,6 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
         const store = useGameStore.getState();
         store.setActiveDuel(null);
         store.setSharedLevel(entry.levelData);
-      }
-    } else if (moleculeId) {
-      const recipe = getMoleculeById(moleculeId);
-      if (recipe) {
-        const store = useGameStore.getState();
-        store.setActiveDuel(null);
-        store.setSharedLevel(recipe.levelData);
       }
     } else if (isDaily) {
       useGameStore.getState().setActiveDuel(null);
@@ -191,7 +182,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
         window.game = null;
       }
     };
-  }, [moleculeId, chronoId, schrodingerId, isDaily]);
+  }, [chronoId, schrodingerId, isDaily]);
 
   return (
     <div className={styles.viewport}>
