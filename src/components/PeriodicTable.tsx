@@ -69,6 +69,19 @@ function getInitialViewMode(): MobileViewMode {
   return 'table';
 }
 
+function resolveInitialActiveZ(
+  currentLevel: number,
+  maxLevel: number,
+  elements: PeriodicTableElementItem[]
+): number | null {
+  if (elements.length === 0) return null;
+  const targetZ =
+    currentLevel >= 1 && currentLevel <= 118
+      ? currentLevel
+      : Math.min(Math.max(maxLevel || 1, 1), 118);
+  return elements.some((el) => el.id === targetZ) ? targetZ : elements[0].id;
+}
+
 function getElementMechanics(
   item: PeriodicTableElementItem,
   pos: PeriodicPosition,
@@ -119,12 +132,19 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const t = getStrings(locale);
   const pt = t.periodicTable;
 
+  const initialActiveZ = useMemo(() => {
+    const { currentLevel, maxLevel } = useGameStore.getState();
+    return resolveInitialActiveZ(currentLevel, maxLevel, elements);
+  }, [elements]);
+
   const [filter, setFilter] = useState<PeriodicFilter>('all');
   const [viewMode, setViewMode] = useState<MobileViewMode>(getInitialViewMode);
-  const [selectedPeriod, setSelectedPeriod] = useState<number>(1);
+  const [selectedPeriod, setSelectedPeriod] = useState<number>(() =>
+    initialActiveZ !== null ? getPeriodicPosition(initialActiveZ).period : 1
+  );
   const [highlightedPeriod, setHighlightedPeriod] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number>(1);
-  const [previewZ, setPreviewZ] = useState<number | null>(elements[0]?.id ?? null);
+  const [previewZ, setPreviewZ] = useState<number | null>(initialActiveZ);
   const [previewLevelData, setPreviewLevelData] = useState<LevelData | null>(null);
   const scores = useGameStore((state) => state.scores);
   const reducedEffects = useGameStore((state) => state.reducedEffects);
@@ -151,8 +171,17 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
 
   const tileRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const periodStripRef = useRef<HTMLDivElement | null>(null);
+  const initialPeriodRef = useRef<number>(selectedPeriod);
   const dragPanRef = useRef<{ startX: number; scrollLeft: number } | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const p = initialPeriodRef.current;
+    if (p <= 1) return;
+    const chip = periodStripRef.current?.querySelector<HTMLElement>(`[data-period-chip="${p}"]`);
+    chip?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+  }, []);
 
   const positionedElements = useMemo<PositionedElement[]>(
     () =>
@@ -485,7 +514,11 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
       </div>
 
       {/* Period Progress Strip (P1..P7) with Star Counter per Period */}
-      <div className={styles.periodProgressStrip} data-testid="period-progress-strip">
+      <div
+        ref={periodStripRef}
+        className={styles.periodProgressStrip}
+        data-testid="period-progress-strip"
+      >
         {PERIODS.map((p) => {
           const stats = periodStats.get(p) ?? {
             total: 0,

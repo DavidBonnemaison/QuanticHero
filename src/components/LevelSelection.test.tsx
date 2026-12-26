@@ -96,6 +96,7 @@ describe('LevelSelection component', () => {
 
   it('displays recorded scores for levels', () => {
     useGameStore.setState({
+      currentLevel: 1,
       maxLevel: 2,
       scores: {
         1: { last: 12340, best: 12340 }
@@ -384,6 +385,7 @@ describe('LevelSelection component', () => {
 
   it('Epic 03 Spec-01: updates element preview panel on hover/focus with family, stats, and mechanics', () => {
     useGameStore.setState({
+      currentLevel: 1,
       maxLevel: 10,
       scores: {
         10: { best: 9200, last: 9200, bestJumps: 4, medal: 'silver' }
@@ -407,7 +409,7 @@ describe('LevelSelection component', () => {
   });
 
   it('Epic 03 Spec-01: supports full keyboard navigation (Arrow keys + Enter) across the IUPAC grid', () => {
-    useGameStore.setState({ maxLevel: 12 });
+    useGameStore.setState({ currentLevel: 1, maxLevel: 12 });
     renderWithRouter();
 
     const hydrogen = screen.getByText('Hydrogen').closest('[role="button"]') as HTMLElement;
@@ -437,7 +439,7 @@ describe('LevelSelection component', () => {
   });
 
   it('Epic 03 Spec-01: toggles mobile Table View and Period View and supports zoom controls', () => {
-    useGameStore.setState({ maxLevel: 10 });
+    useGameStore.setState({ currentLevel: 1, maxLevel: 10 });
     renderWithRouter();
 
     // Default is Table View with zoom controls
@@ -481,6 +483,7 @@ describe('LevelSelection component', () => {
       value: 390
     });
     useGameStore.setState({
+      currentLevel: 1,
       maxLevel: 10,
       locale: 'fr',
       scores: {
@@ -533,6 +536,7 @@ describe('LevelSelection component', () => {
       value: 390
     });
     useGameStore.setState({
+      currentLevel: 1,
       maxLevel: 4,
       locale: 'fr',
       transitionOrigin: null
@@ -556,5 +560,44 @@ describe('LevelSelection component', () => {
     expect(useGameStore.getState().currentLevel).toBe(2);
     expect(useGameStore.getState().transitionOrigin).not.toBeNull();
     expect(screen.getByText('Game Page')).toBeInTheDocument();
+  });
+
+  it('opens Period View directly on the active currentLevel period (or maxLevel fallback) on mobile', () => {
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 390
+    });
+    useGameStore.setState({
+      currentLevel: 12,
+      maxLevel: 12,
+      locale: 'en'
+    });
+    const { unmount } = renderWithRouter();
+
+    expect(screen.getByTestId('period-focused-view')).toBeInTheDocument();
+    const p3Chip = screen
+      .getByTestId('period-progress-strip')
+      .querySelector('[data-period-chip="3"]') as HTMLElement;
+    expect(p3Chip).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('element-preview-panel')).toHaveTextContent('#12 — Magnesium');
+    expect(screen.getByText('Magnesium')).toBeInTheDocument();
+    expect(screen.queryByText('Hydrogen')).not.toBeInTheDocument();
+
+    unmount();
+
+    useGameStore.setState({
+      currentLevel: 0,
+      maxLevel: 15,
+      locale: 'en'
+    });
+    renderWithRouter();
+
+    const p3FallbackChip = screen
+      .getByTestId('period-progress-strip')
+      .querySelector('[data-period-chip="3"]') as HTMLElement;
+    expect(p3FallbackChip).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('element-preview-panel')).toHaveTextContent('#15 — Phosphorus');
+    expect(screen.getByText('Phosphorus')).toBeInTheDocument();
   });
 });
