@@ -6,16 +6,16 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'assets/images/**/*.png'],
+      registerType: 'prompt',
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'assets/images/**/*.png'],
       manifest: {
-        name: 'Quantum Hero - The Quantum Platformer',
-        short_name: 'Quantum Hero',
-        description: 'A teeny-tiny game in the quantum world',
+        name: 'QuanticHero',
+        short_name: 'QuanticHero',
+        description: 'Precision quantum platformer across the 118 elements of the Periodic Table.',
         theme_color: '#F3EFE6',
         background_color: '#F3EFE6',
         display: 'standalone',
-        orientation: 'any',
+        orientation: 'portrait',
         start_url: '/',
         icons: [
           {

@@ -441,7 +441,11 @@ export default function Menu(): React.ReactElement {
               <button
                 type="button"
                 className={styles.secondaryBarButton}
-                onClick={() => navigate('/modes')}
+                onClick={() => {
+                  triggerTapFeedback('press');
+                  soundManager.stopMenuAmbient();
+                  navigate('/modes');
+                }}
                 data-testid="quantum-modes-button"
               >
                 <div className={styles.secondaryTopRow}>

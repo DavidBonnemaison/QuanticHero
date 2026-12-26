@@ -343,6 +343,28 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     dragPanRef.current = null;
   };
 
+  const recordTileTransitionOrigin = (id: number, el?: Element | null) => {
+    const target = el ?? tileRefs.current.get(id);
+    if (
+      !target ||
+      typeof window === 'undefined' ||
+      typeof target.getBoundingClientRect !== 'function'
+    ) {
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    useGameStore.getState().setTransitionOrigin({
+      nx: Math.max(0, Math.min(1, (rect.left + rect.width * 0.5) / vw)),
+      ny: Math.max(0, Math.min(1, (rect.top + rect.height * 0.5) / vh))
+    });
+  };
+
+  const isCompactTapMode =
+    viewMode === 'period' ||
+    (typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX);
+
   const handleTileClick = (id: number, e: React.MouseEvent) => {
     if (suppressNextClickRef.current) {
       suppressNextClickRef.current = false;
@@ -351,6 +373,13 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     }
     soundManager.playElementSpectroNote(id);
     hapticFeedback.triggerUiTap();
+
+    if (isCompactTapMode && previewZ !== id) {
+      setPreviewZ(id);
+      return;
+    }
+
+    recordTileTransitionOrigin(id, e.currentTarget);
     onAtomClick(id, e);
   };
 
@@ -525,12 +554,15 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     role="button"
                     tabIndex={item.disabled ? -1 : 0}
                     className={`${styles.periodCard} ${getMedalClass(item.medal)} ${
-                      item.disabled ? styles.menuItemDisabled : ''
-                    }`}
+                      previewZ === item.id ? styles.periodCardSelected : ''
+                    } ${item.disabled ? styles.menuItemDisabled : ''}`}
                     onClick={(e) => handleTileClick(item.id, e)}
-                    onMouseEnter={() => setPreviewZ(item.id)}
-                    onFocus={() => setPreviewZ(item.id)}
-                    onTouchStart={() => setPreviewZ(item.id)}
+                    onMouseEnter={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
+                    }}
+                    onFocus={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
+                    }}
                     onKeyDown={(e) => handleTileKeyDown(item.id, e)}
                   >
                     <div
@@ -698,9 +730,12 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                       isPreviewed ? styles.elementTilePreviewed : ''
                     }`}
                     onClick={(e) => handleTileClick(item.id, e)}
-                    onMouseEnter={() => setPreviewZ(item.id)}
-                    onFocus={() => setPreviewZ(item.id)}
-                    onTouchStart={() => setPreviewZ(item.id)}
+                    onMouseEnter={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
+                    }}
+                    onFocus={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
+                    }}
                     onKeyDown={(e) => handleTileKeyDown(item.id, e)}
                   >
                     <span className={styles.tileZ}>{item.id}</span>
@@ -904,7 +939,12 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
             type="button"
             className={styles.previewActionButton}
             disabled={previewEntry.item.disabled}
-            onClick={() => onAtomSelect(previewEntry.item.id)}
+            onClick={() => {
+              soundManager.playElementSpectroNote(previewEntry.item.id);
+              hapticFeedback.triggerUiTap();
+              recordTileTransitionOrigin(previewEntry.item.id);
+              onAtomSelect(previewEntry.item.id);
+            }}
           >
             {previewEntry.item.disabled ? pt.preview.locked : pt.preview.play}
           </button>

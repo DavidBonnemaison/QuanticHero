@@ -60,6 +60,8 @@ export interface GameStoreState {
   dailyHistory: Record<string, DailyScoreEntry>;
   dailyStreak: DailyStreakState;
   acceleratorBest: AcceleratorBestRecord | null;
+  completedGestureHints: string[];
+  transitionOrigin: { nx: number; ny: number } | null;
 }
 
 export interface RecordScoreMeta {
@@ -101,6 +103,8 @@ export interface GameStoreActions {
   setActiveDuel: (duel: DuelChallenge | null) => void;
   setLastRun: (run: LastRunSummary | null) => void;
   setPendingDuelShare: (share: PendingDuelShare | null) => void;
+  setTransitionOrigin: (origin: { nx: number; ny: number } | null) => void;
+  markGestureHintCompleted: (hintId: string) => void;
   toggleMute: () => void;
   setMuted: (muted: boolean) => void;
   toggleHaptics: () => void;
@@ -228,6 +232,8 @@ export const useGameStore = create<GameStore>()(
       ghostEnabled: true,
       locale: 'en',
       customModeScores: {},
+      completedGestureHints: [],
+      transitionOrigin: null,
       dailyHistory: {},
       dailyStreak: {
         current: 0,
@@ -633,7 +639,17 @@ export const useGameStore = create<GameStore>()(
 
       setLastRun: (run: LastRunSummary | null) => set({ lastRun: run }),
 
-      setPendingDuelShare: (share: PendingDuelShare | null) => set({ pendingDuelShare: share })
+      setPendingDuelShare: (share: PendingDuelShare | null) => set({ pendingDuelShare: share }),
+
+      setTransitionOrigin: (origin: { nx: number; ny: number } | null) =>
+        set({ transitionOrigin: origin }),
+
+      markGestureHintCompleted: (hintId: string) =>
+        set((state) => {
+          const current = state.completedGestureHints ?? [];
+          if (current.includes(hintId)) return state;
+          return { completedGestureHints: [...current, hintId] };
+        })
     }),
     {
       name: 'qtmhro',
@@ -672,7 +688,8 @@ export const useGameStore = create<GameStore>()(
         customModeScores: state.customModeScores,
         dailyHistory: state.dailyHistory,
         dailyStreak: state.dailyStreak,
-        acceleratorBest: state.acceleratorBest
+        acceleratorBest: state.acceleratorBest,
+        completedGestureHints: state.completedGestureHints
       })
     }
   )

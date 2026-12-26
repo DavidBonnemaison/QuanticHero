@@ -525,4 +525,36 @@ describe('LevelSelection component', () => {
     expect(grid.querySelectorAll('[data-z]')).toHaveLength(118);
     expect(screen.getByTestId('tile-objectives-1')).toHaveAttribute('data-objectives-count', '3');
   });
+
+  it('Wave 6: uses 2-step tap on mobile (390px) to preview first and launch with transitionOrigin on second tap', () => {
+    Object.defineProperty(window, 'innerWidth', {
+      writable: true,
+      configurable: true,
+      value: 390
+    });
+    useGameStore.setState({
+      maxLevel: 4,
+      locale: 'fr',
+      transitionOrigin: null
+    });
+    renderWithRouter();
+
+    const helium = screen.getByText('Helium').closest('[role="button"]') as HTMLElement;
+    expect(helium).toBeInTheDocument();
+
+    // First tap previews Helium without navigating (even when browser fires touchStart/focus/mouseEnter first)
+    fireEvent.touchStart(helium);
+    fireEvent.mouseEnter(helium);
+    fireEvent.focus(helium);
+    fireEvent.click(helium);
+    expect(screen.queryByText('Game Page')).not.toBeInTheDocument();
+    expect(screen.getByTestId('element-preview-panel')).toHaveTextContent('#2 — Helium');
+    expect(useGameStore.getState().transitionOrigin).toBeNull();
+
+    // Second tap records transitionOrigin and launches /game
+    fireEvent.click(helium);
+    expect(useGameStore.getState().currentLevel).toBe(2);
+    expect(useGameStore.getState().transitionOrigin).not.toBeNull();
+    expect(screen.getByText('Game Page')).toBeInTheDocument();
+  });
 });

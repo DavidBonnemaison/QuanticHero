@@ -8,6 +8,7 @@ import Explanation from './components/Explanation';
 import LevelFinished from './components/LevelFinished';
 import Levels from './components/LevelSelection';
 import Menu from './components/Menu';
+import PwaUpdateToast from './components/PwaUpdateToast';
 import QuantumModesHub from './components/QuantumModesHub';
 import { getLevelMetadata, loadLevel } from './data/levels';
 import { generateDailyIsotope } from './services/DailyIsotopeService';
@@ -128,14 +129,25 @@ const AnimatedRoutes: React.FC = () => {
   );
 };
 
+const DocumentLangSync: React.FC = () => {
+  const locale = useGameStore((state) => state.locale);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = locale;
+  }, [locale]);
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <div className={styles.container}>
       <BrowserRouter>
+        <DocumentLangSync />
         <AtomThemeSync />
         <NavigationSync />
         <SharedLevelSync />
         <AnimatedRoutes />
+        <PwaUpdateToast />
       </BrowserRouter>
     </div>
   );

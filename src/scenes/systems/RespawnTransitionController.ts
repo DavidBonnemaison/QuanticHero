@@ -708,7 +708,12 @@ export class RespawnTransitionController {
     });
   }
 
-  private playIrisRing(mode: 'close' | 'open', worldX: number, worldY: number): void {
+  public playIrisRing(
+    mode: 'close' | 'open',
+    worldX: number,
+    worldY: number,
+    screenOverride?: { sx: number; sy: number }
+  ): void {
     const ctx = this.ctx;
     if (isReducedMotionActive(useGameStore.getState().reducedEffects)) return;
     if (typeof ctx.add?.graphics !== 'function' || typeof ctx.tweens?.add !== 'function') return;
@@ -718,8 +723,8 @@ export class RespawnTransitionController {
     const zoom = cam?.zoom ?? 1;
     const originX = cam?.worldView?.x ?? cam?.scrollX ?? 0;
     const originY = cam?.worldView?.y ?? cam?.scrollY ?? 0;
-    const rawSx = (worldX - originX) * zoom + (cam?.x ?? 0);
-    const rawSy = (worldY - originY) * zoom + (cam?.y ?? 0);
+    const rawSx = screenOverride ? screenOverride.sx : (worldX - originX) * zoom + (cam?.x ?? 0);
+    const rawSy = screenOverride ? screenOverride.sy : (worldY - originY) * zoom + (cam?.y ?? 0);
     const sx = Phaser.Math.Clamp(rawSx, 0, w);
     const sy = Phaser.Math.Clamp(rawSy, 0, h);
     const iris = ctx.add.graphics();

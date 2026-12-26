@@ -202,6 +202,11 @@
   transform: translate(1px, 1px);
 }
 
+.periodCardSelected {
+  border-color: var(--color-ochre);
+  box-shadow: inset 0 0 0 1px var(--color-ochre), var(--shadow-extrude-sm);
+}
+
 .periodCardSwatch {
   width: 42px;
   height: 42px;

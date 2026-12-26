@@ -1,0 +1,47 @@
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background-color: var(--surface-card);
+  border: 2px solid var(--surface-slate);
+  border-radius: var(--radius-chamfer);
+  box-shadow: inset 0 0 0 1px var(--color-ochre), 4px 6px 14px rgba(38, 42, 54, 0.18);
+  padding: 8px 10px 8px 12px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+
+.message {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.button {
+  background-color: var(--surface-slate);
+  color: var(--text-on-slate);
+  border: 1px solid #1f2733;
+  border-radius: var(--radius-tight);
+  padding: 5px 10px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dismiss {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+}

@@ -46,6 +46,7 @@ import type { GhostHero } from './GhostHero';
 import type Hero from './Hero';
 import type { HeroRenderer } from './HeroRenderer';
 import { CameraDirector } from './systems/CameraDirector';
+import { DiegeticGestureGuide } from './systems/DiegeticGestureGuide';
 import {
   DioramaDepthController,
   computeHeroProximityEffects
@@ -252,6 +253,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public readonly dioramaDepth: DioramaDepthController = new DioramaDepthController();
   public readonly deviceTilt: DeviceTiltController = deviceTiltController;
   public surfaceMemory: SurfaceMemoryController | null = null;
+  public readonly diegeticGestureGuide: DiegeticGestureGuide = new DiegeticGestureGuide();
   private readonly tensionStateScratch = { tetherTension: 0, portalProximity: 0 };
   public readonly levelBuilder: LevelBuilder;
   public readonly hudController: HudController;
@@ -542,6 +544,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.unsubSurfacePlasma = null;
       this.surfaceMemory?.destroy();
       this.surfaceMemory = null;
+      this.diegeticGestureGuide.destroy();
       this.juiceController.destroy();
       this.zeroButtonMechanicsController.destroy();
       soundManager.setWallSlideActive(false);
@@ -663,11 +666,26 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.lastFocusedVy = 0;
     this.levelBuilder.buildLevel();
     this.zeroButtonMechanicsController.setup(this.levelData);
+    if (this.levelData) {
+      this.diegeticGestureGuide.attach(this, this.levelData);
+    }
+    const storeState = useGameStore.getState();
+    const origin = storeState.transitionOrigin;
+    if (origin) {
+      storeState.setTransitionOrigin(null);
+      const cam = this.cameras?.main;
+      const sx = origin.nx * (cam?.width ?? 800);
+      const sy = origin.ny * (cam?.height ?? 600);
+      const spawnX = this.levelData?.player?.position?.x ?? 120;
+      const spawnY = this.levelData?.player?.position?.y ?? 580;
+      this.respawnTransitionController.playIrisRing('open', spawnX, spawnY, { sx, sy });
+    }
   }
   public spawnHeroes(): void {
     this.levelBuilder.spawnHeroes();
   }
   public clearLevelObjects(): void {
+    this.diegeticGestureGuide.destroy();
     this.levelBuilder.clearLevelObjects();
   }
   public renderSafeDiscoveryBox(): void {
@@ -1272,6 +1290,14 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.lastLightAzimuthDeg = 315;
     }
     this.surfaceMemory?.update(time, delta, isReducedMotion);
+    if (focusedHero?.active) {
+      this.diegeticGestureGuide.update(
+        time,
+        delta,
+        focusedHero.x,
+        focusedHero.body?.velocity.x ?? 0
+      );
+    }
 
     if (this.quantumSystems.entanglement.updateEntanglementFrame(time)) {
       this.renderHeroSkin(time);

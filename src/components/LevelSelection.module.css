@@ -7,7 +7,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px 10px 28px;
+  padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   gap: 10px;
   box-sizing: border-box;
   overflow-x: hidden;
@@ -42,7 +43,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   box-sizing: border-box;
 }
 
@@ -77,12 +79,20 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1rem, 4.4vw, 1.35rem);
+  font-size: clamp(0.95rem, 4.2vw, 1.35rem);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-primary);
   text-transform: uppercase;
   text-align: center;
+}
+
+@media (max-width: 440px) {
+  .title {
+    order: 3;
+    width: 100%;
+    text-align: center;
+  }
 }
 
 .isotopeSummary {
