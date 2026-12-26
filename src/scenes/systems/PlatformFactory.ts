@@ -25,6 +25,10 @@ import type { MatterState, Platform, Spike } from '../../types';
 import type Hero from '../Hero';
 import { PARTICLE_TEXTURE_KEYS, PORTAL_TEXTURE_KEY } from '../ProceduralTextures';
 import {
+  ADJ_BOTTOM,
+  ADJ_LEFT,
+  ADJ_RIGHT,
+  ADJ_TOP,
   PLUM_BETA_HEX,
   SHADOW_TINT,
   SLATE_DARK_HEX,
@@ -42,6 +46,109 @@ import type { GameSceneContext } from './types';
 
 export const PRESSURE_PLATE_IDLE_COLOR = 0x2e8b6e;
 export const PRESSURE_PLATE_ACTIVE_COLOR = 0x1f6b53;
+
+function isJoinableSolidPlatform(p: Platform): boolean {
+  const ms = normalizeMatterState(p.matterState);
+  return (
+    ms !== 'gas' &&
+    ms !== 'liquid' &&
+    !p.movesTo &&
+    !p.phase &&
+    !p.superposition &&
+    !p.cracked &&
+    !p.ephemeral
+  );
+}
+
+/**
+ * Computes a 4-bit adjacency mask (TOP=1, RIGHT=2, BOTTOM=4, LEFT=8) for contiguous
+ * solid static blocks touching within <= 2px with >= 6px shared edge overlap.
+ */
+export function computePlatformAdjacencyMasks(platforms: ReadonlyArray<Platform>): number[] {
+  const masks = new Array<number>(platforms.length).fill(0);
+  for (let i = 0; i < platforms.length; i++) {
+    const a = platforms[i];
+    if (!isJoinableSolidPlatform(a)) continue;
+    const aw = a.width ?? 200;
+    const ah = a.height ?? 20;
+    const ax1 = a.x + aw;
+    const ay1 = a.y + ah;
+
+    for (let j = i + 1; j < platforms.length; j++) {
+      const b = platforms[j];
+      if (!isJoinableSolidPlatform(b)) continue;
+      const bw = b.width ?? 200;
+      const bh = b.height ?? 20;
+      const bx1 = b.x + bw;
+      const by1 = b.y + bh;
+
+      const xOverlap = Math.min(ax1, bx1) - Math.max(a.x, b.x);
+      const yOverlap = Math.min(ay1, by1) - Math.max(a.y, b.y);
+
+      if (xOverlap >= 6) {
+        if (Math.abs(a.y - by1) <= 2) {
+          masks[i] |= ADJ_TOP;
+          masks[j] |= ADJ_BOTTOM;
+        } else if (Math.abs(ay1 - b.y) <= 2) {
+          masks[i] |= ADJ_BOTTOM;
+          masks[j] |= ADJ_TOP;
+        }
+      }
+      if (yOverlap >= 6) {
+        if (Math.abs(a.x - bx1) <= 2) {
+          masks[i] |= ADJ_LEFT;
+          masks[j] |= ADJ_RIGHT;
+        } else if (Math.abs(ax1 - b.x) <= 2) {
+          masks[i] |= ADJ_RIGHT;
+          masks[j] |= ADJ_LEFT;
+        }
+      }
+    }
+  }
+  return masks;
+}
+
+/**
+ * Precomputes up to 6 nearest solid neighbor indices per visual block within maxDistPx
+ * (edge-to-edge distance) so heavy impacts can propagate damped micro-vibrations at zero GC.
+ */
+export function computePlatformNeighborIndices(
+  visuals: ReadonlyArray<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    matterState: MatterState;
+  }>,
+  maxDistPx = 160,
+  maxNeighbors = 6
+): number[][] {
+  const result: number[][] = new Array(visuals.length);
+  for (let i = 0; i < visuals.length; i++) {
+    const a = visuals[i];
+    if (a.matterState === 'gas' || a.matterState === 'liquid') {
+      result[i] = [];
+      continue;
+    }
+    const ax1 = a.x + a.width;
+    const ay1 = a.y + a.height;
+    const candidates: Array<{ idx: number; dist: number }> = [];
+    for (let j = 0; j < visuals.length; j++) {
+      if (i === j) continue;
+      const b = visuals[j];
+      if (b.matterState === 'gas' || b.matterState === 'liquid') continue;
+      const gapX = Math.max(0, Math.max(b.x - ax1, a.x - (b.x + b.width)));
+      const gapY = Math.max(0, Math.max(b.y - ay1, a.y - (b.y + b.height)));
+      const dist = Math.hypot(gapX, gapY);
+      if (dist <= maxDistPx) {
+        candidates.push({ idx: j, dist });
+      }
+    }
+    candidates.sort((u, v) => u.dist - v.dist);
+    result[i] = candidates.slice(0, maxNeighbors).map((c) => c.idx);
+  }
+  return result;
+}
 
 /**
  * Determines which vertical face(s) of a `kind: 'wall'` block are physically reachable
@@ -243,7 +350,10 @@ export function buildPlatforms(ctx: GameSceneContext): void {
 
   const atomicRaw =
     ctx.levelData?.symbol || ctx.levelData?.id || useGameStore.getState().currentLevel || 1;
-  const atmosphere = getElementAtmospherePalette(getElementSpectroscopy(atomicRaw).z);
+  const atomicZ = getElementSpectroscopy(atomicRaw).z;
+  const chemicalFamily = getChemicalFamily(atomicZ);
+  const atmosphere = getElementAtmospherePalette(atomicZ);
+  const adjacencyMasks = computePlatformAdjacencyMasks(ctx.levelData.platforms);
   ctx.maquettePlatforms = [];
   if (typeof ctx.add.graphics === 'function') {
     const z2Gfx = ctx.add.graphics();
@@ -323,6 +433,19 @@ export function buildPlatforms(ctx: GameSceneContext): void {
     } else if (matterState === 'liquid') {
       let waveGfx: Phaser.GameObjects.Graphics | undefined;
       if (typeof ctx.add.graphics === 'function') {
+        const rimGfx = ctx.add.graphics();
+        rimGfx.setDepth?.(6);
+        rimGfx.setScrollFactor?.(1);
+        rimGfx.fillStyle?.(0x262a36, 0.14);
+        rimGfx.fillRect?.(p.x - 4, p.y + 4, width + 8, height + 3);
+        rimGfx.fillStyle?.(0x2f3a4d, 0.88);
+        rimGfx.fillRect?.(p.x - 4, p.y - 2, 4, height + 6);
+        rimGfx.fillRect?.(p.x + width, p.y - 2, 4, height + 6);
+        rimGfx.fillRect?.(p.x - 4, p.y + height, width + 8, 5);
+        rimGfx.fillStyle?.(0xe5dfd3, 0.55);
+        rimGfx.fillRect?.(p.x - 4, p.y - 2, 4, 2);
+        rimGfx.fillRect?.(p.x + width, p.y - 2, 4, 2);
+
         waveGfx = ctx.add.graphics();
         waveGfx.setDepth?.(12);
         waveGfx.fillStyle?.(0x2b7a9b, 0.36);
@@ -351,6 +474,21 @@ export function buildPlatforms(ctx: GameSceneContext): void {
       }
       ctx.liquidPlatforms.push({ rect, startY: p.y + height / 2, waveGfx });
     } else if (matterState === 'gas') {
+      if (typeof ctx.add.graphics === 'function') {
+        const ventGfx = ctx.add.graphics();
+        ventGfx.setDepth?.(6.5);
+        ventGfx.setScrollFactor?.(1);
+        const ventH = 8;
+        const ventY = p.y + height - ventH;
+        ventGfx.fillStyle?.(0x2f3a4d, 0.92);
+        ventGfx.fillRect?.(p.x - 2, ventY, width + 4, ventH);
+        ventGfx.fillStyle?.(0xd9a13b, 0.8);
+        ventGfx.fillRect?.(p.x - 2, ventY, width + 4, 1.5);
+        ventGfx.fillStyle?.(0x52c4d6, 0.55);
+        for (let lx = 6; lx < width - 4; lx += 12) {
+          ventGfx.fillRect?.(p.x + lx, ventY + 3, 6, 2);
+        }
+      }
       ctx.gasPlatforms.push(rect);
     }
 
@@ -453,6 +591,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
 
     if (!p.superposition) {
       const initialExtrude = p.phase && p.phase !== ctx.currentPhase ? 0 : 1;
+      const adjacencyMask = adjacencyMasks[platIdx] ?? 0;
       let z2Image: Phaser.GameObjects.Image | null = null;
       let z3Image: Phaser.GameObjects.Image | null = null;
       let z3PadLeft = 0;
@@ -492,7 +631,8 @@ export function buildPlatforms(ctx: GameSceneContext): void {
               width,
               height,
               frontHex,
-              false
+              false,
+              chemicalFamily
             )
           : createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
               width,
@@ -504,7 +644,8 @@ export function buildPlatforms(ctx: GameSceneContext): void {
               matterState,
               hasDecay,
               castShadow: false,
-              chemicalFamily: getChemicalFamily(getElementSpectroscopy(atomicRaw).z)
+              chemicalFamily,
+              adjacencyMask
             });
 
         if (blockTex) {
@@ -577,7 +718,8 @@ export function buildPlatforms(ctx: GameSceneContext): void {
           z25PadTop,
           z3Image,
           z3PadLeft,
-          z3PadTop
+          z3PadTop,
+          adjacencyMask
         });
         continue;
       }
@@ -610,9 +752,15 @@ export function buildPlatforms(ctx: GameSceneContext): void {
         z2Image,
         z3Image,
         z3PadLeft,
-        z3PadTop
+        z3PadTop,
+        adjacencyMask
       });
     }
+  }
+
+  const neighborTable = computePlatformNeighborIndices(ctx.maquettePlatforms, 160, 6);
+  for (let i = 0; i < ctx.maquettePlatforms.length; i++) {
+    ctx.maquettePlatforms[i].neighborIndices = neighborTable[i];
   }
 
   if (ctx.hasPhasePlatforms) {
@@ -738,12 +886,15 @@ export function buildSpikesAndCollapse(ctx: GameSceneContext): void {
             : { x: sx + sw - 1, y: sy, width: thickness, height: sh };
 
     if (typeof ctx.add.image === 'function') {
+      const atomicRaw =
+        ctx.levelData?.symbol || ctx.levelData?.id || useGameStore.getState().currentLevel || 1;
       const plinthTex = createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
         width: plinthRect.width,
         height: plinthRect.height,
         frontHex: plinthHex,
         depthPx: 5,
-        chamferSize: 2
+        chamferSize: 2,
+        chemicalFamily: getChemicalFamily(getElementSpectroscopy(atomicRaw).z)
       });
       if (plinthTex) {
         const img = ctx.add.image(
@@ -973,12 +1124,15 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
       let z3PadLeft = 0;
       let z3PadTop = 0;
       if (typeof ctx.add.image === 'function') {
+        const gateAtomicRaw =
+          ctx.levelData?.symbol || ctx.levelData?.id || useGameStore.getState().currentLevel || 1;
         const gateTex = createExtrudedBlockTexture(ctx as unknown as Phaser.Scene, {
           width: g.width,
           height: g.height,
           frontHex: SLATE_DARK_HEX,
           isGate: true,
-          castShadow: false
+          castShadow: false,
+          chemicalFamily: getChemicalFamily(getElementSpectroscopy(gateAtomicRaw).z)
         });
         if (gateTex) {
           const shadowTex = createBlockShadowTexture(
@@ -1025,6 +1179,18 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
   ctx.pressurePlatesList = [];
   if (ctx.levelData.pressurePlates && ctx.levelData.pressurePlates.length > 0) {
     for (const pl of ctx.levelData.pressurePlates) {
+      if (typeof ctx.add.graphics === 'function') {
+        const housingGfx = ctx.add.graphics();
+        housingGfx.setDepth?.(10.5);
+        housingGfx.setScrollFactor?.(1);
+        // 2.5D recessed brass/slate housing frame
+        housingGfx.fillStyle?.(0x262a36, 0.22);
+        housingGfx.fillRect?.(pl.x - 4, pl.y + pl.height - 1, pl.width + 10, 6);
+        housingGfx.fillStyle?.(0x2f3a4d, 1);
+        housingGfx.fillRect?.(pl.x - 4, pl.y + pl.height - 4, pl.width + 8, 6);
+        housingGfx.fillStyle?.(0xd9a13b, 0.9);
+        housingGfx.fillRect?.(pl.x - 4, pl.y + pl.height - 4, pl.width + 8, 1.5);
+      }
       const baseRect = ctx.add.rectangle(
         pl.x + pl.width / 2,
         pl.y + pl.height - 2,
@@ -1032,16 +1198,17 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
         5,
         0x2f3a4d
       );
+      baseRect.setStrokeStyle?.(1, 0xd9a13b, 0.72);
       baseRect.setDepth?.(11);
       const padRect = ctx.add.rectangle(
         pl.x + pl.width / 2,
-        pl.y + pl.height / 2,
+        pl.y + pl.height / 2 - 1,
         pl.width,
         pl.height,
         PRESSURE_PLATE_IDLE_COLOR
       );
-      padRect.setStrokeStyle?.(1, 0x4ea88a, 0.85);
-      padRect.setDepth?.(11);
+      padRect.setStrokeStyle?.(1.5, 0x8ad8bc, 0.92);
+      padRect.setDepth?.(11.5);
       ctx.pressurePlatesList.push({
         baseRect,
         padRect,

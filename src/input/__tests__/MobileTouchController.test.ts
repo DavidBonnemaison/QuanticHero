@@ -291,5 +291,43 @@ describe('Spec-03 MobileTouchController', () => {
       expect(ctrl.activePointerId).toBeNull();
       expect(ctrl.state.right).toBe(false);
     });
+
+    it('allows flick-up jump after running horizontally for > 500 ms', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.onPointerDown(100, 200, 0, 1);
+      ctrl.onPointerMove(130, 200, 250, true, 1, 1);
+      ctrl.onPointerMove(150, 200, 500, true, 1, 1);
+      ctrl.onPointerMove(150, 195, 520, true, 1, 1);
+      const jumped = ctrl.onPointerMove(150, 180, 560, true, 1, 1);
+      expect(jumped.jump).toBe(true);
+      expect(jumped.jumpJustPressed).toBe(true);
+    });
+
+    it('ignores slow upward drift exceeding FLICK_UP_WINDOW_MS', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.onPointerDown(100, 200, 0, 1);
+      ctrl.onPointerMove(100, 195, 50, true, 1, 1);
+      const drifted = ctrl.onPointerMove(100, 182, 350, true, 1, 1);
+      expect(drifted.jump).toBe(false);
+      expect(drifted.jumpJustPressed).toBe(false);
+    });
+
+    it('ignores double-tap when second tap is farther than DOUBLE_TAP_MAX_DIST_PX', () => {
+      const ctrl = new MobileTouchController();
+      const first = ctrl.onPointerDown(50, 500, 100, 1);
+      expect(first.doubleTap).toBe(false);
+      ctrl.onPointerUp(1, 130);
+      const farSecond = ctrl.onPointerDown(220, 500, 180, 2);
+      expect(farSecond.doubleTap).toBe(false);
+    });
+
+    it('keeps isHoldingDown true while holding thumb below HOLD_DOWN_THRESHOLD_Y', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.onPointerDown(100, 200, 0, 1);
+      const held = ctrl.onPointerMove(100, 230, 220, true, 1, 1);
+      expect(held.isHoldingDown).toBe(true);
+      const released = ctrl.onPointerUp(1, 250);
+      expect(released.isHoldingDown).toBe(false);
+    });
   });
 });

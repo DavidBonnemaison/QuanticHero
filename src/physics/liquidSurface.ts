@@ -9,6 +9,8 @@ export interface LiquidSurfaceState {
   tension: number;
   damping: number;
   spread: number;
+  leftDeltas?: Float64Array;
+  rightDeltas?: Float64Array;
 }
 
 /**
@@ -33,7 +35,9 @@ export function createLiquidSurface(
     width: safeWidth,
     tension,
     damping,
-    spread
+    spread,
+    leftDeltas: new Float64Array(count),
+    rightDeltas: new Float64Array(count)
   };
 }
 
@@ -58,7 +62,7 @@ export function splashLiquidSurface(
 
 /**
  * Advances the spring-damper wave equation with neighbor coupling.
- * Stable across variable frame rates via bounded substeps.
+ * Stable across variable frame rates via bounded substeps and zero per-frame allocations.
  */
 export function stepLiquidSurface(surface: LiquidSurfaceState, deltaMs: number): void {
   const cols = surface.columns;
@@ -69,8 +73,16 @@ export function stepLiquidSurface(surface: LiquidSurfaceState, deltaMs: number):
   const steps = dtScale > 1.2 ? 2 : 1;
   const sub = dtScale / steps;
 
-  const leftDeltas = new Float64Array(n);
-  const rightDeltas = new Float64Array(n);
+  let leftDeltas = surface.leftDeltas;
+  let rightDeltas = surface.rightDeltas;
+  if (!leftDeltas || leftDeltas.length < n) {
+    leftDeltas = new Float64Array(n);
+    surface.leftDeltas = leftDeltas;
+  }
+  if (!rightDeltas || rightDeltas.length < n) {
+    rightDeltas = new Float64Array(n);
+    surface.rightDeltas = rightDeltas;
+  }
 
   for (let s = 0; s < steps; s++) {
     for (let i = 0; i < n; i++) {

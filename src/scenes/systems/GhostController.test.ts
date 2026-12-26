@@ -199,7 +199,7 @@ describe('GhostController', () => {
     expect(ctx.heroes[0].hasSurfedThisJump).toBe(false);
   });
 
-  it('loads activeDuel challenger ghost with golden tint (0xfbbf24), alpha 0.55, and live split delta even on first attempt with ghostMode off', () => {
+  it('loads activeDuel challenger ghost with golden tint (0xd9a13b), alpha 0.55, and live split delta even on first attempt with ghostMode off', () => {
     const ctx = makeGhostContext();
     ctx.hasAnyGhost = false;
     (ctx.add as unknown as { text: ReturnType<typeof vi.fn> }).text = vi.fn(() => ({

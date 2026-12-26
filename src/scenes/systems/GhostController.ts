@@ -73,7 +73,7 @@ export class GhostController {
     const attempts = ctx.swarmBuffer.getAttempts();
     if (attempts.length === 0) return;
 
-    const baseHex = ctx.levelData?.antiHue || ctx.levelData?.hue || '#00e5ff';
+    const baseHex = ctx.levelData?.antiHue || ctx.levelData?.hue || '#52c4d6';
     const total = attempts.length;
 
     for (let i = 0; i < total; i++) {
@@ -116,7 +116,7 @@ export class GhostController {
       ctx.ghostFrames = decompressTrajectory(activeDuel.ghostTrajectory);
       if (ctx.ghostFrames.length > 0) {
         ctx.ghostHero = new GhostHero(ctx as unknown as Phaser.Scene, ctx.ghostFrames, {
-          tint: 0xfbbf24,
+          tint: 0xd9a13b,
           alpha: 0.55,
           finishedAlpha: 0.3,
           label: `VS ${activeDuel.challengerName}`,

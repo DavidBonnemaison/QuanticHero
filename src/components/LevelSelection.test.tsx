@@ -16,7 +16,6 @@ describe('LevelSelection component', () => {
       maxLevel: 1,
       maxEntanglementLevel: 110,
       scores: {},
-      unlockedMolecules: [],
       locale: 'en'
     });
   });
@@ -29,7 +28,6 @@ describe('LevelSelection component', () => {
           <Route path="/levels" element={<LevelSelection />} />
           <Route path="/explanation" element={<div>Explanation Page</div>} />
           <Route path="/game" element={<div>Game Page</div>} />
-          <Route path="/game/molecule/:moleculeId" element={<div>Molecule Game Page</div>} />
         </Routes>
       </MemoryRouter>
     );
@@ -256,57 +254,16 @@ describe('LevelSelection component', () => {
       screen.getByRole('heading', { level: 1, name: /sélection des niveaux/i })
     ).toBeInTheDocument();
     expect(screen.getByTestId('gold-isotope-counter')).toHaveTextContent("Isotopes d'Or : 1 / 118");
-    expect(screen.getByRole('button', { name: /liaison chimique/i })).toBeInTheDocument();
     expect(screen.getByLabelText('Isotope Quantique (Or)')).toBeInTheDocument();
   });
 
-  it('Spec-10: Shift+Click combining H (1) and O (8) unlocks H2O in store and navigates to /game/molecule/H2O', () => {
-    renderWithRouter();
-
-    const hydrogen = screen.getByText('Hydrogen').closest('[role="button"]') as HTMLElement;
-    const oxygen = screen.getByText('Oxygen').closest('[role="button"]') as HTMLElement;
-
-    fireEvent.click(hydrogen, { shiftKey: true });
-    fireEvent.click(oxygen, { shiftKey: true });
-
-    expect(useGameStore.getState().unlockedMolecules).toContain('H2O');
-    expect(screen.getByText('Molecule Game Page')).toBeInTheDocument();
-  });
-
-  it('Spec-10: Alchemy Mode toggle allows combining H (1) and O (8) without holding Shift', () => {
-    useGameStore.setState({ locale: 'en' });
-    renderWithRouter();
-
-    const alchemyBtn = screen.getByRole('button', { name: /chemical bond/i });
-    fireEvent.click(alchemyBtn);
-    expect(alchemyBtn).toHaveAttribute('aria-pressed', 'true');
-
-    const hydrogen = screen.getByText('Hydrogen').closest('[role="button"]') as HTMLElement;
-    const oxygen = screen.getByText('Oxygen').closest('[role="button"]') as HTMLElement;
-
-    fireEvent.click(hydrogen);
-    fireEvent.click(oxygen);
-
-    expect(useGameStore.getState().unlockedMolecules).toContain('H2O');
-    expect(screen.getByText('Molecule Game Page')).toBeInTheDocument();
-  });
-
-  it('exposes levels 115-118 (Mc, Lv, Ts, Og) in Classic view and allows combining Og (118) + H (1) for OgH', () => {
+  it('exposes levels 115-118 (Mc, Lv, Ts, Og) in Classic view', () => {
     renderWithRouter();
 
     expect(screen.getByText('Moscovium')).toBeInTheDocument();
     expect(screen.getByText('Livermorium')).toBeInTheDocument();
     expect(screen.getByText('Tennessine')).toBeInTheDocument();
     expect(screen.getByText('Oganesson')).toBeInTheDocument();
-
-    const oganesson = screen.getByText('Oganesson').closest('[role="button"]') as HTMLElement;
-    const hydrogen = screen.getByText('Hydrogen').closest('[role="button"]') as HTMLElement;
-
-    fireEvent.click(oganesson, { shiftKey: true });
-    fireEvent.click(hydrogen, { shiftKey: true });
-
-    expect(useGameStore.getState().unlockedMolecules).toContain('OgH');
-    expect(screen.getByText('Molecule Game Page')).toBeInTheDocument();
   });
 
   it('unlocks levels 115-118 based on classic maxLevel rather than maxEntanglementLevel', () => {
@@ -515,106 +472,6 @@ describe('LevelSelection component', () => {
     // Switch back to Table View
     fireEvent.click(screen.getByRole('button', { name: /table view/i }));
     expect(screen.getByTestId('periodic-table-grid')).toBeInTheDocument();
-  });
-
-  it('Epic 03 Spec-02: synthesizes H2O via desktop covalent drag-and-drop with live SVG arc', () => {
-    useGameStore.setState({ maxLevel: 10, unlockedMolecules: [], moleculeScores: {} });
-    renderWithRouter();
-
-    const hydrogen = screen.getByText('Hydrogen').closest('[role="button"]') as HTMLElement;
-    const oxygen = screen.getByText('Oxygen').closest('[role="button"]') as HTMLElement;
-
-    // Start mouse pointer down on unlocked Hydrogen
-    fireEvent.pointerDown(hydrogen, { pointerType: 'mouse', button: 0, clientX: 20, clientY: 20 });
-
-    // Moving less than 8px does not activate covalent arc
-    fireEvent.pointerMove(window, { clientX: 24, clientY: 22 });
-    expect(screen.queryByTestId('covalent-arc-overlay')).not.toBeInTheDocument();
-
-    // Moving > 8px over Oxygen activates covalent arc overlay
-    fireEvent.pointerMove(oxygen, { clientX: 240, clientY: 80 });
-    expect(screen.getByTestId('covalent-arc-overlay')).toBeInTheDocument();
-    expect(screen.getByTestId('covalent-arc-path')).toBeInTheDocument();
-
-    // Release on Oxygen completes covalent synthesis
-    fireEvent.pointerUp(oxygen, { clientX: 240, clientY: 80 });
-
-    expect(useGameStore.getState().unlockedMolecules).toContain('H2O');
-    expect(screen.getByText('Molecule Game Page')).toBeInTheDocument();
-  });
-
-  it('Epic 03 Spec-02: illuminates partner candidates in Alchemy tap-to-pair mode and synthesizes on second tap', () => {
-    useGameStore.setState({ maxLevel: 10, unlockedMolecules: [] });
-    renderWithRouter();
-
-    const alchemyBtn = screen.getByRole('button', { name: /chemical bond/i });
-    fireEvent.click(alchemyBtn);
-    expect(alchemyBtn).toHaveAttribute('aria-pressed', 'true');
-
-    const hydrogen = screen.getByText('Hydrogen').closest('[role="button"]') as HTMLElement;
-    const oxygen = screen.getByText('Oxygen').closest('[role="button"]') as HTMLElement;
-    const lithium = screen.getByText('Lithium').closest('[role="button"]') as HTMLElement;
-
-    // Tap atom A (Hydrogen)
-    fireEvent.click(hydrogen);
-    expect(screen.getByTestId('alchemy-status-hint')).toHaveTextContent('Select partner for H...');
-    expect(oxygen).toHaveAttribute('data-alchemy-candidate', 'true');
-    expect(lithium).toHaveAttribute('data-alchemy-candidate', 'true');
-    expect(hydrogen).not.toHaveAttribute('data-alchemy-candidate', 'true');
-
-    // Tap atom B (Oxygen)
-    fireEvent.click(oxygen);
-    expect(useGameStore.getState().unlockedMolecules).toContain('H2O');
-    expect(screen.getByText('Molecule Game Page')).toBeInTheDocument();
-  });
-
-  it('Epic 03 Spec-02: shows clean rejection toast and elastic bounce without navigating for non-reactive pair', () => {
-    useGameStore.setState({ maxLevel: 10, unlockedMolecules: [] });
-    renderWithRouter();
-
-    const alchemyBtn = screen.getByRole('button', { name: /chemical bond/i });
-    fireEvent.click(alchemyBtn);
-
-    const lithium = screen.getByText('Lithium').closest('[role="button"]') as HTMLElement;
-    const beryllium = screen.getByText('Beryllium').closest('[role="button"]') as HTMLElement;
-
-    fireEvent.click(lithium);
-    fireEvent.click(beryllium);
-
-    const toast = screen.getByTestId('alchemy-no-bond-toast');
-    expect(toast).toBeInTheDocument();
-    expect(toast).toHaveAttribute('role', 'status');
-    expect(toast).toHaveTextContent('No stable bond found');
-    expect(lithium).toHaveAttribute('data-alchemy-rejected', 'true');
-    expect(beryllium).toHaveAttribute('data-alchemy-rejected', 'true');
-    expect(useGameStore.getState().unlockedMolecules).toEqual([]);
-    expect(screen.queryByText('Molecule Game Page')).not.toBeInTheDocument();
-  });
-
-  it('Epic 03 Spec-02: opens Molecular Codex from toolbar, reflects unlockedMolecules persistence, and launches discovered molecule', () => {
-    useGameStore.setState({
-      maxLevel: 10,
-      unlockedMolecules: ['H2O'],
-      moleculeScores: {
-        H2O: { best: 10500, last: 10500, medal: 'gold' }
-      }
-    });
-    renderWithRouter();
-
-    const codexBtn = screen.getByTestId('open-codex-button');
-    expect(codexBtn).toHaveTextContent('Codex (1 / 12)');
-    fireEvent.click(codexBtn);
-
-    expect(screen.getByTestId('molecule-codex-dialog')).toBeInTheDocument();
-    expect(screen.getByTestId('codex-unlocked-counter')).toHaveTextContent('Unlocked: 1 / 12');
-
-    const h2oSlot = screen.getByTestId('codex-slot-H2O');
-    expect(h2oSlot).toHaveTextContent('H₂O');
-    expect(h2oSlot).toHaveTextContent('00:10:50');
-
-    const playBtn = h2oSlot.querySelector('button') as HTMLButtonElement;
-    fireEvent.click(playBtn);
-    expect(screen.getByText('Molecule Game Page')).toBeInTheDocument();
   });
 
   it('Spec-07: defaults to Period View on mobile portrait (< 768px) with 3 objective icons, Signature ★ badge, and per-period star counters', () => {

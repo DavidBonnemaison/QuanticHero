@@ -25,6 +25,8 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
   private ghostTint: number;
   private ghostVariant: NucleusGhostVariant;
   private quantumGraphics: Phaser.GameObjects.Graphics | null = null;
+  private lastFrameY = 0;
+  private lastFrameTimeMs = -1;
 
   constructor(scene: Phaser.Scene, frames: GhostFrame[], options?: GhostHeroOptions) {
     const initialFrame = frames[0] || { x: 0, y: 0, flipX: false, animState: 'idle' };
@@ -108,17 +110,30 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
         const isNucleus = activeSkin === 'nucleus';
         const isWarmGhost = this.ghostVariant === 'optimal' || this.ghostVariant === 'rival';
         const frostedColor = isNucleus ? (isWarmGhost ? 0xd9a13b : 0x52c4d6) : this.ghostTint;
+        const dtSec =
+          this.lastFrameTimeMs >= 0
+            ? Math.max(0.008, (elapsedMs - this.lastFrameTimeMs) * 0.001)
+            : 0.016;
+        const estVy = this.lastFrameTimeMs >= 0 ? (interpolated.y - this.lastFrameY) / dtSec : 0;
+        this.lastFrameY = interpolated.y;
+        this.lastFrameTimeMs = elapsedMs;
+
+        const isDiving = isAirborne && estVy * upsideDown > 420;
+        const stretch = isDiving ? 0.2 : isAirborne ? Math.min(0.14, Math.abs(estVy) / 2600) : 0;
+        const scaleX = isDiving ? 0.84 : 1 - stretch * 0.6;
+        const scaleY = isDiving ? 1.18 : 1 + stretch;
+
         const ghostVisualState: HeroVisualState = {
           coreColor: isNucleus ? 0x2f3a4d : 0xf8fafc,
           envelopeColor: this.ghostVariant === 'swarm' ? this.ghostTint : frostedColor,
           accentColor: isNucleus ? 0x8fa4b2 : this.ghostTint,
           alpha: effectiveAlpha,
-          scaleX: 1,
-          scaleY: 1,
+          scaleX,
+          scaleY,
           leanRad: isRunning ? facingDir * 0.14 * upsideDown : 0,
           facingDir,
           upsideDown,
-          isDiving: false,
+          isDiving,
           isRunning,
           isAirborne,
           speedRatio: isRunning ? 0.85 : 0,
@@ -139,6 +154,28 @@ export class GhostHero extends Phaser.GameObjects.Sprite {
           reducedEffects,
           true
         );
+
+        // Subtle engraved surfable chevron indicator above ghost
+        if (
+          !reducedEffects &&
+          !isFinished &&
+          typeof this.quantumGraphics.lineBetween === 'function'
+        ) {
+          const chevY = interpolated.y - 22 * upsideDown + Math.sin(elapsedMs * 0.008) * 1.5;
+          this.quantumGraphics.lineStyle(1.4, frostedColor, effectiveAlpha * 0.78);
+          this.quantumGraphics.lineBetween(
+            interpolated.x - 5,
+            chevY + 2 * upsideDown,
+            interpolated.x,
+            chevY - 2 * upsideDown
+          );
+          this.quantumGraphics.lineBetween(
+            interpolated.x,
+            chevY - 2 * upsideDown,
+            interpolated.x + 5,
+            chevY + 2 * upsideDown
+          );
+        }
       }
     } else {
       this.quantumGraphics?.clear();

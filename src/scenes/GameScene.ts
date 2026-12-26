@@ -3,7 +3,6 @@ import { beatPulseTracker, isReducedMotionActive } from '../audio/BeatPulseTrack
 import { soundManager } from '../audio/SoundManager';
 import { getChronoLoopLevelById } from '../data/chronoLoopLevels';
 import { getCachedLevel, preloadLevel } from '../data/levels';
-import { getMoleculeById } from '../data/molecules';
 import { getSchrodingerLevelById } from '../data/schrodingerLevels';
 import type { AmbientMotionLayer } from '../effects/AmbientMotionLayer';
 import type { BohrBackgroundRenderer } from '../effects/BohrBackgroundRenderer';
@@ -15,6 +14,12 @@ import {
   type ContextualQuantumAction,
   resolveContextualQuantumAction
 } from '../mechanics/contextualQuantumAction';
+import {
+  NEAR_MISS_HITSTOP_MS,
+  type NearMissHazardRect,
+  type NearMissResult,
+  NearMissTracker
+} from '../mechanics/nearMissSystem';
 import { QuantumChallengeTracker } from '../mechanics/quantumChallenges';
 import { PHYSICS } from '../physics/constants';
 import { getScreenWrapAxes } from '../physics/entanglementTether';
@@ -24,7 +29,7 @@ import {
 } from '../roguelite/mutations';
 import { SessionSwarmBuffer } from '../services/GhostManager';
 import { useGameStore } from '../store';
-import { DeviceTiltController } from '../tools/DeviceTiltController';
+import { type DeviceTiltController, deviceTiltController } from '../tools/DeviceTiltController';
 import { type GhostFrame, GhostRecorder } from '../tools/GhostRecorder';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import { gameEvents } from '../tools/gameEvents';
@@ -46,11 +51,12 @@ import {
   computeHeroProximityEffects
 } from './systems/DioramaDepthController';
 import { GhostController } from './systems/GhostController';
-import { HudController } from './systems/HudController';
+import { HUD_TOP_BAR_HEIGHT, HudController } from './systems/HudController';
 import { JuiceController } from './systems/JuiceController';
 import { LevelBuilder } from './systems/LevelBuilder';
 import { QuantumSystems } from './systems/QuantumSystems';
 import { RespawnTransitionController } from './systems/RespawnTransitionController';
+import { SurfaceMemoryController } from './systems/SurfaceMemoryController';
 import { TimeLoopSystem } from './systems/TimeLoopSystem';
 import { ZeroButtonMechanicsController } from './systems/ZeroButtonMechanicsController';
 import type {
@@ -244,7 +250,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public acceleratorReflexDilationUntil = 0;
 
   public readonly dioramaDepth: DioramaDepthController = new DioramaDepthController();
-  public readonly deviceTilt: DeviceTiltController = new DeviceTiltController();
+  public readonly deviceTilt: DeviceTiltController = deviceTiltController;
+  public surfaceMemory: SurfaceMemoryController | null = null;
   public readonly levelBuilder: LevelBuilder;
   public readonly hudController: HudController;
   public readonly ghostController: GhostController;
@@ -256,10 +263,38 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public readonly zeroButtonMechanicsController: ZeroButtonMechanicsController;
   public readonly challengeTracker: QuantumChallengeTracker;
   private wasFocusedGrounded = true;
+  private lastFocusedVy = 0;
   private unsubChallengeJump: (() => void) | null = null;
   private unsubParticleCollect: (() => void) | null = null;
+  private unsubSurfaceDive: (() => void) | null = null;
+  private unsubSurfacePlasma: (() => void) | null = null;
   private tierUpPulseUntilMs = 0;
   private lastKnownCoherenceTier: CoherenceTier = 'x1';
+  private readonly nearMissTracker = new NearMissTracker();
+  private readonly nearMissHazardsScratch: NearMissHazardRect[] = [];
+  private readonly nearMissResultScratch: NearMissResult = {
+    hazardId: '',
+    distPx: 0,
+    extreme: false,
+    dirX: 0,
+    dirY: -1,
+    sparkX: 0,
+    sparkY: 0
+  };
+  private nearMissHitStopUntilMs = 0;
+  public quantumSecondaryBtnBg: Phaser.GameObjects.Rectangle | null = null;
+  public quantumSecondaryBtnLabel: Phaser.GameObjects.Text | null = null;
+  public quantumSecondaryBtnZone: Phaser.GameObjects.Zone | null = null;
+  private lastLightAzimuthDeg = 315;
+
+  public propagateBlockImpactWave(
+    originX: number,
+    originY: number,
+    timeMs: number,
+    amplitudePx = 1.6
+  ): void {
+    this.quantumSystems.propagateBlockImpactWave(originX, originY, timeMs, amplitudePx);
+  }
 
   constructor() {
     super('Game');
@@ -344,13 +379,6 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         const entry = getSchrodingerLevelById(schrodingerMatch[1]);
         if (entry) {
           store.setSharedLevel(entry.levelData);
-        }
-      }
-      const molMatch = /\/game\/molecule\/([^/?#]+)/i.exec(window.location.pathname);
-      if (molMatch) {
-        const recipe = getMoleculeById(molMatch[1]);
-        if (recipe) {
-          store.setSharedLevel(recipe.levelData);
         }
       }
     }
@@ -476,7 +504,26 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.hudController.triggerSpectralWave(this.time?.now ?? 0);
     });
 
+    this.surfaceMemory?.destroy();
+    this.surfaceMemory = new SurfaceMemoryController(this);
+    this.unsubSurfaceDive?.();
+    this.unsubSurfaceDive = gameEvents.on('hero:dive', (payload) => {
+      const h = this.heroes.find((hero) => hero.isFocused && hero.active) || this.heroes[0];
+      const ox = payload?.x ?? h?.x ?? 0;
+      const oy = payload?.y ?? h?.y ?? 0;
+      this.propagateBlockImpactWave(ox, oy, this.time?.now ?? 0, 1.85);
+    });
+    this.unsubSurfacePlasma?.();
+    this.unsubSurfacePlasma = gameEvents.on('platform:plasma_bounce', (payload) => {
+      const x = payload?.x;
+      const y = payload?.y;
+      if (typeof x === 'number' && typeof y === 'number') {
+        this.surfaceMemory?.addScorchMark(x, y + 12, this.time?.now ?? 0, 18, false);
+      }
+    });
+
     this.scale?.on?.('resize', this.handleResize, this);
+    this.deviceTilt.setEnabled(useGameStore.getState().tiltEnabled ?? true);
     this.deviceTilt.start();
 
     const cleanupScene = () => {
@@ -488,6 +535,12 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.unsubChallengeJump = null;
       this.unsubParticleCollect?.();
       this.unsubParticleCollect = null;
+      this.unsubSurfaceDive?.();
+      this.unsubSurfaceDive = null;
+      this.unsubSurfacePlasma?.();
+      this.unsubSurfacePlasma = null;
+      this.surfaceMemory?.destroy();
+      this.surfaceMemory = null;
       this.juiceController.destroy();
       this.zeroButtonMechanicsController.destroy();
       soundManager.setWallSlideActive(false);
@@ -526,7 +579,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         }
         return;
       }
-      if (pointer.y <= 44) return;
+      if (pointer.y <= HUD_TOP_BAR_HEIGHT) return;
 
       const worldPt = this.getPointerWorldCoords(pointer);
       if (this.quantumSystems.hasSuperposedObjectAtPoint(worldPt.x, worldPt.y)) {
@@ -578,14 +631,17 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       );
     });
 
-    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+    const handlePointerEnd = (pointer: Phaser.Input.Pointer) => {
       if (
         this.touchController.activePointerId === null ||
         this.touchController.activePointerId === pointer.id
       ) {
-        this.touchController.onPointerUp(pointer.id);
+        this.touchController.onPointerUp(pointer.id, this.time.now);
       }
-    });
+    };
+    this.input.on('pointerup', handlePointerEnd);
+    this.input.on('pointercancel', handlePointerEnd);
+    this.input.on('pointerupoutside', handlePointerEnd);
   }
 
   // --- LevelBuilder delegations ---
@@ -593,11 +649,15 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.coherenceSystem.reset(true);
     this.challengeTracker.reset();
     this.juiceController.reset();
+    this.surfaceMemory?.reset();
+    this.nearMissTracker.reset();
+    this.nearMissHitStopUntilMs = 0;
     this.dioramaDepth.reset();
     beatPulseTracker.reset();
     this.lastKnownCoherenceTier = 'x1';
     this.tierUpPulseUntilMs = 0;
     this.wasFocusedGrounded = true;
+    this.lastFocusedVy = 0;
     this.levelBuilder.buildLevel();
     this.zeroButtonMechanicsController.setup(this.levelData);
   }
@@ -746,6 +806,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     options?: { fullRestart?: boolean }
   ): void {
     this.coherenceSystem.reset(true);
+    this.nearMissTracker.reset();
+    this.nearMissHitStopUntilMs = 0;
     this.respawnTransitionController.quickRespawn(deathPosition, options);
   }
   public killHero(hero: Hero): void {
@@ -814,11 +876,11 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     });
   }
 
-  public triggerQuantumAction(): ContextualQuantumAction {
+  public triggerQuantumAction(actionOverride?: ContextualQuantumAction): ContextualQuantumAction {
     if (this.isLevelCompleted || this.isTransitioningLevel) {
       return 'none';
     }
-    const action = this.getContextualQuantumAction();
+    const action = actionOverride ?? this.getContextualQuantumAction();
     switch (action) {
       case 'rewind':
         this.triggerTimeLoopRewind();
@@ -896,6 +958,47 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.quantumSystems.setPieces.revealPeriodicTableSilhouette();
   }
 
+  private static readonly TIER_RANK: Record<CoherenceTier, number> = {
+    x1: 0,
+    x2: 1,
+    x3: 2,
+    HYPER: 3
+  };
+  private readonly heroRenderOptionsScratch: Parameters<HeroRenderer['render']>[2] = {
+    skin: 'nucleus',
+    reducedEffects: false,
+    activePhase: 'cyan',
+    hasPhasePlatforms: false,
+    phaseShiftAtMs: 0,
+    isPauliActive: false,
+    isTimeDilationActive: false,
+    timeDilationRemainingRatio: 0,
+    coherence: 0,
+    coherenceTier: 'x1',
+    dioramaPx: 0,
+    dioramaPy: 0,
+    beatEnvelope: 0,
+    ambientBreath: 0,
+    isMuted: false,
+    tierUpPulse: 0,
+    portalX: undefined,
+    portalY: undefined,
+    resolveProximity: (hero) =>
+      computeHeroProximityEffects(
+        hero,
+        this.maquettePlatforms,
+        this.levelData?.directionalBumpers ?? []
+      )
+  };
+  private readonly zeroButtonCallbacksScratch = {
+    onKillHero: (hero: Hero) => this.killHero(hero),
+    onBumperHit: (hero: Hero, bumper: { x: number; y: number }, vx: number, vy: number) => {
+      hero.triggerLaunchStretch?.(vx, vy);
+      this.coherenceSystem.addCoherence(15);
+      gameEvents.emit('bumper:hit', { x: bumper.x, y: bumper.y, vx, vy });
+    }
+  };
+
   private renderHeroSkin(time: number): void {
     const storeState = useGameStore.getState();
     const reduced = isReducedMotionActive(storeState.reducedEffects);
@@ -906,37 +1009,89 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     const dilationRatio = this.isTimeDilationActive
       ? Math.min(1, dilationRemainingMs / Math.max(1, PHYSICS.TIME_DILATION_DURATION_MS))
       : 0;
-    const { px: dioramaPx, py: dioramaPy } = reduced
-      ? { px: 0, py: 0 }
-      : this.dioramaDepth.getVector();
+    const dioramaVec = reduced ? null : this.dioramaDepth.getVector();
     const tierUpPulse =
       !reduced && this.tierUpPulseUntilMs > time
         ? Math.max(0, Math.min(1, (this.tierUpPulseUntilMs - time) / 320))
         : 0;
-    const proximityBumpers = this.levelData?.directionalBumpers ?? [];
 
-    this.heroRenderer?.render(time, this.heroes, {
-      skin: storeState.heroSkin ?? 'nucleus',
-      reducedEffects: reduced,
-      activePhase: this.currentPhase,
-      hasPhasePlatforms: this.hasPhasePlatforms,
-      phaseShiftAtMs: this.lastPhaseShiftMs,
-      isPauliActive: this.isPauliActive,
-      isTimeDilationActive: this.isTimeDilationActive,
-      timeDilationRemainingRatio: dilationRatio,
-      coherence: this.coherenceSystem.getValue(),
-      coherenceTier: this.coherenceSystem.getTier(),
-      dioramaPx,
-      dioramaPy,
-      beatEnvelope: reduced || isMuted ? 0 : beatPulseTracker.getBeatEnvelope(),
-      ambientBreath: beatPulseTracker.getAmbientBreath(),
-      isMuted,
-      tierUpPulse,
-      portalX: this.portalSprite?.x,
-      portalY: this.portalSprite?.y,
-      resolveProximity: (hero) =>
-        computeHeroProximityEffects(hero, this.maquettePlatforms, proximityBumpers)
-    });
+    const opts = this.heroRenderOptionsScratch;
+    opts.skin = storeState.heroSkin ?? 'nucleus';
+    opts.reducedEffects = reduced;
+    opts.activePhase = this.currentPhase;
+    opts.hasPhasePlatforms = this.hasPhasePlatforms;
+    opts.phaseShiftAtMs = this.lastPhaseShiftMs;
+    opts.isPauliActive = this.isPauliActive;
+    opts.isTimeDilationActive = this.isTimeDilationActive;
+    opts.timeDilationRemainingRatio = dilationRatio;
+    opts.coherence = this.coherenceSystem.getValue();
+    opts.coherenceTier = this.coherenceSystem.getTier();
+    opts.dioramaPx = dioramaVec ? dioramaVec.px : 0;
+    opts.dioramaPy = dioramaVec ? dioramaVec.py : 0;
+    opts.lightAzimuthDeg = this.lastLightAzimuthDeg;
+    opts.beatEnvelope = reduced || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
+    opts.ambientBreath = beatPulseTracker.getAmbientBreath();
+    opts.isMuted = isMuted;
+    opts.tierUpPulse = tierUpPulse;
+    opts.portalX = this.portalSprite?.x;
+    opts.portalY = this.portalSprite?.y;
+    opts.isDilationFocus =
+      this.isTimeDilationActive ||
+      time < this.focusBulletTimeUntil ||
+      time < this.acceleratorReflexDilationUntil;
+
+    let gazeX: number | undefined;
+    let gazeY: number | undefined;
+    const focused = this.heroes.find((h) => h.isFocused && h.active) || this.heroes[0];
+    if (focused?.active) {
+      let bestDangerDist = 90;
+      for (let i = 0; i < this.nearMissHazardsScratch.length; i++) {
+        const hz = this.nearMissHazardsScratch[i];
+        if (!hz || hz.active === false) continue;
+        const d = Math.hypot(hz.x - focused.x, hz.y - focused.y);
+        if (d < bestDangerDist) {
+          bestDangerDist = d;
+          gazeX = hz.x;
+          gazeY = hz.y;
+        }
+      }
+      if (
+        gazeX === undefined &&
+        this.isEntangled &&
+        this.betaHero?.active &&
+        this.betaHero !== focused
+      ) {
+        const dBeta = Math.hypot(this.betaHero.x - focused.x, this.betaHero.y - focused.y);
+        if (dBeta < 260) {
+          gazeX = this.betaHero.x;
+          gazeY = this.betaHero.y;
+        }
+      }
+      if (gazeX === undefined && this.particles) {
+        const pChildren = (
+          this.particles as unknown as {
+            getChildren?: () => Array<{ active?: boolean; x: number; y: number }>;
+          }
+        ).getChildren?.();
+        if (pChildren) {
+          let bestPartDist = 110;
+          for (let i = 0; i < pChildren.length; i++) {
+            const pt = pChildren[i];
+            if (!pt?.active) continue;
+            const d = Math.hypot(pt.x - focused.x, pt.y - focused.y);
+            if (d < bestPartDist) {
+              bestPartDist = d;
+              gazeX = pt.x;
+              gazeY = pt.y;
+            }
+          }
+        }
+      }
+    }
+    opts.gazeTargetX = gazeX;
+    opts.gazeTargetY = gazeY;
+
+    this.heroRenderer?.render(time, this.heroes, opts);
   }
 
   update(time: number, delta: number): void {
@@ -1025,15 +1180,56 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
           : Boolean(focusedHero.body.touching.up || focusedHero.body.blocked.up);
       if (isGrounded && !this.wasFocusedGrounded) {
         this.challengeTracker.recordSolidLanding();
+        const impactStrength = Math.min(1, Math.abs(this.lastFocusedVy) / 520);
+        const footY = focusedHero.y + 13 * focusedHero.upsideDown;
+        if (impactStrength > 0.72) {
+          this.propagateBlockImpactWave(
+            focusedHero.x,
+            footY,
+            time,
+            1.4 + (impactStrength - 0.72) * 2.2
+          );
+        }
+        if (focusedHero.wetUntilMs > time && !focusedHero.inLiquid && !focusedHero.onCryo) {
+          this.surfaceMemory?.addDampPuddle(
+            focusedHero.x,
+            footY,
+            time,
+            16 + impactStrength * 10,
+            isReducedMotion
+          );
+        }
+      }
+      if (isGrounded && focusedHero.onCryo && Math.abs(focusedHero.body.velocity.x) > 35) {
+        const footY = focusedHero.y + 13 * focusedHero.upsideDown;
+        this.surfaceMemory?.addFrostMark(
+          focusedHero.x,
+          footY,
+          time,
+          10 + Math.min(12, Math.abs(focusedHero.body.velocity.x) * 0.025),
+          0.56,
+          isReducedMotion
+        );
+      }
+      if (focusedHero.wetUntilMs > time && !focusedHero.inLiquid) {
+        this.surfaceMemory?.addWetDroplet(
+          focusedHero.x + ((time % 14) - 7),
+          focusedHero.y + 8 * focusedHero.upsideDown,
+          time,
+          focusedHero.body.velocity.x * 0.12,
+          55 * focusedHero.upsideDown,
+          false,
+          isReducedMotion
+        );
       }
       this.wasFocusedGrounded = isGrounded;
+      this.lastFocusedVy = focusedHero.body.velocity.y;
       const coherenceMult = this.acceleratorModifiers?.coherenceGainMultiplier ?? 1;
       this.coherenceSystem.update(delta * coherenceMult, focusedHero.body.velocity.x, isGrounded);
     }
 
     const currentTier = this.coherenceSystem.getTier();
-    const tierRank: Record<CoherenceTier, number> = { x1: 0, x2: 1, x3: 2, HYPER: 3 };
-    if (tierRank[currentTier] > tierRank[this.lastKnownCoherenceTier]) {
+    if (GameScene.TIER_RANK[currentTier] > GameScene.TIER_RANK[this.lastKnownCoherenceTier]) {
       this.tierUpPulseUntilMs = time + 320;
     }
     this.lastKnownCoherenceTier = currentTier;
@@ -1063,8 +1259,16 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         tiltY: tilt.tiltY,
         reducedMotion: isReducedMotion
       });
+      this.lastLightAzimuthDeg = this.dioramaDepth.getLightAzimuthDeg(
+        focusedHero?.body?.velocity?.x ?? 0,
+        focusedHero?.body?.velocity?.y ?? 0,
+        isReducedMotion
+      );
       this.syncViewportAoParallax();
+    } else {
+      this.lastLightAzimuthDeg = 315;
     }
+    this.surfaceMemory?.update(time, delta, isReducedMotion);
 
     if (this.quantumSystems.entanglement.updateEntanglementFrame(time)) {
       this.renderHeroSkin(time);
@@ -1082,7 +1286,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.isTimeDilationActive || isReflexDilation,
       this.coherenceSystem.getValue()
     );
-    this.hudController.updateThumbRibbon();
+    this.hudController.updateThumbRibbon(time);
 
     const coherenceTier = currentTier;
     const flowSpeedBoost =
@@ -1096,8 +1300,9 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
     const wrapAxes = getScreenWrapAxes(this.levelData.screenWrap);
     let slidingHero: Hero | null = null;
-    for (const hero of [...this.heroes]) {
-      if (hero.active) {
+    for (let i = this.heroes.length - 1; i >= 0; i--) {
+      const hero = this.heroes[i];
+      if (hero?.active) {
         hero.coherenceSpeedMultiplier = flowSpeedBoost;
         hero.updateControl(this.cursors, this.wasd, this.touchController.state, delta);
         if (!slidingHero && hero.wallSlideDir !== 0 && hero.body) {
@@ -1144,19 +1349,145 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.dilatedElapsedMs,
       effectiveBpm,
       this.heroes,
-      {
-        onKillHero: (hero) => this.killHero(hero),
-        onBumperHit: (hero, bumper, vx, vy) => {
-          hero.triggerLaunchStretch?.(vx, vy);
-          this.coherenceSystem.addCoherence(15);
-          gameEvents.emit('bumper:hit', { x: bumper.x, y: bumper.y, vx, vy });
-        }
-      }
+      this.zeroButtonCallbacksScratch,
+      this.lastLightAzimuthDeg
     );
 
     this.timeLoopSystem.update(time, delta);
     this.quantumSystems.updateWorldMechanics(time, delta, elapsedMs, timeDilationFactor);
+    if (
+      focusedHero?.active &&
+      !focusedHero.enteredPortal &&
+      !this.isRespawning &&
+      !this.isLevelCompleted
+    ) {
+      this.updateNearMissCheck(time, focusedHero, isReducedMotion);
+    }
     this.renderHeroSkin(time);
     this.cameraDirector.checkEntanglementReveal();
+  }
+
+  private pushNearMissHazard(
+    count: number,
+    id: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): number {
+    let slot = this.nearMissHazardsScratch[count];
+    if (!slot) {
+      slot = { id, x, y, width, height, active: true };
+      this.nearMissHazardsScratch[count] = slot;
+    } else {
+      slot.id = id;
+      slot.x = x;
+      slot.y = y;
+      slot.width = width;
+      slot.height = height;
+      slot.active = true;
+    }
+    return count + 1;
+  }
+
+  private updateNearMissCheck(time: number, hero: Hero, isReducedMotion: boolean): void {
+    let count = 0;
+
+    // 1. Static & phase spikes (only active ones)
+    const spikeChildren = (
+      this.spikes as unknown as {
+        getChildren?: () => Array<{
+          active?: boolean;
+          visible?: boolean;
+          x: number;
+          y: number;
+          width?: number;
+          height?: number;
+          body?: { enable?: boolean } | null;
+        }>;
+      }
+    )?.getChildren?.();
+    if (spikeChildren) {
+      for (let i = 0; i < spikeChildren.length; i++) {
+        const sp = spikeChildren[i];
+        if (!sp || sp.active === false || sp.visible === false || sp.body?.enable === false) {
+          continue;
+        }
+        count = this.pushNearMissHazard(
+          count,
+          `spike_${i}`,
+          sp.x,
+          sp.y,
+          sp.width ?? 24,
+          sp.height ?? 16
+        );
+      }
+    }
+
+    // 2. Superposed spikes currently collapsed into solid danger
+    if (this.superposedSpikes) {
+      for (let i = 0; i < this.superposedSpikes.length; i++) {
+        const ss = this.superposedSpikes[i];
+        if (!ss?.rect?.active || !ss.rect.visible) continue;
+        count = this.pushNearMissHazard(
+          count,
+          `super_spike_${i}`,
+          ss.rect.x,
+          ss.rect.y,
+          ss.rect.width || ss.base.width || 24,
+          ss.rect.height || ss.base.height || 16
+        );
+      }
+    }
+
+    // Deactivate tail slots without allocating/resizing array
+    for (let i = count; i < this.nearMissHazardsScratch.length; i++) {
+      this.nearMissHazardsScratch[i].active = false;
+    }
+
+    const res = this.nearMissTracker.evaluate(
+      {
+        x: hero.x,
+        y: hero.y,
+        halfW: PHYSICS.HERO_HITBOX_HALF_W,
+        halfH: PHYSICS.HERO_HITBOX_HALF_H
+      },
+      this.nearMissHazardsScratch,
+      time,
+      this.nearMissResultScratch
+    );
+
+    if (res) {
+      hero.nearMissUntilMs = time + 180;
+      gameEvents.emit('hero:near_miss', {
+        hazardId: res.hazardId,
+        distPx: res.distPx,
+        extreme: res.extreme,
+        x: res.sparkX,
+        y: res.sparkY,
+        dirX: res.dirX,
+        dirY: res.dirY
+      });
+      this.juiceController.spawnNearMissSparks(
+        res.sparkX,
+        res.sparkY,
+        res.dirX,
+        res.dirY,
+        res.extreme
+      );
+      if (res.extreme && !isReducedMotion) {
+        this.nearMissHitStopUntilMs = time + NEAR_MISS_HITSTOP_MS;
+        this.shakeCamera(60, 0.004);
+      }
+    }
+
+    // 25ms cosmetic-only extreme graze pulse (never alters Arcade Physics or simulation parity)
+    if (!isReducedMotion && this.nearMissHitStopUntilMs > time && hero.active) {
+      hero.visualScaleX = 1.08;
+      hero.visualScaleY = 0.94;
+    } else if (hero.visualScaleX === 1.08 && hero.visualScaleY === 0.94) {
+      hero.visualScaleX = 1;
+      hero.visualScaleY = 1;
+    }
   }
 }

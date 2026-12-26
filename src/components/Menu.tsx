@@ -13,9 +13,11 @@ import {
 } from '../services/DailyIsotopeService';
 import { TOTAL_PERIODIC_ELEMENTS } from '../services/MedalService';
 import { useGameStore } from '../store';
+import { deviceTiltController } from '../tools/DeviceTiltController';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import formatScore from '../tools/formatScore';
 import { MAX_CLASSIC_LEVEL } from '../tools/levelProgression';
+import { useReducedMotion } from '../tools/useReducedMotion';
 import styles from './Menu.module.css';
 import QuantumOrbitalBackground from './QuantumOrbitalBackground';
 
@@ -89,7 +91,9 @@ export default function Menu(): React.ReactElement {
   const setSharedLevel = useGameStore((state) => state.setSharedLevel);
   const isMuted = useGameStore((state) => state.isMuted);
   const toggleMute = useGameStore((state) => state.toggleMute);
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const tiltEnabled = useGameStore((state) => state.tiltEnabled ?? true);
+  const setTiltEnabled = useGameStore((state) => state.setTiltEnabled);
+  const reducedEffects = useReducedMotion();
   const locale = useGameStore((state) => state.locale ?? 'en');
   const toggleLocale = useGameStore((state) => state.toggleLocale);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -254,6 +258,21 @@ export default function Menu(): React.ReactElement {
     toggleLocale();
   };
 
+  const handleToggleTilt = () => {
+    triggerTapFeedback('toggle');
+    const nextEnabled = !tiltEnabled;
+    if (nextEnabled) {
+      void deviceTiltController.requestPermissionIfNeeded().then((granted) => {
+        const finalEnabled = granted || !deviceTiltController.requiresPermission();
+        setTiltEnabled(finalEnabled);
+        deviceTiltController.setEnabled(finalEnabled);
+      });
+    } else {
+      setTiltEnabled(false);
+      deviceTiltController.setEnabled(false);
+    }
+  };
+
   return (
     <div
       className={`${styles.menuWrapper} ${reducedEffects ? styles.reducedMotion : ''}`}
@@ -263,7 +282,7 @@ export default function Menu(): React.ReactElement {
       <div className={`${styles.maquetteFrame} ${showIntro ? styles.boardIntro : ''}`}>
         <QuantumOrbitalBackground />
 
-        {/* Clean Top Bar: SND (+ 3-bar engraved equalizer) and EN/FR (SKIN moved to Pause modal) */}
+        {/* Clean Top Bar: SND (+ 3-bar engraved equalizer), TILT, and EN/FR */}
         <header className={styles.topControls} data-testid="menu-top-bar">
           <button
             type="button"
@@ -281,6 +300,17 @@ export default function Menu(): React.ReactElement {
               <span className={styles.eqBar} />
             </span>
             <span>{isMuted ? t.menu.soundOff : t.menu.soundOn}</span>
+          </button>
+          <button
+            type="button"
+            className={styles.topSwitch}
+            onClick={handleToggleTilt}
+            aria-label={t.hud.tiltToggleLabel}
+            title={t.hud.tiltToggleLabel}
+            data-testid="tilt-toggle"
+            aria-pressed={tiltEnabled}
+          >
+            <span>{tiltEnabled ? t.hud.tiltOn : t.hud.tiltOff}</span>
           </button>
           <button
             type="button"

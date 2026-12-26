@@ -18,6 +18,7 @@ import {
   formatDuelSeconds
 } from '../tools/levelCodec';
 import { getNextLevelId } from '../tools/levelProgression';
+import { useReducedMotion } from '../tools/useReducedMotion';
 import type { DuelChallenge, LevelData, ScoreItem } from '../types';
 import styles from './LevelFinished.module.css';
 import ShareModal from './ShareModal';
@@ -43,7 +44,7 @@ export default function LevelFinished(): React.ReactElement {
   const setActiveDuel = useGameStore((state) => state.setActiveDuel);
   const lastRun = useGameStore((state) => state.lastRun);
   const locale = useGameStore((state) => state.locale ?? 'en');
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const reducedEffects = useReducedMotion();
   const t = getStrings(locale);
 
   const isShared = Boolean(sharedLevel);

@@ -14,6 +14,7 @@ import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { setNavigator } from './shims/navigation';
 import { useGameStore } from './store';
 import { decodeDuelFromUrl } from './tools/levelCodec';
+import { useReducedMotion } from './tools/useReducedMotion';
 
 function getRouteDepth(pathname: string): number {
   if (pathname === '/') return 0;
@@ -91,7 +92,7 @@ const SharedLevelSync: React.FC = () => {
 
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const reducedEffects = useReducedMotion();
   const prevDepthRef = useRef<number>(getRouteDepth(location.pathname));
   const currentDepth = getRouteDepth(location.pathname);
   const directionClass =
@@ -116,7 +117,6 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/modes" element={<QuantumModesHub />} />
         <Route path="/accelerator" element={<AcceleratorMode />} />
         <Route path="/game" element={<Game />} />
-        <Route path="/game/molecule/:moleculeId" element={<Game />} />
         <Route path="/game/chrono/:chronoId" element={<Game />} />
         <Route path="/game/schrodinger/:schrodingerId" element={<Game />} />
         <Route path="/daily" element={<Game isDaily />} />

@@ -117,12 +117,16 @@ export class ZeroButtonMechanicsController {
     return this.cloneHistory.length;
   }
 
+  private activeHeroesScratch: Hero[] = [];
+  private laserPhasesScratch: RhythmLaserPhase[] = [];
+
   public update(
     deltaMs: number,
     elapsedMs: number,
     bpm: number,
     heroes: Hero[],
-    callbacks: ZeroButtonMechanicsCallbacks
+    callbacks: ZeroButtonMechanicsCallbacks,
+    lightAzimuthDeg = 315
   ): void {
     if (!this.hasAnyMechanic()) {
       this.graphics?.clear();
@@ -131,7 +135,14 @@ export class ZeroButtonMechanicsController {
 
     const dtSec = Math.max(0, deltaMs) / 1000;
     const reducedEffects = isReducedMotionActive();
-    const activeHeroes = heroes.filter((h) => h?.active && !h.enteredPortal);
+    const activeHeroes = this.activeHeroesScratch;
+    activeHeroes.length = 0;
+    for (let i = 0; i < heroes.length; i++) {
+      const h = heroes[i];
+      if (h?.active && !h.enteredPortal) {
+        activeHeroes.push(h);
+      }
+    }
 
     // 1. Local Gravity Zones
     this.updateLocalGravityZones(activeHeroes, dtSec);
@@ -149,7 +160,7 @@ export class ZeroButtonMechanicsController {
     this.updateCosmicClone(activeHeroes, elapsedMs, callbacks);
 
     // Render all active mechanics
-    this.render(elapsedMs, laserStates, reducedEffects);
+    this.render(elapsedMs, laserStates, reducedEffects, lightAzimuthDeg);
   }
 
   public reset(): void {
@@ -298,7 +309,8 @@ export class ZeroButtonMechanicsController {
     bpm: number,
     callbacks: ZeroButtonMechanicsCallbacks
   ): RhythmLaserPhase[] {
-    const phases: RhythmLaserPhase[] = [];
+    const phases = this.laserPhasesScratch;
+    phases.length = 0;
 
     for (const laser of this.rhythmLasers) {
       const state = isRhythmLaserActive(laser, elapsedMs, bpm);
@@ -388,7 +400,8 @@ export class ZeroButtonMechanicsController {
   private render(
     elapsedMs: number,
     laserStates: RhythmLaserPhase[],
-    reducedEffects: boolean
+    reducedEffects: boolean,
+    lightAzimuthDeg = 315
   ): void {
     const g = this.graphics;
     if (!g) return;
@@ -397,7 +410,7 @@ export class ZeroButtonMechanicsController {
 
     this.renderLocalGravityZones(g, elapsedMs, reducedEffects);
     this.renderGravityWells(g, elapsedMs, reducedEffects);
-    this.renderDirectionalBumpers(g, elapsedMs, reducedEffects);
+    this.renderDirectionalBumpers(g, elapsedMs, reducedEffects, lightAzimuthDeg);
     this.renderRhythmLasers(g, elapsedMs, laserStates, reducedEffects);
     this.renderCosmicClone(g, elapsedMs, reducedEffects);
   }
@@ -489,7 +502,8 @@ export class ZeroButtonMechanicsController {
   private renderDirectionalBumpers(
     g: Phaser.GameObjects.Graphics,
     elapsedMs: number,
-    reducedEffects: boolean
+    reducedEffects: boolean,
+    lightAzimuthDeg = 315
   ): void {
     const ivory = hexToNumber(IVORY_CARD_HEX);
     let isMuted = false;
@@ -501,6 +515,7 @@ export class ZeroButtonMechanicsController {
     const tier = beatPulseTracker.getCoherenceTier();
     const isHighTier = tier === 'x3' || tier === 'HYPER';
     const downbeatImpulse = reducedEffects || isMuted ? 0 : beatPulseTracker.getDownbeatImpulse();
+    const azimuthShiftRad = reducedEffects ? 0 : ((lightAzimuthDeg - 315) * Math.PI) / 180;
 
     for (let i = 0; i < this.directionalBumpers.length; i++) {
       const bumper = this.directionalBumpers[i];
@@ -579,7 +594,14 @@ export class ZeroButtonMechanicsController {
       if (typeof g.arc === 'function') {
         g.lineStyle(2, ivory, isHighTier && downbeatImpulse > 0.05 ? 0.82 : 0.48);
         g.beginPath();
-        g.arc(px, py, Math.max(4, r - 3.5), Math.PI * 0.92, Math.PI * 1.62, false);
+        g.arc(
+          px,
+          py,
+          Math.max(4, r - 3.5),
+          Math.PI * 0.92 + azimuthShiftRad,
+          Math.PI * 1.62 + azimuthShiftRad,
+          false
+        );
         g.strokePath();
       }
 

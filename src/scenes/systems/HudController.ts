@@ -4,7 +4,8 @@ import { soundManager } from '../../audio/SoundManager';
 import { getCalibratedSpectralLines, getElementSpectroscopy } from '../../data/spectroscopy';
 import {
   QUANTUM_ACTION_GLYPHS,
-  resolveContextualQuantumAction
+  resolveContextualQuantumAction,
+  resolveQuantumActions
 } from '../../mechanics/contextualQuantumAction';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
@@ -43,8 +44,9 @@ export function formatHudChrono(ms: number): string {
 export function formatLevelIdentifier(ctx: GameSceneContext): string {
   const symbol = ctx.levelData?.symbol || '?';
   const rawId = String(ctx.levelData?.id ?? '');
+  const locale = useGameStore.getState().locale ?? 'en';
   if (rawId.startsWith('daily:')) {
-    return `DAILY · ${symbol}`;
+    return `${locale === 'fr' ? 'DU JOUR' : 'DAILY'} · ${symbol}`;
   }
   const numericZ = Number.parseInt(rawId, 10);
   if (!Number.isNaN(numericZ) && String(numericZ) === rawId) {
@@ -61,6 +63,8 @@ export function getObjectiveBadgeStates(
   const numericZ = Number.parseInt(rawId, 10);
   const scores = useGameStore.getState().scores ?? {};
   const score = !Number.isNaN(numericZ) ? scores[numericZ] : undefined;
+  const locale = useGameStore.getState().locale ?? 'en';
+  const isFr = locale === 'fr';
 
   const hasClear = Boolean(score && score.best > 0);
   const parTimeMs = ctx.levelData?.parTimeMs;
@@ -85,15 +89,15 @@ export function getObjectiveBadgeStates(
 
   return {
     clear: {
-      label: compactLabels ? '✓' : '✓ Clear',
+      label: compactLabels ? '✓' : isFr ? '✓ Fait' : '✓ Clear',
       color: hasClear ? '#2E8B6E' : '#9B958B'
     },
     gold: {
-      label: compactLabels ? '★' : '★ Gold',
+      label: compactLabels ? '★' : isFr ? '★ Or' : '★ Gold',
       color: hasGold ? '#D9A13B' : '#9B958B'
     },
     challenge: {
-      label: compactLabels ? '◆' : '◆ Challenge',
+      label: compactLabels ? '◆' : isFr ? '◆ Défi' : '◆ Challenge',
       color: challengeFailed ? '#C94B32' : challengeActive ? '#52C4D6' : '#9B958B'
     }
   };
@@ -250,6 +254,8 @@ export class HudController {
   private spectralWaveUntilMs = 0;
   private lastActionVisible: boolean | null = null;
   private lastObjectiveSignature = '';
+  private lastSpectralStaticKey = '';
+  private lastTowerGaugeKey = '';
 
   constructor(private readonly ctx: GameSceneContext) {}
 
@@ -296,17 +302,18 @@ export class HudController {
   private layoutObjectiveChips(camW: number): void {
     const ctx = this.ctx;
     const { isCompact, centerLeft, centerRight } = this.getLayoutMetrics(camW);
-    const states = getObjectiveBadgeStates(ctx, camW < 350);
+    const compactChips = camW < 420;
+    const states = getObjectiveBadgeStates(ctx, compactChips);
     const timerW = isCompact ? 56 : 72;
     const chipsStartX = centerLeft + timerW;
-    const gap = isCompact ? 6 : 10;
+    const gap = compactChips ? 8 : 10;
 
     const syncChip = (
       chip: Phaser.GameObjects.Text | null | undefined,
       state: ObjectiveChipState,
       x: number
     ): number => {
-      if (!chip?.active) return isCompact ? 34 : 44;
+      if (!chip?.active) return compactChips ? 14 : 44;
       if (chip.text !== state.label) {
         chip.setText(state.label);
       }
@@ -315,13 +322,15 @@ export class HudController {
       const measured = Number((chip as unknown as { width?: number }).width);
       return Number.isFinite(measured) && measured > 0
         ? Math.ceil(measured)
-        : state.label.length * (isCompact ? 5.2 : 6.2);
+        : state.label.length * (compactChips ? 7.5 : 6.2);
     };
 
     const clearW = syncChip(ctx.objectiveClearText, states.clear, chipsStartX);
-    const goldX = Math.min(centerRight - 42, chipsStartX + clearW + gap);
+    const maxGoldX = Math.max(chipsStartX + 12, centerRight - (compactChips ? 30 : 58));
+    const goldX = Math.min(maxGoldX, chipsStartX + clearW + gap);
     const goldW = syncChip(ctx.objectiveGoldText, states.gold, goldX);
-    const chalX = Math.min(centerRight - 22, goldX + goldW + gap);
+    const maxChalX = Math.max(goldX + 12, centerRight - (compactChips ? 12 : 34));
+    const chalX = Math.min(maxChalX, goldX + goldW + gap);
     syncChip(ctx.objectiveChallengeText, states.challenge, chalX);
   }
 
@@ -556,8 +565,9 @@ export class HudController {
     ctx.timerText.setVisible(!hideTopHud);
     ctx.hudContainer.add(ctx.timerText);
 
-    const objBadges = getObjectiveBadgeStates(ctx, camW < 350);
-    const chipFont = metrics.isCompact ? '9.5px' : '11px';
+    const compactChips = camW < 420;
+    const objBadges = getObjectiveBadgeStates(ctx, compactChips);
+    const chipFont = metrics.isCompact ? '10px' : '11px';
     const clearChip = ctx.add.text(metrics.centerLeft + 56, 12.5, objBadges.clear.label, {
       fontFamily: "'Inter', sans-serif",
       fontSize: chipFont,
@@ -613,9 +623,9 @@ export class HudController {
     const initialActiveDuel = useGameStore.getState().activeDuel;
     const currentMode =
       useGameStore.getState().ghostMode ?? (useGameStore.getState().ghostEnabled ? 'swarm' : 'off');
-    ctx.splitDeltaText = ctx.add.text(metrics.centerRight, 33, '--', {
+    ctx.splitDeltaText = ctx.add.text(metrics.centerRight, 46, '--', {
       fontFamily: "'JetBrains Mono', monospace",
-      fontSize: '10.5px',
+      fontSize: '10px',
       color: '#596270'
     });
     ctx.splitDeltaText.setOrigin(1, 0);
@@ -627,13 +637,13 @@ export class HudController {
     );
     ctx.hudContainer.add(ctx.splitDeltaText);
 
-    ctx.coherenceTierText = ctx.add.text(metrics.centerRight, 33, 'HYPER', {
+    ctx.coherenceTierText = ctx.add.text(metrics.centerLeft + 6, 46, 'HYPER', {
       fontFamily: "'Space Grotesk', sans-serif",
       fontSize: '10px',
       fontStyle: 'bold',
       color: '#D9A13B'
     });
-    ctx.coherenceTierText.setOrigin(1, 0);
+    ctx.coherenceTierText.setOrigin(0, 0);
     ctx.coherenceTierText.setScrollFactor?.(0);
     ctx.coherenceTierText.setVisible(false);
     ctx.hudContainer.add(ctx.coherenceTierText);
@@ -743,6 +753,60 @@ export class HudController {
     ctx.hudContainer.add(qaLabel);
     ctx.hudContainer.add(qaZone);
 
+    // Optional discreet secondary satellite (shown ONLY when 2 distinct quantum actions coexist)
+    const secX = camW - 92;
+    const secY = camH - 54;
+    const resolvedActions = resolveQuantumActions(ctx);
+    const secVisible = resolvedActions.secondary !== null;
+    const secGlyph = resolvedActions.secondary
+      ? QUANTUM_ACTION_GLYPHS[resolvedActions.secondary]
+      : '';
+    const secBg = ctx.add.rectangle(secX, secY, 40, 40, 0x2f3a4d, 0.92);
+    secBg.setStrokeStyle?.(1.5, 0xd9a13b, 0.92);
+    secBg.setScrollFactor?.(0);
+    const secLabel = ctx.add.text(secX, secY, secGlyph, {
+      fontFamily: "'Space Grotesk', sans-serif",
+      fontSize: '18px',
+      color: '#D9A13B'
+    });
+    secLabel.setOrigin(0.5);
+    secLabel.setScrollFactor?.(0);
+    const secZone = ctx.add.zone(secX, secY, 46, 46);
+    secZone.setScrollFactor?.(0);
+    secZone.setInteractive({ useHandCursor: true });
+    const setSecScale = (s: number) => {
+      secBg.setScale?.(s);
+      secLabel.setScale?.(s);
+    };
+    secZone.on('pointerover', () => setSecScale(1.06));
+    secZone.on('pointerout', () => setSecScale(1));
+    secZone.on('pointerup', () => setSecScale(1));
+    secZone.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        setSecScale(0.92);
+        if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+          const sec = resolveQuantumActions(ctx).secondary;
+          if (sec) {
+            soundManager.playUiClick('press');
+            hapticFeedback.triggerUiTap();
+            ctx.triggerQuantumAction?.(sec);
+          }
+        }
+      }
+    );
+    secBg.setVisible(secVisible);
+    secLabel.setVisible(secVisible);
+    secZone.setVisible(secVisible);
+    ctx.quantumSecondaryBtnBg = secBg;
+    ctx.quantumSecondaryBtnLabel = secLabel;
+    ctx.quantumSecondaryBtnZone = secZone;
+    ctx.hudContainer.add(secBg);
+    ctx.hudContainer.add(secLabel);
+    ctx.hudContainer.add(secZone);
+
     if (ctx.betaPipCamera) {
       ctx.betaPipCamera.ignore?.(ctx.hudContainer);
       if (ctx.betaPipFrame) {
@@ -798,14 +862,30 @@ export class HudController {
 
       const hitArea = ctx.add.zone(pipX, pipY, 52, 52);
       hitArea.setInteractive({ useHandCursor: true });
+      hitArea.on('pointerover', () => {
+        if (bg.active) bg.setScale?.(1.06);
+        if (label.active) label.setScale?.(1.06);
+      });
+      hitArea.on('pointerout', () => {
+        if (bg.active) bg.setScale?.(1);
+        if (label.active) label.setScale?.(1);
+      });
       hitArea.on(
         'pointerdown',
         (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
           ctx.uiPointerConsumed = true;
           ev?.stopPropagation?.();
+          if (bg.active) bg.setScale?.(0.92);
+          if (label.active) label.setScale?.(0.92);
+          soundManager.playUiClick('press');
+          hapticFeedback.triggerUiTap();
           ctx.switchFocusTo(hero);
         }
       );
+      hitArea.on('pointerup', () => {
+        if (bg.active) bg.setScale?.(1);
+        if (label.active) label.setScale?.(1);
+      });
 
       ctx.hudContainer?.add(bg);
       ctx.hudContainer?.add(label);
@@ -976,6 +1056,17 @@ export class HudController {
     if (ctx.quantumActionBtnZone?.active) {
       ctx.quantumActionBtnZone.setPosition(qaX, qaY);
     }
+    const secX = camW - 92;
+    const secY = camH - 54;
+    if (ctx.quantumSecondaryBtnBg?.active) {
+      ctx.quantumSecondaryBtnBg.setPosition(secX, secY);
+    }
+    if (ctx.quantumSecondaryBtnLabel?.active) {
+      ctx.quantumSecondaryBtnLabel.setPosition(secX, secY);
+    }
+    if (ctx.quantumSecondaryBtnZone?.active) {
+      ctx.quantumSecondaryBtnZone.setPosition(secX, secY);
+    }
 
     const pipY = camH - 116;
     ctx.edgePips.forEach((pip, index) => {
@@ -1109,18 +1200,24 @@ export class HudController {
     if (!gfx?.active) return;
 
     if (ctx.acceleratorMode) {
-      gfx.setVisible?.(false);
-      gfx.clear();
+      if (this.lastSpectralStaticKey !== 'accel') {
+        this.lastSpectralStaticKey = 'accel';
+        gfx.setVisible?.(false);
+        gfx.clear();
+      }
       return;
     }
-
-    gfx.setVisible?.(true);
-    gfx.clear();
 
     const rawId = ctx.levelData?.symbol || ctx.levelData?.id || 1;
     const z = getElementSpectroscopy(rawId).z;
     const lines = getCalibratedSpectralLines(z);
-    if (lines.length === 0) return;
+    if (lines.length === 0) {
+      if (this.lastSpectralStaticKey !== 'empty') {
+        this.lastSpectralStaticKey = 'empty';
+        gfx.clear();
+      }
+      return;
+    }
 
     const reduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
     let isMuted = false;
@@ -1140,8 +1237,20 @@ export class HudController {
         ? Math.sin((entryElapsed / 900) * Math.PI)
         : 0;
     const beatEnv = reduced || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
-
     const camW = ctx.cameras?.main?.width ?? 800;
+
+    const isStatic = reduced || (isMuted && entryWave === 0 && collectWave === 0);
+    if (isStatic) {
+      const staticKey = `${z}:${camW}:${reduced ? 1 : 0}:${isMuted ? 1 : 0}`;
+      if (this.lastSpectralStaticKey === staticKey) return;
+      this.lastSpectralStaticKey = staticKey;
+    } else {
+      this.lastSpectralStaticKey = '';
+    }
+
+    gfx.setVisible?.(true);
+    gfx.clear();
+
     const metrics = this.getLayoutMetrics(camW);
     const barW = 2.5;
     const spanLeft = metrics.centerLeft + 6;
@@ -1178,13 +1287,26 @@ export class HudController {
     if (!gfx?.active) return;
 
     const isTower = !ctx.acceleratorMode && ctx.levelData?.roomCameraMode === 'tower';
-    gfx.setVisible(isTower);
-    gfx.clear();
-    if (!isTower) return;
+    if (!isTower) {
+      if (this.lastTowerGaugeKey !== 'hidden') {
+        this.lastTowerGaugeKey = 'hidden';
+        gfx.setVisible(false);
+        gfx.clear();
+      }
+      return;
+    }
 
     const camW = widthOverride ?? ctx.cameras?.main?.width ?? 800;
     const camH = heightOverride ?? ctx.cameras?.main?.height ?? 600;
     const levelH = Math.max(1, ctx.levelData.height || 1);
+    const hero = ctx.heroes.find((h) => h.isFocused && h.active) || ctx.heroes[0];
+    const heroYQuantized = hero?.active ? Math.round(hero.y) : -1;
+    const towerKey = `${ctx.levelData.id}:${camW}:${camH}:${ctx.activeCheckpointIndex}:${heroYQuantized}`;
+    if (this.lastTowerGaugeKey === towerKey) return;
+    this.lastTowerGaugeKey = towerKey;
+
+    gfx.setVisible(true);
+    gfx.clear();
 
     const trackX = Math.max(4, camW - 7);
     const topY = HUD_TOP_BAR_HEIGHT + 12;
@@ -1213,7 +1335,6 @@ export class HudController {
     });
 
     // Current focused hero height marker
-    const hero = ctx.heroes.find((h) => h.isFocused && h.active) || ctx.heroes[0];
     if (hero?.active) {
       const heroY = mapY(hero.y);
       gfx.fillStyle(0x2f3a4d, 1);
@@ -1241,7 +1362,8 @@ export class HudController {
       }
     }
 
-    const action = resolveContextualQuantumAction(ctx);
+    const resolvedActions = resolveQuantumActions(ctx);
+    const action = resolvedActions.primary;
     const showAction = action !== 'none';
     if (this.lastActionVisible !== showAction) {
       this.drawBottomRightActionDock(camW, camH, showAction);
@@ -1258,6 +1380,22 @@ export class HudController {
     }
     if (ctx.quantumActionBtnZone?.active) {
       ctx.quantumActionBtnZone.setVisible(showAction);
+    }
+
+    const secAction = resolvedActions.secondary;
+    const showSec = secAction !== null;
+    if (ctx.quantumSecondaryBtnBg?.active) {
+      ctx.quantumSecondaryBtnBg.setVisible(showSec);
+    }
+    if (ctx.quantumSecondaryBtnLabel?.active) {
+      ctx.quantumSecondaryBtnLabel.setVisible(showSec);
+      const nextSecGlyph = secAction ? QUANTUM_ACTION_GLYPHS[secAction] : '';
+      if (ctx.quantumSecondaryBtnLabel.text !== nextSecGlyph) {
+        ctx.quantumSecondaryBtnLabel.setText(nextSecGlyph);
+      }
+    }
+    if (ctx.quantumSecondaryBtnZone?.active) {
+      ctx.quantumSecondaryBtnZone.setVisible(showSec);
     }
 
     const objBadges = getObjectiveBadgeStates(ctx, camW < 350);
@@ -1292,15 +1430,16 @@ export class HudController {
     }
   }
 
-  public updateThumbRibbon(): void {
+  public updateThumbRibbon(nowOverride?: number): void {
     const ctx = this.ctx;
     if (!ctx.thumbRibbonGraphics) return;
     const g = ctx.thumbRibbonGraphics;
     g.clear();
-    if (useGameStore.getState().reducedEffects) return;
+    if (isReducedMotionActive(useGameStore.getState().reducedEffects)) return;
 
     const tc = ctx.touchController;
-    const now = typeof performance !== 'undefined' ? performance.now() : (ctx.time?.now ?? 0);
+    const now =
+      nowOverride ?? ctx.time?.now ?? (typeof performance !== 'undefined' ? performance.now() : 0);
     const fadeAge = tc.isPointerDown ? 0 : Math.max(0, now - tc.lastReleaseAtMs);
     const fadeAlpha = tc.isPointerDown ? 1 : Math.max(0, 1 - fadeAge / 120);
 
@@ -1324,13 +1463,21 @@ export class HudController {
     if (upAge >= 0 && upAge < 160) {
       const t = upAge / 160;
       g.lineStyle(2 * (1 - t * 0.5), 0x52c4d6, (1 - t) * 0.65);
-      g.strokeCircle(tc.lastFlickX, tc.lastFlickY, 8 + t * 20);
+      g.strokeCircle(
+        tc.lastFlickUpX ?? tc.lastFlickX,
+        tc.lastFlickUpY ?? tc.lastFlickY,
+        8 + t * 20
+      );
     }
     const downAge = now - tc.lastFlickDownAtMs;
     if (downAge >= 0 && downAge < 160) {
       const t = downAge / 160;
       g.lineStyle(2 * (1 - t * 0.5), 0xd9a13b, (1 - t) * 0.72);
-      g.strokeCircle(tc.lastFlickX, tc.lastFlickY, 8 + t * 20);
+      g.strokeCircle(
+        tc.lastFlickDownX ?? tc.lastFlickX,
+        tc.lastFlickDownY ?? tc.lastFlickY,
+        8 + t * 20
+      );
     }
   }
 

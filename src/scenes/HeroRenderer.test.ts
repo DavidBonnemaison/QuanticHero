@@ -66,8 +66,8 @@ describe('HeroRenderer & computeHeroVisualState', () => {
       hasPhasePlatforms: true,
       activePhase: 'magenta'
     });
-    expect(cyanState.envelopeColor).toBe(0x00e5ff);
-    expect(magentaState.envelopeColor).toBe(0xff00e5);
+    expect(cyanState.envelopeColor).toBe(0x52c4d6);
+    expect(magentaState.envelopeColor).toBe(0x7e4e88);
 
     const superQuanta = computeHeroVisualState(
       makeMockHero({ fusionStack: 2, tunnelCharges: 1, pauliGraceUntil: 2000 }),
@@ -75,7 +75,7 @@ describe('HeroRenderer & computeHeroVisualState', () => {
       { reducedEffects: false }
     );
     expect(superQuanta.isSuperQuanta).toBe(true);
-    expect(superQuanta.accentColor).toBe(0xfbbf24);
+    expect(superQuanta.accentColor).toBe(0xd9a13b);
     expect(superQuanta.hasTunnelCharge).toBe(true);
     expect(superQuanta.hasPauliAura).toBe(true);
 
@@ -93,7 +93,7 @@ describe('HeroRenderer & computeHeroVisualState', () => {
       1000,
       { reducedEffects: false }
     );
-    expect(betaInverted.envelopeColor).toBe(0xec4899);
+    expect(betaInverted.envelopeColor).toBe(0x7e4e88);
     expect(betaInverted.upsideDown).toBe(-1);
 
     const unfocusedClone = computeHeroVisualState(makeMockHero({ isFocused: false }), 1000, {
@@ -163,7 +163,7 @@ describe('HeroRenderer & computeHeroVisualState', () => {
       timeDilationRemainingRatio: 0.75
     });
     expect(pulsedState.hasPhaseRing).toBe(true);
-    expect(pulsedState.phaseRingColor).toBe(0xff00e5);
+    expect(pulsedState.phaseRingColor).toBe(0x7e4e88);
     expect(pulsedState.phasePulseProgress).toBeGreaterThan(0);
     expect(pulsedState.isTimeDilationActive).toBe(true);
 
