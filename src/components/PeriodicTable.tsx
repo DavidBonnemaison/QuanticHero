@@ -45,34 +45,9 @@ export interface PeriodicTableElementItem {
 export interface PeriodicTableProps {
   elements: PeriodicTableElementItem[];
   locale: Locale;
-  alchemyMode?: boolean;
-  selectedAtomZ?: number | null;
-  rejectedAtomZs?: number[];
   onAtomClick: (id: number, e: React.MouseEvent) => void;
   onAtomSelect: (id: number) => void;
-  onAtomCombine?: (z1: number, z2: number) => void;
-  onAtomTouchStart?: (id: number, e: React.TouchEvent) => void;
-  onAtomTouchEnd?: (e: React.TouchEvent) => void;
   elementRefCallback?: (z: number, el: HTMLDivElement | null) => void;
-}
-
-interface CovalentArcState {
-  sourceZ: number;
-  targetZ: number | null;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
-interface CovalentDragSession {
-  sourceZ: number;
-  startX: number;
-  startY: number;
-  originX: number;
-  originY: number;
-  active: boolean;
-  hoveredZ: number | null;
 }
 
 interface PositionedElement {
@@ -85,7 +60,6 @@ const PERIODS = [1, 2, 3, 4, 5, 6, 7] as const;
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 1.6;
 const ZOOM_STEP = 0.15;
-const DRAG_THRESHOLD_PX = 8;
 const MOBILE_BREAKPOINT_PX = 768;
 
 function getInitialViewMode(): MobileViewMode {
@@ -93,6 +67,19 @@ function getInitialViewMode(): MobileViewMode {
     return 'period';
   }
   return 'table';
+}
+
+function resolveInitialActiveZ(
+  currentLevel: number,
+  maxLevel: number,
+  elements: PeriodicTableElementItem[]
+): number | null {
+  if (elements.length === 0) return null;
+  const targetZ =
+    currentLevel >= 1 && currentLevel <= 118
+      ? currentLevel
+      : Math.min(Math.max(maxLevel || 1, 1), 118);
+  return elements.some((el) => el.id === targetZ) ? targetZ : elements[0].id;
 }
 
 function getElementMechanics(
@@ -138,26 +125,26 @@ function matchesFilter(item: PeriodicTableElementItem, filter: PeriodicFilter): 
 export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   elements,
   locale,
-  alchemyMode = false,
-  selectedAtomZ = null,
-  rejectedAtomZs = [],
   onAtomClick,
   onAtomSelect,
-  onAtomCombine,
-  onAtomTouchStart,
-  onAtomTouchEnd,
   elementRefCallback
 }) => {
   const t = getStrings(locale);
   const pt = t.periodicTable;
 
+  const initialActiveZ = useMemo(() => {
+    const { currentLevel, maxLevel } = useGameStore.getState();
+    return resolveInitialActiveZ(currentLevel, maxLevel, elements);
+  }, [elements]);
+
   const [filter, setFilter] = useState<PeriodicFilter>('all');
   const [viewMode, setViewMode] = useState<MobileViewMode>(getInitialViewMode);
-  const [selectedPeriod, setSelectedPeriod] = useState<number>(1);
+  const [selectedPeriod, setSelectedPeriod] = useState<number>(() =>
+    initialActiveZ !== null ? getPeriodicPosition(initialActiveZ).period : 1
+  );
   const [highlightedPeriod, setHighlightedPeriod] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number>(1);
-  const [previewZ, setPreviewZ] = useState<number | null>(elements[0]?.id ?? null);
-  const [covalentArc, setCovalentArc] = useState<CovalentArcState | null>(null);
+  const [previewZ, setPreviewZ] = useState<number | null>(initialActiveZ);
   const [previewLevelData, setPreviewLevelData] = useState<LevelData | null>(null);
   const scores = useGameStore((state) => state.scores);
   const reducedEffects = useGameStore((state) => state.reducedEffects);
@@ -184,23 +171,17 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
 
   const tileRefs = useRef<Map<number, HTMLDivElement | null>>(new Map());
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const periodStripRef = useRef<HTMLDivElement | null>(null);
+  const initialPeriodRef = useRef<number>(selectedPeriod);
   const dragPanRef = useRef<{ startX: number; scrollLeft: number } | null>(null);
-  const covalentDragRef = useRef<CovalentDragSession | null>(null);
   const suppressNextClickRef = useRef<boolean>(false);
-  const onAtomCombineRef = useRef(onAtomCombine);
-  onAtomCombineRef.current = onAtomCombine;
 
-  const unlockedZSet = useMemo(() => {
-    const set = new Set<number>();
-    for (const el of elements) {
-      if (!el.disabled) set.add(el.id);
-    }
-    return set;
-  }, [elements]);
-  const unlockedZSetRef = useRef(unlockedZSet);
-  unlockedZSetRef.current = unlockedZSet;
-
-  const rejectedSet = useMemo(() => new Set<number>(rejectedAtomZs), [rejectedAtomZs]);
+  useEffect(() => {
+    const p = initialPeriodRef.current;
+    if (p <= 1) return;
+    const chip = periodStripRef.current?.querySelector<HTMLElement>(`[data-period-chip="${p}"]`);
+    chip?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+  }, []);
 
   const positionedElements = useMemo<PositionedElement[]>(
     () =>
@@ -334,11 +315,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const handleTileKeyDown = (z: number, e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (alchemyMode || e.shiftKey) {
-        onAtomClick(z, e as unknown as React.MouseEvent);
-      } else {
-        onAtomSelect(z);
-      }
+      onAtomSelect(z);
       return;
     }
     if (
@@ -395,157 +372,27 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     dragPanRef.current = null;
   };
 
-  const findUnlockedTargetZ = useCallback(
-    (clientX: number, clientY: number, eventTarget: EventTarget | null, sourceZ: number) => {
-      const unlocked = unlockedZSetRef.current;
-
-      // 1. Check exact tile bounding rects first (real browser layout)
-      for (const [z, node] of tileRefs.current.entries()) {
-        if (!node || z === sourceZ || !unlocked.has(z)) continue;
-        const rect = node.getBoundingClientRect();
-        if (rect.width <= 0 || rect.height <= 0) continue;
-        if (
-          clientX >= rect.left &&
-          clientX <= rect.right &&
-          clientY >= rect.top &&
-          clientY <= rect.bottom
-        ) {
-          return z;
-        }
-      }
-
-      // 2. Fallback to document.elementFromPoint
-      if (typeof document !== 'undefined' && typeof document.elementFromPoint === 'function') {
-        const hit = document.elementFromPoint(clientX, clientY);
-        const tileEl = hit?.closest?.('[data-z]') as HTMLElement | null;
-        if (tileEl) {
-          const z = Number(tileEl.getAttribute('data-z'));
-          if (!Number.isNaN(z) && z !== sourceZ && unlocked.has(z)) {
-            return z;
-          }
-        }
-      }
-
-      // 3. Fallback to event.target (for jsdom synthetic pointer events)
-      const targetEl = (eventTarget as HTMLElement | null)?.closest?.(
-        '[data-z]'
-      ) as HTMLElement | null;
-      if (targetEl) {
-        const z = Number(targetEl.getAttribute('data-z'));
-        if (!Number.isNaN(z) && z !== sourceZ && unlocked.has(z)) {
-          return z;
-        }
-      }
-
-      return null;
-    },
-    []
-  );
-
-  const cleanupDragListenersRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      cleanupDragListenersRef.current?.();
-    };
-  }, []);
-
-  const handleTilePointerDown = (
-    item: PeriodicTableElementItem,
-    e: React.PointerEvent<HTMLDivElement>
-  ) => {
-    if (item.disabled) return;
-    if (e.pointerType === 'touch') return;
-    if (e.button !== undefined && e.button !== 0) return;
-
-    const node = tileRefs.current.get(item.id);
-    const rect = node?.getBoundingClientRect();
-    const originX = rect && rect.width > 0 ? rect.left + rect.width / 2 : e.clientX;
-    const originY = rect && rect.height > 0 ? rect.top + rect.height / 2 : e.clientY;
-
-    covalentDragRef.current = {
-      sourceZ: item.id,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX,
-      originY,
-      active: false,
-      hoveredZ: null
-    };
-
-    const handleWindowPointerMove = (moveEvent: PointerEvent) => {
-      const drag = covalentDragRef.current;
-      if (!drag) return;
-      const dist = Math.hypot(moveEvent.clientX - drag.startX, moveEvent.clientY - drag.startY);
-      if (!drag.active && dist > DRAG_THRESHOLD_PX) {
-        drag.active = true;
-      }
-      if (!drag.active) return;
-
-      const hoveredZ = findUnlockedTargetZ(
-        moveEvent.clientX,
-        moveEvent.clientY,
-        moveEvent.target,
-        drag.sourceZ
-      );
-      drag.hoveredZ = hoveredZ;
-
-      let endX = moveEvent.clientX;
-      let endY = moveEvent.clientY;
-      if (hoveredZ !== null) {
-        const targetNode = tileRefs.current.get(hoveredZ);
-        const targetRect = targetNode?.getBoundingClientRect();
-        if (targetRect && targetRect.width > 0 && targetRect.height > 0) {
-          endX = targetRect.left + targetRect.width / 2;
-          endY = targetRect.top + targetRect.height / 2;
-        }
-      }
-
-      setCovalentArc({
-        sourceZ: drag.sourceZ,
-        targetZ: hoveredZ,
-        x1: drag.originX,
-        y1: drag.originY,
-        x2: endX,
-        y2: endY
-      });
-    };
-
-    const finishDrag = (upEvent?: PointerEvent) => {
-      const drag = covalentDragRef.current;
-      covalentDragRef.current = null;
-      cleanupDragListenersRef.current?.();
-      cleanupDragListenersRef.current = null;
-      setCovalentArc(null);
-
-      if (drag?.active && upEvent) {
-        suppressNextClickRef.current = true;
-        setTimeout(() => {
-          suppressNextClickRef.current = false;
-        }, 0);
-
-        const dropZ =
-          findUnlockedTargetZ(upEvent.clientX, upEvent.clientY, upEvent.target, drag.sourceZ) ??
-          drag.hoveredZ;
-        if (dropZ !== null && dropZ !== drag.sourceZ) {
-          onAtomCombineRef.current?.(drag.sourceZ, dropZ);
-        }
-      }
-    };
-
-    const handleWindowPointerUp = (upEvent: PointerEvent) => finishDrag(upEvent);
-    const handleWindowPointerCancel = () => finishDrag();
-
-    cleanupDragListenersRef.current?.();
-    window.addEventListener('pointermove', handleWindowPointerMove);
-    window.addEventListener('pointerup', handleWindowPointerUp);
-    window.addEventListener('pointercancel', handleWindowPointerCancel);
-    cleanupDragListenersRef.current = () => {
-      window.removeEventListener('pointermove', handleWindowPointerMove);
-      window.removeEventListener('pointerup', handleWindowPointerUp);
-      window.removeEventListener('pointercancel', handleWindowPointerCancel);
-    };
+  const recordTileTransitionOrigin = (id: number, el?: Element | null) => {
+    const target = el ?? tileRefs.current.get(id);
+    if (
+      !target ||
+      typeof window === 'undefined' ||
+      typeof target.getBoundingClientRect !== 'function'
+    ) {
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const vw = Math.max(1, window.innerWidth);
+    const vh = Math.max(1, window.innerHeight);
+    useGameStore.getState().setTransitionOrigin({
+      nx: Math.max(0, Math.min(1, (rect.left + rect.width * 0.5) / vw)),
+      ny: Math.max(0, Math.min(1, (rect.top + rect.height * 0.5) / vh))
+    });
   };
+
+  const isCompactTapMode =
+    viewMode === 'period' ||
+    (typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX);
 
   const handleTileClick = (id: number, e: React.MouseEvent) => {
     if (suppressNextClickRef.current) {
@@ -555,6 +402,13 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     }
     soundManager.playElementSpectroNote(id);
     hapticFeedback.triggerUiTap();
+
+    if (isCompactTapMode && previewZ !== id) {
+      setPreviewZ(id);
+      return;
+    }
+
+    recordTileTransitionOrigin(id, e.currentTarget);
     onAtomClick(id, e);
   };
 
@@ -660,7 +514,11 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
       </div>
 
       {/* Period Progress Strip (P1..P7) with Star Counter per Period */}
-      <div className={styles.periodProgressStrip} data-testid="period-progress-strip">
+      <div
+        ref={periodStripRef}
+        className={styles.periodProgressStrip}
+        data-testid="period-progress-strip"
+      >
         {PERIODS.map((p) => {
           const stats = periodStats.get(p) ?? {
             total: 0,
@@ -713,14 +571,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
             <div className={styles.periodCardsGrid}>
               {periodViewElements.map(({ item, pos }) => {
                 const medalInfo = getMedalDisplayInfo(item.medal, locale);
-                const isSelectedAlchemy =
-                  selectedAtomZ === item.id || covalentArc?.sourceZ === item.id;
-                const isDragTarget = covalentArc?.targetZ === item.id;
-                const isAlchemyCandidate =
-                  !item.disabled &&
-                  ((alchemyMode && selectedAtomZ !== null && selectedAtomZ !== item.id) ||
-                    (covalentArc !== null && covalentArc.sourceZ !== item.id));
-                const isRejected = rejectedSet.has(item.id);
                 return (
                   <div
                     key={`${item.id}-${item.symbol}`}
@@ -734,27 +584,18 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-grid-col={pos.gridColumn}
                     data-noble={item.isNobleGas ? 'true' : undefined}
                     data-signature={item.isSignature ? 'true' : undefined}
-                    data-alchemy-candidate={isAlchemyCandidate ? 'true' : undefined}
-                    data-alchemy-rejected={isRejected ? 'true' : undefined}
-                    data-drag-target={isDragTarget ? 'true' : undefined}
                     role="button"
                     tabIndex={item.disabled ? -1 : 0}
                     className={`${styles.periodCard} ${getMedalClass(item.medal)} ${
-                      item.disabled ? styles.menuItemDisabled : ''
-                    } ${isSelectedAlchemy ? styles.menuItemSelectedAlchemy : ''} ${
-                      isAlchemyCandidate ? styles.alchemyPartnerCandidate : ''
-                    } ${isDragTarget ? styles.elementTileDragTarget : ''} ${
-                      isRejected ? styles.elementTileRejectBounce : ''
-                    }`}
-                    onPointerDown={(e) => handleTilePointerDown(item, e)}
+                      previewZ === item.id ? styles.periodCardSelected : ''
+                    } ${item.disabled ? styles.menuItemDisabled : ''}`}
                     onClick={(e) => handleTileClick(item.id, e)}
-                    onMouseEnter={() => setPreviewZ(item.id)}
-                    onFocus={() => setPreviewZ(item.id)}
-                    onTouchStart={(e) => {
-                      setPreviewZ(item.id);
-                      onAtomTouchStart?.(item.id, e);
+                    onMouseEnter={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
                     }}
-                    onTouchEnd={(e) => onAtomTouchEnd?.(e)}
+                    onFocus={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
+                    }}
                     onKeyDown={(e) => handleTileKeyDown(item.id, e)}
                   >
                     <div
@@ -887,14 +728,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
               {/* All 118 Periodic Table Tiles placed at exact IUPAC gridRow / gridColumn */}
               {positionedElements.map(({ item, pos }) => {
                 const medalInfo = getMedalDisplayInfo(item.medal, locale);
-                const isSelectedAlchemy =
-                  selectedAtomZ === item.id || covalentArc?.sourceZ === item.id;
-                const isDragTarget = covalentArc?.targetZ === item.id;
-                const isAlchemyCandidate =
-                  !item.disabled &&
-                  ((alchemyMode && selectedAtomZ !== null && selectedAtomZ !== item.id) ||
-                    (covalentArc !== null && covalentArc.sourceZ !== item.id));
-                const isRejected = rejectedSet.has(item.id);
                 const isMatch = matchesFilter(item, filter);
                 const isPeriodHighlighted = highlightedPeriod === pos.period;
                 const isPreviewed = previewEntry?.item.id === item.id;
@@ -913,9 +746,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-noble={item.isNobleGas ? 'true' : undefined}
                     data-signature={item.isSignature ? 'true' : undefined}
                     data-filtered-out={!isMatch ? 'true' : undefined}
-                    data-alchemy-candidate={isAlchemyCandidate ? 'true' : undefined}
-                    data-alchemy-rejected={isRejected ? 'true' : undefined}
-                    data-drag-target={isDragTarget ? 'true' : undefined}
                     role="button"
                     tabIndex={item.disabled ? -1 : 0}
                     style={{
@@ -928,23 +758,17 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     className={`${styles.elementTile} ${getMedalClass(item.medal)} ${
                       item.isNobleGas ? styles.nobleGasTile : ''
                     } ${item.disabled ? styles.menuItemDisabled : ''} ${
-                      isSelectedAlchemy ? styles.menuItemSelectedAlchemy : ''
-                    } ${isAlchemyCandidate ? styles.alchemyPartnerCandidate : ''} ${
-                      isDragTarget ? styles.elementTileDragTarget : ''
-                    } ${isRejected ? styles.elementTileRejectBounce : ''} ${
                       !isMatch ? styles.elementTileFilteredOut : ''
                     } ${isPeriodHighlighted ? styles.elementTilePeriodHighlight : ''} ${
                       isPreviewed ? styles.elementTilePreviewed : ''
                     }`}
-                    onPointerDown={(e) => handleTilePointerDown(item, e)}
                     onClick={(e) => handleTileClick(item.id, e)}
-                    onMouseEnter={() => setPreviewZ(item.id)}
-                    onFocus={() => setPreviewZ(item.id)}
-                    onTouchStart={(e) => {
-                      setPreviewZ(item.id);
-                      onAtomTouchStart?.(item.id, e);
+                    onMouseEnter={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
                     }}
-                    onTouchEnd={(e) => onAtomTouchEnd?.(e)}
+                    onFocus={() => {
+                      if (!isCompactTapMode) setPreviewZ(item.id);
+                    }}
                     onKeyDown={(e) => handleTileKeyDown(item.id, e)}
                   >
                     <span className={styles.tileZ}>{item.id}</span>
@@ -1003,59 +827,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
             </div>
           </div>
         </div>
-      )}
-
-      {/* Covalent Bond SVG Arc Overlay during Desktop Drag-and-Drop */}
-      {covalentArc && (
-        <svg
-          className={styles.covalentArcOverlay}
-          data-testid="covalent-arc-overlay"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient id="covalent-arc-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="50%" stopColor="#c084fc" />
-              <stop offset="100%" stopColor="#f472b6" />
-            </linearGradient>
-          </defs>
-          {(() => {
-            const { x1, y1, x2, y2 } = covalentArc;
-            const mx = (x1 + x2) / 2;
-            const my = (y1 + y2) / 2;
-            const dx = x2 - x1;
-            const dy = y2 - y1;
-            const dist = Math.hypot(dx, dy);
-            const curveOffset = Math.min(72, Math.max(18, dist * 0.22));
-            const cx = mx;
-            const cy = my - curveOffset;
-            const d = `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
-            return (
-              <>
-                <path d={d} className={styles.covalentArcGlow} />
-                <path d={d} className={styles.covalentArcCore} data-testid="covalent-arc-path" />
-                <circle cx={x1} cy={y1} r={12} fill="rgba(56, 189, 248, 0.28)" />
-                <circle cx={x1} cy={y1} r={5} fill="#38bdf8" />
-                <circle
-                  cx={x2}
-                  cy={y2}
-                  r={covalentArc.targetZ !== null ? 16 : 10}
-                  fill={
-                    covalentArc.targetZ !== null
-                      ? 'rgba(244, 114, 182, 0.35)'
-                      : 'rgba(192, 132, 252, 0.28)'
-                  }
-                />
-                <circle
-                  cx={x2}
-                  cy={y2}
-                  r={covalentArc.targetZ !== null ? 6 : 4}
-                  fill={covalentArc.targetZ !== null ? '#f472b6' : '#e879f9'}
-                />
-              </>
-            );
-          })()}
-        </svg>
       )}
 
       {/* Element Preview Panel */}
@@ -1188,6 +959,20 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
             </div>
           </div>
 
+          <button
+            type="button"
+            className={styles.previewActionButton}
+            disabled={previewEntry.item.disabled}
+            onClick={() => {
+              soundManager.playElementSpectroNote(previewEntry.item.id);
+              hapticFeedback.triggerUiTap();
+              recordTileTransitionOrigin(previewEntry.item.id);
+              onAtomSelect(previewEntry.item.id);
+            }}
+          >
+            {previewEntry.item.disabled ? pt.preview.locked : pt.preview.play}
+          </button>
+
           {previewEntry.item.cleared && previewGhostTrajectory && previewLevelData && (
             <TrajectoryPreview
               level={previewLevelData}
@@ -1196,15 +981,6 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
               compact
             />
           )}
-
-          <button
-            type="button"
-            className={styles.previewActionButton}
-            disabled={previewEntry.item.disabled}
-            onClick={() => onAtomSelect(previewEntry.item.id)}
-          >
-            {previewEntry.item.disabled ? pt.preview.locked : pt.preview.play}
-          </button>
         </section>
       )}
     </div>

@@ -15,6 +15,10 @@ export default defineConfig({
       {
         find: /^react-router-redux$/,
         replacement: path.resolve(import.meta.dirname, 'src/shims/react-router-redux.js')
+      },
+      {
+        find: /^virtual:pwa-register$/,
+        replacement: path.resolve(import.meta.dirname, 'tests/mocks/virtual-pwa-register.ts')
       }
     ]
   },

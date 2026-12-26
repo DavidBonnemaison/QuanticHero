@@ -23,6 +23,15 @@ export interface GameEventPayloads {
   'hero:dive': { x: number; y: number };
   'hero:wavedash': { x: number; y: number };
   'hero:focus_switch': { fromId: number; toId: number };
+  'hero:near_miss': {
+    hazardId: string;
+    distPx: number;
+    extreme: boolean;
+    x: number;
+    y: number;
+    dirX: number;
+    dirY: number;
+  };
   'bgm:beat': {
     step: number;
     bpm: number;

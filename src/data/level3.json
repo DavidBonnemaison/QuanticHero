@@ -11,12 +11,15 @@
   "archetype": "neon_chimney",
   "discoveryBox": {
     "enabled": true,
-    "mechanic": "Neon Wall Chimney",
-    "hintSteps": ["Jump into a neon wall to auto-kick", "Zig-zag up both chimneys to the summit"]
+    "mechanic": "Wall-Kick Chimney",
+    "hintSteps": [
+      "Jump into a vertical slate wall to auto-kick",
+      "Zig-zag up both chimneys to the summit"
+    ]
   },
   "explanations": [
-    "Ki — Step into the glowing vertical chimney and let neon wall-kicks launch you skyward.",
-    "Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!"
+    "Ki — Step into the vertical slate chimney and let wall-kicks launch you skyward.",
+    "Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft."
   ],
   "player": {
     "position": {

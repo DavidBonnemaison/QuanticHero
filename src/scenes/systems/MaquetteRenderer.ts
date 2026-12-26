@@ -685,6 +685,11 @@ export function computeWallKickInlayRects(
   return rects;
 }
 
+export const ADJ_TOP = 1;
+export const ADJ_RIGHT = 2;
+export const ADJ_BOTTOM = 4;
+export const ADJ_LEFT = 8;
+
 export interface ExtrudedBlockOptions {
   x: number;
   y: number;
@@ -702,6 +707,7 @@ export interface ExtrudedBlockOptions {
   depthPx?: number;
   castShadow?: boolean;
   chemicalFamily?: ChemicalFamily;
+  adjacencyMask?: number;
 }
 
 export interface CachedBlockTexture {
@@ -790,6 +796,11 @@ export function createExtrudedBlockTexture(
   const frontNorm = numberToHex(hexToNumber(opts.frontHex));
   const sides = opts.wallKickSides ?? 'both';
   const matter = opts.matterState ?? 'solid';
+  const adjMask = (opts.adjacencyMask ?? 0) & 0x0f;
+  const joinTop = (adjMask & ADJ_TOP) !== 0;
+  const joinRight = (adjMask & ADJ_RIGHT) !== 0;
+  const joinBottom = (adjMask & ADJ_BOTTOM) !== 0;
+  const joinLeft = (adjMask & ADJ_LEFT) !== 0;
   const padLeft = BLOCK_SHADOW_PAD.left;
   const padTop = BLOCK_SHADOW_PAD.top;
   const logicalWidth = w + ext + padLeft + BLOCK_SHADOW_PAD.right;
@@ -808,7 +819,8 @@ export function createExtrudedBlockTexture(
     opts.hasDecay ? 'decay' : 'nodecay',
     opts.isGate ? 'gate' : 'plat',
     opts.castShadow === false ? 'noshad' : 'shad',
-    opts.chemicalFamily ?? 'std'
+    opts.chemicalFamily ?? 'std',
+    `adj_${adjMask}`
   ].join('_');
 
   const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
@@ -843,21 +855,25 @@ export function createExtrudedBlockTexture(
 
   // 2. Right & bottom 2.5D mitered extrusions (strictly >= 16% L, zero black)
   if (ext > 0) {
-    ctx.fillStyle = palette.rightExtrudeHex;
-    fillPathPoly(ctx, [
-      [x0 + w, y0],
-      [x0 + w + ext, y0 + ext],
-      [x0 + w + ext, y0 + h + ext],
-      [x0 + w, y0 + h]
-    ]);
+    if (!joinRight) {
+      ctx.fillStyle = palette.rightExtrudeHex;
+      fillPathPoly(ctx, [
+        [x0 + w, y0],
+        [x0 + w + ext, y0 + ext],
+        [x0 + w + ext, y0 + h + ext],
+        [x0 + w, y0 + h]
+      ]);
+    }
 
-    ctx.fillStyle = palette.bottomExtrudeHex;
-    fillPathPoly(ctx, [
-      [x0, y0 + h],
-      [x0 + w, y0 + h],
-      [x0 + w + ext, y0 + h + ext],
-      [x0 + ext, y0 + h + ext]
-    ]);
+    if (!joinBottom) {
+      ctx.fillStyle = palette.bottomExtrudeHex;
+      fillPathPoly(ctx, [
+        [x0, y0 + h],
+        [x0 + w, y0 + h],
+        [x0 + w + ext, y0 + h + ext],
+        [x0 + ext, y0 + h + ext]
+      ]);
+    }
 
     if (
       typeof ctx.beginPath === 'function' &&
@@ -866,17 +882,20 @@ export function createExtrudedBlockTexture(
     ) {
       ctx.save?.();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.beginPath();
-      ctx.moveTo(x0 + w, y0);
-      ctx.lineTo(x0 + w + ext, y0 + ext);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-      ctx.beginPath();
-      ctx.moveTo(x0 + w, y0 + h);
-      ctx.lineTo(x0 + w + ext, y0 + h + ext);
-      ctx.stroke();
+      if (!joinRight && !joinTop) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(x0 + w, y0);
+        ctx.lineTo(x0 + w + ext, y0 + ext);
+        ctx.stroke();
+      }
+      if (!joinRight && !joinBottom) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.beginPath();
+        ctx.moveTo(x0 + w, y0 + h);
+        ctx.lineTo(x0 + w + ext, y0 + h + ext);
+        ctx.stroke();
+      }
       ctx.restore?.();
     }
   }
@@ -900,17 +919,43 @@ export function createExtrudedBlockTexture(
     applyPaperGrain(ctx, x0, y0, w, h, 0.24);
   }
 
-  // 4. Softened top-left chamfer (2-3 px) + 1 px delicate upper-left bevel highlight
+  // 4. Softened top-left chamfer (suppressed on joined faces) + 1 px bevel highlight
   ctx.save?.();
-  ctx.globalAlpha = 0.94;
-  ctx.fillStyle = palette.chamferHex;
-  ctx.fillRect(x0, y0, w, chamfer);
-  ctx.fillRect(x0, y0, chamfer, h);
-  ctx.globalAlpha = 0.24;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(x0, y0, w, 1);
-  ctx.fillRect(x0, y0, 1, h);
+  if (!joinTop) {
+    ctx.globalAlpha = 0.94;
+    ctx.fillStyle = palette.chamferHex;
+    ctx.fillRect(x0, y0, w, chamfer);
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x0, y0, w, 1);
+  }
+  if (!joinLeft) {
+    ctx.globalAlpha = 0.94;
+    ctx.fillStyle = palette.chamferHex;
+    ctx.fillRect(x0, y0, chamfer, h);
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x0, y0, 1, h);
+  }
   ctx.restore?.();
+
+  // 4b. Architectural 1px engraved joints & subtle inner corner AO where contiguous blocks meet
+  if (adjMask !== 0) {
+    ctx.save?.();
+    ctx.fillStyle = 'rgba(38, 42, 54, 0.22)';
+    if (joinTop) ctx.fillRect(x0, y0, w, 1);
+    if (joinRight) ctx.fillRect(x0 + w - 1, y0, 1, h);
+    if (joinBottom) ctx.fillRect(x0, y0 + h - 1, w, 1);
+    if (joinLeft) ctx.fillRect(x0, y0, 1, h);
+
+    // Inner ambient occlusion at perpendicular corners
+    ctx.fillStyle = 'rgba(38, 42, 54, 0.12)';
+    if (joinTop) ctx.fillRect(x0, y0 + 1, w, Math.min(3, h * 0.2));
+    if (joinLeft) ctx.fillRect(x0 + 1, y0, Math.min(3, w * 0.12), h);
+    if (joinBottom) ctx.fillRect(x0, y0 + h - Math.min(3, h * 0.2), w, Math.min(2, h * 0.15));
+    if (joinRight) ctx.fillRect(x0 + w - Math.min(3, w * 0.12), y0, Math.min(2, w * 0.1), h);
+    ctx.restore?.();
+  }
 
   // 5. Matter & functional inlays
   if (matter === 'plasma') {
@@ -1231,7 +1276,8 @@ export function createCrackedBlockTexture(
   width: number,
   height: number,
   frontHex: string | number = '#D9D4C8',
-  castShadow = true
+  castShadow = true,
+  chemicalFamily?: ChemicalFamily
 ): CachedBlockTexture | null {
   const w = Math.max(12, Math.round(width));
   const h = Math.max(8, Math.round(height));
@@ -1243,7 +1289,7 @@ export function createCrackedBlockTexture(
   const padBottom = castShadow ? BLOCK_SHADOW_PAD.bottom : 6;
   const logicalWidth = w + ext + padLeft + padRight;
   const logicalHeight = h + ext + padTop + padBottom;
-  const key = `maq_crack_${w}_${h}_${frontNorm}_${castShadow ? 'shad' : 'noshad'}`;
+  const key = `maq_crack_${w}_${h}_${frontNorm}_${castShadow ? 'shad' : 'noshad'}_${chemicalFamily ?? 'std'}`;
 
   const created = getOrCreateCanvasContext(scene, key, logicalWidth, logicalHeight);
   if (!created) return null;
@@ -1309,6 +1355,11 @@ export function createCrackedBlockTexture(
       ctx.fillStyle = palette.faceMidHex;
     }
     ctx.fillRect(tx, y0, tileWidth, h);
+    if (chemicalFamily) {
+      applyChemicalFamilyTexture(ctx, tx, y0, tileWidth, h, chemicalFamily);
+    } else {
+      applyPaperGrain(ctx, tx, y0, tileWidth, h, 0.24);
+    }
     ctx.fillStyle = palette.chamferHex;
     ctx.fillRect(tx, y0, tileWidth, 2);
     ctx.fillRect(tx, y0, 2, h);
@@ -1447,10 +1498,10 @@ export function drawExtrudedBlock(
   const bx = opts.x - 3 * e;
   const by = opts.y - 4 * e;
   const ext = (opts.depthPx ?? 9) * e;
-  const isPlasma = opts.matterState === 'plasma';
-  const bevel = deriveBevelColors(opts.frontHex);
-  const rightColor = isPlasma ? 0xc28d28 : bevel.rightExtrude;
-  const bottomColor = isPlasma ? BUMPER_SHADOW : bevel.bottomExtrude;
+  const palette = getEffectiveBlockColors(opts.frontHex, opts.matterState);
+  const bevel = palette.bevel;
+  const rightColor = bevel.rightExtrude;
+  const bottomColor = bevel.bottomExtrude;
 
   // 1. Soft offset drop shadow (+6/+8 px scaled by extrude)
   if (opts.castShadow !== false && e > 0.01) {

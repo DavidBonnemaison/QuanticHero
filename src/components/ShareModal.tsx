@@ -1,17 +1,21 @@
 import QRCode from 'qrcode';
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { getLevelMetadata } from '../data/levels';
+import { soundManager } from '../audio/SoundManager';
+import { getCachedLevel, getLevelMetadata, loadLevel } from '../data/levels';
 import { getStrings } from '../i18n/strings';
 import { useGameStore } from '../store';
+import { hapticFeedback } from '../tools/HapticFeedback';
 import {
   DEFAULT_CHALLENGER_NAME,
   encodeDuelToUrl,
   formatDuelSeconds,
   sanitizeChallengerName
 } from '../tools/levelCodec';
-import type { DuelChallenge } from '../types';
+import { useReducedMotion } from '../tools/useReducedMotion';
+import type { DuelChallenge, LevelData } from '../types';
 import styles from './ShareModal.module.css';
+import TrajectoryPreview from './TrajectoryPreview';
 
 export interface ShareModalProps {
   isOpen: boolean;
@@ -29,11 +33,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   onPlay
 }) => {
   const locale = useGameStore((state) => state.locale ?? 'en');
+  const reducedEffects = useReducedMotion();
   const t = getStrings(locale);
 
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [copied, setCopied] = useState<boolean>(false);
   const [shareUrl, setShareUrl] = useState<string>('');
+  const [previewLevel, setPreviewLevel] = useState<LevelData | null>(null);
   const [challengerName, setChallengerName] = useState<string>(
     duel?.challengerName || DEFAULT_CHALLENGER_NAME
   );
@@ -42,6 +48,32 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     if (isOpen && duel) {
       setChallengerName(duel.challengerName || DEFAULT_CHALLENGER_NAME);
     }
+  }, [isOpen, duel]);
+
+  useEffect(() => {
+    if (!isOpen || !duel || !duel.ghostTrajectory) {
+      setPreviewLevel(null);
+      return;
+    }
+    if (duel.kind === 'custom') {
+      setPreviewLevel(duel.level);
+      return;
+    }
+    if (duel.kind === 'campaign') {
+      const cached = getCachedLevel(duel.levelId);
+      if (cached) {
+        setPreviewLevel(cached);
+        return;
+      }
+      let cancelled = false;
+      void loadLevel(duel.levelId).then((lvl) => {
+        if (!cancelled) setPreviewLevel(lvl ?? null);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
+    setPreviewLevel(null);
   }, [isOpen, duel]);
 
   useEffect(() => {
@@ -87,6 +119,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        soundManager.playUiClick('back');
         onClose();
       }
     };
@@ -101,7 +134,15 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
+  const handleClose = () => {
+    soundManager.playUiClick('back');
+    hapticFeedback.triggerUiTap();
+    onClose();
+  };
+
   const handleCopy = async () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
@@ -118,43 +159,48 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
     } catch {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
+      setCopied(false);
     }
   };
 
   const handleNativeShare = async () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     if (!canNativeShare) {
       await handleCopy();
       return;
     }
     try {
       const sanitizedTag = sanitizeChallengerName(challengerName);
-      const title = isRevenge ? 'Quantum Hero — Revenge Duel!' : 'Quantum Hero — Ghost Tennis Duel';
-      const text = `Beat ${sanitizedTag}'s ${formatDuelSeconds(duel.challengerTimeMs)} ghost run in Quantum Hero!`;
+      const title = isRevenge ? t.duel.shareTitleRevenge : t.duel.shareTitleDuel;
+      const text = t.duel.shareText(sanitizedTag, formatDuelSeconds(duel.challengerTimeMs));
       await navigator.share({ title, text, url: shareUrl });
     } catch {
       // User cancelled share sheet or share failed
     }
   };
 
+  const handlePlay = () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
+    onPlay?.();
+  };
+
   const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.target === e.currentTarget) {
-      onClose();
+      handleClose();
     }
   };
 
   const duelBadgeText = (() => {
     if (duel.kind === 'campaign') {
       const meta = getLevelMetadata(duel.levelId);
-      return meta
-        ? `[ ${meta.symbol} ${meta.atom} (#${duel.levelId}) ]`
-        : `[ ATOM #${duel.levelId} ]`;
+      return meta ? `${meta.symbol} ${meta.atom} (#${duel.levelId})` : `Z=${duel.levelId}`;
     }
     if (duel.kind === 'daily') {
-      return `[ DAILY ISOTOPE ${duel.dateKey} ]`;
+      return t.duel.dailyBadge(duel.dateKey);
     }
-    return `[ ${duel.level.symbol || '?'} ${duel.level.atom || 'Quantum Lab'} ]`;
+    return `${duel.level.symbol || '?'} ${duel.level.atom || 'Quantum Lab'}`;
   })();
 
   return (
@@ -169,7 +215,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         aria-modal="true"
         aria-labelledby="share-modal-title"
       >
-        <button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close">
+        <button
+          type="button"
+          className={styles.closeButton}
+          onClick={handleClose}
+          aria-label={t.duel.closeAria}
+        >
           ✕
         </button>
 
@@ -189,6 +240,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           {duel.ghostTrajectory && (
             <div className={styles.ghostBadge}>
               {t.duel.ghostIncluded.replace(/^★\s+/, '★\u00A0').replace(/\s+★$/, '\u00A0★')}
+            </div>
+          )}
+          {duel.ghostTrajectory && previewLevel && (
+            <div className={styles.previewWrap}>
+              <TrajectoryPreview
+                level={previewLevel}
+                ghostTrajectory={duel.ghostTrajectory}
+                reducedEffects={reducedEffects}
+                compact
+              />
             </div>
           )}
           <div className={styles.duelTagRow}>
@@ -218,10 +279,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 data-testid="qr-code-image"
               />
             ) : (
-              <div className={styles.qrLoading}>GENERATING QR CODE...</div>
+              <div className={styles.qrLoading}>{t.duel.qrGenerating}</div>
             )}
           </div>
-          <div className={styles.qrHint}>[ SCAN WITH A SMARTPHONE CAMERA ]</div>
+          <div className={styles.qrHint}>{t.duel.qrHint}</div>
         </div>
 
         <div className={styles.urlSection}>
@@ -231,7 +292,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               readOnly
               value={shareUrl}
               className={styles.urlInput}
-              aria-label="Duel URL"
+              aria-label={t.duel.duelUrlAria}
               onFocus={(e) => e.target.select()}
             />
             <button type="button" className={styles.copyButton} onClick={handleCopy}>
@@ -249,9 +310,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <button
             type="button"
             className={`${styles.actionButton} ${styles.cancelButton}`}
-            onClick={onClose}
+            onClick={handleClose}
           >
-            CLOSE
+            {t.duel.closeLabel}
           </button>
           {canNativeShare && (
             <button
@@ -266,9 +327,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             <button
               type="button"
               className={`${styles.actionButton} ${styles.playButton}`}
-              onClick={onPlay}
+              onClick={handlePlay}
             >
-              PLAY CHALLENGE ▶
+              {t.duel.playChallenge}
             </button>
           )}
         </div>

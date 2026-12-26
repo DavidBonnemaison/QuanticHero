@@ -14,6 +14,19 @@ export function createMaterialRng(seed: number): () => number {
   };
 }
 
+/**
+ * Deterministic 32-bit FNV-1a hash for chemical-family seed isolation
+ * (avoids length collisions such as `noble_gas` vs `metalloid`).
+ */
+export function hashMaterialFamily(family: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < family.length; i++) {
+    hash ^= family.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
 export const PAPER_GRAIN_TILE_SIZE = 128;
 
 export interface FamilySurfaceDescriptor {
@@ -181,7 +194,9 @@ export function applyChemicalFamilyTexture(
   const desc = FAMILY_SURFACE_DESCRIPTORS[family];
   if (!desc) return;
 
-  const rng = createMaterialRng(family.length * 997 + Math.round(w) * 31 + Math.round(h) * 17);
+  const rng = createMaterialRng(
+    hashMaterialFamily(family) + Math.round(w) * 31 + Math.round(h) * 17
+  );
 
   ctx.save?.();
   if (typeof ctx.beginPath === 'function' && typeof ctx.rect === 'function') {

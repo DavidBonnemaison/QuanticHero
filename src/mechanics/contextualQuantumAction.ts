@@ -22,20 +22,20 @@ export const QUANTUM_ACTION_GLYPHS: Record<ContextualQuantumAction, string> = {
   none: ''
 };
 
+export interface ResolvedQuantumActions {
+  primary: ContextualQuantumAction;
+  secondary: ContextualQuantumAction | null;
+}
+
 /**
- * Pure resolver for the unified 1-button contextual quantum action (Spec-01 §3.1).
- * Priority order:
- * 1. `levelData.timeLoop` present -> `'rewind'` (`⟲`)
- * 2. `hasWavefunctionMechanics()` -> `'observe'` (`◉`)
- * 3. `hasCondenseAbility` -> `'condense'` (`◈`)
- * 4. `(heroes.length > 1 && !isEntangled)` or `isSuperQuanta` -> `'clone_switch'` (`⇄`)
- * 5. Otherwise -> `'none'` (button hidden)
+ * Resolves both the primary contextual quantum action and a discreet secondary
+ * satellite action ONLY when two distinct mechanics genuinely coexist in the chamber.
  */
-export function resolveContextualQuantumAction(
-  ctx: QuantumActionContextInput
-): ContextualQuantumAction {
+export function resolveQuantumActions(ctx: QuantumActionContextInput): ResolvedQuantumActions {
+  const candidates: ContextualQuantumAction[] = [];
+
   if (ctx.levelData?.timeLoop) {
-    return 'rewind';
+    candidates.push('rewind');
   }
 
   const hasWavefunction =
@@ -48,11 +48,11 @@ export function resolveContextualQuantumAction(
             (ctx.levelData?.observerBeams && ctx.levelData.observerBeams.length > 0)
         );
   if (hasWavefunction) {
-    return 'observe';
+    candidates.push('observe');
   }
 
   if (ctx.hasCondenseAbility) {
-    return 'condense';
+    candidates.push('condense');
   }
 
   const heroCount = ctx.heroes?.length ?? 0;
@@ -60,8 +60,26 @@ export function resolveContextualQuantumAction(
     ctx.isSuperQuanta || ctx.heroes?.some((h) => h.active !== false && (h.fusionStack ?? 1) >= 2)
   );
   if ((heroCount > 1 && !ctx.isEntangled) || isSuperQuanta) {
-    return 'clone_switch';
+    candidates.push('clone_switch');
   }
 
-  return 'none';
+  return {
+    primary: candidates[0] ?? 'none',
+    secondary: candidates[1] ?? null
+  };
+}
+
+/**
+ * Pure resolver for the unified 1-button contextual quantum action (Spec-01 §3.1).
+ * Priority order:
+ * 1. `levelData.timeLoop` present -> `'rewind'` (`⟲`)
+ * 2. `hasWavefunctionMechanics()` -> `'observe'` (`◉`)
+ * 3. `hasCondenseAbility` -> `'condense'` (`◈`)
+ * 4. `(heroes.length > 1 && !isEntangled)` or `isSuperQuanta` -> `'clone_switch'` (`⇄`)
+ * 5. Otherwise -> `'none'` (button hidden)
+ */
+export function resolveContextualQuantumAction(
+  ctx: QuantumActionContextInput
+): ContextualQuantumAction {
+  return resolveQuantumActions(ctx).primary;
 }

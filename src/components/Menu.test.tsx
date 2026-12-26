@@ -16,7 +16,6 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
       hapticsEnabled: true,
       reducedEffects: false,
       locale: 'en',
-      unlockedMolecules: [],
       dailyHistory: {},
       dailyStreak: { current: 0, longest: 0, lastCompletedDate: null },
       acceleratorBest: null
@@ -44,9 +43,10 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /quantum hero/i })).toBeInTheDocument();
 
-    // Top bar has exactly SND and EN/FR (SKIN toggle moved to Pause modal per DA Section 6.2)
+    // Top bar has exactly SND, TILT, and EN/FR (SKIN toggle moved to Pause modal per DA Section 6.2)
     const topBar = screen.getByTestId('menu-top-bar');
-    expect(topBar.querySelectorAll('button')).toHaveLength(2);
+    expect(topBar.querySelectorAll('button')).toHaveLength(3);
+    expect(screen.getByTestId('tilt-toggle')).toBeInTheDocument();
     expect(screen.queryByTestId('skin-toggle')).not.toBeInTheDocument();
 
     // Pillar 1: Campaign New Game + 0 / 354 stars
@@ -130,30 +130,25 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     useGameStore.setState({
       currentLevel: 5,
       maxLevel: 8,
-      scores: { 1: { last: 10000, best: 10000, medal: 'gold' } },
-      unlockedMolecules: ['H2O']
+      scores: { 1: { last: 10000, best: 10000, medal: 'gold' } }
     });
     renderWithRouter();
 
     fireEvent.click(screen.getByRole('button', { name: /new game/i }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(
-      screen.getByText(/reset all progress, medals and unlocked molecules\?/i)
-    ).toBeInTheDocument();
+    expect(screen.getByText(/reset all progress and medals\?/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useGameStore.getState().maxLevel).toBe(8);
-    expect(useGameStore.getState().unlockedMolecules).toEqual(['H2O']);
   });
 
   it('resets progress and navigates directly to /game when confirming New Game reset modal', () => {
     useGameStore.setState({
       currentLevel: 5,
       maxLevel: 8,
-      scores: { 1: { last: 10000, best: 10000, medal: 'gold' } },
-      unlockedMolecules: ['H2O']
+      scores: { 1: { last: 10000, best: 10000, medal: 'gold' } }
     });
     renderWithRouter();
 
@@ -164,7 +159,6 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     expect(state.currentLevel).toBe(1);
     expect(state.maxLevel).toBe(1);
     expect(state.scores).toEqual({});
-    expect(state.unlockedMolecules).toEqual([]);
     expect(screen.getByText('Game Page')).toBeInTheDocument();
   });
 

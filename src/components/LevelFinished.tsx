@@ -18,6 +18,7 @@ import {
   formatDuelSeconds
 } from '../tools/levelCodec';
 import { getNextLevelId } from '../tools/levelProgression';
+import { useReducedMotion } from '../tools/useReducedMotion';
 import type { DuelChallenge, LevelData, ScoreItem } from '../types';
 import styles from './LevelFinished.module.css';
 import ShareModal from './ShareModal';
@@ -43,7 +44,7 @@ export default function LevelFinished(): React.ReactElement {
   const setActiveDuel = useGameStore((state) => state.setActiveDuel);
   const lastRun = useGameStore((state) => state.lastRun);
   const locale = useGameStore((state) => state.locale ?? 'en');
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const reducedEffects = useReducedMotion();
   const t = getStrings(locale);
 
   const isShared = Boolean(sharedLevel);
@@ -215,11 +216,16 @@ export default function LevelFinished(): React.ReactElement {
       navigate('/levels');
       return;
     }
-    if (nextLevelData.explanations && nextLevelData.explanations.length > 0) {
-      navigate('/explanation');
-    } else {
-      navigate('/game');
+    navigate('/game');
+  };
+
+  const handleOpenPatentPlate = () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
+    if (!isShared && levelIndex >= 1) {
+      updateCurrentLevel(levelIndex);
     }
+    navigate('/explanation');
   };
 
   const handleRetry = () => {
@@ -295,6 +301,9 @@ export default function LevelFinished(): React.ReactElement {
         },
         { shareUrl }
       );
+      if (outcome === 'cancelled') {
+        return;
+      }
       setSaveMessage(
         outcome === 'shared'
           ? t.levelFinished.cardSharedToast
@@ -583,6 +592,16 @@ export default function LevelFinished(): React.ReactElement {
           >
             {t.levelFinished.menu}
           </button>
+          {!isShared && levelIndex >= 1 && (
+            <button
+              type="button"
+              data-testid="patent-plate-button"
+              className={`${styles.button} ${styles.buttonMenu}`}
+              onClick={handleOpenPatentPlate}
+            >
+              {t.levelFinished.patentPlateButton}
+            </button>
+          )}
         </div>
       </div>
 

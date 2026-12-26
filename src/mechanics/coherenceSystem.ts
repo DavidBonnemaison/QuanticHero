@@ -25,7 +25,8 @@ export const COHERENCE_GAINS = {
   particleCollect: 15,
   wormhole: 17,
   ghostSurf: 15,
-  pauliBlast: 20
+  pauliBlast: 20,
+  nearMiss: 8
 } as const;
 
 export interface CoherenceSnapshot {
@@ -110,6 +111,9 @@ export class CoherenceSystem {
       }),
       gameEvents.on('pauli:blast', () => {
         this.addCoherence(COHERENCE_GAINS.pauliBlast);
+      }),
+      gameEvents.on('hero:near_miss', () => {
+        this.addCoherence(COHERENCE_GAINS.nearMiss);
       }),
       gameEvents.on('hero:death', () => {
         this.handleDeath();

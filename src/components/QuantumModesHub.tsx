@@ -1,10 +1,12 @@
 import type React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { soundManager } from '../audio/SoundManager';
 import { CHRONO_LOOP_LEVELS, type ChronoLoopEntry } from '../data/chronoLoopLevels';
 import { SCHRODINGER_LEVELS, type SchrodingerLabEntry } from '../data/schrodingerLevels';
 import { getStrings } from '../i18n/strings';
 import { resolveAcceleratorElement } from '../roguelite/AcceleratorRunManager';
 import { useGameStore } from '../store';
+import { hapticFeedback } from '../tools/HapticFeedback';
 import formatScore from '../tools/formatScore';
 import styles from './QuantumModesHub.module.css';
 
@@ -26,16 +28,32 @@ export default function QuantumModesHub(): React.ReactElement {
     (entry) => (customModeScores[entry.id]?.best ?? 0) > 0
   ).length;
 
+  const handleBack = () => {
+    soundManager.playUiClick('back');
+    hapticFeedback.triggerUiTap();
+    navigate('/');
+  };
+
   const handlePlayChrono = (entry: ChronoLoopEntry) => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     setActiveDuel(null);
     setSharedLevel(entry.levelData);
     navigate(`/game/chrono/${entry.id}`);
   };
 
   const handlePlaySchrodinger = (entry: SchrodingerLabEntry) => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     setActiveDuel(null);
     setSharedLevel(entry.levelData);
     navigate(`/game/schrodinger/${entry.id}`);
+  };
+
+  const handleLaunchAccelerator = () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
+    navigate('/accelerator');
   };
 
   return (
@@ -45,7 +63,7 @@ export default function QuantumModesHub(): React.ReactElement {
           <button
             type="button"
             className={styles.backButton}
-            onClick={() => navigate('/')}
+            onClick={handleBack}
             data-testid="modes-back-button"
           >
             {t.modes.backToMenu}
@@ -90,7 +108,9 @@ export default function QuantumModesHub(): React.ReactElement {
                     <span className={styles.levelCode}>
                       {entry.code} · {entry.levelData.symbol}
                     </span>
-                    <span className={styles.levelDifficulty}>{entry.difficulty}</span>
+                    <span className={styles.levelDifficulty}>
+                      {t.modes.difficultyLabel(entry.difficulty)}
+                    </span>
                   </div>
                   <div className={styles.levelName}>
                     {locale === 'fr' ? entry.titleFr : entry.title}
@@ -163,7 +183,9 @@ export default function QuantumModesHub(): React.ReactElement {
                     <span className={`${styles.levelCode} ${styles.levelCodeViolet}`}>
                       {entry.code} · {entry.levelData.symbol}
                     </span>
-                    <span className={styles.levelDifficulty}>{entry.difficulty}</span>
+                    <span className={styles.levelDifficulty}>
+                      {t.modes.difficultyLabel(entry.difficulty)}
+                    </span>
                   </div>
                   <div className={styles.levelName}>
                     {locale === 'fr' ? entry.titleFr : entry.title}
@@ -191,7 +213,7 @@ export default function QuantumModesHub(): React.ReactElement {
 
         {/* Sector 03: Particle Accelerator (Spec-03) */}
         <section
-          className={`${styles.placeholderCard} ${styles.acceleratorCard}`}
+          className={styles.acceleratorFeatureCard}
           aria-labelledby="accelerator-heading"
           data-testid="accelerator-mode-card"
         >
@@ -216,7 +238,7 @@ export default function QuantumModesHub(): React.ReactElement {
           <button
             type="button"
             className={styles.actionButton}
-            onClick={() => navigate('/accelerator')}
+            onClick={handleLaunchAccelerator}
             data-testid="accelerator-launch-button"
           >
             {t.modes.acceleratorAction}

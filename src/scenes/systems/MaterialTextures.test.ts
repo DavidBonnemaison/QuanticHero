@@ -4,7 +4,8 @@ import {
   FAMILY_SURFACE_DESCRIPTORS,
   applyChemicalFamilyTexture,
   applyPaperGrain,
-  createMaterialRng
+  createMaterialRng,
+  hashMaterialFamily
 } from './MaterialTextures';
 
 function makeMockCtx() {
@@ -46,6 +47,9 @@ describe('MaterialTextures', () => {
     expect(families).toHaveLength(7);
     const kinds = new Set(families.map((f) => FAMILY_SURFACE_DESCRIPTORS[f].patternKind));
     expect(kinds.size).toBe(7);
+    const hashes = new Set(families.map((f) => hashMaterialFamily(f)));
+    expect(hashes.size).toBe(7);
+    expect(hashMaterialFamily('noble_gas')).not.toBe(hashMaterialFamily('metalloid'));
   });
 
   it('applies subtle paper grain safely on minimal canvas contexts', () => {

@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import { isReducedMotionActive } from '../audio/BeatPulseTracker';
 import {
+  type ChemicalFamily,
   type PeriodicBlock,
+  getChemicalFamily,
   getElementAtmospherePalette,
   getPeriodicPosition
 } from '../data/spectroscopy';
@@ -74,6 +76,7 @@ export class AmbientMotionLayer {
 
   private readonly z: number;
   private readonly block: PeriodicBlock;
+  private readonly chemicalFamily: ChemicalFamily;
   private readonly spectralColors: number[];
   private readonly reducedEffectsOption?: boolean;
 
@@ -86,6 +89,7 @@ export class AmbientMotionLayer {
   constructor(scene: Phaser.Scene, z: number, options?: AmbientMotionOptions) {
     this.z = Math.max(1, Math.min(118, Math.round(z)));
     this.block = getPeriodicPosition(this.z).block;
+    this.chemicalFamily = getChemicalFamily(this.z);
     this.reducedEffectsOption = options?.reducedEffects;
 
     const atmosphere = getElementAtmospherePalette(this.z);
@@ -111,27 +115,57 @@ export class AmbientMotionLayer {
     this.initParticles();
   }
 
+  private resolveFamilyMoteKinds(): MidMoteKind[] {
+    switch (this.chemicalFamily) {
+      case 'noble_gas':
+        return ['ring', 'circle', 'ring', 'ring'];
+      case 'alkali_alkaline_earth':
+        return ['circle', 'circle', 'dumbbell', 'circle'];
+      case 'transition_metal':
+        return ['diamond', 'diamond', 'circle', 'ring'];
+      case 'nonmetal_halogen':
+        return ['dumbbell', 'ring', 'diamond', 'dumbbell'];
+      case 'lanthanide_actinide':
+        return ['ring', 'diamond', 'ring', 'diamond'];
+      case 'metalloid':
+        return ['diamond', 'circle', 'diamond', 'circle'];
+      case 'post_transition':
+        return ['dumbbell', 'circle', 'diamond', 'circle'];
+    }
+  }
+
   private resolveFlowVelocity(rng: () => number, speedScale: number): { vx: number; vy: number } {
+    const familyBoost =
+      this.chemicalFamily === 'noble_gas'
+        ? 0.58
+        : this.chemicalFamily === 'lanthanide_actinide'
+          ? 1.25
+          : this.chemicalFamily === 'nonmetal_halogen'
+            ? 1.15
+            : this.chemicalFamily === 'transition_metal'
+              ? 0.9
+              : 1.0;
+    const s = speedScale * familyBoost;
     if (this.block === 's') {
       return {
-        vx: (rng() - 0.5) * 18 * speedScale,
-        vy: -(20 + rng() * 20) * speedScale
+        vx: (rng() - 0.5) * 18 * s,
+        vy: -(20 + rng() * 20) * s
       };
     }
     if (this.block === 'p') {
       return {
-        vx: (18 + rng() * 18) * speedScale,
-        vy: -(12 + rng() * 16) * speedScale
+        vx: (18 + rng() * 18) * s,
+        vy: -(12 + rng() * 16) * s
       };
     }
     if (this.block === 'd') {
       return {
-        vx: (24 + rng() * 20) * speedScale,
-        vy: (rng() - 0.5) * 12 * speedScale
+        vx: (24 + rng() * 20) * s,
+        vy: (rng() - 0.5) * 12 * s
       };
     }
     const angle = rng() * Math.PI * 2;
-    const speed = (22 + rng() * 20) * speedScale;
+    const speed = (22 + rng() * 20) * s;
     return {
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed
@@ -140,7 +174,8 @@ export class AmbientMotionLayer {
 
   private initParticles(): void {
     const rng = createSeededRng(this.z * 7919 + 131);
-    const kinds: MidMoteKind[] = ['circle', 'ring', 'diamond', 'dumbbell'];
+    const kinds = this.resolveFamilyMoteKinds();
+    const hollowMask = this.chemicalFamily === 'noble_gas' ? 2 : 3;
 
     this.farDiscs = [];
     for (let i = 0; i < 12; i++) {
@@ -152,7 +187,7 @@ export class AmbientMotionLayer {
         vy: flow.vy,
         radius: 10 + rng() * 14,
         alpha: 0.045 + rng() * 0.04,
-        isHollow: i % 3 === 0,
+        isHollow: i % hollowMask === 0,
         color: this.spectralColors[i % this.spectralColors.length],
         phase: rng() * Math.PI * 2
       });

@@ -7,10 +7,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 12px 10px 28px;
+  padding: max(12px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(44px, calc(28px + env(safe-area-inset-bottom))) max(10px, env(safe-area-inset-left));
   gap: 10px;
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .spectralFlash {
@@ -42,7 +43,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   box-sizing: border-box;
 }
 
@@ -77,12 +79,20 @@
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1rem, 4.4vw, 1.35rem);
+  font-size: clamp(0.95rem, 4.2vw, 1.35rem);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-primary);
   text-transform: uppercase;
   text-align: center;
+}
+
+@media (max-width: 440px) {
+  .title {
+    order: 3;
+    width: 100%;
+    text-align: center;
+  }
 }
 
 .isotopeSummary {
@@ -120,105 +130,4 @@
 
 .summaryDivider {
   color: var(--text-muted-engraved);
-}
-
-.alchemyToolbar {
-  width: 100%;
-  max-width: 1120px;
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.alchemyButton,
-.codexButton {
-  background-color: var(--surface-card);
-  color: var(--text-primary);
-  border: 1px solid rgba(31, 39, 51, 0.22);
-  border-radius: var(--radius-tight);
-  padding: 8px 13px;
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: var(--bevel-highlight), var(--shadow-extrude-sm);
-  transition: transform 70ms var(--ease-crisp);
-}
-
-.alchemyButtonActive {
-  background-color: var(--surface-slate);
-  color: var(--text-on-slate);
-  border: 2px solid var(--color-cyan);
-}
-
-.alchemyButton:active,
-.codexButton:active {
-  transform: translate(1px, 1px);
-}
-
-.alchemyStatusHint {
-  background-color: #d8f1f5;
-  color: #166a7a;
-  border: 1px solid var(--color-cyan);
-  border-radius: var(--radius-tight);
-  padding: 5px 12px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.noBondToast {
-  background-color: var(--surface-card);
-  color: var(--color-danger);
-  border: 2px solid var(--color-danger);
-  border-radius: var(--radius-tight);
-  padding: 6px 12px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  box-shadow: var(--shadow-extrude-sm);
-}
-
-.covalentBanner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background-color: var(--surface-slate);
-  color: var(--text-on-slate);
-  border: 2px solid var(--color-cyan);
-  border-radius: var(--radius-tight);
-  padding: 7px 14px;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: var(--shadow-extrude-md);
-}
-
-.covalentBondLine {
-  width: 24px;
-  height: 3px;
-  background-color: var(--color-cyan);
-}
-
-.moleculesShelf {
-  width: 100%;
-  max-width: 1120px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-
-.moleculeChip {
-  background-color: var(--surface-slate);
-  color: var(--text-on-slate);
-  border: 1px solid #1f2733;
-  border-radius: var(--radius-tight);
-  padding: 5px 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: var(--shadow-extrude-sm);
 }

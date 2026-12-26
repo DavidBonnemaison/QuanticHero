@@ -654,5 +654,68 @@ describe('BohrBackgroundRenderer & getElectronShells', () => {
       rendererNe.destroy();
       rendererAu.destroy();
     });
+
+    it('includes chemicalFamily in deep and main orbital texture cache keys', () => {
+      const makeCanvasScene = () => {
+        const base = createMockScene();
+        const mockCtx = {
+          setTransform: vi.fn(),
+          clearRect: vi.fn(),
+          scale: vi.fn(),
+          save: vi.fn(),
+          restore: vi.fn(),
+          beginPath: vi.fn(),
+          moveTo: vi.fn(),
+          lineTo: vi.fn(),
+          closePath: vi.fn(),
+          arc: vi.fn(),
+          rect: vi.fn(),
+          clip: vi.fn(),
+          fill: vi.fn(),
+          stroke: vi.fn(),
+          fillStyle: '',
+          strokeStyle: '',
+          shadowColor: '',
+          shadowBlur: 0,
+          shadowOffsetX: 0,
+          shadowOffsetY: 0,
+          globalAlpha: 1,
+          lineWidth: 1
+        };
+        return {
+          textures: {
+            exists: vi.fn(() => false),
+            createCanvas: vi.fn(() => ({
+              getContext: vi.fn(() => mockCtx),
+              refresh: vi.fn()
+            }))
+          },
+          add: {
+            image: vi.fn(() => ({
+              setOrigin: vi.fn().mockReturnThis(),
+              setDisplaySize: vi.fn().mockReturnThis(),
+              setScrollFactor: vi.fn().mockReturnThis(),
+              setDepth: vi.fn().mockReturnThis(),
+              setScale: vi.fn().mockReturnThis(),
+              setRotation: vi.fn().mockReturnThis(),
+              setPosition: vi.fn().mockReturnThis(),
+              setAlpha: vi.fn().mockReturnThis(),
+              destroy: vi.fn()
+            })),
+            graphics: base.add.graphics
+          }
+        } as unknown as Phaser.Scene;
+      };
+
+      const rNoble = new BohrBackgroundRenderer(makeCanvasScene(), 10, 200, 300);
+      const rHalogen = new BohrBackgroundRenderer(makeCanvasScene(), 9, 200, 300);
+      expect(rNoble.getDeepOrbitalTextureKey()).toContain('noble_gas');
+      expect(rHalogen.getDeepOrbitalTextureKey()).toContain('nonmetal_halogen');
+      expect(rNoble.getOrbitalTextureKey()).toContain('noble_gas');
+      expect(rHalogen.getOrbitalTextureKey()).toContain('nonmetal_halogen');
+      expect(rNoble.getDeepOrbitalTextureKey()).not.toBe(rHalogen.getDeepOrbitalTextureKey());
+      rNoble.destroy();
+      rHalogen.destroy();
+    });
   });
 });

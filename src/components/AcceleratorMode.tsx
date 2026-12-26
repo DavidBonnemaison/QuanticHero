@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { soundManager } from '../audio/SoundManager';
 import { computeViewportSize, getInitialViewportSize } from '../config';
 import { getStrings } from '../i18n/strings';
 import {
@@ -18,12 +19,14 @@ import GameScene from '../scenes/GameScene';
 import PreloadScene from '../scenes/PreloadScene';
 import {
   buildAcceleratorShareText,
-  generateAcceleratorCard
+  shareAcceleratorCard
 } from '../services/AcceleratorCardGenerator';
 import { formatCardTime } from '../services/ReplayCardGenerator';
 import { useGameStore } from '../store';
+import { hapticFeedback } from '../tools/HapticFeedback';
 import { gameEvents } from '../tools/gameEvents';
 import styles from './AcceleratorMode.module.css';
+import MutationGlyph from './MutationGlyph';
 
 export interface AcceleratorModeProps {
   runManager?: AcceleratorRunManager;
@@ -167,6 +170,7 @@ export default function AcceleratorMode({
       parent: stageRef.current ?? 'accelerator-game',
       width,
       height,
+      backgroundColor: '#F3EFE6',
       scale: {
         mode: Phaser.Scale.RESIZE,
         parent: stageRef.current ?? 'accelerator-game',
@@ -192,10 +196,19 @@ export default function AcceleratorMode({
     gameRef.current = gameInstance;
     window.game = gameInstance;
 
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && stageRef.current
+        ? new ResizeObserver(() => handleResize())
+        : null;
+    if (resizeObserver && stageRef.current) {
+      resizeObserver.observe(stageRef.current);
+    }
+
     window.addEventListener('resize', handleResize);
     window.addEventListener('orientationchange', handleResize);
 
     return () => {
+      resizeObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
       useGameStore.getState().setSharedLevel(null);
@@ -213,6 +226,8 @@ export default function AcceleratorMode({
 
   const handleChooseMutation = useCallback(
     (choiceIndex: 0 | 1) => {
+      soundManager.playUiClick('press');
+      hapticFeedback.triggerUiTap();
       const mgr = managerRef.current;
       const nextState = mgr.chooseMutation(choiceIndex);
       if (nextState.currentChamber) {
@@ -228,6 +243,8 @@ export default function AcceleratorMode({
   );
 
   const handleNewRun = useCallback(() => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     setCopiedFeedback(false);
     const mgr = managerRef.current;
     const nextState = mgr.startRun();
@@ -260,7 +277,9 @@ export default function AcceleratorMode({
   }, [runState.status, handleChooseMutation]);
 
   const handleDownloadCard = useCallback(async () => {
-    const blob = await generateAcceleratorCard({
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
+    await shareAcceleratorCard({
       maxZ: runState.currentZ,
       roomsCleared: runState.roomsCleared,
       totalTimeMs: runState.totalTimeMs,
@@ -268,18 +287,11 @@ export default function AcceleratorMode({
       isNewRecord: runState.isNewRecord,
       locale
     });
-    if (!blob || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `quantum-hero-accelerator-z${runState.currentZ}.png`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
   }, [runState, locale]);
 
   const handleCopySummary = useCallback(async () => {
+    soundManager.playUiClick('press');
+    hapticFeedback.triggerUiTap();
     const text = buildAcceleratorShareText({
       maxZ: runState.currentZ,
       roomsCleared: runState.roomsCleared,
@@ -317,7 +329,11 @@ export default function AcceleratorMode({
           <button
             type="button"
             className={styles.hudExitBtn}
-            onClick={() => navigate('/modes')}
+            onClick={() => {
+              soundManager.playUiClick('back');
+              hapticFeedback.triggerUiTap();
+              navigate('/modes');
+            }}
             data-testid="accelerator-exit-btn"
             aria-label={t.accelerator.backToModes}
           >
@@ -378,14 +394,11 @@ export default function AcceleratorMode({
             <span className={styles.statChip}>
               {t.accelerator.mutationsLabel(runState.activeMutations.length)}
             </span>
-            {runState.activeMutations.slice(-4).map((id, index) => {
-              const def = getMutationById(id);
-              return (
-                <span key={`${id}-${index}`} className={styles.mutationTag}>
-                  {def ? def.icon : id}
-                </span>
-              );
-            })}
+            {runState.activeMutations.slice(-4).map((id, index) => (
+              <span key={`${id}-${index}`} className={styles.mutationTag}>
+                <MutationGlyph id={id} size={15} />
+              </span>
+            ))}
           </div>
         </div>
       </header>
@@ -463,7 +476,7 @@ export default function AcceleratorMode({
                             className={styles.synergyPulseBadge}
                             data-testid={`mutation-synergy-badge-${choiceIdx + 1}`}
                           >
-                            SYNERGY !
+                            {t.accelerator.synergyBadge}
                           </span>
                         )}
                         <span
@@ -475,7 +488,9 @@ export default function AcceleratorMode({
                       </div>
                     </div>
                     <div className={styles.cardIconName}>
-                      <span className={styles.arcadeIcon}>{mutation.icon}</span>
+                      <span className={styles.arcadeIcon}>
+                        <MutationGlyph id={mutation.id} size={22} />
+                      </span>
                       <span className={styles.cardName}>
                         {locale === 'fr' ? mutation.nameFr : mutation.nameEn}
                       </span>
@@ -545,7 +560,8 @@ export default function AcceleratorMode({
                     const def = getMutationById(id);
                     return (
                       <span key={`${id}-${i}`} className={styles.summaryChip}>
-                        {def ? `${def.icon} ${locale === 'fr' ? def.nameFr : def.nameEn}` : id}
+                        <MutationGlyph id={id} size={14} className={styles.summaryGlyph} />
+                        <span>{def ? (locale === 'fr' ? def.nameFr : def.nameEn) : id}</span>
                       </span>
                     );
                   })
@@ -559,7 +575,8 @@ export default function AcceleratorMode({
                 <div className={styles.chipsWrap}>
                   {runState.activeSynergies.map((syn) => (
                     <span key={syn.id} className={`${styles.summaryChip} ${styles.synergyChip}`}>
-                      [SYN] {locale === 'fr' ? syn.nameFr : syn.nameEn}
+                      <MutationGlyph id="synergy" size={14} className={styles.summaryGlyph} />
+                      <span>{locale === 'fr' ? syn.nameFr : syn.nameEn}</span>
                     </span>
                   ))}
                 </div>
@@ -594,7 +611,11 @@ export default function AcceleratorMode({
               <button
                 type="button"
                 className={styles.secondaryBtn}
-                onClick={() => navigate('/modes')}
+                onClick={() => {
+                  soundManager.playUiClick('back');
+                  hapticFeedback.triggerUiTap();
+                  navigate('/modes');
+                }}
                 data-testid="accelerator-to-modes"
               >
                 {t.accelerator.modesHub}

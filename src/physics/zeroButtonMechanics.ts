@@ -50,6 +50,28 @@ export interface BumperImpulse {
  * - Returns `'telegraph'` within `250 ms` prior to an active beat transition.
  * - Returns `'off'` otherwise.
  */
+const LASER_STATE_OFF: RhythmLaserState = { state: 'off', active: false, telegraph: false };
+const LASER_STATE_ACTIVE: RhythmLaserState = { state: 'active', active: true, telegraph: false };
+const LASER_STATE_TELEGRAPH: RhythmLaserState = {
+  state: 'telegraph',
+  active: false,
+  telegraph: true
+};
+
+function hasActiveBeat(
+  activeBeats: readonly number[],
+  period: number,
+  targetBeat: number
+): boolean {
+  for (let i = 0; i < activeBeats.length; i++) {
+    const beat = activeBeats[i];
+    if (Number.isFinite(beat) && ((Math.floor(beat) % period) + period) % period === targetBeat) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function isRhythmLaserActive(
   laser: RhythmLaser,
   elapsedMs: number,
@@ -57,21 +79,21 @@ export function isRhythmLaserActive(
 ): RhythmLaserState {
   const safeBpm = Number.isFinite(bpm) && bpm > 0 ? bpm : DEFAULT_RHYTHM_BPM;
   const period = laser.periodBeats > 0 ? laser.periodBeats : 2;
-  const activeBeats = laser.activeBeats ?? [];
+  const activeBeats = laser.activeBeats;
 
-  if (activeBeats.length === 0) {
-    return { state: 'off', active: false, telegraph: false };
+  if (!activeBeats || activeBeats.length === 0) {
+    return LASER_STATE_OFF;
   }
 
-  const activeSet = new Set<number>();
-  for (const beat of activeBeats) {
-    if (Number.isFinite(beat)) {
-      activeSet.add(((Math.floor(beat) % period) + period) % period);
+  let hasAnyFinite = false;
+  for (let i = 0; i < activeBeats.length; i++) {
+    if (Number.isFinite(activeBeats[i])) {
+      hasAnyFinite = true;
+      break;
     }
   }
-
-  if (activeSet.size === 0) {
-    return { state: 'off', active: false, telegraph: false };
+  if (!hasAnyFinite) {
+    return LASER_STATE_OFF;
   }
 
   const beatDurationMs = 60000 / safeBpm;
@@ -82,19 +104,22 @@ export function isRhythmLaserActive(
   const beatIndex = Math.floor(totalBeats);
   const beatInPeriod = ((beatIndex % period) + period) % period;
 
-  if (activeSet.has(beatInPeriod)) {
-    return { state: 'active', active: true, telegraph: false };
+  if (hasActiveBeat(activeBeats, period, beatInPeriod)) {
+    return LASER_STATE_ACTIVE;
   }
 
   const beatFraction = totalBeats - beatIndex;
   const msUntilNextBeat = (1 - beatFraction) * beatDurationMs;
   const nextBeatInPeriod = (((beatIndex + 1) % period) + period) % period;
 
-  if (msUntilNextBeat <= RHYTHM_LASER_TELEGRAPH_MS && activeSet.has(nextBeatInPeriod)) {
-    return { state: 'telegraph', active: false, telegraph: true };
+  if (
+    msUntilNextBeat <= RHYTHM_LASER_TELEGRAPH_MS &&
+    hasActiveBeat(activeBeats, period, nextBeatInPeriod)
+  ) {
+    return LASER_STATE_TELEGRAPH;
   }
 
-  return { state: 'off', active: false, telegraph: false };
+  return LASER_STATE_OFF;
 }
 
 /**

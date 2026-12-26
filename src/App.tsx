@@ -8,12 +8,14 @@ import Explanation from './components/Explanation';
 import LevelFinished from './components/LevelFinished';
 import Levels from './components/LevelSelection';
 import Menu from './components/Menu';
+import PwaUpdateToast from './components/PwaUpdateToast';
 import QuantumModesHub from './components/QuantumModesHub';
 import { getLevelMetadata, loadLevel } from './data/levels';
 import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { setNavigator } from './shims/navigation';
 import { useGameStore } from './store';
 import { decodeDuelFromUrl } from './tools/levelCodec';
+import { useReducedMotion } from './tools/useReducedMotion';
 
 function getRouteDepth(pathname: string): number {
   if (pathname === '/') return 0;
@@ -91,7 +93,7 @@ const SharedLevelSync: React.FC = () => {
 
 const AnimatedRoutes: React.FC = () => {
   const location = useLocation();
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const reducedEffects = useReducedMotion();
   const prevDepthRef = useRef<number>(getRouteDepth(location.pathname));
   const currentDepth = getRouteDepth(location.pathname);
   const directionClass =
@@ -116,7 +118,6 @@ const AnimatedRoutes: React.FC = () => {
         <Route path="/modes" element={<QuantumModesHub />} />
         <Route path="/accelerator" element={<AcceleratorMode />} />
         <Route path="/game" element={<Game />} />
-        <Route path="/game/molecule/:moleculeId" element={<Game />} />
         <Route path="/game/chrono/:chronoId" element={<Game />} />
         <Route path="/game/schrodinger/:schrodingerId" element={<Game />} />
         <Route path="/daily" element={<Game isDaily />} />
@@ -128,14 +129,25 @@ const AnimatedRoutes: React.FC = () => {
   );
 };
 
+const DocumentLangSync: React.FC = () => {
+  const locale = useGameStore((state) => state.locale);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = locale;
+  }, [locale]);
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <div className={styles.container}>
       <BrowserRouter>
+        <DocumentLangSync />
         <AtomThemeSync />
         <NavigationSync />
         <SharedLevelSync />
         <AnimatedRoutes />
+        <PwaUpdateToast />
       </BrowserRouter>
     </div>
   );

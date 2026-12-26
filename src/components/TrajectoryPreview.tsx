@@ -1,6 +1,7 @@
 import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { decompressTrajectory } from '../tools/GhostRecorder';
+import { useReducedMotion } from '../tools/useReducedMotion';
 import type { LevelData } from '../types';
 import styles from './TrajectoryPreview.module.css';
 
@@ -46,10 +47,11 @@ export default function TrajectoryPreview({
   level,
   ghostTrajectory,
   rivalTrajectory,
-  reducedEffects,
+  reducedEffects: reducedEffectsProp,
   caption,
   compact = false
 }: TrajectoryPreviewProps): React.ReactElement {
+  const reducedEffects = reducedEffectsProp || useReducedMotion();
   const { pathD, rivalPathD, pts, rivalPts, startPt, endPt, rects } = useMemo(() => {
     const w = Math.max(1, level?.width || 800);
     const h = Math.max(1, level?.height || 600);

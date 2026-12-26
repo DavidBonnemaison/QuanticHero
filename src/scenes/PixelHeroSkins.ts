@@ -216,10 +216,10 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'D',
     bootKey: 'B',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       H: 0x7c2d12,
       S: 0xfdba74,
-      E: 0x050814,
+      E: 0x1f2733,
       W: 0xf8fafc,
       D: 0x334155,
       B: 0xf59e0b
@@ -376,10 +376,10 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'B',
     bootKey: 'A',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       B: 0x2563eb,
       S: 0xfed7aa,
-      E: 0x050814
+      E: 0x1f2733
     }
   },
 
@@ -454,9 +454,9 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'W',
     bootKey: 'D',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       W: 0xe2e8f0,
-      G: 0xfbbf24,
+      G: 0xd9a13b,
       Y: 0xfef08a,
       D: 0x475569
     }
@@ -533,11 +533,11 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'F',
     bootKey: 'W',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       F: 0x334155,
       P: 0xf472b6,
       W: 0xf8fafc,
-      E: 0x050814
+      E: 0x1f2733
     }
   },
 
@@ -612,8 +612,8 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'Y',
     bootKey: 'D',
     palette: {
-      O: 0x050814,
-      Y: 0xfacc15,
+      O: 0x1f2733,
+      Y: 0xe2b34c,
       D: 0x1e293b
     }
   },
@@ -689,7 +689,7 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'D',
     bootKey: 'R',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       H: 0xd97706,
       D: 0x1e293b,
       R: 0xe11d48
@@ -767,7 +767,7 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'D',
     bootKey: 'M',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       M: 0x94a3b8,
       D: 0x0f172a
     }
@@ -844,7 +844,7 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'D',
     bootKey: 'B',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       P: 0x7c3aed,
       D: 0x090d16,
       Y: 0xfef08a,
@@ -923,10 +923,10 @@ export const PIXEL_SKIN_SPECS: Record<PixelHeroSkinId, PixelSkinSpec> = {
     legKey: 'N',
     bootKey: 'D',
     palette: {
-      O: 0x050814,
+      O: 0x1f2733,
       N: 0x1e293b,
       S: 0xfdba74,
-      E: 0x050814,
+      E: 0x1f2733,
       D: 0x475569
     }
   }
@@ -1011,7 +1011,7 @@ export function drawPixelArtHero(
     ? Math.sin(tSec * 2.8 + Math.PI * 0.35) * 0.65 * state.scaleY * state.upsideDown
     : 0;
 
-  const accentColor = state.isSuperQuanta ? 0xfbbf24 : state.envelopeColor;
+  const accentColor = state.isSuperQuanta ? 0xd9a13b : state.envelopeColor;
 
   for (let r = 0; r < rows; r++) {
     const rowStr = sprite[r];

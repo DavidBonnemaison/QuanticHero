@@ -101,7 +101,6 @@ describe('DA V1 Wave 1 — Self-Hosted Typography & Maquette Épurée Design Tok
       'src/components/QuantumModesHub.module.css',
       'src/components/AcceleratorMode.module.css',
       'src/components/PeriodicTable.module.css',
-      'src/components/MoleculeCodex.module.css',
       'src/components/Explanation.module.css',
       'src/components/ShareModal.module.css'
     ];

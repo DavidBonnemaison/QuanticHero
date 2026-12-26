@@ -9,6 +9,7 @@ import type { DecayPlatformState } from '../../mechanics/quantumMechanics';
 import type { SuperpositionRuntimeState } from '../../mechanics/wavefunctionCollapse';
 import type { AggregatedMutationModifiers } from '../../roguelite/mutations';
 import type { SessionSwarmBuffer } from '../../services/GhostManager';
+import type { DeviceTiltController } from '../../tools/DeviceTiltController';
 import type { GhostFrame, GhostRecorder } from '../../tools/GhostRecorder';
 import type {
   CoherenceTier,
@@ -27,6 +28,7 @@ import type Hero from '../Hero';
 import type { HeroRenderer } from '../HeroRenderer';
 import type { JuiceController } from './JuiceController';
 import type { SpikeOrientation, WallKickSides } from './MaquetteRenderer';
+import type { SurfaceMemoryController } from './SurfaceMemoryController';
 import type { TimeLoopSystem } from './TimeLoopSystem';
 import type { ZeroButtonMechanicsController } from './ZeroButtonMechanicsController';
 
@@ -133,6 +135,11 @@ export interface MaquettePlatformVisual {
   z25ShadowImage?: Phaser.GameObjects.Image | null;
   z25PadLeft?: number;
   z25PadTop?: number;
+  adjacencyMask?: number;
+  neighborIndices?: number[];
+  microFlexDelayUntilMs?: number;
+  microFlexUntilMs?: number;
+  microFlexAmpPx?: number;
 }
 
 export interface DecayPlatformEntry {
@@ -327,9 +334,20 @@ export interface GameSceneContext {
   quantumActionBtnBg?: Phaser.GameObjects.Rectangle | null;
   quantumActionBtnLabel?: Phaser.GameObjects.Text | null;
   quantumActionBtnZone?: Phaser.GameObjects.Zone | null;
+  quantumSecondaryBtnBg?: Phaser.GameObjects.Rectangle | null;
+  quantumSecondaryBtnLabel?: Phaser.GameObjects.Text | null;
+  quantumSecondaryBtnZone?: Phaser.GameObjects.Zone | null;
   timeLoopIndicatorText?: Phaser.GameObjects.Text | null;
   timeLoopSystem?: TimeLoopSystem;
   juiceController?: JuiceController;
+  surfaceMemory?: SurfaceMemoryController | null;
+  deviceTilt?: DeviceTiltController;
+  propagateBlockImpactWave?: (
+    originX: number,
+    originY: number,
+    timeMs: number,
+    amplitudePx?: number
+  ) => void;
   zeroButtonMechanicsController?: ZeroButtonMechanicsController;
   challengeTracker?: QuantumChallengeTracker;
   superposedPlatforms?: SuperposedPlatformEntry[];
@@ -440,7 +458,7 @@ export interface GameSceneContext {
   triggerTimeLoopRewind?(): void;
   triggerActiveObservation?(targetWorldPoint?: { x: number; y: number }): number;
   getContextualQuantumAction?(): ContextualQuantumAction;
-  triggerQuantumAction?(): ContextualQuantumAction;
+  triggerQuantumAction?(actionOverride?: ContextualQuantumAction): ContextualQuantumAction;
   quickRespawn(deathPosition?: { x: number; y: number }, options?: { fullRestart?: boolean }): void;
   killHero(hero: Hero): void;
   completeLevel(): void;

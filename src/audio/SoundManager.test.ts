@@ -415,7 +415,7 @@ describe('SoundManager', () => {
       soundManager.setCoherence(0.1, 'x1');
       soundManager.startBgm();
       const beforeX1 = mockCtx.createBufferSource.mock.calls.length;
-      mockCtx.currentTime += 0.5;
+      mockCtx.currentTime += 0.2;
       vi.advanceTimersByTime(100);
       const afterX1 = mockCtx.createBufferSource.mock.calls.length;
       expect(afterX1).toBe(beforeX1);
@@ -424,7 +424,7 @@ describe('SoundManager', () => {
       soundManager.setCoherence(0.4, 'x2');
       soundManager.startBgm();
       const beforeX2 = mockCtx.createBufferSource.mock.calls.length;
-      mockCtx.currentTime += 0.5;
+      mockCtx.currentTime += 0.2;
       vi.advanceTimersByTime(100);
       const afterX2 = mockCtx.createBufferSource.mock.calls.length;
       expect(afterX2).toBeGreaterThan(beforeX2);
@@ -495,26 +495,6 @@ describe('SoundManager', () => {
 
       gameEvents.emit('hero:wavedash', { x: 100, y: 220 });
       expect(waveDashSpy).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('Alchemy SFX (Epic 03 Spec-02)', () => {
-    it('plays harmonic synthesis chord via playAlchemySynthesis()', () => {
-      mockCtx.createOscillator.mockClear();
-      mockCtx.createBiquadFilter.mockClear();
-
-      soundManager.playAlchemySynthesis();
-
-      expect(mockCtx.createBiquadFilter).toHaveBeenCalledTimes(1);
-      expect(mockCtx.createOscillator).toHaveBeenCalledTimes(6);
-    });
-
-    it('plays soft descending bounce via playAlchemyReject()', () => {
-      mockCtx.createOscillator.mockClear();
-
-      soundManager.playAlchemyReject();
-
-      expect(mockCtx.createOscillator).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -800,6 +780,152 @@ describe('SoundManager', () => {
       expect(states).toContain(true);
       expect(states).toContain(false);
       unsub();
+    });
+  });
+
+  describe('Wave 4 Craft V2: bug fixes, submersion LPF, 7 family room IRs, tension & wow themes', () => {
+    it('routes playElementSpectroNote to sfxGain (dry+wet) rather than exclusively reverbSendGain', () => {
+      mockCtx.createOscillator.mockClear();
+      mockCtx.createGain.mockClear();
+      soundManager.playElementSpectroNote(26);
+      const gainNodes = mockCtx.createGain.mock.results.map((r) => r.value);
+      // Primary envelope gain connects to sfxGain (created at index 1 in setupAudioGraph)
+      const mainGain = gainNodes[0];
+      expect(mainGain.connect).toHaveBeenCalled();
+      const target = mainGain.connect.mock.calls[0][0];
+      expect(target).toBe((soundManager as unknown as { sfxGain: unknown }).sfxGain);
+    });
+
+    it('routes playTunnelSound FM modulator through modGain into carrier.frequency', () => {
+      mockCtx.createOscillator.mockClear();
+      mockCtx.createGain.mockClear();
+      soundManager.playTunnelSound();
+      const carrier = mockCtx.createOscillator.mock.results[0]?.value;
+      const modulator = mockCtx.createOscillator.mock.results[1]?.value;
+      const modGain = mockCtx.createGain.mock.results[1]?.value;
+      expect(modulator.connect).toHaveBeenCalledWith(modGain);
+      expect(modGain.connect).toHaveBeenCalledWith(carrier.frequency);
+    });
+
+    it('schedules recovery ramps on bgmBassFilter and bgmLeadFilter after playDecoherence sweep', () => {
+      soundManager.setAtomicNumber(2);
+      soundManager.setCoherence(0.5, 'x2');
+      const bassFilter = mockCtx.createBiquadFilter.mock.results[0]?.value;
+      const leadFilter = mockCtx.createBiquadFilter.mock.results[1]?.value;
+      bassFilter.frequency.linearRampToValueAtTime.mockClear();
+      leadFilter.frequency.linearRampToValueAtTime.mockClear();
+
+      soundManager.playDecoherence();
+      const now = mockCtx.currentTime;
+      expect(bassFilter.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(220, now + 0.2);
+      expect(bassFilter.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(
+        soundManager.getBassCutoffFrequency(),
+        expect.closeTo(now + 0.65, 5)
+      );
+      expect(leadFilter.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(260, now + 0.2);
+      expect(leadFilter.frequency.linearRampToValueAtTime).toHaveBeenCalledWith(
+        expect.any(Number),
+        expect.closeTo(now + 0.65, 5)
+      );
+    });
+
+    it('tracks submerged LPF state and resets cleanly on stopBgm', () => {
+      expect(soundManager.isSubmergedState()).toBe(false);
+      soundManager.setSubmerged(true);
+      expect(soundManager.isSubmergedState()).toBe(true);
+      soundManager.setSubmerged(false);
+      expect(soundManager.isSubmergedState()).toBe(false);
+
+      soundManager.startBgm();
+      soundManager.setSubmerged(true);
+      expect(soundManager.isSubmergedState()).toBe(true);
+      soundManager.stopBgm();
+      expect(soundManager.isSubmergedState()).toBe(false);
+    });
+
+    it('exposes 7 distinct family room reverb specs and caches procedural IR buffers per family', async () => {
+      const { getFamilyRoomReverbSpec } = await import('./SoundManager');
+      const families = [
+        'noble_gas',
+        'alkali_alkaline_earth',
+        'transition_metal',
+        'nonmetal_halogen',
+        'lanthanide_actinide',
+        'metalloid',
+        'post_transition'
+      ] as const;
+
+      const specs = families.map((f) => getFamilyRoomReverbSpec(f));
+      expect(new Set(specs.map((s) => `${s.decaySec}-${s.lpfHz}`)).size).toBe(7);
+
+      const convolverCtx = {
+        ...createMockAudioContext(),
+        createConvolver: vi.fn(() => ({
+          ...createMockAudioNode(),
+          buffer: null as AudioBuffer | null
+        }))
+      };
+      const sm = new SoundManager();
+      sm.setContext(convolverCtx as unknown as AudioContext);
+      const callsAfterInit = convolverCtx.createBuffer.mock.calls.length;
+
+      // Switch to transition metal (Z=26) -> builds 1 IR, then back and forth -> cached!
+      sm.setAtomicNumber(26);
+      const afterIron = convolverCtx.createBuffer.mock.calls.length;
+      expect(afterIron).toBeGreaterThan(callsAfterInit);
+
+      sm.setAtomicNumber(1);
+      sm.setAtomicNumber(26);
+      expect(convolverCtx.createBuffer.mock.calls.length).toBe(afterIron);
+      sm.destroy();
+    });
+
+    it('keeps continuous harmonic tension silent below threshold and caps gain <= 0.06', () => {
+      soundManager.setTensionState({ tetherTension: 0.5, portalProximity: 0 });
+      expect(soundManager.getTensionGain()).toBe(0);
+
+      soundManager.setTensionState({ tetherTension: 0.65, portalProximity: 0 });
+      expect(soundManager.getTensionGain()).toBe(0);
+
+      soundManager.setTensionState({ tetherTension: 0.85, portalProximity: 0 });
+      expect(soundManager.getTensionGain()).toBeGreaterThan(0);
+      expect(soundManager.getTensionGain()).toBeLessThanOrEqual(0.06);
+
+      soundManager.setTensionState({ tetherTension: 1, portalProximity: 1 });
+      expect(soundManager.getTensionGain()).toBe(0.06);
+
+      soundManager.setMuted(true);
+      expect(soundManager.getTensionGain()).toBe(0);
+    });
+
+    it('scores newly wired events and all 3 unique wow acoustic signatures safely', () => {
+      mockCtx.createOscillator.mockClear();
+      expect(() => {
+        gameEvents.emit('hero:near_miss', {
+          hazardId: 's1',
+          distPx: 4,
+          extreme: true,
+          x: 120,
+          y: 240,
+          dirX: 1,
+          dirY: 0
+        });
+        gameEvents.emit('platform:cracked_break', { x: 200, y: 300 });
+        gameEvents.emit('hero:fusion', { x: 200, y: 200, fusionStack: 2 });
+        gameEvents.emit('hero:fission', { x: 200, y: 200 });
+        gameEvents.emit('hero:screen_wrap', { axis: 'x', x: 0, y: 100 });
+        gameEvents.emit('hero:broglie_crystallize', { count: 1, durationMs: 2000 });
+        gameEvents.emit('checkpoint:reach', { index: 0, x: 100, y: 100 });
+        gameEvents.emit('hero:portal_docked', { isBeta: true });
+        gameEvents.emit('hero:focus_switch', { fromId: 1, toId: 2 });
+        gameEvents.emit('tether:pylon_hook', { x: 150, y: 150 });
+        gameEvents.emit('accelerator:shield_block', { remainingCharges: 0 });
+        gameEvents.emit('wow:iron_collapse', { level: 26 });
+        gameEvents.emit('wow:supernova_shockwave', { level: 27 });
+        gameEvents.emit('wow:oganesson_constellation', { level: 118 });
+      }).not.toThrow();
+
+      expect(mockCtx.createOscillator.mock.calls.length).toBeGreaterThanOrEqual(20);
     });
   });
 });

@@ -438,4 +438,75 @@ describe('MaquetteRenderer', () => {
     expect(createdCanvases[2].w).toBe(80);
     expect(createdCanvases[2].h).toBe(80);
   });
+
+  it('encodes 4-neighbor adjacency masks and cracked chemicalFamily in texture cache keys', async () => {
+    const { ADJ_RIGHT, createCrackedBlockTexture, createExtrudedBlockTexture } = await import(
+      './MaquetteRenderer'
+    );
+    const mockCtx = {
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      scale: vi.fn(),
+      save: vi.fn(),
+      restore: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      closePath: vi.fn(),
+      fill: vi.fn(),
+      fillRect: vi.fn(),
+      stroke: vi.fn(),
+      strokeRect: vi.fn(),
+      rect: vi.fn(),
+      clip: vi.fn(),
+      createLinearGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+      fillStyle: '',
+      strokeStyle: '',
+      shadowColor: '',
+      shadowBlur: 0,
+      shadowOffsetX: 0,
+      shadowOffsetY: 0,
+      globalAlpha: 1,
+      lineWidth: 1
+    };
+    const mockScene = {
+      textures: {
+        exists: vi.fn(() => false),
+        createCanvas: vi.fn((key: string) => ({
+          key,
+          getContext: vi.fn(() => mockCtx),
+          refresh: vi.fn()
+        }))
+      }
+    } as unknown as Phaser.Scene;
+
+    const solo = createExtrudedBlockTexture(mockScene, {
+      width: 64,
+      height: 24,
+      frontHex: '#D9D4C8',
+      adjacencyMask: 0
+    });
+    const joined = createExtrudedBlockTexture(mockScene, {
+      width: 64,
+      height: 24,
+      frontHex: '#D9D4C8',
+      adjacencyMask: ADJ_RIGHT
+    });
+    expect(solo?.key).toContain('adj_0');
+    expect(joined?.key).toContain(`adj_${ADJ_RIGHT}`);
+    expect(solo?.key).not.toBe(joined?.key);
+
+    const crackNoble = createCrackedBlockTexture(mockScene, 64, 20, '#D9D4C8', false, 'noble_gas');
+    const crackMetal = createCrackedBlockTexture(
+      mockScene,
+      64,
+      20,
+      '#D9D4C8',
+      false,
+      'transition_metal'
+    );
+    expect(crackNoble?.key).toContain('noble_gas');
+    expect(crackMetal?.key).toContain('transition_metal');
+    expect(crackNoble?.key).not.toBe(crackMetal?.key);
+  });
 });

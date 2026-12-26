@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { getStrings } from '../../i18n/strings';
 import { checkPauliRepulsion } from '../../mechanics/quantumMechanics';
 import { PHYSICS } from '../../physics/constants';
@@ -748,6 +749,18 @@ export class TimeLoopSystem {
     hero.setVelocityY(getGhostSurfVelocity(hero.upsideDown));
     hero.hasSurfedThisJump = true;
     hero.isDiving = false;
+    if (!isReducedMotionActive()) {
+      hero.setScale?.(0.84, 1.18);
+      if (ctx.tweens?.add) {
+        ctx.tweens.add({
+          targets: hero,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 180,
+          ease: 'Back.easeOut'
+        });
+      }
+    }
     gameEvents.emit('hero:ghost_surf', { x: hero.x, y: hero.y });
 
     if (ctx.add?.circle && ctx.tweens?.add) {
@@ -856,7 +869,7 @@ export class TimeLoopSystem {
 
     const remainingRatio = 1 - this.getProgress();
     const isUrgent = this.getRemainingMs() <= 1000;
-    const radius = 30;
+    const radius = 35;
     const startAngle = -Math.PI / 2;
     const endAngle = startAngle + remainingRatio * Math.PI * 2;
     const color = isUrgent ? DANGER_FACE : WALL_KICK_FACE;
@@ -864,6 +877,19 @@ export class TimeLoopSystem {
     // Alabaster-warm background track (#CFC8BA)
     g.lineStyle(2, 0xcfc8ba, 0.72);
     g.strokeCircle(hero.x, hero.y, radius);
+
+    // 12-tick engraved clockwork dial around the cycle ring
+    g.lineStyle(1, 0x2f3a4d, 0.35);
+    for (let t = 0; t < 12; t++) {
+      const a = startAngle + (t / 12) * Math.PI * 2;
+      const inner = t % 3 === 0 ? radius - 4 : radius - 2.5;
+      g.lineBetween(
+        hero.x + Math.cos(a) * inner,
+        hero.y + Math.sin(a) * inner,
+        hero.x + Math.cos(a) * (radius + 2),
+        hero.y + Math.sin(a) * (radius + 2)
+      );
+    }
 
     // Active countdown arc (#52C4D6 -> #C94B32 <= 1000 ms) with 1 Hz 3->4.5 px tick pulse
     if (remainingRatio > 0.01) {

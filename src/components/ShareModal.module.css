@@ -6,7 +6,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   box-sizing: border-box;
 }
 
@@ -14,17 +15,23 @@
   position: relative;
   width: 100%;
   max-width: 420px;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 28px);
   overflow-y: auto;
   background-color: var(--surface-card);
+  background-image: var(--paper-grain-overlay);
   border: 2px solid var(--surface-slate);
   border-radius: var(--radius-chamfer);
   box-shadow: var(--bevel-highlight), 6px 8px 20px rgba(38, 42, 54, 0.2);
-  padding: 20px 18px;
+  padding: 18px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   box-sizing: border-box;
+}
+
+.previewWrap {
+  width: 100%;
+  margin-top: 2px;
 }
 
 .closeButton {

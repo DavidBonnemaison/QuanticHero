@@ -202,6 +202,11 @@
   transform: translate(1px, 1px);
 }
 
+.periodCardSelected {
+  border-color: var(--color-ochre);
+  box-shadow: inset 0 0 0 1px var(--color-ochre), var(--shadow-extrude-sm);
+}
+
 .periodCardSwatch {
   width: 42px;
   height: 42px;
@@ -410,10 +415,6 @@
   outline: 2px solid var(--color-indigo-lab);
 }
 
-.alchemyPartnerCandidate {
-  outline: 2px dashed var(--color-cyan);
-}
-
 .nobleGasTile {
   box-shadow: var(--bevel-highlight), inset 0 -2px 0 rgba(93, 84, 153, 0.45);
 }
@@ -565,26 +566,6 @@
   font-size: 9px;
   font-weight: 700;
   color: var(--text-secondary);
-}
-
-.covalentArcOverlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 6;
-}
-
-.covalentArcGlow {
-  stroke: rgba(82, 196, 214, 0.35);
-  stroke-width: 6;
-  fill: none;
-}
-
-.covalentArcCore {
-  stroke: var(--color-cyan);
-  stroke-width: 2.5;
-  stroke-dasharray: 6 4;
-  fill: none;
 }
 
 .emptyFilterState {
@@ -774,4 +755,12 @@
 
 .previewActionButton:active {
   transform: translate(2px, 2px);
+}
+
+@media (max-width: 560px) {
+  .previewActionButton {
+    width: 100%;
+    margin-left: 0;
+    text-align: center;
+  }
 }

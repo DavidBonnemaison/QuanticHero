@@ -2,11 +2,9 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isHandcraftedLevel } from '../src/data/handcraftedCampaign';
-import { SECRET_MOLECULES } from '../src/data/molecules';
 import { SIGNATURE_LEVEL_IDS, isSignatureLevel } from '../src/data/signatureLevels';
 import {
   detectTrivialShortcut,
-  simulateLevelData,
   validateAuthorGhost,
   validateGhostNoWallPenetration
 } from '../src/generator/simulator';
@@ -78,22 +76,6 @@ describe('Spec-06: Horizontal Momentum 118 Campaign Density, 60Hz Solvability & 
     expect(SIGNATURE_LEVEL_IDS).toHaveLength(35);
     expect(speedrunCount).toBe(83);
     expect(challengeKinds.size).toBeGreaterThanOrEqual(4);
-  });
-
-  it('guarantees all 12 secret molecules have real physically simulated authorGhosts with zero wall penetration', () => {
-    expect(SECRET_MOLECULES).toHaveLength(12);
-    for (const mol of SECRET_MOLECULES) {
-      const ghostCheck = validateAuthorGhost(mol.levelData);
-      expect(ghostCheck.valid).toBe(true);
-
-      const wallCheck = validateGhostNoWallPenetration(mol.levelData);
-      expect(wallCheck.valid).toBe(true);
-
-      const sim = simulateLevelData(mol.levelData);
-      expect(sim.success).toBe(true);
-      expect(sim.authorTime).toBeGreaterThan(0);
-      expect(mol.levelData.authorGhost).toBe(sim.authorGhost);
-    }
   });
 
   it('detectTrivialShortcut catches synthetic U-turn drop-in and horizontal wrap traps', () => {

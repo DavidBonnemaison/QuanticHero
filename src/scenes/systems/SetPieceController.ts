@@ -25,6 +25,7 @@ export class SetPieceController {
     plat.setAlpha(0);
     plat.setVisible(false);
     ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
+    ctx.propagateBlockImpactWave?.(plat.x, plat.y, ctx.time?.now ?? 0, 1.8);
     gameEvents.emit('platform:cracked_break', { x: plat.x, y: plat.y });
 
     if (ctx.tweens?.add && (ctx.add?.rectangle || ctx.add?.circle)) {
@@ -143,25 +144,41 @@ export class SetPieceController {
     const hero = ctx.heroes[0];
     const cx = hero ? hero.x : ctx.levelData.player.position.x;
     const cy = hero ? hero.y : ctx.levelData.player.position.y;
+    const reduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
 
-    if (ctx.add?.circle && ctx.tweens?.add) {
-      const ring = ctx.add.circle(cx, cy, 24, 0xd9a13b, 0.14);
-      ring.setStrokeStyle?.(3.5, 0xd9a13b, 0.92);
-      ring.setDepth(30);
+    if (!reduced && ctx.add?.graphics && ctx.tweens?.add) {
+      const ringGfx = ctx.add.graphics();
+      ringGfx.setDepth(30);
+      const state = { radius: 20, alpha: 0.92 };
+      const drawRing = () => {
+        ringGfx.clear();
+        ringGfx.lineStyle(3.5, 0xd9a13b, state.alpha);
+        ringGfx.strokeCircle(cx, cy, state.radius);
+        ringGfx.lineStyle(1.5, 0xf6f3ec, state.alpha * 0.72);
+        ringGfx.strokeCircle(cx, cy, Math.max(4, state.radius - 10));
+      };
+      drawRing();
       ctx.tweens.add({
-        targets: ring,
-        scaleX: 28,
-        scaleY: 28,
+        targets: state,
+        radius: 680,
         alpha: 0,
         duration: 650,
         ease: 'Cubic.easeOut',
-        onComplete: () => ring.destroy()
+        onUpdate: drawRing,
+        onComplete: () => ringGfx.destroy()
       });
 
       const platChildren =
         (
           ctx.platforms as unknown as { getChildren?: () => Phaser.GameObjects.Rectangle[] }
         )?.getChildren?.() ?? [];
+      let lastSupernovaSyncMs = -1;
+      const syncOncePerFrame = () => {
+        const nowMs = ctx.time?.now ?? 0;
+        if (nowMs === lastSupernovaSyncMs) return;
+        lastSupernovaSyncMs = nowMs;
+        ctx.syncMaquetteVisuals?.(nowMs);
+      };
       for (const plat of platChildren) {
         if (!plat) continue;
         plat.setAlpha(0);
@@ -173,14 +190,14 @@ export class SetPieceController {
           scaleY: 1,
           duration: 380,
           ease: 'Back.easeOut',
-          onUpdate: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0),
+          onUpdate: syncOncePerFrame,
           onComplete: () => ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0)
         });
       }
     }
     if (ctx.shakeCamera) {
       ctx.shakeCamera(280, 0.014);
-    } else if (!useGameStore.getState().reducedEffects) {
+    } else if (!reduced) {
       ctx.cameras?.main?.shake?.(280, 0.014);
     }
     gameEvents.emit('wow:supernova_shockwave', { level: 27 });
@@ -242,14 +259,16 @@ export class SetPieceController {
       g.setScrollFactor(0.2);
       ctx.periodicTableGraphics = g;
 
-      const startX = 120;
-      const startY = 80;
       const cellW = 28;
       const cellH = 28;
       const gap = 4;
-
-      g.lineStyle(1.25, 0x8c877b, 0.22);
-      g.fillStyle(0x8c877b, 0.08);
+      const totalW = 18 * (cellW + gap) - gap;
+      const totalH = 7 * (cellH + gap) - gap;
+      const camW = ctx.cameras?.main?.width ?? 800;
+      const camH = ctx.cameras?.main?.height ?? 600;
+      const startX = Math.round((camW - totalW) * 0.5);
+      const startY = Math.round((camH - totalH) * 0.5);
+      const scores = useGameStore.getState().scores ?? {};
 
       for (let row = 0; row < 7; row++) {
         for (let col = 0; col < 18; col++) {
@@ -258,6 +277,10 @@ export class SetPieceController {
           if (skipRow0 || skipRow12) continue;
           const x = startX + col * (cellW + gap);
           const y = startY + row * (cellH + gap);
+          const approxZ = row * 18 + col + 1;
+          const hasCleared = Boolean(scores[approxZ]?.best && scores[approxZ].best > 0);
+          g.lineStyle(1.25, hasCleared ? 0xd9a13b : 0x8c877b, hasCleared ? 0.55 : 0.22);
+          g.fillStyle(hasCleared ? 0xd9a13b : 0x8c877b, hasCleared ? 0.16 : 0.08);
           g.fillRect(x, y, cellW, cellH);
           g.strokeRect(x, y, cellW, cellH);
         }
@@ -294,29 +317,29 @@ export class SetPieceController {
 
     if (!reduced) {
       ctx.quantumEffects?.spawnCollectWave?.(impactX, impactY, 0x52c4d6, 22, 130);
+
+      const leftWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xf6f3ec, 0.72);
+      leftWave.setDepth(14);
+      ctx.tweens.add({
+        targets: leftWave,
+        x: leftX,
+        alpha: 0,
+        duration: 200,
+        ease: 'Sine.easeOut',
+        onComplete: () => leftWave.destroy()
+      });
+
+      const rightWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xd9d4c8, 0.72);
+      rightWave.setDepth(14);
+      ctx.tweens.add({
+        targets: rightWave,
+        x: rightX,
+        alpha: 0,
+        duration: 200,
+        ease: 'Sine.easeOut',
+        onComplete: () => rightWave.destroy()
+      });
     }
-
-    const leftWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xf6f3ec, 0.72);
-    leftWave.setDepth(14);
-    ctx.tweens.add({
-      targets: leftWave,
-      x: leftX,
-      alpha: 0,
-      duration: 200,
-      ease: 'Sine.easeOut',
-      onComplete: () => leftWave.destroy()
-    });
-
-    const rightWave = ctx.add.rectangle(impactX, impactY, 6, 3, 0xd9d4c8, 0.72);
-    rightWave.setDepth(14);
-    ctx.tweens.add({
-      targets: rightWave,
-      x: rightX,
-      alpha: 0,
-      duration: 200,
-      ease: 'Sine.easeOut',
-      onComplete: () => rightWave.destroy()
-    });
   }
 
   public drawPauliFlash(x1: number, y1: number, x2: number, y2: number): void {
@@ -327,16 +350,37 @@ export class SetPieceController {
     }
     const g = ctx.pauliGraphics;
     g.clear();
-    g.lineStyle(2.5, 0xd9a13b, 0.9);
-    const midX = (x1 + x2) / 2 + (Math.random() * 20 - 10);
-    const midY = (y1 + y2) / 2 + (Math.random() * 20 - 10);
+    const reduced = isReducedMotionActive();
+    const midX = (x1 + x2) / 2;
+    const midY = (y1 + y2) / 2;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+
+    g.lineStyle(2.5, 0xd9a13b, reduced ? 0.55 : 0.92);
     g.beginPath();
     g.moveTo(x1, y1);
-    g.lineTo(midX, midY);
+    if (!reduced) {
+      g.lineTo(midX + nx * 10, midY + ny * 10);
+    }
     g.lineTo(x2, y2);
     g.strokePath();
 
-    ctx.time.delayedCall(150, () => {
+    if (!reduced) {
+      g.lineStyle(1.4, 0x7e4e88, 0.72);
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(midX - nx * 12, midY - ny * 12);
+      g.lineTo(x2, y2);
+      g.strokePath();
+
+      g.lineStyle(1.1, 0xf6f3ec, 0.8);
+      g.strokeCircle(midX, midY, 11);
+    }
+
+    ctx.time.delayedCall(reduced ? 90 : 150, () => {
       g.clear();
     });
   }

@@ -1,7 +1,6 @@
 #!/usr/bin/env tsx
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { SECRET_MOLECULES } from '../src/data/molecules';
 import {
   MILESTONE_LEVEL_NUMBERS,
   NOBLE_GAS_LEVELS,
@@ -46,7 +45,6 @@ export interface CampaignCoverageCounts {
 
 export interface VerificationReport {
   campaignCount: number;
-  moleculeCount: number;
   nobleGasCount: number;
   milestoneCount: number;
   parJumpsCount: number;
@@ -198,32 +196,6 @@ export function verifyAllLevels(): VerificationReport {
     }
   }
 
-  // 2. Validate all 12 Secret Molecular levels (real simulated ghosts, zero wall penetration, zero craft defects)
-  let moleculeCount = 0;
-  for (const mol of SECRET_MOLECULES) {
-    moleculeCount++;
-    const data = mol.levelData;
-    if (!data.platforms || data.platforms.length === 0) {
-      errors.push(`Molecule ${mol.id}: has no platforms`);
-    }
-    const ghostCheck = validateAuthorGhost(data);
-    if (!ghostCheck.valid) {
-      errors.push(`Molecule ${mol.id}: invalid authorGhost (${ghostCheck.reason})`);
-    }
-    const wallCheck = validateGhostNoWallPenetration(data);
-    if (!wallCheck.valid) {
-      errors.push(`Molecule ${mol.id}: ghost wall penetration (${wallCheck.reason})`);
-    }
-    const sim = simulateLevelData(data);
-    if (!sim.success) {
-      errors.push(`Molecule ${mol.id}: failed real physics simulation (${sim.failureReason})`);
-    }
-    const craftViolations = lintLevelCraft(data);
-    for (const v of craftViolations) {
-      errors.push(`Molecule ${mol.id}: [CRAFT:${v.rule}] ${v.message}`);
-    }
-  }
-
   if (uniqueGhosts.size < MIN_UNIQUE_AUTHOR_GHOSTS) {
     errors.push(
       `Ghost coverage failed: uniqueAuthorGhosts=${uniqueGhosts.size}/118 < ${MIN_UNIQUE_AUTHOR_GHOSTS}`
@@ -232,7 +204,6 @@ export function verifyAllLevels(): VerificationReport {
 
   return {
     campaignCount,
-    moleculeCount,
     nobleGasCount,
     milestoneCount,
     parJumpsCount,
@@ -244,7 +215,7 @@ export function verifyAllLevels(): VerificationReport {
 
 function main() {
   console.log('===============================================================');
-  console.log(' QuanticHero - Handcrafted 118 Campaign + 12 Molecules Verifier');
+  console.log(' QuanticHero - Handcrafted 118 Campaign Verifier');
   console.log('===============================================================');
 
   const report = verifyAllLevels();
@@ -259,9 +230,6 @@ function main() {
   );
   console.log(`Archetyped Levels        : ${c.archetypeLevels}/118`);
   console.log(`parJumps Configured      : ${report.parJumpsCount}/118`);
-  console.log(
-    `Secret Molecules Verified: ${report.moleculeCount}/12 (100% real simulated ghosts + 0 craft defects)`
-  );
   console.log('---------------------------------------------------------------');
   console.log(' Campaign Mechanic Coverage:');
   console.log(`  duplicate        : ${c.duplicate}`);
@@ -284,9 +252,7 @@ function main() {
     process.exit(1);
   }
 
-  console.log(
-    '\n✓ ALL 130 LEVELS (118 Campaign + 12 Secret Molecules) PASSED INTEGRITY & CRAFT LINT 100%!'
-  );
+  console.log('\n✓ ALL 118 CAMPAIGN LEVELS PASSED INTEGRITY & CRAFT LINT 100%!');
 }
 
 if (process.argv[1]?.endsWith('verify-all-levels.ts')) {

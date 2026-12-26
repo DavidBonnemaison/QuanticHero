@@ -18,13 +18,59 @@ function clamp(v: number, min: number, max: number): number {
  * motion is enabled or when unavailable (desktop / headless tests).
  */
 export class DeviceTiltController {
+  private static sharedPermissionGranted = false;
   private tiltX = 0;
   private tiltY = 0;
   private listening = false;
+  private enabled = true;
   private handler: ((e: DeviceOrientationEvent) => void) | null = null;
 
+  public isSupported(): boolean {
+    if (typeof window === 'undefined') return false;
+    return Boolean(
+      (
+        window as unknown as {
+          DeviceOrientationEvent?: unknown;
+        }
+      ).DeviceOrientationEvent
+    );
+  }
+
+  public requiresPermission(): boolean {
+    if (typeof window === 'undefined') return false;
+    const ctor = (
+      window as unknown as {
+        DeviceOrientationEvent?: { requestPermission?: () => Promise<string> };
+      }
+    ).DeviceOrientationEvent;
+    return typeof ctor?.requestPermission === 'function';
+  }
+
+  public isListening(): boolean {
+    return this.listening;
+  }
+
+  public setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) {
+      this.tiltX = 0;
+      this.tiltY = 0;
+      this.detachListener();
+    } else if (DeviceTiltController.sharedPermissionGranted || !this.requiresPermission()) {
+      this.start();
+    }
+  }
+
+  private detachListener(): void {
+    if (this.listening && this.handler && typeof window !== 'undefined') {
+      window.removeEventListener('deviceorientation', this.handler);
+    }
+    this.handler = null;
+    this.listening = false;
+  }
+
   public start(): void {
-    if (this.listening || typeof window === 'undefined') return;
+    if (!this.enabled || this.listening || typeof window === 'undefined') return;
     if (typeof window.addEventListener !== 'function') return;
     const ctor = (
       window as unknown as {
@@ -33,10 +79,15 @@ export class DeviceTiltController {
     ).DeviceOrientationEvent;
     if (!ctor) return;
     // iOS 13+ requires explicit user-gesture permission; do not auto-prompt on mount
-    if (typeof ctor.requestPermission === 'function') return;
+    if (
+      typeof ctor.requestPermission === 'function' &&
+      !DeviceTiltController.sharedPermissionGranted
+    ) {
+      return;
+    }
 
     this.handler = (e: DeviceOrientationEvent) => {
-      if (isReducedMotionActive()) {
+      if (!this.enabled || isReducedMotionActive()) {
         this.tiltX = 0;
         this.tiltY = 0;
         return;
@@ -62,12 +113,16 @@ export class DeviceTiltController {
     ).DeviceOrientationEvent;
     if (!ctor) return false;
     if (typeof ctor.requestPermission !== 'function') {
+      DeviceTiltController.sharedPermissionGranted = true;
+      this.enabled = true;
       this.start();
       return true;
     }
     try {
       const res = await ctor.requestPermission();
       if (res === 'granted') {
+        DeviceTiltController.sharedPermissionGranted = true;
+        this.enabled = true;
         this.start();
         return true;
       }
@@ -77,22 +132,24 @@ export class DeviceTiltController {
     }
   }
 
+  public static resetSharedPermissionForTests(): void {
+    DeviceTiltController.sharedPermissionGranted = false;
+  }
+
   public getTilt(reducedEffects?: boolean): TiltVector {
-    if (isReducedMotionActive(reducedEffects)) {
+    if (!this.enabled || isReducedMotionActive(reducedEffects)) {
       return { tiltX: 0, tiltY: 0 };
     }
     return { tiltX: this.tiltX, tiltY: this.tiltY };
   }
 
   public dispose(): void {
-    if (this.listening && this.handler && typeof window !== 'undefined') {
-      window.removeEventListener('deviceorientation', this.handler);
-    }
-    this.handler = null;
-    this.listening = false;
+    this.detachListener();
     this.tiltX = 0;
     this.tiltY = 0;
   }
 }
+
+export const deviceTiltController = new DeviceTiltController();
 
 export default DeviceTiltController;

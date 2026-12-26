@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { SECRET_MOLECULES } from '../src/data/molecules';
 import {
   MILESTONE_LEVEL_NUMBERS,
   NOBLE_GAS_LEVELS,
@@ -201,18 +200,7 @@ describe('Spec-12: 7-Period Kishōtenketsu Campaign, Safe Discovery Boxes & E2E 
       expect(signatureCount).toBe(35);
       expect(speedrunCount).toBe(83);
       expect(nobleGasCount).toBe(7);
-      expect(SECRET_MOLECULES).toHaveLength(12);
       expect(errors).toEqual([]);
     }, 30_000);
-
-    it('ensures every secret molecule has a valid v1| authorGhost and positive authorTime', () => {
-      expect(SECRET_MOLECULES).toHaveLength(12);
-      for (const mol of SECRET_MOLECULES) {
-        const res = validateAuthorGhost(mol.levelData);
-        expect(res.valid).toBe(true);
-        expect(res.frameCount).toBeGreaterThanOrEqual(2);
-        expect(res.durationMs).toBeGreaterThan(0);
-      }
-    });
   });
 });

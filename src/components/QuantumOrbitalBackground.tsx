@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { getCalibratedSpectralLines } from '../data/spectroscopy';
 import { useGameStore } from '../store';
+import { useReducedMotion } from '../tools/useReducedMotion';
 
 interface OrbitalParticle {
   ringIndex: number;
@@ -23,7 +24,7 @@ const DEFAULT_SHELL_RATIOS = [0.22, 0.31, 0.4, 0.49];
  */
 export const QuantumOrbitalBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const reducedEffects = useReducedMotion();
   const maxLevel = useGameStore((state) => state.maxLevel);
 
   useEffect(() => {
