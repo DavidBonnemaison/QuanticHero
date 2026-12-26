@@ -113,6 +113,8 @@ export class RespawnTransitionController {
     }
     ctx.zeroButtonMechanicsController?.reset();
     soundManager.resetFlowCombo();
+    soundManager.setSubmerged(false);
+    soundManager.setTensionState({ tetherTension: 0, portalProximity: 0 });
 
     // 1. Reset physics world & active power-up states
     if (ctx.physics?.world) {

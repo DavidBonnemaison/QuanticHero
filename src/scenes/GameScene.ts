@@ -252,6 +252,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public readonly dioramaDepth: DioramaDepthController = new DioramaDepthController();
   public readonly deviceTilt: DeviceTiltController = deviceTiltController;
   public surfaceMemory: SurfaceMemoryController | null = null;
+  private readonly tensionStateScratch = { tetherTension: 0, portalProximity: 0 };
   public readonly levelBuilder: LevelBuilder;
   public readonly hudController: HudController;
   public readonly ghostController: GhostController;
@@ -544,6 +545,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.juiceController.destroy();
       this.zeroButtonMechanicsController.destroy();
       soundManager.setWallSlideActive(false);
+      soundManager.setSubmerged(false);
+      soundManager.setTensionState({ tetherTension: 0, portalProximity: 0 });
       soundManager.setPaused(false);
       soundManager.stopBgm();
       this.clearLevelObjects();
@@ -1339,6 +1342,38 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     } else {
       soundManager.setWallSlideActive(false);
     }
+    soundManager.setSubmerged(Boolean(focusedHero?.active && focusedHero.inLiquid));
+    let tetherTension = 0;
+    if (this.isEntangled) {
+      let alphaHero: Hero | null = null;
+      let betaHero: Hero | null = null;
+      for (let i = 0; i < this.heroes.length; i++) {
+        const h = this.heroes[i];
+        if (!h?.active) continue;
+        if (h.isBeta) betaHero = h;
+        else if (!alphaHero) alphaHero = h;
+      }
+      if (alphaHero && betaHero) {
+        const maxLen = Math.max(1, this.levelData.entanglement?.tetherLength ?? 360);
+        tetherTension = Math.min(
+          1,
+          Math.hypot(betaHero.x - alphaHero.x, betaHero.y - alphaHero.y) / maxLen
+        );
+      }
+    }
+    let portalProximity = 0;
+    if (focusedHero?.active && this.portalSprite?.active) {
+      const dist = Math.hypot(
+        this.portalSprite.x - focusedHero.x,
+        this.portalSprite.y - focusedHero.y
+      );
+      if (dist < 170) {
+        portalProximity = 1 - dist / 170;
+      }
+    }
+    this.tensionStateScratch.tetherTension = tetherTension;
+    this.tensionStateScratch.portalProximity = portalProximity;
+    soundManager.setTensionState(this.tensionStateScratch);
     this.touchController.consumeFrameFlags();
 
     const effectiveBpm =

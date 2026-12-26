@@ -17,7 +17,15 @@ export const HAPTIC_PATTERNS = {
   dive: 14,
   tierUp: [8, 24, 14],
   uiTap: 5,
-  medalStamp: [14, 24, 18]
+  medalStamp: [14, 24, 18],
+  fusion: [10, 16, 18],
+  fission: [14, 16, 10],
+  checkpoint: [8, 18, 12],
+  pylonHook: 10,
+  shieldBlock: [14, 18, 10],
+  wowIronCollapse: [30, 40, 50, 30, 80],
+  wowSupernovaShockwave: [20, 20, 60, 30, 40],
+  wowOganessonConstellation: [12, 24, 14, 24, 18, 24, 30]
 } as const;
 
 const TIER_RANK: Record<string, number> = { x1: 0, x2: 1, x3: 2, HYPER: 3 };
@@ -96,6 +104,30 @@ export class HapticFeedback {
       }),
       gameEvents.on('hero:near_miss', ({ extreme }) => {
         this.vibrate(extreme ? [6, 12, 8] : [4, 14, 4]);
+      }),
+      gameEvents.on('hero:fusion', () => {
+        this.vibrate(HAPTIC_PATTERNS.fusion);
+      }),
+      gameEvents.on('hero:fission', () => {
+        this.vibrate(HAPTIC_PATTERNS.fission);
+      }),
+      gameEvents.on('checkpoint:reach', () => {
+        this.vibrate(HAPTIC_PATTERNS.checkpoint);
+      }),
+      gameEvents.on('tether:pylon_hook', () => {
+        this.vibrate(HAPTIC_PATTERNS.pylonHook);
+      }),
+      gameEvents.on('accelerator:shield_block', () => {
+        this.vibrate(HAPTIC_PATTERNS.shieldBlock);
+      }),
+      gameEvents.on('wow:iron_collapse', () => {
+        this.vibrate(HAPTIC_PATTERNS.wowIronCollapse);
+      }),
+      gameEvents.on('wow:supernova_shockwave', () => {
+        this.vibrate(HAPTIC_PATTERNS.wowSupernovaShockwave);
+      }),
+      gameEvents.on('wow:oganesson_constellation', () => {
+        this.vibrate(HAPTIC_PATTERNS.wowOganessonConstellation);
       }),
       gameEvents.on('coherence:changed', ({ tier, raw, decoherence }) => {
         const rank = TIER_RANK[tier] ?? 0;
