@@ -43,9 +43,10 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: /quantum hero/i })).toBeInTheDocument();
 
-    // Top bar has exactly SND and EN/FR (SKIN toggle moved to Pause modal per DA Section 6.2)
+    // Top bar has exactly SND, TILT, and EN/FR (SKIN toggle moved to Pause modal per DA Section 6.2)
     const topBar = screen.getByTestId('menu-top-bar');
-    expect(topBar.querySelectorAll('button')).toHaveLength(2);
+    expect(topBar.querySelectorAll('button')).toHaveLength(3);
+    expect(screen.getByTestId('tilt-toggle')).toBeInTheDocument();
     expect(screen.queryByTestId('skin-toggle')).not.toBeInTheDocument();
 
     // Pillar 1: Campaign New Game + 0 / 354 stars

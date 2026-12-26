@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
 import { isReducedMotionActive } from '../audio/BeatPulseTracker';
 import {
+  type ChemicalFamily,
   type PeriodicBlock,
   type PeriodicPosition,
+  getChemicalFamily,
   getElementAtmospherePalette,
   getPeriodicPosition
 } from '../data/spectroscopy';
@@ -139,6 +141,7 @@ export class BohrBackgroundRenderer {
   private centerY: number;
   private shells: number[];
   private positionInfo: PeriodicPosition;
+  private readonly chemicalFamily: ChemicalFamily;
   private z0Hex: string;
   private dominantAccentHex: string;
   private spectralColors: number[];
@@ -214,6 +217,7 @@ export class BohrBackgroundRenderer {
     this.centerY = centerY;
     this.shells = getElectronShells(this.z);
     this.positionInfo = getPeriodicPosition(this.z);
+    this.chemicalFamily = getChemicalFamily(this.z);
     const atmosphere = getElementAtmospherePalette(this.z);
     this.z0Hex = atmosphere.z0Hex;
     this.dominantAccentHex = atmosphere.dominantAccentHex;
@@ -352,7 +356,7 @@ export class BohrBackgroundRenderer {
     const size = BohrBackgroundRenderer.DEEP_TEXTURE_SIZE;
     const dpr =
       typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
-    const key = `bohr_z1b_deep_${this.positionInfo.block}_${this.z0Hex}_${this.dominantAccentHex}`;
+    const key = `bohr_z1b_deep_${this.positionInfo.block}_${this.chemicalFamily}_${this.z0Hex}_${this.dominantAccentHex}`;
 
     try {
       if (this.scene.textures.exists?.(key)) {
@@ -398,6 +402,84 @@ export class BohrBackgroundRenderer {
         ctx.beginPath?.();
         ctx.arc?.(cx, cy, 224, a0, a0 + 0.14);
         ctx.stroke?.();
+      }
+      ctx.restore?.();
+
+      // Family-specific architectural drafting motif (contrast <= 7%)
+      ctx.save?.();
+      ctx.strokeStyle = shadowColorRgba(0.065);
+      ctx.lineWidth = 1.0;
+      if (this.chemicalFamily === 'noble_gas') {
+        // Sealed cardinal astrolabe ticks
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          ctx.beginPath?.();
+          ctx.moveTo?.(cx + Math.cos(a) * 140, cy + Math.sin(a) * 140);
+          ctx.lineTo?.(cx + Math.cos(a) * 164, cy + Math.sin(a) * 164);
+          ctx.stroke?.();
+        }
+      } else if (this.chemicalFamily === 'alkali_alkaline_earth') {
+        // Hexagonal ceramic band markers
+        ctx.beginPath?.();
+        for (let k = 0; k <= 6; k++) {
+          const a = (k / 6) * Math.PI * 2 - Math.PI / 6;
+          const hx = cx + Math.cos(a) * 200;
+          const hy = cy + Math.sin(a) * 200;
+          if (k === 0) ctx.moveTo?.(hx, hy);
+          else ctx.lineTo?.(hx, hy);
+        }
+        ctx.stroke?.();
+      } else if (this.chemicalFamily === 'transition_metal') {
+        // Precision vernier degree ticks around outer bezel
+        for (let k = 0; k < 36; k++) {
+          const a = (k / 36) * Math.PI * 2;
+          const inner = k % 3 === 0 ? 196 : 204;
+          ctx.beginPath?.();
+          ctx.moveTo?.(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner);
+          ctx.lineTo?.(cx + Math.cos(a) * 212, cy + Math.sin(a) * 212);
+          ctx.stroke?.();
+        }
+      } else if (this.chemicalFamily === 'nonmetal_halogen') {
+        // Radiating reactivity chevron brackets
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+          const bx = cx + Math.cos(a) * 158;
+          const by = cy + Math.sin(a) * 158;
+          ctx.beginPath?.();
+          ctx.moveTo?.(bx - 6, by - 6);
+          ctx.lineTo?.(bx, by);
+          ctx.lineTo?.(bx + 6, by - 6);
+          ctx.stroke?.();
+        }
+      } else if (this.chemicalFamily === 'lanthanide_actinide') {
+        // Dual-shell heavy-nucleus radial decay ticks
+        for (let k = 0; k < 24; k++) {
+          const a = (k / 24) * Math.PI * 2;
+          ctx.beginPath?.();
+          ctx.moveTo?.(cx + Math.cos(a) * 112, cy + Math.sin(a) * 112);
+          ctx.lineTo?.(
+            cx + Math.cos(a) * (k % 2 === 0 ? 148 : 132),
+            cy + Math.sin(a) * (k % 2 === 0 ? 148 : 132)
+          );
+          ctx.stroke?.();
+        }
+      } else if (this.chemicalFamily === 'metalloid') {
+        // Crystalline 60°/120° silicon lattice chords
+        for (let k = 0; k < 3; k++) {
+          const a = (k / 3) * Math.PI;
+          ctx.beginPath?.();
+          ctx.moveTo?.(cx + Math.cos(a) * 176, cy + Math.sin(a) * 176);
+          ctx.lineTo?.(cx - Math.cos(a) * 176, cy - Math.sin(a) * 176);
+          ctx.stroke?.();
+        }
+      } else {
+        // Post-transition stepped architectural plumb rules
+        for (const ox of [-148, 148]) {
+          ctx.beginPath?.();
+          ctx.moveTo?.(cx + ox, cy - 110);
+          ctx.lineTo?.(cx + ox, cy + 110);
+          ctx.stroke?.();
+        }
       }
       ctx.restore?.();
 
@@ -612,7 +694,7 @@ export class BohrBackgroundRenderer {
     const dpr =
       typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
     const orientationKey = block === 'p' ? `_o${this.z % 3}` : '';
-    const key = `bohr_z1_${block}_p${period}_${isActinide ? 'act' : 'std'}${orientationKey}_${this.z0Hex}`;
+    const key = `bohr_z1_${block}_p${period}_${isActinide ? 'act' : 'std'}${orientationKey}_${this.chemicalFamily}_${this.z0Hex}`;
 
     try {
       if (this.scene.textures.exists?.(key)) {

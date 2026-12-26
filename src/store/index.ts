@@ -47,6 +47,7 @@ export interface GameStoreState {
   isMuted: boolean;
   hapticsEnabled: boolean;
   reducedEffects: boolean;
+  tiltEnabled: boolean;
   heroSkin: HeroSkin;
   ghostMode: GhostMode;
   ghostEnabled: boolean;
@@ -106,6 +107,8 @@ export interface GameStoreActions {
   setHapticsEnabled: (enabled: boolean) => void;
   toggleReducedEffects: () => void;
   setReducedEffects: (reduced: boolean) => void;
+  toggleTiltEnabled: () => void;
+  setTiltEnabled: (enabled: boolean) => void;
   setHeroSkin: (skin: HeroSkin) => void;
   toggleHeroSkin: () => void;
   toggleGhost: (hasPersonalBest?: boolean, hasSwarm?: boolean) => void;
@@ -160,6 +163,7 @@ const customStorage = {
           isMuted: parsed.isMuted ?? false,
           hapticsEnabled: parsed.hapticsEnabled ?? true,
           reducedEffects: parsed.reducedEffects ?? false,
+          tiltEnabled: parsed.tiltEnabled ?? true,
           heroSkin: (parsed.heroSkin === 'classic'
             ? 'classic'
             : [
@@ -218,6 +222,7 @@ export const useGameStore = create<GameStore>()(
       isMuted: false,
       hapticsEnabled: true,
       reducedEffects: false,
+      tiltEnabled: true,
       heroSkin: 'nucleus',
       ghostMode: 'swarm',
       ghostEnabled: true,
@@ -239,6 +244,9 @@ export const useGameStore = create<GameStore>()(
 
       toggleReducedEffects: () => set((state) => ({ reducedEffects: !state.reducedEffects })),
       setReducedEffects: (reduced: boolean) => set({ reducedEffects: reduced }),
+
+      toggleTiltEnabled: () => set((state) => ({ tiltEnabled: !state.tiltEnabled })),
+      setTiltEnabled: (enabled: boolean) => set({ tiltEnabled: enabled }),
 
       setHeroSkin: (skin: HeroSkin) => set({ heroSkin: skin }),
       toggleHeroSkin: () =>
@@ -656,6 +664,7 @@ export const useGameStore = create<GameStore>()(
         isMuted: state.isMuted,
         hapticsEnabled: state.hapticsEnabled,
         reducedEffects: state.reducedEffects,
+        tiltEnabled: state.tiltEnabled,
         heroSkin: state.heroSkin,
         ghostMode: state.ghostMode,
         ghostEnabled: state.ghostEnabled,

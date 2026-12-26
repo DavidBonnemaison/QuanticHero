@@ -33,6 +33,7 @@ export interface HeroRenderOptions {
   coherenceTier?: CoherenceTier;
   dioramaPx?: number;
   dioramaPy?: number;
+  lightAzimuthDeg?: number;
   beatEnvelope?: number;
   ambientBreath?: number;
   isMuted?: boolean;
@@ -99,6 +100,7 @@ export interface HeroVisualState {
   ghostVariant?: NucleusGhostVariant;
   dioramaPx?: number;
   dioramaPy?: number;
+  lightAzimuthDeg?: number;
   beatEnvelope?: number;
   ambientBreath?: number;
   isMuted?: boolean;
@@ -380,6 +382,7 @@ export function computeHeroVisualState(
     nucleusEyeColor,
     dioramaPx: options.dioramaPx ?? 0,
     dioramaPy: options.dioramaPy ?? 0,
+    lightAzimuthDeg: options.lightAzimuthDeg,
     beatEnvelope: options.beatEnvelope ?? 0,
     ambientBreath: options.ambientBreath ?? 0.5,
     isMuted: options.isMuted ?? false,
@@ -1880,11 +1883,13 @@ export function drawNucleusHeroShape(
   // 8-Facet 2.5D Polyhedron with living 315° (+/-10 deg) shading, local matte bounce, and crisp seams
   const azimuthDeltaDeg = reducedEffects
     ? 0
-    : clamp(
-        (state.dioramaPx ?? 0) * 7 - (state.dioramaPy ?? 0) * 4 + clamp(vx / 450, -1, 1) * 3,
-        -10,
-        10
-      );
+    : state.lightAzimuthDeg !== undefined
+      ? clamp(state.lightAzimuthDeg - 315, -10, 10)
+      : clamp(
+          (state.dioramaPx ?? 0) * 7 - (state.dioramaPy ?? 0) * 4 + clamp(vx / 450, -1, 1) * 3,
+          -10,
+          10
+        );
   const azimuthRad = (azimuthDeltaDeg * Math.PI) / 180;
   const cosAz = Math.cos(azimuthRad);
   const sinAz = Math.sin(azimuthRad);

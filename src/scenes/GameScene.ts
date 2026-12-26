@@ -23,7 +23,7 @@ import {
 } from '../roguelite/mutations';
 import { SessionSwarmBuffer } from '../services/GhostManager';
 import { useGameStore } from '../store';
-import { DeviceTiltController } from '../tools/DeviceTiltController';
+import { type DeviceTiltController, deviceTiltController } from '../tools/DeviceTiltController';
 import { type GhostFrame, GhostRecorder } from '../tools/GhostRecorder';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import { gameEvents } from '../tools/gameEvents';
@@ -50,6 +50,7 @@ import { JuiceController } from './systems/JuiceController';
 import { LevelBuilder } from './systems/LevelBuilder';
 import { QuantumSystems } from './systems/QuantumSystems';
 import { RespawnTransitionController } from './systems/RespawnTransitionController';
+import { SurfaceMemoryController } from './systems/SurfaceMemoryController';
 import { TimeLoopSystem } from './systems/TimeLoopSystem';
 import { ZeroButtonMechanicsController } from './systems/ZeroButtonMechanicsController';
 import type {
@@ -243,7 +244,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public acceleratorReflexDilationUntil = 0;
 
   public readonly dioramaDepth: DioramaDepthController = new DioramaDepthController();
-  public readonly deviceTilt: DeviceTiltController = new DeviceTiltController();
+  public readonly deviceTilt: DeviceTiltController = deviceTiltController;
+  public surfaceMemory: SurfaceMemoryController | null = null;
   public readonly levelBuilder: LevelBuilder;
   public readonly hudController: HudController;
   public readonly ghostController: GhostController;
@@ -255,10 +257,23 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public readonly zeroButtonMechanicsController: ZeroButtonMechanicsController;
   public readonly challengeTracker: QuantumChallengeTracker;
   private wasFocusedGrounded = true;
+  private lastFocusedVy = 0;
   private unsubChallengeJump: (() => void) | null = null;
   private unsubParticleCollect: (() => void) | null = null;
+  private unsubSurfaceDive: (() => void) | null = null;
+  private unsubSurfacePlasma: (() => void) | null = null;
   private tierUpPulseUntilMs = 0;
   private lastKnownCoherenceTier: CoherenceTier = 'x1';
+  private lastLightAzimuthDeg = 315;
+
+  public propagateBlockImpactWave(
+    originX: number,
+    originY: number,
+    timeMs: number,
+    amplitudePx = 1.6
+  ): void {
+    this.quantumSystems.propagateBlockImpactWave(originX, originY, timeMs, amplitudePx);
+  }
 
   constructor() {
     super('Game');
@@ -468,7 +483,26 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.hudController.triggerSpectralWave(this.time?.now ?? 0);
     });
 
+    this.surfaceMemory?.destroy();
+    this.surfaceMemory = new SurfaceMemoryController(this);
+    this.unsubSurfaceDive?.();
+    this.unsubSurfaceDive = gameEvents.on('hero:dive', (payload) => {
+      const h = this.heroes.find((hero) => hero.isFocused && hero.active) || this.heroes[0];
+      const ox = payload?.x ?? h?.x ?? 0;
+      const oy = payload?.y ?? h?.y ?? 0;
+      this.propagateBlockImpactWave(ox, oy, this.time?.now ?? 0, 1.85);
+    });
+    this.unsubSurfacePlasma?.();
+    this.unsubSurfacePlasma = gameEvents.on('platform:plasma_bounce', (payload) => {
+      const x = payload?.x;
+      const y = payload?.y;
+      if (typeof x === 'number' && typeof y === 'number') {
+        this.surfaceMemory?.addScorchMark(x, y + 12, this.time?.now ?? 0, 18, false);
+      }
+    });
+
     this.scale?.on?.('resize', this.handleResize, this);
+    this.deviceTilt.setEnabled(useGameStore.getState().tiltEnabled ?? true);
     this.deviceTilt.start();
 
     const cleanupScene = () => {
@@ -480,6 +514,12 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.unsubChallengeJump = null;
       this.unsubParticleCollect?.();
       this.unsubParticleCollect = null;
+      this.unsubSurfaceDive?.();
+      this.unsubSurfaceDive = null;
+      this.unsubSurfacePlasma?.();
+      this.unsubSurfacePlasma = null;
+      this.surfaceMemory?.destroy();
+      this.surfaceMemory = null;
       this.juiceController.destroy();
       this.zeroButtonMechanicsController.destroy();
       soundManager.setWallSlideActive(false);
@@ -588,11 +628,13 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.coherenceSystem.reset(true);
     this.challengeTracker.reset();
     this.juiceController.reset();
+    this.surfaceMemory?.reset();
     this.dioramaDepth.reset();
     beatPulseTracker.reset();
     this.lastKnownCoherenceTier = 'x1';
     this.tierUpPulseUntilMs = 0;
     this.wasFocusedGrounded = true;
+    this.lastFocusedVy = 0;
     this.levelBuilder.buildLevel();
     this.zeroButtonMechanicsController.setup(this.levelData);
   }
@@ -961,6 +1003,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     opts.coherenceTier = this.coherenceSystem.getTier();
     opts.dioramaPx = dioramaVec ? dioramaVec.px : 0;
     opts.dioramaPy = dioramaVec ? dioramaVec.py : 0;
+    opts.lightAzimuthDeg = this.lastLightAzimuthDeg;
     opts.beatEnvelope = reduced || isMuted ? 0 : beatPulseTracker.getBeatEnvelope();
     opts.ambientBreath = beatPulseTracker.getAmbientBreath();
     opts.isMuted = isMuted;
@@ -1057,8 +1100,50 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
           : Boolean(focusedHero.body.touching.up || focusedHero.body.blocked.up);
       if (isGrounded && !this.wasFocusedGrounded) {
         this.challengeTracker.recordSolidLanding();
+        const impactStrength = Math.min(1, Math.abs(this.lastFocusedVy) / 520);
+        const footY = focusedHero.y + 13 * focusedHero.upsideDown;
+        if (impactStrength > 0.72) {
+          this.propagateBlockImpactWave(
+            focusedHero.x,
+            footY,
+            time,
+            1.4 + (impactStrength - 0.72) * 2.2
+          );
+        }
+        if (focusedHero.wetUntilMs > time && !focusedHero.inLiquid && !focusedHero.onCryo) {
+          this.surfaceMemory?.addDampPuddle(
+            focusedHero.x,
+            footY,
+            time,
+            16 + impactStrength * 10,
+            isReducedMotion
+          );
+        }
+      }
+      if (isGrounded && focusedHero.onCryo && Math.abs(focusedHero.body.velocity.x) > 35) {
+        const footY = focusedHero.y + 13 * focusedHero.upsideDown;
+        this.surfaceMemory?.addFrostMark(
+          focusedHero.x,
+          footY,
+          time,
+          10 + Math.min(12, Math.abs(focusedHero.body.velocity.x) * 0.025),
+          0.56,
+          isReducedMotion
+        );
+      }
+      if (focusedHero.wetUntilMs > time && !focusedHero.inLiquid) {
+        this.surfaceMemory?.addWetDroplet(
+          focusedHero.x + ((time % 14) - 7),
+          focusedHero.y + 8 * focusedHero.upsideDown,
+          time,
+          focusedHero.body.velocity.x * 0.12,
+          55 * focusedHero.upsideDown,
+          false,
+          isReducedMotion
+        );
       }
       this.wasFocusedGrounded = isGrounded;
+      this.lastFocusedVy = focusedHero.body.velocity.y;
       const coherenceMult = this.acceleratorModifiers?.coherenceGainMultiplier ?? 1;
       this.coherenceSystem.update(delta * coherenceMult, focusedHero.body.velocity.x, isGrounded);
     }
@@ -1094,8 +1179,16 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         tiltY: tilt.tiltY,
         reducedMotion: isReducedMotion
       });
+      this.lastLightAzimuthDeg = this.dioramaDepth.getLightAzimuthDeg(
+        focusedHero?.body?.velocity?.x ?? 0,
+        focusedHero?.body?.velocity?.y ?? 0,
+        isReducedMotion
+      );
       this.syncViewportAoParallax();
+    } else {
+      this.lastLightAzimuthDeg = 315;
     }
+    this.surfaceMemory?.update(time, delta, isReducedMotion);
 
     if (this.quantumSystems.entanglement.updateEntanglementFrame(time)) {
       this.renderHeroSkin(time);
@@ -1176,7 +1269,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.dilatedElapsedMs,
       effectiveBpm,
       this.heroes,
-      this.zeroButtonCallbacksScratch
+      this.zeroButtonCallbacksScratch,
+      this.lastLightAzimuthDeg
     );
 
     this.timeLoopSystem.update(time, delta);

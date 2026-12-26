@@ -25,6 +25,7 @@ export class SetPieceController {
     plat.setAlpha(0);
     plat.setVisible(false);
     ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
+    ctx.propagateBlockImpactWave?.(plat.x, plat.y, ctx.time?.now ?? 0, 1.8);
     gameEvents.emit('platform:cracked_break', { x: plat.x, y: plat.y });
 
     if (ctx.tweens?.add && (ctx.add?.rectangle || ctx.add?.circle)) {

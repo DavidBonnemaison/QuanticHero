@@ -154,6 +154,9 @@ export interface Strings {
     hapticsOff: string;
     fxHi: string;
     fxLo: string;
+    tiltOn: string;
+    tiltOff: string;
+    tiltToggleLabel: string;
     skinGameboy: string;
     skinNeo: string;
     skinQuantum: string;
@@ -443,6 +446,9 @@ export const STRINGS: Record<Locale, Strings> = {
       hapticsOff: 'HAP:OFF',
       fxHi: 'FX:HI',
       fxLo: 'FX:LO',
+      tiltOn: 'TILT:ON',
+      tiltOff: 'TILT:OFF',
+      tiltToggleLabel: 'Toggle gyroscope tilt',
       skinGameboy: 'SKN:GB',
       skinNeo: 'SKN:NEO',
       skinQuantum: 'SKN:QTM',
@@ -746,6 +752,9 @@ export const STRINGS: Record<Locale, Strings> = {
       hapticsOff: 'VIB:OFF',
       fxHi: 'FX:MAX',
       fxLo: 'FX:BAS',
+      tiltOn: 'INCL:ON',
+      tiltOff: 'INCL:OFF',
+      tiltToggleLabel: 'Activer ou désactiver l’inclinaison',
       skinGameboy: 'SKN:GB',
       skinNeo: 'SKN:NEO',
       skinQuantum: 'SKN:QTM',

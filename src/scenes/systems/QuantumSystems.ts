@@ -866,6 +866,19 @@ export class QuantumSystems {
         landFlexY = Math.sin(flexProgress * Math.PI) * 3 * (pv.landFlexDir ?? 1);
       }
 
+      let microFlexY = 0;
+      if (
+        !isReduced &&
+        pv.microFlexUntilMs &&
+        pv.microFlexDelayUntilMs !== undefined &&
+        timeMs >= pv.microFlexDelayUntilMs &&
+        timeMs < pv.microFlexUntilMs
+      ) {
+        const span = Math.max(1, pv.microFlexUntilMs - pv.microFlexDelayUntilMs);
+        const t = (timeMs - pv.microFlexDelayUntilMs) / span;
+        microFlexY = Math.sin(t * Math.PI * 1.5) * (1 - t) * (pv.microFlexAmpPx ?? 1.5);
+      }
+
       let decaySagY = 0;
       let decayProgress = 0;
       if (pv.hasDecay) {
@@ -884,7 +897,7 @@ export class QuantumSystems {
           decaySagY = 2.5 * decayProgress;
         }
       }
-      const visualOffsetY = landFlexY + decaySagY;
+      const visualOffsetY = landFlexY + microFlexY + decaySagY;
 
       const dx = -3 * pv.extrude;
       const dy = -4 * pv.extrude;
@@ -980,10 +993,12 @@ export class QuantumSystems {
       // Live Cryo crystal sheen sweep & floating frost specks (BlendModes.NORMAL)
       if (pv.matterState === 'cryo' && hasZ3Gfx && z3) {
         const bx = drawX + dx;
-        const by = drawY + dy + landFlexY;
+        const by = drawY + dy + visualOffsetY;
         if (!isReduced) {
+          const azDeg = ctx.dioramaDepth?.getLightAzimuthDeg?.() ?? 315;
+          const azOffset = ((azDeg - 315) / 10) * Math.min(20, drawW * 0.25);
           const sweepT = ((((timeMs + bx * 5) % 2600) + 2600) % 2600) / 2600;
-          const glintCenter = bx + 6 + sweepT * Math.max(4, drawW - 12);
+          const glintCenter = bx + 6 + sweepT * Math.max(4, drawW - 12) + azOffset;
           const gx0 = Math.max(bx + 2, glintCenter - 8);
           const gx1 = Math.min(bx + drawW - 3, glintCenter + 6);
           if (gx1 > gx0 + 1) {
@@ -1745,12 +1760,66 @@ export class QuantumSystems {
           getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.pauliBlast
         );
         this.setPieces.drawPauliFlash(hA.x, hA.y, hB.x, hB.y);
+        this.propagateBlockImpactWave((hA.x + hB.x) * 0.5, (hA.y + hB.y) * 0.5, time, 2.2);
         if (ctx.shakeCamera) {
           ctx.shakeCamera(130, 0.007);
         } else if (!useGameStore.getState().reducedEffects) {
           ctx.cameras?.main?.shake?.(130, 0.007);
         }
       }
+    }
+  }
+
+  /**
+   * Propagates a damped, delayed mechanical micro-vibration to up to 6 nearby
+   * solid maquette blocks using precomputed `neighborIndices` (zero runtime alloc).
+   * Strictly visual: never mutates Arcade Physics colliders.
+   */
+  public propagateBlockImpactWave(
+    originX: number,
+    originY: number,
+    timeMs: number,
+    amplitudePx = 1.6
+  ): void {
+    const ctx = this.ctx;
+    if (isReducedMotionActive(useGameStore.getState?.()?.reducedEffects)) return;
+    const platforms = ctx.maquettePlatforms;
+    if (!platforms || platforms.length === 0) return;
+
+    let closestIdx = -1;
+    let closestDist = 160;
+    for (let i = 0; i < platforms.length; i++) {
+      const pv = platforms[i];
+      if (pv.matterState === 'gas' || pv.matterState === 'liquid') continue;
+      if (pv.rect?.visible === false) continue;
+      const gx = Math.max(0, Math.max(pv.x - originX, originX - (pv.x + pv.width)));
+      const gy = Math.max(0, Math.max(pv.y - originY, originY - (pv.y + pv.height)));
+      const d = Math.hypot(gx, gy);
+      if (d < closestDist) {
+        closestDist = d;
+        closestIdx = i;
+      }
+    }
+    if (closestIdx < 0) return;
+
+    const source = platforms[closestIdx];
+    const neighbors = source.neighborIndices;
+    if (!neighbors || neighbors.length === 0) return;
+
+    for (let k = 0; k < neighbors.length; k++) {
+      const nIdx = neighbors[k];
+      const nv = platforms[nIdx];
+      if (!nv || nv.matterState === 'gas' || nv.matterState === 'liquid') continue;
+      const gx = Math.max(0, Math.max(nv.x - originX, originX - (nv.x + nv.width)));
+      const gy = Math.max(0, Math.max(nv.y - originY, originY - (nv.y + nv.height)));
+      const dist = Math.hypot(gx, gy);
+      if (dist > 200) continue;
+      const delayMs = 28 + Math.min(27, k * 5);
+      const startAt = timeMs + delayMs;
+      const amp = Math.max(1.0, Math.min(2.2, amplitudePx * (1 - dist / 240)));
+      nv.microFlexDelayUntilMs = startAt;
+      nv.microFlexUntilMs = startAt + 140;
+      nv.microFlexAmpPx = amp;
     }
   }
 

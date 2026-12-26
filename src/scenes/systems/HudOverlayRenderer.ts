@@ -1043,6 +1043,10 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
     const s = getHudStrings().hud;
     return useGameStore.getState().reducedEffects ? s.fxLo : s.fxHi;
   };
+  const getTiltLabel = () => {
+    const s = getHudStrings().hud;
+    return (useGameStore.getState().tiltEnabled ?? true) ? s.tiltOn : s.tiltOff;
+  };
   const getGhostLabel = () => {
     const s = getHudStrings();
     const state = useGameStore.getState();
@@ -1169,14 +1173,37 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
     }
   });
 
-  drawChamferedButton(ctx, overlay, cx, topY + rowStep * 4, fullW, 38, getSkinLabel(), {
+  drawChamferedButton(ctx, overlay, cx - colOffset, topY + rowStep * 4, colW, 38, getSkinLabel(), {
     bg: 0xe7e2d7,
     textHex: '#1F2733',
     border: COLOR_SLATE,
-    fontSize: '13px',
+    fontSize: '12px',
     onClick: (btn) => {
       useGameStore.getState().toggleHeroSkin();
       btn.setText(getSkinLabel());
+    }
+  });
+
+  drawChamferedButton(ctx, overlay, cx + colOffset, topY + rowStep * 4, colW, 38, getTiltLabel(), {
+    bg: 0xe7e2d7,
+    textHex: '#1F2733',
+    border: COLOR_SLATE,
+    fontSize: '12px',
+    onClick: (btn) => {
+      const store = useGameStore.getState();
+      const nextEnabled = !(store.tiltEnabled ?? true);
+      if (nextEnabled) {
+        void ctx.deviceTilt?.requestPermissionIfNeeded?.().then((granted) => {
+          const finalEnabled = granted || !ctx.deviceTilt?.requiresPermission?.();
+          useGameStore.getState().setTiltEnabled(finalEnabled);
+          ctx.deviceTilt?.setEnabled?.(finalEnabled);
+          if (btn.active !== false) btn.setText(getTiltLabel());
+        });
+      } else {
+        store.setTiltEnabled(false);
+        ctx.deviceTilt?.setEnabled?.(false);
+        btn.setText(getTiltLabel());
+      }
     }
   });
 

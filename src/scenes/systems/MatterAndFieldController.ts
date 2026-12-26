@@ -480,6 +480,7 @@ export class MatterAndFieldController {
               : nextVy > 0 && hero.y >= bottomSurface - 8;
           if (emerging) {
             hero.inLiquid = false;
+            hero.wetUntilMs = (ctx.time?.now ?? 0) + 2400;
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
             hero.dolphinLeap = true;
             const emergeSurface = this.liquidSurfaces.get(overlappingLiquid.rect);
@@ -498,6 +499,7 @@ export class MatterAndFieldController {
           }
         } else if (!overlappingLiquid && hero.inLiquid) {
           hero.inLiquid = false;
+          hero.wetUntilMs = (ctx.time?.now ?? 0) + 2400;
           if (hero.body.velocity.y * hero.upsideDown < 0) {
             hero.setVelocityY(getLiquidEmergeVelocity(hero.upsideDown));
             hero.dolphinLeap = true;
