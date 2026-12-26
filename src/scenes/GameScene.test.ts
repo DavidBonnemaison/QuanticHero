@@ -934,7 +934,8 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
 
     expect(bellEvents).toHaveLength(1);
     expect(bellEvents[0]).toEqual({ level: 110, deltaMs: 35 });
-    expect(scene.cameras.main.flash).toHaveBeenCalledWith(400, 255, 215, 0, false);
+    expect(scene.cameras.main.flash).not.toHaveBeenCalled();
+    expect(scene.add.graphics).toHaveBeenCalled();
 
     const score110 = useGameStore.getState().scores[110];
     expect(score110?.bellSync).toBe(true);

@@ -43,6 +43,9 @@ export interface HeroRenderOptions {
   resolveProximity?: (hero: Hero) => HeroProximityEffects;
   portalX?: number;
   portalY?: number;
+  gazeTargetX?: number;
+  gazeTargetY?: number;
+  isDilationFocus?: boolean;
 }
 
 export interface HeroVisualState {
@@ -108,6 +111,11 @@ export interface HeroVisualState {
   contactShadow?: HeroContactShadow | null;
   materialBounce?: HeroMaterialBounce | null;
   skipFarShadow?: boolean;
+  nearMissActive?: boolean;
+  isDilationFocus?: boolean;
+  onCryo?: boolean;
+  wetRatio?: number;
+  isDocked?: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -206,8 +214,8 @@ export function computeHeroVisualState(
 
   if (hero.isEntangled && hero.isBeta) {
     nucleusBodyColor = 0x7e4e88;
-    nucleusBodyLitColor = undefined;
-    nucleusBodyShadeColor = undefined;
+    nucleusBodyLitColor = 0x9b65a6;
+    nucleusBodyShadeColor = 0x5d3566;
     nucleusGrooveColor = 0xd896b8;
     nucleusElectronColor = 0xd9a13b;
   } else if (!hero.isFocused && !hero.isEntangled) {
@@ -315,6 +323,17 @@ export function computeHeroVisualState(
   if (wallSlideDir !== 0) {
     gazeOffsetX = wallSlideDir * 1.4;
   } else if (
+    options.gazeTargetX !== undefined &&
+    options.gazeTargetY !== undefined &&
+    hero.x !== undefined &&
+    hero.y !== undefined
+  ) {
+    const gdx = options.gazeTargetX - hero.x;
+    const gdy = options.gazeTargetY - hero.y;
+    const gdist = Math.hypot(gdx, gdy) || 1;
+    gazeOffsetX = clamp((gdx / gdist) * 2.0, -2.0, 2.0);
+    gazeOffsetY = clamp((gdy / gdist) * 1.5 * upsideDown, -1.5, 1.5);
+  } else if (
     (hero.idleMs ?? 0) > 900 &&
     options.portalX !== undefined &&
     options.portalY !== undefined &&
@@ -327,6 +346,10 @@ export function computeHeroVisualState(
     gazeOffsetX = clamp((pdx / pdist) * 1.8, -1.8, 1.8);
     gazeOffsetY = clamp((pdy / pdist) * 1.4 * upsideDown, -1.4, 1.4);
   }
+
+  const nearMissActive = (hero.nearMissUntilMs ?? 0) > timeMs;
+  const wetRatio =
+    (hero.wetUntilMs ?? 0) > timeMs ? clamp(((hero.wetUntilMs ?? 0) - timeMs) / 2400, 0, 1) : 0;
 
   return {
     coreColor,
@@ -388,7 +411,12 @@ export function computeHeroVisualState(
     isMuted: options.isMuted ?? false,
     tierUpPulse: options.tierUpPulse ?? 0,
     contactShadow: options.contactShadow,
-    materialBounce: options.materialBounce ?? null
+    materialBounce: options.materialBounce ?? null,
+    nearMissActive,
+    isDilationFocus: Boolean(options.isDilationFocus || isTimeDilationActive),
+    onCryo: Boolean(hero.onCryo),
+    wetRatio,
+    isDocked: Boolean(hero.enteredPortal)
   };
 }
 
@@ -2021,8 +2049,15 @@ export function drawNucleusHeroShape(
     g.lineTo(eyeCenterR.x + slitW, eyeCenterR.y);
     g.strokePath();
   } else {
-    const eyeRx = 2.45 * superScale * flipWidthFactor;
-    const eyeRy = 3.9 * superScale;
+    const eyeRx =
+      2.45 *
+      superScale *
+      flipWidthFactor *
+      (state.nearMissActive ? 1.24 : state.isDilationFocus ? 1.12 : 1);
+    const eyeRy =
+      3.9 *
+      superScale *
+      (state.nearMissActive ? 1.28 : state.isDilationFocus ? 0.62 : state.isDocked ? 0.45 : 1);
     drawPolygonEllipse(
       g,
       eyeCenterL.x,
@@ -2045,6 +2080,30 @@ export function drawNucleusHeroShape(
       state.alpha,
       10
     );
+  }
+
+  // Subtle physical micro-states (cryo rime highlight, wet cyan glint, dilation focus ticks)
+  if (!reducedEffects) {
+    if (state.onCryo) {
+      g.lineStyle(1.4, 0xedf9ff, 0.72 * state.alpha);
+      g.strokeCircle(cx, cy - R * 0.12 * upsideDown, R * 0.96);
+    }
+    if ((state.wetRatio ?? 0) > 0.05) {
+      g.fillStyle(0x76cdd9, 0.65 * (state.wetRatio ?? 0) * state.alpha);
+      g.fillCircle(cx + R * 0.42, cy - R * 0.48 * upsideDown, 2.2 * superScale);
+    }
+    if (state.isDilationFocus) {
+      g.lineStyle(1.3, 0x5d5499, 0.78 * state.alpha);
+      for (let t = 0; t < 4; t++) {
+        const a = (t * Math.PI) / 2 + Math.PI / 4;
+        g.lineBetween(
+          cx + Math.cos(a) * (R * 1.18),
+          cy + Math.sin(a) * (R * 1.18),
+          cx + Math.cos(a) * (R * 1.38),
+          cy + Math.sin(a) * (R * 1.38)
+        );
+      }
+    }
   }
 
   // Pass 2: Front half of primary 3D orbital ring (shadow counter-stroke + #F6F3EC ivory stroke)

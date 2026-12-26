@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { getStrings } from '../../i18n/strings';
 import { PHYSICS } from '../../physics/constants';
 import {
@@ -66,7 +67,28 @@ export class EntanglementSystem {
         if (!Number.isNaN(levelNum) && levelNum > 0) {
           useGameStore.getState().unlockBellSync(levelNum);
         }
-        ctx.cameras?.main?.flash?.(400, 255, 215, 0, false);
+        if (!isReducedMotionActive() && ctx.add?.graphics && ctx.tweens?.add) {
+          const ringGfx = ctx.add.graphics();
+          ringGfx.setDepth(35);
+          const state = { radius: 14, alpha: 0.92 };
+          const drawSync = () => {
+            ringGfx.clear();
+            ringGfx.lineStyle(3, 0xd9a13b, state.alpha);
+            ringGfx.strokeCircle(hero.x, hero.y, state.radius);
+            ringGfx.lineStyle(1.5, 0xf6f3ec, state.alpha * 0.8);
+            ringGfx.strokeCircle(hero.x, hero.y, Math.max(4, state.radius * 0.72));
+          };
+          drawSync();
+          ctx.tweens.add({
+            targets: state,
+            radius: 140,
+            alpha: 0,
+            duration: 420,
+            ease: 'Cubic.easeOut',
+            onUpdate: drawSync,
+            onComplete: () => ringGfx.destroy()
+          });
+        }
         ctx.showRetroToast(getStrings(useGameStore.getState().locale ?? 'en').hud.toasts.bellSync);
       }
     }
@@ -188,13 +210,33 @@ export class EntanglementSystem {
     const g = ctx.tetherPylonGraphics;
     g.clear();
     const slateDark = hexToNumber(SLATE_DARK_HEX);
+    const rot = (ctx.time?.now ?? 0) * 0.0012;
     for (const pylon of ctx.levelData.tetherPylons) {
-      g.fillStyle(slateDark, 0.94);
+      // Ground shadow collar
+      g.fillStyle(0x262a36, 0.22);
+      g.fillCircle(pylon.x + 2, pylon.y + 3, pylon.radius + 3);
+      // Machined slate housing + brass bezel
+      g.fillStyle(slateDark, 0.96);
       g.fillCircle(pylon.x, pylon.y, pylon.radius);
-      g.lineStyle(2, WALL_KICK_FACE, 0.92);
+      g.lineStyle(2, 0xd9a13b, 0.9);
       g.strokeCircle(pylon.x, pylon.y, pylon.radius);
-      g.fillStyle(PLUM_BETA_HEX, 0.9);
-      g.fillCircle(pylon.x, pylon.y, Math.max(4, pylon.radius * 0.35));
+      g.lineStyle(1.4, WALL_KICK_FACE, 0.85);
+      g.strokeCircle(pylon.x, pylon.y, Math.max(4, pylon.radius - 4));
+      // Rotating magnetic tick marks
+      for (let i = 0; i < 4; i++) {
+        const a = rot + (i * Math.PI) / 2;
+        const r0 = pylon.radius + 1;
+        const r1 = pylon.radius + 5;
+        g.lineStyle(1.5, 0xd9a13b, 0.65);
+        g.lineBetween(
+          pylon.x + Math.cos(a) * r0,
+          pylon.y + Math.sin(a) * r0,
+          pylon.x + Math.cos(a) * r1,
+          pylon.y + Math.sin(a) * r1
+        );
+      }
+      g.fillStyle(PLUM_BETA_HEX, 0.92);
+      g.fillCircle(pylon.x, pylon.y, Math.max(4, pylon.radius * 0.34));
     }
   }
 
@@ -207,27 +249,58 @@ export class EntanglementSystem {
     const beta = ctx.heroes.find((h) => h.isBeta);
     if (!alpha || !beta || !alpha.active || !beta.active) return;
 
+    const maxLen = Math.max(1, ctx.levelData.entanglement?.tetherLength ?? 360);
+    const totalLen = ctx.hookedTetherPylon
+      ? Math.hypot(ctx.hookedTetherPylon.x - alpha.x, ctx.hookedTetherPylon.y - alpha.y) +
+        Math.hypot(beta.x - ctx.hookedTetherPylon.x, beta.y - ctx.hookedTetherPylon.y)
+      : Math.hypot(beta.x - alpha.x, beta.y - alpha.y);
+    const tension = Math.max(0, Math.min(1, totalLen / maxLen));
+
     if (ctx.hookedTetherPylon) {
       this.drawBeamSegment(
         alpha.x,
         alpha.y,
         ctx.hookedTetherPylon.x,
         ctx.hookedTetherPylon.y,
-        time
+        time,
+        tension
       );
-      this.drawBeamSegment(ctx.hookedTetherPylon.x, ctx.hookedTetherPylon.y, beta.x, beta.y, time);
-      ctx.entanglementGraphics.lineStyle(2, WALL_KICK_FACE, 0.9);
+      this.drawBeamSegment(
+        ctx.hookedTetherPylon.x,
+        ctx.hookedTetherPylon.y,
+        beta.x,
+        beta.y,
+        time,
+        tension
+      );
+      ctx.entanglementGraphics.lineStyle(2, tension > 0.78 ? 0xc94b32 : WALL_KICK_FACE, 0.92);
       ctx.entanglementGraphics.strokeCircle(
         ctx.hookedTetherPylon.x,
         ctx.hookedTetherPylon.y,
-        ctx.hookedTetherPylon.radius + 4
+        ctx.hookedTetherPylon.radius + 5
       );
     } else {
-      this.drawBeamSegment(alpha.x, alpha.y, beta.x, beta.y, time);
+      this.drawBeamSegment(alpha.x, alpha.y, beta.x, beta.y, time, tension);
     }
+
+    // Machined anchor sockets on Alpha & Beta
+    const socketColor = tension > 0.8 ? 0xc94b32 : 0xd9a13b;
+    ctx.entanglementGraphics.fillStyle(socketColor, 0.9);
+    ctx.entanglementGraphics.fillCircle(alpha.x, alpha.y, 4);
+    ctx.entanglementGraphics.fillCircle(beta.x, beta.y, 4);
+    ctx.entanglementGraphics.lineStyle(1, 0xf6f3ec, 0.85);
+    ctx.entanglementGraphics.strokeCircle(alpha.x, alpha.y, 6);
+    ctx.entanglementGraphics.strokeCircle(beta.x, beta.y, 6);
   }
 
-  private drawBeamSegment(ax: number, ay: number, bx: number, by: number, time: number): void {
+  private drawBeamSegment(
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    time: number,
+    tension = 0
+  ): void {
     const g = this.ctx.entanglementGraphics;
     if (!g) return;
     const dx = bx - ax;
@@ -237,11 +310,14 @@ export class EntanglementSystem {
 
     const nx = -dy / dist;
     const ny = dx / dist;
+    const highTension = tension > 0.65;
+    const strainFactor = highTension ? (tension - 0.65) / 0.35 : 0;
+    const cordColor = highTension ? (tension > 0.85 ? 0xc94b32 : 0xd9a13b) : WALL_KICK_FACE;
 
-    const isReduced = useGameStore.getState().reducedEffects;
+    const isReduced = isReducedMotionActive();
     if (isReduced) {
       const pulse = 0.65 + 0.2 * Math.sin(time * 0.005);
-      g.lineStyle(2, WALL_KICK_FACE, pulse);
+      g.lineStyle(2, cordColor, pulse);
       g.beginPath();
       g.moveTo(ax + nx * 1.2, ay + ny * 1.2);
       g.lineTo(bx + nx * 1.2, by + ny * 1.2);
@@ -256,9 +332,9 @@ export class EntanglementSystem {
     }
 
     const steps = Math.max(24, Math.min(80, Math.floor(dist / 12)));
-    const waveSpeed = time * 0.008;
-    const waveFreq = 0.032;
-    const baseAmp = 6 + 3 * Math.sin(time * 0.004);
+    const waveSpeed = time * (0.008 + strainFactor * 0.022);
+    const waveFreq = 0.032 + strainFactor * 0.018;
+    const baseAmp = 5 + 2.5 * Math.sin(time * 0.004) + strainFactor * 5.5;
 
     g.lineStyle(2, PLUM_BETA_HEX, 0.78);
     g.beginPath();
@@ -271,7 +347,7 @@ export class EntanglementSystem {
     }
     g.strokePath();
 
-    g.lineStyle(2, WALL_KICK_FACE, 0.85);
+    g.lineStyle(highTension ? 2.4 : 2, cordColor, 0.9);
     g.beginPath();
     g.moveTo(ax, ay);
     for (let i = 1; i <= steps; i++) {
@@ -282,6 +358,16 @@ export class EntanglementSystem {
       g.lineTo(ax + dx * t + nx * offset, ay + dy * t + ny * offset);
     }
     g.strokePath();
+
+    // Subtle harmonic brass node beads along the tether
+    for (let n = 1; n <= 3; n++) {
+      const t = n / 4;
+      const env = Math.sin(t * Math.PI);
+      const offset =
+        Math.sin(t * dist * waveFreq - waveSpeed + Math.PI / 3) * (baseAmp * 0.4) * env;
+      g.fillStyle(highTension ? cordColor : 0xd9a13b, 0.88);
+      g.fillCircle(ax + dx * t + nx * offset, ay + dy * t + ny * offset, 2.4);
+    }
   }
 
   private spawnTetherSweepSparks(

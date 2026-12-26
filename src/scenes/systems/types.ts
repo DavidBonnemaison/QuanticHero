@@ -334,6 +334,9 @@ export interface GameSceneContext {
   quantumActionBtnBg?: Phaser.GameObjects.Rectangle | null;
   quantumActionBtnLabel?: Phaser.GameObjects.Text | null;
   quantumActionBtnZone?: Phaser.GameObjects.Zone | null;
+  quantumSecondaryBtnBg?: Phaser.GameObjects.Rectangle | null;
+  quantumSecondaryBtnLabel?: Phaser.GameObjects.Text | null;
+  quantumSecondaryBtnZone?: Phaser.GameObjects.Zone | null;
   timeLoopIndicatorText?: Phaser.GameObjects.Text | null;
   timeLoopSystem?: TimeLoopSystem;
   juiceController?: JuiceController;
@@ -455,7 +458,7 @@ export interface GameSceneContext {
   triggerTimeLoopRewind?(): void;
   triggerActiveObservation?(targetWorldPoint?: { x: number; y: number }): number;
   getContextualQuantumAction?(): ContextualQuantumAction;
-  triggerQuantumAction?(): ContextualQuantumAction;
+  triggerQuantumAction?(actionOverride?: ContextualQuantumAction): ContextualQuantumAction;
   quickRespawn(deathPosition?: { x: number; y: number }, options?: { fullRestart?: boolean }): void;
   killHero(hero: Hero): void;
   completeLevel(): void;

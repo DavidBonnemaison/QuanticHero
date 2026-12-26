@@ -4,7 +4,8 @@ import { soundManager } from '../../audio/SoundManager';
 import { getCalibratedSpectralLines, getElementSpectroscopy } from '../../data/spectroscopy';
 import {
   QUANTUM_ACTION_GLYPHS,
-  resolveContextualQuantumAction
+  resolveContextualQuantumAction,
+  resolveQuantumActions
 } from '../../mechanics/contextualQuantumAction';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
@@ -752,6 +753,60 @@ export class HudController {
     ctx.hudContainer.add(qaLabel);
     ctx.hudContainer.add(qaZone);
 
+    // Optional discreet secondary satellite (shown ONLY when 2 distinct quantum actions coexist)
+    const secX = camW - 92;
+    const secY = camH - 54;
+    const resolvedActions = resolveQuantumActions(ctx);
+    const secVisible = resolvedActions.secondary !== null;
+    const secGlyph = resolvedActions.secondary
+      ? QUANTUM_ACTION_GLYPHS[resolvedActions.secondary]
+      : '';
+    const secBg = ctx.add.rectangle(secX, secY, 40, 40, 0x2f3a4d, 0.92);
+    secBg.setStrokeStyle?.(1.5, 0xd9a13b, 0.92);
+    secBg.setScrollFactor?.(0);
+    const secLabel = ctx.add.text(secX, secY, secGlyph, {
+      fontFamily: "'Space Grotesk', sans-serif",
+      fontSize: '18px',
+      color: '#D9A13B'
+    });
+    secLabel.setOrigin(0.5);
+    secLabel.setScrollFactor?.(0);
+    const secZone = ctx.add.zone(secX, secY, 46, 46);
+    secZone.setScrollFactor?.(0);
+    secZone.setInteractive({ useHandCursor: true });
+    const setSecScale = (s: number) => {
+      secBg.setScale?.(s);
+      secLabel.setScale?.(s);
+    };
+    secZone.on('pointerover', () => setSecScale(1.06));
+    secZone.on('pointerout', () => setSecScale(1));
+    secZone.on('pointerup', () => setSecScale(1));
+    secZone.on(
+      'pointerdown',
+      (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
+        ctx.uiPointerConsumed = true;
+        ev?.stopPropagation?.();
+        setSecScale(0.92);
+        if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+          const sec = resolveQuantumActions(ctx).secondary;
+          if (sec) {
+            soundManager.playUiClick('press');
+            hapticFeedback.triggerUiTap();
+            ctx.triggerQuantumAction?.(sec);
+          }
+        }
+      }
+    );
+    secBg.setVisible(secVisible);
+    secLabel.setVisible(secVisible);
+    secZone.setVisible(secVisible);
+    ctx.quantumSecondaryBtnBg = secBg;
+    ctx.quantumSecondaryBtnLabel = secLabel;
+    ctx.quantumSecondaryBtnZone = secZone;
+    ctx.hudContainer.add(secBg);
+    ctx.hudContainer.add(secLabel);
+    ctx.hudContainer.add(secZone);
+
     if (ctx.betaPipCamera) {
       ctx.betaPipCamera.ignore?.(ctx.hudContainer);
       if (ctx.betaPipFrame) {
@@ -1000,6 +1055,17 @@ export class HudController {
     }
     if (ctx.quantumActionBtnZone?.active) {
       ctx.quantumActionBtnZone.setPosition(qaX, qaY);
+    }
+    const secX = camW - 92;
+    const secY = camH - 54;
+    if (ctx.quantumSecondaryBtnBg?.active) {
+      ctx.quantumSecondaryBtnBg.setPosition(secX, secY);
+    }
+    if (ctx.quantumSecondaryBtnLabel?.active) {
+      ctx.quantumSecondaryBtnLabel.setPosition(secX, secY);
+    }
+    if (ctx.quantumSecondaryBtnZone?.active) {
+      ctx.quantumSecondaryBtnZone.setPosition(secX, secY);
     }
 
     const pipY = camH - 116;
@@ -1296,7 +1362,8 @@ export class HudController {
       }
     }
 
-    const action = resolveContextualQuantumAction(ctx);
+    const resolvedActions = resolveQuantumActions(ctx);
+    const action = resolvedActions.primary;
     const showAction = action !== 'none';
     if (this.lastActionVisible !== showAction) {
       this.drawBottomRightActionDock(camW, camH, showAction);
@@ -1313,6 +1380,22 @@ export class HudController {
     }
     if (ctx.quantumActionBtnZone?.active) {
       ctx.quantumActionBtnZone.setVisible(showAction);
+    }
+
+    const secAction = resolvedActions.secondary;
+    const showSec = secAction !== null;
+    if (ctx.quantumSecondaryBtnBg?.active) {
+      ctx.quantumSecondaryBtnBg.setVisible(showSec);
+    }
+    if (ctx.quantumSecondaryBtnLabel?.active) {
+      ctx.quantumSecondaryBtnLabel.setVisible(showSec);
+      const nextSecGlyph = secAction ? QUANTUM_ACTION_GLYPHS[secAction] : '';
+      if (ctx.quantumSecondaryBtnLabel.text !== nextSecGlyph) {
+        ctx.quantumSecondaryBtnLabel.setText(nextSecGlyph);
+      }
+    }
+    if (ctx.quantumSecondaryBtnZone?.active) {
+      ctx.quantumSecondaryBtnZone.setVisible(showSec);
     }
 
     const objBadges = getObjectiveBadgeStates(ctx, camW < 350);

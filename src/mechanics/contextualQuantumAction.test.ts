@@ -83,6 +83,33 @@ describe('Spec-01: Contextual Quantum Action & Twist Primitives', () => {
       ).toBe('none');
       expect(QUANTUM_ACTION_GLYPHS.none).toBe('');
     });
+
+    it('resolves a discreet secondary satellite only when two distinct mechanics coexist', async () => {
+      const { resolveQuantumActions } = await import('./contextualQuantumAction');
+      expect(resolveQuantumActions({ hasCondenseAbility: true })).toEqual({
+        primary: 'condense',
+        secondary: null
+      });
+      expect(
+        resolveQuantumActions({
+          levelData: { timeLoop: { cycleMs: 6000, maxEchoes: 2 } },
+          hasWavefunctionMechanics: true
+        })
+      ).toEqual({
+        primary: 'rewind',
+        secondary: 'observe'
+      });
+      expect(
+        resolveQuantumActions({
+          hasWavefunctionMechanics: true,
+          heroes: [{ active: true }, { active: true }],
+          isEntangled: false
+        })
+      ).toEqual({
+        primary: 'observe',
+        secondary: 'clone_switch'
+      });
+    });
   });
 
   describe('phaseTrigger: jump | wall | dive', () => {

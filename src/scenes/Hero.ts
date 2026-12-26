@@ -49,6 +49,7 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
   public onLiquidSurface = false;
   public inLiquid = false;
   public wetUntilMs = 0;
+  public nearMissUntilMs = 0;
   /** True from liquid emergence until the dolphin leap apex/landing: no air-dive or jump-cut may truncate it. */
   public dolphinLeap = false;
   public coherenceSpeedMultiplier = 1;

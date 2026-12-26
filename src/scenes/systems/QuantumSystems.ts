@@ -506,16 +506,6 @@ export class QuantumSystems {
 
     if (ctx.fusionHaloGraphics) {
       ctx.fusionHaloGraphics.clear();
-      const reducedHalo = isReducedMotionActive(useGameStore.getState().reducedEffects);
-      const pulse = reducedHalo ? 0.55 : 0.45 + 0.2 * Math.sin(time * 0.006);
-      for (const hero of ctx.heroes) {
-        if (hero.active && hero.fusionStack >= 2) {
-          ctx.fusionHaloGraphics.lineStyle(2.5, BUMPER_FACE, pulse);
-          ctx.fusionHaloGraphics.strokeCircle(hero.x, hero.y, 26);
-          ctx.fusionHaloGraphics.lineStyle(1.5, WALL_KICK_FACE, pulse * 0.85);
-          ctx.fusionHaloGraphics.strokeCircle(hero.x, hero.y, 31);
-        }
-      }
     }
 
     if (ctx.diveTrailGraphics) {
@@ -2411,25 +2401,41 @@ export class QuantumSystems {
       const xC = beam.x + Math.cos(radCenter) * beam.range;
       const yC = beam.y + Math.sin(radCenter) * beam.range;
 
-      // Sweeping flat architectural cone
-      g.fillStyle(BUMPER_FACE, 0.12);
+      // Sweeping flat architectural cone + graduated optical range arcs
+      g.fillStyle(BUMPER_FACE, 0.11);
       g.fillTriangle?.(beam.x, beam.y, xL, yL, xR, yR);
+      if (typeof g.arc === 'function') {
+        g.lineStyle(1, BUMPER_FACE, 0.35);
+        for (const frac of [0.35, 0.68, 1.0]) {
+          g.beginPath();
+          g.arc(beam.x, beam.y, beam.range * frac, radLeft, radRight, false);
+          g.strokePath();
+        }
+      }
       g.lineStyle(1.5, BUMPER_FACE, 0.65);
       g.lineBetween(beam.x, beam.y, xL, yL);
       g.lineBetween(beam.x, beam.y, xR, yR);
 
       // Centerline sight trace
-      g.lineStyle(1.5, WALL_KICK_FACE, 0.55);
+      g.lineStyle(1.4, WALL_KICK_FACE, 0.55);
       g.lineBetween(beam.x, beam.y, xC, yC);
 
-      // Matte #2F3A4D emitter housing
+      // Gimbal-mounted brass microscope housing + shadow
+      g.fillStyle(0x262a36, 0.22);
+      g.fillCircle(beam.x + 2, beam.y + 3, 15);
+      g.lineStyle(2, 0xd9a13b, 0.8);
+      g.strokeCircle(beam.x, beam.y, 17);
       g.fillStyle(slateDark, 0.96);
       g.fillCircle(beam.x, beam.y, 13);
       g.lineStyle(2, BUMPER_FACE, 0.95);
       g.strokeCircle(beam.x, beam.y, 13);
-      // Ivory pupil tracking sweep direction
+      // Objective lens barrel tracking sweep direction
+      const lensX = beam.x + Math.cos(radCenter) * 9;
+      const lensY = beam.y + Math.sin(radCenter) * 9;
+      g.fillStyle(BUMPER_FACE, 0.95);
+      g.fillCircle(lensX, lensY, 4.5);
       g.fillStyle(ivory, 1);
-      g.fillCircle(beam.x + Math.cos(radCenter) * 4.5, beam.y + Math.sin(radCenter) * 4.5, 3.5);
+      g.fillCircle(lensX + Math.cos(radCenter) * 1.4, lensY + Math.sin(radCenter) * 1.4, 2.2);
     }
 
     // Active player observation cone flash (220 ms)

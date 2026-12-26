@@ -94,6 +94,9 @@ export class HapticFeedback {
       gameEvents.on('hero:dive', () => {
         this.vibrate(HAPTIC_PATTERNS.dive);
       }),
+      gameEvents.on('hero:near_miss', ({ extreme }) => {
+        this.vibrate(extreme ? [6, 12, 8] : [4, 14, 4]);
+      }),
       gameEvents.on('coherence:changed', ({ tier, raw, decoherence }) => {
         const rank = TIER_RANK[tier] ?? 0;
         if (raw === 0 || decoherence) {

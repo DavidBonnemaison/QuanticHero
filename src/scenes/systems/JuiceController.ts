@@ -148,6 +148,60 @@ export const JUICE_PRESETS = {
     particleCount: 8,
     color: 0xd9a13b,
     ringRadius: 34
+  },
+  'hero:fusion': {
+    hitStopMs: 28,
+    shakeIntensity: 0.008,
+    shakeDurationMs: 90,
+    axis: 'radial',
+    particleCount: 10,
+    color: 0xd9a13b,
+    ringRadius: 42
+  },
+  'hero:fission': {
+    hitStopMs: 22,
+    shakeIntensity: 0.006,
+    shakeDurationMs: 75,
+    axis: 'radial',
+    particleCount: 8,
+    color: 0x52c4d6,
+    ringRadius: 36
+  },
+  'wavefunction:collapse': {
+    hitStopMs: 20,
+    shakeIntensity: 0.006,
+    shakeDurationMs: 75,
+    axis: 'radial',
+    particleCount: 8,
+    color: 0x5d5499,
+    ringRadius: 38
+  },
+  'hero:ghost_surf': {
+    hitStopMs: 0,
+    shakeIntensity: 0.004,
+    shakeDurationMs: 55,
+    axis: 'vertical',
+    particleCount: 5,
+    color: 0x52c4d6,
+    ringRadius: 24
+  },
+  'hero:screen_wrap': {
+    hitStopMs: 0,
+    shakeIntensity: 0.003,
+    shakeDurationMs: 45,
+    axis: 'velocity',
+    particleCount: 6,
+    color: 0x7e4e88,
+    ringRadius: 26
+  },
+  'hero:broglie_crystallize': {
+    hitStopMs: 0,
+    shakeIntensity: 0.004,
+    shakeDurationMs: 60,
+    axis: 'vertical',
+    particleCount: 6,
+    color: 0x76cdd9,
+    ringRadius: 28
   }
 } as const satisfies Record<string, JuicePreset>;
 
@@ -232,6 +286,24 @@ export class JuiceController {
       gameEvents.on('bumper:hit', ({ x, y }) => {
         this.applyPreset('bumper:hit', { x, y });
       }),
+      gameEvents.on('hero:fusion', ({ x, y }) => {
+        this.applyPreset('hero:fusion', { x, y });
+      }),
+      gameEvents.on('hero:fission', ({ x, y }) => {
+        this.applyPreset('hero:fission', { x, y });
+      }),
+      gameEvents.on('wavefunction:collapse', ({ x, y }) => {
+        this.applyPreset('wavefunction:collapse', { x, y });
+      }),
+      gameEvents.on('hero:ghost_surf', ({ x, y }) => {
+        this.applyPreset('hero:ghost_surf', { x, y });
+      }),
+      gameEvents.on('hero:screen_wrap', ({ x, y }) => {
+        this.applyPreset('hero:screen_wrap', { x, y });
+      }),
+      gameEvents.on('hero:broglie_crystallize', () => {
+        this.applyPreset('hero:broglie_crystallize', this.getDefaultOrigin());
+      }),
       gameEvents.on('level:complete', () => {
         this.reset();
       })
@@ -279,6 +351,50 @@ export class JuiceController {
     }
 
     this.spawnBurst(origin.x, origin.y, preset, key);
+  }
+
+  /**
+   * Spawns directional brass sparks and a crisp graze ring on hazard near-miss.
+   * Honors `isReducedMotionActive()` and never alters physics timing.
+   */
+  public spawnNearMissSparks(
+    x: number,
+    y: number,
+    dirX: number,
+    dirY: number,
+    extreme: boolean
+  ): void {
+    if (this.destroyed || this.isReducedEffects()) return;
+    const baseAngle = Math.atan2(dirY, dirX);
+    const count = extreme ? 7 : 4;
+    this.rings.push({
+      x,
+      y,
+      radius: 4,
+      maxRadius: extreme ? 26 : 18,
+      color: extreme ? 0xd9a13b : 0xe5dfd3,
+      lifeMs: 0,
+      maxLifeMs: extreme ? 190 : 145,
+      lineWidth: extreme ? 2.2 : 1.4
+    });
+    for (let i = 0; i < count; i++) {
+      const spread = (i / Math.max(1, count - 1) - 0.5) * 1.1;
+      const angle = baseAngle + spread;
+      const speed = (extreme ? 135 : 95) + (i % 2) * 35;
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: extreme ? 3.8 : 2.8,
+        color: i % 2 === 0 ? 0xd9a13b : 0xf6f3ec,
+        lifeMs: 0,
+        maxLifeMs: extreme ? 240 : 180,
+        gravity: 160,
+        drag: 2.8,
+        shape: 'diamond'
+      });
+    }
   }
 
   private spawnBurst(x: number, y: number, preset: JuicePreset, key: JuicePresetKey): void {

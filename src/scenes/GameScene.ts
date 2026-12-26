@@ -14,6 +14,12 @@ import {
   type ContextualQuantumAction,
   resolveContextualQuantumAction
 } from '../mechanics/contextualQuantumAction';
+import {
+  NEAR_MISS_HITSTOP_MS,
+  type NearMissHazardRect,
+  type NearMissResult,
+  NearMissTracker
+} from '../mechanics/nearMissSystem';
 import { QuantumChallengeTracker } from '../mechanics/quantumChallenges';
 import { PHYSICS } from '../physics/constants';
 import { getScreenWrapAxes } from '../physics/entanglementTether';
@@ -264,6 +270,21 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   private unsubSurfacePlasma: (() => void) | null = null;
   private tierUpPulseUntilMs = 0;
   private lastKnownCoherenceTier: CoherenceTier = 'x1';
+  private readonly nearMissTracker = new NearMissTracker();
+  private readonly nearMissHazardsScratch: NearMissHazardRect[] = [];
+  private readonly nearMissResultScratch: NearMissResult = {
+    hazardId: '',
+    distPx: 0,
+    extreme: false,
+    dirX: 0,
+    dirY: -1,
+    sparkX: 0,
+    sparkY: 0
+  };
+  private nearMissHitStopUntilMs = 0;
+  public quantumSecondaryBtnBg: Phaser.GameObjects.Rectangle | null = null;
+  public quantumSecondaryBtnLabel: Phaser.GameObjects.Text | null = null;
+  public quantumSecondaryBtnZone: Phaser.GameObjects.Zone | null = null;
   private lastLightAzimuthDeg = 315;
 
   public propagateBlockImpactWave(
@@ -629,6 +650,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.challengeTracker.reset();
     this.juiceController.reset();
     this.surfaceMemory?.reset();
+    this.nearMissTracker.reset();
+    this.nearMissHitStopUntilMs = 0;
     this.dioramaDepth.reset();
     beatPulseTracker.reset();
     this.lastKnownCoherenceTier = 'x1';
@@ -783,6 +806,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     options?: { fullRestart?: boolean }
   ): void {
     this.coherenceSystem.reset(true);
+    this.nearMissTracker.reset();
+    this.nearMissHitStopUntilMs = 0;
     this.respawnTransitionController.quickRespawn(deathPosition, options);
   }
   public killHero(hero: Hero): void {
@@ -851,11 +876,11 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     });
   }
 
-  public triggerQuantumAction(): ContextualQuantumAction {
+  public triggerQuantumAction(actionOverride?: ContextualQuantumAction): ContextualQuantumAction {
     if (this.isLevelCompleted || this.isTransitioningLevel) {
       return 'none';
     }
-    const action = this.getContextualQuantumAction();
+    const action = actionOverride ?? this.getContextualQuantumAction();
     switch (action) {
       case 'rewind':
         this.triggerTimeLoopRewind();
@@ -1010,6 +1035,61 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     opts.tierUpPulse = tierUpPulse;
     opts.portalX = this.portalSprite?.x;
     opts.portalY = this.portalSprite?.y;
+    opts.isDilationFocus =
+      this.isTimeDilationActive ||
+      time < this.focusBulletTimeUntil ||
+      time < this.acceleratorReflexDilationUntil;
+
+    let gazeX: number | undefined;
+    let gazeY: number | undefined;
+    const focused = this.heroes.find((h) => h.isFocused && h.active) || this.heroes[0];
+    if (focused?.active) {
+      let bestDangerDist = 90;
+      for (let i = 0; i < this.nearMissHazardsScratch.length; i++) {
+        const hz = this.nearMissHazardsScratch[i];
+        if (!hz || hz.active === false) continue;
+        const d = Math.hypot(hz.x - focused.x, hz.y - focused.y);
+        if (d < bestDangerDist) {
+          bestDangerDist = d;
+          gazeX = hz.x;
+          gazeY = hz.y;
+        }
+      }
+      if (
+        gazeX === undefined &&
+        this.isEntangled &&
+        this.betaHero?.active &&
+        this.betaHero !== focused
+      ) {
+        const dBeta = Math.hypot(this.betaHero.x - focused.x, this.betaHero.y - focused.y);
+        if (dBeta < 260) {
+          gazeX = this.betaHero.x;
+          gazeY = this.betaHero.y;
+        }
+      }
+      if (gazeX === undefined && this.particles) {
+        const pChildren = (
+          this.particles as unknown as {
+            getChildren?: () => Array<{ active?: boolean; x: number; y: number }>;
+          }
+        ).getChildren?.();
+        if (pChildren) {
+          let bestPartDist = 110;
+          for (let i = 0; i < pChildren.length; i++) {
+            const pt = pChildren[i];
+            if (!pt?.active) continue;
+            const d = Math.hypot(pt.x - focused.x, pt.y - focused.y);
+            if (d < bestPartDist) {
+              bestPartDist = d;
+              gazeX = pt.x;
+              gazeY = pt.y;
+            }
+          }
+        }
+      }
+    }
+    opts.gazeTargetX = gazeX;
+    opts.gazeTargetY = gazeY;
 
     this.heroRenderer?.render(time, this.heroes, opts);
   }
@@ -1275,7 +1355,139 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
     this.timeLoopSystem.update(time, delta);
     this.quantumSystems.updateWorldMechanics(time, delta, elapsedMs, timeDilationFactor);
+    if (
+      focusedHero?.active &&
+      !focusedHero.enteredPortal &&
+      !this.isRespawning &&
+      !this.isLevelCompleted
+    ) {
+      this.updateNearMissCheck(time, focusedHero, isReducedMotion);
+    }
     this.renderHeroSkin(time);
     this.cameraDirector.checkEntanglementReveal();
+  }
+
+  private pushNearMissHazard(
+    count: number,
+    id: string,
+    x: number,
+    y: number,
+    width: number,
+    height: number
+  ): number {
+    let slot = this.nearMissHazardsScratch[count];
+    if (!slot) {
+      slot = { id, x, y, width, height, active: true };
+      this.nearMissHazardsScratch[count] = slot;
+    } else {
+      slot.id = id;
+      slot.x = x;
+      slot.y = y;
+      slot.width = width;
+      slot.height = height;
+      slot.active = true;
+    }
+    return count + 1;
+  }
+
+  private updateNearMissCheck(time: number, hero: Hero, isReducedMotion: boolean): void {
+    let count = 0;
+
+    // 1. Static & phase spikes (only active ones)
+    const spikeChildren = (
+      this.spikes as unknown as {
+        getChildren?: () => Array<{
+          active?: boolean;
+          visible?: boolean;
+          x: number;
+          y: number;
+          width?: number;
+          height?: number;
+          body?: { enable?: boolean } | null;
+        }>;
+      }
+    )?.getChildren?.();
+    if (spikeChildren) {
+      for (let i = 0; i < spikeChildren.length; i++) {
+        const sp = spikeChildren[i];
+        if (!sp || sp.active === false || sp.visible === false || sp.body?.enable === false) {
+          continue;
+        }
+        count = this.pushNearMissHazard(
+          count,
+          `spike_${i}`,
+          sp.x,
+          sp.y,
+          sp.width ?? 24,
+          sp.height ?? 16
+        );
+      }
+    }
+
+    // 2. Superposed spikes currently collapsed into solid danger
+    if (this.superposedSpikes) {
+      for (let i = 0; i < this.superposedSpikes.length; i++) {
+        const ss = this.superposedSpikes[i];
+        if (!ss?.rect?.active || !ss.rect.visible) continue;
+        count = this.pushNearMissHazard(
+          count,
+          `super_spike_${i}`,
+          ss.rect.x,
+          ss.rect.y,
+          ss.rect.width || ss.base.width || 24,
+          ss.rect.height || ss.base.height || 16
+        );
+      }
+    }
+
+    // Deactivate tail slots without allocating/resizing array
+    for (let i = count; i < this.nearMissHazardsScratch.length; i++) {
+      this.nearMissHazardsScratch[i].active = false;
+    }
+
+    const res = this.nearMissTracker.evaluate(
+      {
+        x: hero.x,
+        y: hero.y,
+        halfW: PHYSICS.HERO_HITBOX_HALF_W,
+        halfH: PHYSICS.HERO_HITBOX_HALF_H
+      },
+      this.nearMissHazardsScratch,
+      time,
+      this.nearMissResultScratch
+    );
+
+    if (res) {
+      hero.nearMissUntilMs = time + 180;
+      gameEvents.emit('hero:near_miss', {
+        hazardId: res.hazardId,
+        distPx: res.distPx,
+        extreme: res.extreme,
+        x: res.sparkX,
+        y: res.sparkY,
+        dirX: res.dirX,
+        dirY: res.dirY
+      });
+      this.juiceController.spawnNearMissSparks(
+        res.sparkX,
+        res.sparkY,
+        res.dirX,
+        res.dirY,
+        res.extreme
+      );
+      if (res.extreme && !isReducedMotion) {
+        this.nearMissHitStopUntilMs = time + NEAR_MISS_HITSTOP_MS;
+        this.shakeCamera(60, 0.004);
+      }
+    }
+
+    // 25ms cosmetic-only extreme graze pulse (never alters Arcade Physics or simulation parity)
+    if (!isReducedMotion && this.nearMissHitStopUntilMs > time && hero.active) {
+      hero.visualScaleX = 1.08;
+      hero.visualScaleY = 0.94;
+    } else if (hero.visualScaleX === 1.08 && hero.visualScaleY === 0.94) {
+      hero.visualScaleX = 1;
+      hero.visualScaleY = 1;
+    }
   }
 }
