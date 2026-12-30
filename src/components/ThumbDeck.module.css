@@ -29,7 +29,64 @@
   }
 
   .deckCollapsed {
-    height: calc(94px + max(6px, env(safe-area-inset-bottom, 0px)));
+    height: calc(44px + max(4px, env(safe-area-inset-bottom, 0px)));
+    padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .collapsedBar {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px 0 6px;
+    box-sizing: border-box;
+    background: rgba(246, 243, 236, 0.55);
+  }
+
+  .collapsedRight {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .restartWrapCompact {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+  }
+
+  .collapsedBar .restartRingSvgCompact {
+    inset: 0;
+    width: 44px;
+    height: 44px;
+  }
+
+  .collapsedBar .restartBtnCompact {
+    width: 34px;
+    height: 34px;
+    font-size: 16px;
+    box-shadow: 0 1px 3px rgba(31, 39, 51, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .collapsedBar .actionBtnCompact {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    border-radius: 8px;
+  }
+
+  .collapsedBar .collapseBtnCompact {
+    margin: 0;
+    flex: 0 0 44px;
   }
 
   .collapseBtn {

@@ -363,7 +363,7 @@ describe('Spec-03 MobileTouchController', () => {
       expect(ctrl.state.diveRequested).toBe(true);
     });
 
-    it('releases jumpActive on landing so holding thumb high never auto-pogos', () => {
+    it('keeps jump held across landing for chained jumps and releases on downward pullback', () => {
       const ctrl = new MobileTouchController();
       ctrl.onPointerDown(200, 500, 100, 1);
       // Flick jump while grounded
@@ -375,11 +375,16 @@ describe('Spec-03 MobileTouchController', () => {
       ctrl.onPointerMove(200, 470, 160, false, 1, 1);
       expect(ctrl.state.jumpHeld).toBe(true);
 
-      // Lands with thumb still at y=470 -> releases jump & re-arms cleanly
+      // Lands with thumb still high at y=470 -> keeps jump held so hero chains a full jump
       ctrl.onPointerMove(200, 470, 400, true, 1, 1);
+      expect(ctrl.state.jump).toBe(true);
+      expect(ctrl.state.jumpHeld).toBe(true);
+      expect(ctrl.state.jumpJustPressed).toBe(false);
+
+      // Pulling thumb down by JUMP_REARM_DROP_Y releases jump and re-arms cleanly
+      ctrl.onPointerMove(200, 470 + JUMP_REARM_DROP_Y, 430, true, 1, 1);
       expect(ctrl.state.jump).toBe(false);
       expect(ctrl.state.jumpHeld).toBe(false);
-      expect(ctrl.state.jumpJustPressed).toBe(false);
     });
 
     it('respects invertOnUpsideDown = false under antigravity', () => {

@@ -222,222 +222,73 @@ export const ThumbDeck: React.FC = () => {
       aria-label={isFr ? 'Pupitre tactile' : 'Tactile deck'}
       data-testid="thumb-deck"
     >
-      <div className={styles.bevelStrip}>
-        <div className={styles.coherenceBar} aria-hidden="true">
-          <div
-            className={`${styles.coherenceFill} ${coherenceTier === 'HYPER' ? styles.coherenceHyper : ''}`}
-            style={{ width: `${Math.max(0, Math.min(100, coherencePct))}%` }}
-          />
-        </div>
-        <span className={styles.bevelMeta}>
-          {touchScheme === 'two-thumb'
-            ? isFr
-              ? '2 POUCES'
-              : '2-THUMB'
-            : isFr
-              ? 'GLISSER · FLICK ↑↓'
-              : 'SLIDE · FLICK ↑↓'}
-        </span>
-        {touchScheme === 'one-thumb' && (
-          <button
-            type="button"
-            className={styles.collapseBtn}
-            aria-expanded={!collapsed}
-            aria-label={
-              collapsed
-                ? isFr
-                  ? 'Afficher le pavé tactile'
-                  : 'Show touch pad'
-                : isFr
-                  ? 'Masquer le pavé tactile'
-                  : 'Hide touch pad'
-            }
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => {
-              e.stopPropagation();
-              hapticFeedback.triggerUiTap();
-              setThumbDeckCollapsed(!collapsed);
-            }}
-            data-testid="deck-collapse-btn"
-          >
-            <span
-              className={`${styles.chevron} ${collapsed ? styles.chevronUp : ''}`}
-              aria-hidden="true"
+      {collapsed ? (
+        <div className={styles.collapsedBar}>
+          <div className={styles.coherenceBar} aria-hidden="true">
+            <div
+              className={`${styles.coherenceFill} ${coherenceTier === 'HYPER' ? styles.coherenceHyper : ''}`}
+              style={{ width: `${Math.max(0, Math.min(100, coherencePct))}%` }}
             />
-          </button>
-        )}
-        {checkpointSplit && (
-          <span
-            key={checkpointSplit.id}
-            className={`${styles.splitBadge} ${checkpointSplit.ahead ? styles.splitAhead : styles.splitBehind}`}
-            data-testid="checkpoint-split-badge"
-          >
-            CP{checkpointSplit.index + 1} {checkpointSplit.label}
-          </span>
-        )}
-      </div>
+          </div>
 
-      <div className={styles.surface}>
-        {touchScheme === 'one-thumb' && !collapsed && (
-          <div
-            ref={padRef}
-            className={styles.oneThumbPad}
-            onPointerDown={handlePadDown}
-            onPointerMove={handlePadMove}
-            onPointerUp={handlePadUp}
-            onPointerCancel={handlePadUp}
-            data-testid="thumb-deck-pad"
-          >
-            <div className={styles.engravedCrosshair} aria-hidden="true" />
-            <svg className={styles.tetherSvg} aria-hidden="true">
-              <line
-                ref={tetherLineRef}
-                stroke="rgba(47, 58, 77, 0.34)"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                style={{ opacity: 0 }}
+          <div className={styles.restartWrapCompact}>
+            <svg
+              className={`${styles.restartRingSvg} ${styles.restartRingSvgCompact}`}
+              viewBox="0 0 56 56"
+              aria-hidden="true"
+            >
+              <circle
+                cx="28"
+                cy="28"
+                r="24"
+                fill="none"
+                stroke="rgba(31, 39, 51, 0.1)"
+                strokeWidth="3"
               />
               <circle
-                ref={anchorDotRef}
-                r="5"
-                fill="rgba(82, 196, 214, 0.65)"
-                stroke="rgba(47, 58, 77, 0.35)"
-                strokeWidth="1.5"
-                style={{ opacity: 0 }}
-              />
-              <circle
-                ref={pointerDotRef}
-                r="14"
-                fill="rgba(47, 58, 77, 0.08)"
-                stroke="rgba(47, 58, 77, 0.45)"
-                strokeWidth="1.8"
-                style={{ opacity: 0 }}
+                cx="28"
+                cy="28"
+                r="24"
+                fill="none"
+                strokeWidth="3"
+                className={styles.restartRingProgress}
+                strokeDasharray={RING_CIRCUMFERENCE}
+                strokeDashoffset={holdingRestart ? 0 : RING_CIRCUMFERENCE}
               />
             </svg>
-            {showOnboarding && (
-              <div className={styles.onboardingHint} aria-hidden="true">
-                <svg className={styles.thumbprintSvg} viewBox="0 0 144 76" aria-hidden="true">
-                  <path
-                    d="M28 52 L84 52 L96 24"
-                    fill="none"
-                    stroke="rgba(47, 58, 77, 0.25)"
-                    strokeWidth="2"
-                    strokeDasharray="4 4"
-                    strokeLinecap="round"
-                  />
-                  <g className={styles.thumbMover}>
-                    <circle
-                      cx="28"
-                      cy="52"
-                      r="14"
-                      fill="rgba(217, 161, 59, 0.2)"
-                      stroke="#2F3A4D"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M22 52 C22 47, 34 47, 34 52 C34 57, 22 57, 22 52"
-                      fill="none"
-                      stroke="#2F3A4D"
-                      strokeWidth="1.2"
-                      opacity="0.7"
-                    />
-                    <circle cx="28" cy="52" r="3" fill="#D9A13B" />
-                  </g>
-                </svg>
-                <span className={styles.hintCaption}>
-                  {isFr ? 'GLISSER →  PUIS FLICK ↑' : 'SLIDE →  THEN FLICK ↑'}
-                </span>
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className={styles.controlsOverlay}>
-          <div className={styles.leftDock}>
-            {touchScheme === 'two-thumb' && (
-              <div className={styles.twoThumbCluster}>
-                <button
-                  type="button"
-                  className={`${styles.twoThumbKey} ${activeKeys.left ? styles.twoThumbKeyActive : ''}`}
-                  aria-label={isFr ? 'Gauche' : 'Left'}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                    applyTwoThumb('left', true);
-                  }}
-                  onPointerUp={(e) => {
-                    e.stopPropagation();
-                    applyTwoThumb('left', false);
-                  }}
-                  onPointerCancel={() => applyTwoThumb('left', false)}
-                >
-                  ◀
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.twoThumbKey} ${activeKeys.right ? styles.twoThumbKeyActive : ''}`}
-                  aria-label={isFr ? 'Droite' : 'Right'}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                    applyTwoThumb('right', true);
-                  }}
-                  onPointerUp={(e) => {
-                    e.stopPropagation();
-                    applyTwoThumb('right', false);
-                  }}
-                  onPointerCancel={() => applyTwoThumb('right', false)}
-                >
-                  ▶
-                </button>
-              </div>
-            )}
-
-            <div className={styles.restartWrap}>
-              <svg className={styles.restartRingSvg} viewBox="0 0 56 56" aria-hidden="true">
-                <circle
-                  cx="28"
-                  cy="28"
-                  r="24"
-                  fill="none"
-                  stroke="rgba(31, 39, 51, 0.1)"
-                  strokeWidth="3"
-                />
-                <circle
-                  cx="28"
-                  cy="28"
-                  r="24"
-                  fill="none"
-                  strokeWidth="3"
-                  className={styles.restartRingProgress}
-                  strokeDasharray={RING_CIRCUMFERENCE}
-                  strokeDashoffset={holdingRestart ? 0 : RING_CIRCUMFERENCE}
-                />
-              </svg>
-              <button
-                type="button"
-                className={styles.restartBtn}
-                onPointerDown={handleRestartDown}
-                onPointerUp={handleRestartUp}
-                onPointerCancel={handleRestartCancel}
-                onContextMenu={(e) => e.preventDefault()}
-                aria-label={
-                  isFr
-                    ? 'Recommencer au checkpoint (maintenir pour tout recommencer)'
-                    : 'Respawn at checkpoint (hold for full restart)'
-                }
-                data-testid="deck-restart-btn"
-              >
-                ↻
-              </button>
-            </div>
+            <button
+              type="button"
+              className={`${styles.restartBtn} ${styles.restartBtnCompact}`}
+              onPointerDown={handleRestartDown}
+              onPointerUp={handleRestartUp}
+              onPointerCancel={handleRestartCancel}
+              onContextMenu={(e) => e.preventDefault()}
+              aria-label={
+                isFr
+                  ? 'Recommencer au checkpoint (maintenir pour tout recommencer)'
+                  : 'Respawn at checkpoint (hold for full restart)'
+              }
+              data-testid="deck-restart-btn"
+            >
+              ↻
+            </button>
           </div>
 
-          <div className={styles.rightDock}>
+          {checkpointSplit && (
+            <span
+              key={checkpointSplit.id}
+              className={`${styles.splitBadge} ${checkpointSplit.ahead ? styles.splitAhead : styles.splitBehind}`}
+              data-testid="checkpoint-split-badge"
+            >
+              CP{checkpointSplit.index + 1} {checkpointSplit.label}
+            </span>
+          )}
+
+          <div className={styles.collapsedRight}>
             {showSecondaryAction && secondaryAction && (
               <button
                 type="button"
-                className={`${styles.actionBtn} ${styles.secondaryActionBtn}`}
+                className={`${styles.actionBtn} ${styles.secondaryActionBtn} ${styles.actionBtnCompact}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   callbacks.onSecondaryAction?.();
@@ -451,7 +302,7 @@ export const ThumbDeck: React.FC = () => {
             {showPrimaryAction && (
               <button
                 type="button"
-                className={styles.actionBtn}
+                className={`${styles.actionBtn} ${styles.actionBtnCompact}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   callbacks.onContextualAction?.();
@@ -462,47 +313,297 @@ export const ThumbDeck: React.FC = () => {
                 {QUANTUM_ACTION_GLYPHS[contextualAction]}
               </button>
             )}
-            {touchScheme === 'two-thumb' && (
-              <div className={styles.twoThumbCluster}>
-                <button
-                  type="button"
-                  className={`${styles.twoThumbKey} ${activeKeys.dive ? styles.twoThumbKeyActive : ''}`}
-                  aria-label={isFr ? 'Plonger' : 'Dive'}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                    applyTwoThumb('dive', true);
-                  }}
-                  onPointerUp={(e) => {
-                    e.stopPropagation();
-                    applyTwoThumb('dive', false);
-                  }}
-                  onPointerCancel={() => applyTwoThumb('dive', false)}
-                >
-                  ▼
-                </button>
-                <button
-                  type="button"
-                  className={`${styles.twoThumbKey} ${activeKeys.jump ? styles.twoThumbKeyActive : ''}`}
-                  aria-label={isFr ? 'Sauter' : 'Jump'}
-                  onPointerDown={(e) => {
-                    e.stopPropagation();
-                    e.currentTarget.setPointerCapture?.(e.pointerId);
-                    applyTwoThumb('jump', true);
-                  }}
-                  onPointerUp={(e) => {
-                    e.stopPropagation();
-                    applyTwoThumb('jump', false);
-                  }}
-                  onPointerCancel={() => applyTwoThumb('jump', false)}
-                >
-                  ▲
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              className={`${styles.collapseBtn} ${styles.collapseBtnCompact}`}
+              aria-expanded={false}
+              aria-label={isFr ? 'Afficher le pavé tactile' : 'Show touch pad'}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                hapticFeedback.triggerUiTap();
+                setThumbDeckCollapsed(false);
+              }}
+              data-testid="deck-collapse-btn"
+            >
+              <span className={`${styles.chevron} ${styles.chevronUp}`} aria-hidden="true" />
+            </button>
           </div>
         </div>
-      </div>
+      ) : (
+        <>
+          <div className={styles.bevelStrip}>
+            <div className={styles.coherenceBar} aria-hidden="true">
+              <div
+                className={`${styles.coherenceFill} ${coherenceTier === 'HYPER' ? styles.coherenceHyper : ''}`}
+                style={{ width: `${Math.max(0, Math.min(100, coherencePct))}%` }}
+              />
+            </div>
+            <span className={styles.bevelMeta}>
+              {touchScheme === 'two-thumb'
+                ? isFr
+                  ? '2 POUCES'
+                  : '2-THUMB'
+                : isFr
+                  ? 'GLISSER · FLICK ↑↓'
+                  : 'SLIDE · FLICK ↑↓'}
+            </span>
+            {touchScheme === 'one-thumb' && (
+              <button
+                type="button"
+                className={styles.collapseBtn}
+                aria-expanded={true}
+                aria-label={isFr ? 'Masquer le pavé tactile' : 'Hide touch pad'}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  hapticFeedback.triggerUiTap();
+                  setThumbDeckCollapsed(true);
+                }}
+                data-testid="deck-collapse-btn"
+              >
+                <span className={styles.chevron} aria-hidden="true" />
+              </button>
+            )}
+            {checkpointSplit && (
+              <span
+                key={checkpointSplit.id}
+                className={`${styles.splitBadge} ${checkpointSplit.ahead ? styles.splitAhead : styles.splitBehind}`}
+                data-testid="checkpoint-split-badge"
+              >
+                CP{checkpointSplit.index + 1} {checkpointSplit.label}
+              </span>
+            )}
+          </div>
+
+          <div className={styles.surface}>
+            {touchScheme === 'one-thumb' && (
+              <div
+                ref={padRef}
+                className={styles.oneThumbPad}
+                onPointerDown={handlePadDown}
+                onPointerMove={handlePadMove}
+                onPointerUp={handlePadUp}
+                onPointerCancel={handlePadUp}
+                data-testid="thumb-deck-pad"
+              >
+                <div className={styles.engravedCrosshair} aria-hidden="true" />
+                <svg className={styles.tetherSvg} aria-hidden="true">
+                  <line
+                    ref={tetherLineRef}
+                    stroke="rgba(47, 58, 77, 0.34)"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    style={{ opacity: 0 }}
+                  />
+                  <circle
+                    ref={anchorDotRef}
+                    r="5"
+                    fill="rgba(82, 196, 214, 0.65)"
+                    stroke="rgba(47, 58, 77, 0.35)"
+                    strokeWidth="1.5"
+                    style={{ opacity: 0 }}
+                  />
+                  <circle
+                    ref={pointerDotRef}
+                    r="14"
+                    fill="rgba(47, 58, 77, 0.08)"
+                    stroke="rgba(47, 58, 77, 0.45)"
+                    strokeWidth="1.8"
+                    style={{ opacity: 0 }}
+                  />
+                </svg>
+                {showOnboarding && (
+                  <div className={styles.onboardingHint} aria-hidden="true">
+                    <svg className={styles.thumbprintSvg} viewBox="0 0 144 76" aria-hidden="true">
+                      <path
+                        d="M28 52 L84 52 L96 24"
+                        fill="none"
+                        stroke="rgba(47, 58, 77, 0.25)"
+                        strokeWidth="2"
+                        strokeDasharray="4 4"
+                        strokeLinecap="round"
+                      />
+                      <g className={styles.thumbMover}>
+                        <circle
+                          cx="28"
+                          cy="52"
+                          r="14"
+                          fill="rgba(217, 161, 59, 0.2)"
+                          stroke="#2F3A4D"
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d="M22 52 C22 47, 34 47, 34 52 C34 57, 22 57, 22 52"
+                          fill="none"
+                          stroke="#2F3A4D"
+                          strokeWidth="1.2"
+                          opacity="0.7"
+                        />
+                        <circle cx="28" cy="52" r="3" fill="#D9A13B" />
+                      </g>
+                    </svg>
+                    <span className={styles.hintCaption}>
+                      {isFr ? 'GLISSER →  PUIS FLICK ↑' : 'SLIDE →  THEN FLICK ↑'}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className={styles.controlsOverlay}>
+              <div className={styles.leftDock}>
+                {touchScheme === 'two-thumb' && (
+                  <div className={styles.twoThumbCluster}>
+                    <button
+                      type="button"
+                      className={`${styles.twoThumbKey} ${activeKeys.left ? styles.twoThumbKeyActive : ''}`}
+                      aria-label={isFr ? 'Gauche' : 'Left'}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.currentTarget.setPointerCapture?.(e.pointerId);
+                        applyTwoThumb('left', true);
+                      }}
+                      onPointerUp={(e) => {
+                        e.stopPropagation();
+                        applyTwoThumb('left', false);
+                      }}
+                      onPointerCancel={() => applyTwoThumb('left', false)}
+                    >
+                      ◀
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.twoThumbKey} ${activeKeys.right ? styles.twoThumbKeyActive : ''}`}
+                      aria-label={isFr ? 'Droite' : 'Right'}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.currentTarget.setPointerCapture?.(e.pointerId);
+                        applyTwoThumb('right', true);
+                      }}
+                      onPointerUp={(e) => {
+                        e.stopPropagation();
+                        applyTwoThumb('right', false);
+                      }}
+                      onPointerCancel={() => applyTwoThumb('right', false)}
+                    >
+                      ▶
+                    </button>
+                  </div>
+                )}
+
+                <div className={styles.restartWrap}>
+                  <svg className={styles.restartRingSvg} viewBox="0 0 56 56" aria-hidden="true">
+                    <circle
+                      cx="28"
+                      cy="28"
+                      r="24"
+                      fill="none"
+                      stroke="rgba(31, 39, 51, 0.1)"
+                      strokeWidth="3"
+                    />
+                    <circle
+                      cx="28"
+                      cy="28"
+                      r="24"
+                      fill="none"
+                      strokeWidth="3"
+                      className={styles.restartRingProgress}
+                      strokeDasharray={RING_CIRCUMFERENCE}
+                      strokeDashoffset={holdingRestart ? 0 : RING_CIRCUMFERENCE}
+                    />
+                  </svg>
+                  <button
+                    type="button"
+                    className={styles.restartBtn}
+                    onPointerDown={handleRestartDown}
+                    onPointerUp={handleRestartUp}
+                    onPointerCancel={handleRestartCancel}
+                    onContextMenu={(e) => e.preventDefault()}
+                    aria-label={
+                      isFr
+                        ? 'Recommencer au checkpoint (maintenir pour tout recommencer)'
+                        : 'Respawn at checkpoint (hold for full restart)'
+                    }
+                    data-testid="deck-restart-btn"
+                  >
+                    ↻
+                  </button>
+                </div>
+              </div>
+
+              <div className={styles.rightDock}>
+                {showSecondaryAction && secondaryAction && (
+                  <button
+                    type="button"
+                    className={`${styles.actionBtn} ${styles.secondaryActionBtn}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      callbacks.onSecondaryAction?.();
+                    }}
+                    aria-label={secondaryAction}
+                    data-testid="deck-secondary-action-btn"
+                  >
+                    {QUANTUM_ACTION_GLYPHS[secondaryAction]}
+                  </button>
+                )}
+                {showPrimaryAction && (
+                  <button
+                    type="button"
+                    className={styles.actionBtn}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      callbacks.onContextualAction?.();
+                    }}
+                    aria-label={contextualAction}
+                    data-testid="deck-primary-action-btn"
+                  >
+                    {QUANTUM_ACTION_GLYPHS[contextualAction]}
+                  </button>
+                )}
+                {touchScheme === 'two-thumb' && (
+                  <div className={styles.twoThumbCluster}>
+                    <button
+                      type="button"
+                      className={`${styles.twoThumbKey} ${activeKeys.dive ? styles.twoThumbKeyActive : ''}`}
+                      aria-label={isFr ? 'Plonger' : 'Dive'}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.currentTarget.setPointerCapture?.(e.pointerId);
+                        applyTwoThumb('dive', true);
+                      }}
+                      onPointerUp={(e) => {
+                        e.stopPropagation();
+                        applyTwoThumb('dive', false);
+                      }}
+                      onPointerCancel={() => applyTwoThumb('dive', false)}
+                    >
+                      ▼
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.twoThumbKey} ${activeKeys.jump ? styles.twoThumbKeyActive : ''}`}
+                      aria-label={isFr ? 'Sauter' : 'Jump'}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.currentTarget.setPointerCapture?.(e.pointerId);
+                        applyTwoThumb('jump', true);
+                      }}
+                      onPointerUp={(e) => {
+                        e.stopPropagation();
+                        applyTwoThumb('jump', false);
+                      }}
+                      onPointerCancel={() => applyTwoThumb('jump', false)}
+                    >
+                      ▲
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </section>
   );
 };

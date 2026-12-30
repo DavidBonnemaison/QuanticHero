@@ -52,7 +52,6 @@ export class MobileTouchController {
   private downMoveStartMs: number | null = null;
   private recentJumpPeakY: number | null = null;
   private recentJumpDropStartMs: number | null = null;
-  private leftGroundDuringJump = false;
   private jumpActive = false;
 
   public state: TouchInputState = {
@@ -89,7 +88,6 @@ export class MobileTouchController {
     this.downMoveStartMs = null;
     this.recentJumpPeakY = null;
     this.recentJumpDropStartMs = null;
-    this.leftGroundDuringJump = false;
     this.jumpActive = false;
 
     this.state.left = false;
@@ -183,7 +181,6 @@ export class MobileTouchController {
         const startMs = this.upMoveStartMs ?? timeMs;
         if (timeMs - startMs <= FLICK_UP_WINDOW_MS) {
           this.jumpActive = true;
-          this.leftGroundDuringJump = !touchingGround;
           this.minPointerY = y;
           this.downMoveStartMs = null;
           this.recentJumpPeakY = null;
@@ -232,9 +229,6 @@ export class MobileTouchController {
     } else {
       this.state.isHoldingDown = false;
       this.upMoveStartMs = null;
-      if (!touchingGround) {
-        this.leftGroundDuringJump = true;
-      }
       const dropDelta = (y - this.minPointerY) * dir;
       if (dropDelta < 0) {
         this.minPointerY = y;
@@ -254,7 +248,6 @@ export class MobileTouchController {
         this.state.jumpHeld = false;
         this.state.diveRequested = true;
         this.jumpActive = false;
-        this.leftGroundDuringJump = false;
         this.lastFlickDownAtMs = timeMs;
         this.lastFlickDownX = x;
         this.lastFlickDownY = y;
@@ -266,7 +259,7 @@ export class MobileTouchController {
         this.downMoveStartMs = null;
         this.recentJumpPeakY = null;
         this.recentJumpDropStartMs = null;
-      } else if (dropDelta >= JUMP_REARM_DROP_Y || (this.leftGroundDuringJump && touchingGround)) {
+      } else if (dropDelta >= JUMP_REARM_DROP_Y) {
         // Preserve recent peak briefly when re-arming mid-air so a multi-frame flick-down still dives
         if (dropDelta >= JUMP_REARM_DROP_Y && !touchingGround) {
           this.recentJumpPeakY = this.minPointerY;
@@ -275,11 +268,11 @@ export class MobileTouchController {
           this.recentJumpPeakY = null;
           this.recentJumpDropStartMs = null;
         }
-        // Release jump on slight pullback OR landing so thumb staying high never causes auto-pogo
+        // Keep jump held while thumb stays high so landing chains cleanly into a full jump;
+        // release cleanly on downward pullback (JUMP_REARM_DROP_Y) or pointer release.
         this.state.jump = false;
         this.state.jumpHeld = false;
         this.jumpActive = false;
-        this.leftGroundDuringJump = false;
         this.anchorY = y;
         this.anchorTimeMs = timeMs;
         this.minPointerY = y;
@@ -321,7 +314,6 @@ export class MobileTouchController {
     this.downMoveStartMs = null;
     this.recentJumpPeakY = null;
     this.recentJumpDropStartMs = null;
-    this.leftGroundDuringJump = false;
     this.jumpActive = false;
     this.state.left = false;
     this.state.right = false;
@@ -353,6 +345,5 @@ export class MobileTouchController {
     this.downMoveStartMs = null;
     this.recentJumpPeakY = null;
     this.recentJumpDropStartMs = null;
-    this.leftGroundDuringJump = false;
   }
 }
