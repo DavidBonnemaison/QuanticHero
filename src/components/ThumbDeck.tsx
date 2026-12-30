@@ -34,7 +34,111 @@ function ThumbDeckDiagram({ kind }: { kind: LevelDiagramKind }): React.ReactElem
       aria-hidden="true"
       focusable="false"
     >
-      <line x1="12" y1="46" x2="168" y2="46" stroke="rgba(47, 58, 77, 0.14)" strokeWidth="1" />
+      <line x1="12" y1="48" x2="168" y2="48" stroke="rgba(47, 58, 77, 0.14)" strokeWidth="1" />
+      {kind === 'chimney' && (
+        <>
+          {/* Two tall opposing vertical walls forming a clear chimney */}
+          <rect x="64" y="6" width="8" height="42" rx="1" fill="rgba(47, 58, 77, 0.34)" />
+          <rect x="108" y="6" width="8" height="42" rx="1" fill="rgba(47, 58, 77, 0.34)" />
+          <rect x="52" y="44" width="76" height="4" rx="1" fill="rgba(47, 58, 77, 0.22)" />
+          {/* Zig-zag wall-kick ascent */}
+          <path
+            d="M72 42 L106 32 L74 22 L106 12"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.78)"
+            strokeWidth="1.5"
+            strokeDasharray="3 2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="72" cy="42" r="2.8" fill="rgba(47, 58, 77, 0.65)" />
+          <circle cx="106" cy="32" r="2" fill="rgba(184, 150, 82, 0.85)" />
+          <circle cx="74" cy="22" r="2" fill="rgba(184, 150, 82, 0.85)" />
+          <circle
+            cx="108"
+            cy="8"
+            r="3.8"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.85)"
+            strokeWidth="1.4"
+          />
+        </>
+      )}
+      {kind === 'clone_gate' && (
+        <>
+          {/* Floor & lock plate */}
+          <rect x="18" y="41" width="144" height="5" rx="1" fill="rgba(47, 58, 77, 0.2)" />
+          <rect x="34" y="38" width="24" height="3" rx="1" fill="rgba(36, 142, 163, 0.72)" />
+          {/* Twin holding the plate */}
+          <circle
+            cx="46"
+            cy="32"
+            r="4.2"
+            fill="rgba(246, 243, 236, 0.95)"
+            stroke="rgba(47, 58, 77, 0.7)"
+            strokeWidth="1.3"
+          />
+          {/* Dotted brass conduit from plate to raised gate */}
+          <path
+            d="M46 41 L46 46 L112 46 L112 24"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.68)"
+            strokeWidth="1.2"
+            strokeDasharray="2.5 2.5"
+          />
+          {/* Open gate */}
+          <rect
+            x="109"
+            y="10"
+            width="6"
+            height="18"
+            rx="1"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.75)"
+            strokeWidth="1.2"
+            strokeDasharray="2 2"
+          />
+          {/* Active twin passing through to portal */}
+          <path
+            d="M78 33 L106 33 Q122 33 138 30"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.65)"
+            strokeWidth="1.4"
+            strokeDasharray="3 2.5"
+          />
+          <circle cx="78" cy="33" r="4.2" fill="rgba(47, 58, 77, 0.8)" />
+          <circle
+            cx="144"
+            cy="28"
+            r="4.5"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.88)"
+            strokeWidth="1.5"
+          />
+        </>
+      )}
+      {kind === 'fusion' && (
+        <>
+          <circle cx="44" cy="28" r="4.5" fill="rgba(47, 58, 77, 0.58)" />
+          <circle cx="136" cy="28" r="4.5" fill="rgba(36, 142, 163, 0.72)" />
+          <path
+            d="M50 28 L79 28 M130 28 L101 28"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.72)"
+            strokeWidth="1.4"
+            strokeDasharray="3 2"
+          />
+          <circle
+            cx="90"
+            cy="28"
+            r="9"
+            fill="rgba(217, 161, 59, 0.22)"
+            stroke="rgba(217, 161, 59, 0.85)"
+            strokeWidth="1.4"
+          />
+          <circle cx="90" cy="28" r="4.2" fill="rgba(217, 161, 59, 0.9)" />
+        </>
+      )}
       {kind === 'bumper' && (
         <>
           <line
@@ -82,7 +186,7 @@ function ThumbDeckDiagram({ kind }: { kind: LevelDiagramKind }): React.ReactElem
       )}
       {kind === 'phase' && (
         <>
-          <rect x="18" y="34" width="48" height="6" rx="1" fill="rgba(36, 142, 163, 0.45)" />
+          <rect x="18" y="34" width="48" height="6" rx="1" fill="rgba(36, 142, 163, 0.48)" />
           <rect
             x="114"
             y="34"
@@ -90,7 +194,7 @@ function ThumbDeckDiagram({ kind }: { kind: LevelDiagramKind }): React.ReactElem
             height="6"
             rx="1"
             fill="none"
-            stroke="rgba(126, 78, 136, 0.55)"
+            stroke="rgba(126, 78, 136, 0.58)"
             strokeWidth="1.2"
             strokeDasharray="3 2"
           />
@@ -101,7 +205,46 @@ function ThumbDeckDiagram({ kind }: { kind: LevelDiagramKind }): React.ReactElem
             strokeWidth="1.4"
             strokeDasharray="3 3"
           />
-          <circle cx="90" cy="18" r="4.5" fill="rgba(217, 161, 59, 0.7)" />
+          <circle cx="90" cy="18" r="4.5" fill="rgba(217, 161, 59, 0.72)" />
+        </>
+      )}
+      {kind === 'cryo' && (
+        <>
+          <polygon
+            points="18,18 98,38 98,44 18,24"
+            fill="rgba(82, 196, 214, 0.36)"
+            stroke="rgba(36, 142, 163, 0.7)"
+            strokeWidth="1.1"
+          />
+          <path
+            d="M28 16 L84 30 Q120 34 152 18"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.72)"
+            strokeWidth="1.5"
+            strokeDasharray="3 2.5"
+          />
+          <circle cx="34" cy="15" r="3.4" fill="rgba(47, 58, 77, 0.62)" />
+          <rect x="134" y="22" width="28" height="5" rx="1" fill="rgba(47, 58, 77, 0.24)" />
+        </>
+      )}
+      {kind === 'gas_plasma' && (
+        <>
+          <rect x="34" y="38" width="38" height="5" rx="1.5" fill="rgba(217, 161, 59, 0.58)" />
+          <path
+            d="M44 34 Q40 24 46 14 M53 34 Q57 22 52 10 M62 34 Q58 24 64 14"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.45)"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M78 36 Q104 8 144 20"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.68)"
+            strokeWidth="1.4"
+            strokeDasharray="3 2.5"
+          />
+          <rect x="128" y="22" width="32" height="5" rx="1" fill="rgba(47, 58, 77, 0.24)" />
         </>
       )}
       {kind === 'tunnel' && (
@@ -132,6 +275,41 @@ function ThumbDeckDiagram({ kind }: { kind: LevelDiagramKind }): React.ReactElem
             stroke="rgba(217, 161, 59, 0.8)"
             strokeWidth="1.4"
           />
+        </>
+      )}
+      {kind === 'decay' && (
+        <>
+          <rect x="20" y="34" width="34" height="5" rx="1" fill="rgba(47, 58, 77, 0.42)" />
+          <rect
+            x="72"
+            y="29"
+            width="34"
+            height="5"
+            rx="1"
+            fill="rgba(184, 150, 82, 0.28)"
+            stroke="rgba(184, 150, 82, 0.7)"
+            strokeWidth="1.1"
+            strokeDasharray="3 2"
+          />
+          <rect
+            x="124"
+            y="24"
+            width="34"
+            height="5"
+            rx="1"
+            fill="none"
+            stroke="rgba(47, 58, 77, 0.28)"
+            strokeWidth="1.1"
+            strokeDasharray="2 3"
+          />
+          <path
+            d="M36 30 Q62 12 88 24 T140 18"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.62)"
+            strokeWidth="1.4"
+            strokeDasharray="3 2.5"
+          />
+          <circle cx="36" cy="28" r="3.2" fill="rgba(47, 58, 77, 0.58)" />
         </>
       )}
       {kind === 'entanglement' && (
@@ -205,7 +383,8 @@ function ThumbDeckDiagram({ kind }: { kind: LevelDiagramKind }): React.ReactElem
  * « Le Pupitre d'Atelier » — portrait tactile drafting desk occupying bottom ~28dvh.
  * Eliminates thumb occlusion on the horizontal leaping playfield while providing:
  * - Default 1-thumb floating ribbon pad (with live SVG anchor, Z=1 thumbprint onboarding,
- *   and subtle engraved mechanic schematic + level hint that fades while touching)
+ *   and subtle engraved mechanic schematic + poetic level hint that fades while touching)
+ * - Compact Ψ₁/Ψ₂ clone selector pills docked inside the bezel (zero arena overlap)
  * - Optional 2-thumb discrete tactile keys (◀/▶ + ▲/▼ >= 58×58 px)
  * - Double-gesture [↻] (tap = checkpoint respawn, 400 ms hold = full restart with brass ring)
  * - Top-bevel Diapason checkpoint split delta & hairline coherence gauge
@@ -218,6 +397,7 @@ export const ThumbDeck: React.FC = () => {
   const levelZ = useHudStore((s) => s.levelZ);
   const levelHintText = useHudStore((s) => s.levelHintText);
   const levelDiagramKind = useHudStore((s) => s.levelDiagramKind);
+  const clones = useHudStore((s) => s.clones);
   const coherencePct = useHudStore((s) => s.coherencePct);
   const coherenceTier = useHudStore((s) => s.coherenceTier);
   const contextualAction = useHudStore((s) => s.contextualAction);
@@ -454,6 +634,28 @@ export const ThumbDeck: React.FC = () => {
               ↻
             </button>
           </div>
+
+          {clones.length > 1 && (
+            <div className={styles.clonePills} data-testid="thumb-deck-clone-switcher">
+              {clones.map((c) => (
+                <button
+                  key={c.index}
+                  type="button"
+                  className={`${styles.clonePill} ${c.focused ? styles.clonePillActive : ''}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    callbacks.onSwitchClone?.(c.index);
+                  }}
+                  aria-pressed={c.focused}
+                  aria-label={c.label}
+                  data-testid="clone-switch-btn"
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           {checkpointSplit && (
             <span
@@ -726,6 +928,27 @@ export const ThumbDeck: React.FC = () => {
                     ↻
                   </button>
                 </div>
+                {clones.length > 1 && (
+                  <div className={styles.clonePills} data-testid="thumb-deck-clone-switcher">
+                    {clones.map((c) => (
+                      <button
+                        key={c.index}
+                        type="button"
+                        className={`${styles.clonePill} ${styles.clonePillExpanded} ${c.focused ? styles.clonePillActive : ''}`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          callbacks.onSwitchClone?.(c.index);
+                        }}
+                        aria-pressed={c.focused}
+                        aria-label={c.label}
+                        data-testid="clone-switch-btn"
+                      >
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className={styles.rightDock}>

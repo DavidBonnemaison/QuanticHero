@@ -1,8 +1,4 @@
-import {
-  getKishotenketsuBeat,
-  getKishotenketsuGlyph,
-  getLocalizedElementName
-} from './elementNamesFr';
+import { getLocalizedElementName } from './elementNamesFr';
 import { getElementSpectroscopy } from './spectroscopy';
 
 export interface CosmicAct {
@@ -151,11 +147,7 @@ export function getNarrativeForLevel(z: number, locale: 'en' | 'fr' = 'en'): str
     const element = getElementSpectroscopy(z);
     const act = COSMIC_ACTS_FR[element.act];
     const frName = getLocalizedElementName(element.z, element.name, 'fr');
-    const beatGlyph = getKishotenketsuGlyph(getKishotenketsuBeat(element.z));
-    return [
-      `${frName} (${element.symbol}, Z=${element.z}) · ${beatGlyph}`,
-      `${act.title} — ${act.subtitle}`
-    ];
+    return [`${frName} (${element.symbol}, Z=${element.z})`, `${act.title} — ${act.subtitle}`];
   }
 
   if (LEVEL_NARRATIVES[z]) {

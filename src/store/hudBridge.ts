@@ -67,15 +67,28 @@ export interface HudCallbacks {
   onCycleGhost?: () => void;
   onCycleSkin?: () => void;
   onToggleTilt?: () => void;
+  onSwitchClone?: (index: number) => void;
+}
+
+export interface HudCloneChip {
+  index: number;
+  label: string;
+  focused: boolean;
 }
 
 export type LevelDiagramKind =
-  | 'momentum'
-  | 'tunnel'
-  | 'phase'
-  | 'entanglement'
+  | 'chimney'
+  | 'clone_gate'
+  | 'fusion'
   | 'bumper'
-  | 'resonance';
+  | 'phase'
+  | 'cryo'
+  | 'gas_plasma'
+  | 'tunnel'
+  | 'decay'
+  | 'entanglement'
+  | 'resonance'
+  | 'momentum';
 
 export interface HudBridgeState {
   active: boolean;
@@ -84,6 +97,7 @@ export interface HudBridgeState {
   levelZ: number | null;
   levelHintText: string | null;
   levelDiagramKind: LevelDiagramKind | null;
+  clones: HudCloneChip[];
   symbol: string;
   timerText: string;
   timerDilated: boolean;
@@ -133,6 +147,7 @@ const INITIAL_STATE = {
   levelZ: null as number | null,
   levelHintText: null as string | null,
   levelDiagramKind: null as LevelDiagramKind | null,
+  clones: [] as HudCloneChip[],
   symbol: '',
   timerText: '00.00s',
   timerDilated: false,

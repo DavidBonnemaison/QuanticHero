@@ -20,6 +20,7 @@ export const GameHudOverlay: React.FC = () => {
   const timeLoopStatus = useHudStore((s) => s.timeLoopStatus);
   const phaseLabel = useHudStore((s) => s.phaseLabel);
   const duelBadge = useHudStore((s) => s.duelBadge);
+  const clones = useHudStore((s) => s.clones);
   const isPaused = useHudStore((s) => s.isPaused);
   const victory = useHudStore((s) => s.victory);
   const toast = useHudStore((s) => s.toast);
@@ -156,6 +157,22 @@ export const GameHudOverlay: React.FC = () => {
             >
               ↻
             </button>
+            {clones.length > 1 && (
+              <div className={styles.cloneSwitchGroup} data-testid="hud-clone-switcher">
+                {clones.map((c) => (
+                  <button
+                    key={c.index}
+                    type="button"
+                    className={`${styles.dockButton} ${styles.cloneChip} ${c.focused ? styles.cloneChipActive : ''}`}
+                    onClick={() => callbacks.onSwitchClone?.(c.index)}
+                    aria-pressed={c.focused}
+                    aria-label={c.label}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={styles.rightActions}>
               {showSecondaryAction && secondaryAction && (
                 <button

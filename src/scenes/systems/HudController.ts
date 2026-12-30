@@ -1,13 +1,13 @@
 import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
-import { getNarrativeForLevel } from '../../data/cosmicNarrative';
 import { getLocalizedElementName } from '../../data/elementNamesFr';
 import { getLevelMetadata } from '../../data/levels';
+import { getPoeticLevelCue, resolveLevelDiagramKind } from '../../data/poeticLevelCues';
 import { getCalibratedSpectralLines, getElementSpectroscopy } from '../../data/spectroscopy';
 import { resolveQuantumActions } from '../../mechanics/contextualQuantumAction';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
-import { type LevelDiagramKind, useHudStore } from '../../store/hudBridge';
+import { useHudStore } from '../../store/hudBridge';
 import { hapticFeedback } from '../../tools/HapticFeedback';
 import { formatDuelSeconds } from '../../tools/levelCodec';
 import type { IsotopeMedal } from '../../types';
@@ -273,6 +273,11 @@ export class HudController {
         for (const h of ctx.heroes ?? []) {
           (h as unknown as { refreshVisuals?: () => void }).refreshVisuals?.();
         }
+      },
+      onSwitchClone: (index: number) => {
+        soundManager.playUiClick('press');
+        hapticFeedback.triggerUiTap();
+        ctx.switchFocusByIndex?.(index);
       }
     });
   }
@@ -460,30 +465,17 @@ export class HudController {
         }));
 
     const locale = useGameStore.getState().locale ?? 'en';
-    const rawHint =
-      locale === 'fr' && z >= 1 && z <= 118
-        ? (getNarrativeForLevel(z, 'fr')[0] ?? '')
-        : (ctx.levelData?.explanations?.[0] ??
-          (z >= 1 && z <= 118 ? (getNarrativeForLevel(z, locale)[0] ?? '') : ''));
-    const levelHintText = rawHint.replace(/^(Ki|Shō|Sho|Ten|Ketsu)\s*[—–-]\s*/i, '').trim() || null;
-
-    let levelDiagramKind: LevelDiagramKind = 'momentum';
-    const ld = ctx.levelData;
-    if ((ld?.directionalBumpers?.length ?? 0) > 0) {
-      levelDiagramKind = 'bumper';
-    } else if (ld?.entanglement) {
-      levelDiagramKind = 'entanglement';
-    } else if (ld?.platforms?.some((p) => Boolean(p.phase))) {
-      levelDiagramKind = 'phase';
-    } else if (ld?.particles?.some((p) => p.type === 'tunnel')) {
-      levelDiagramKind = 'tunnel';
-    } else if (
-      (ld?.wormholes?.length ?? 0) > 0 ||
-      (ld?.gravityWells?.length ?? 0) > 0 ||
-      Boolean(ld?.timeLoop)
-    ) {
-      levelDiagramKind = 'resonance';
-    }
+    const levelHintText = getPoeticLevelCue(z, ctx.levelData, locale);
+    const levelDiagramKind = resolveLevelDiagramKind(z, ctx.levelData);
+    const subscripts = ['ψ₁', 'ψ₂', 'ψ₃'];
+    const clones =
+      !ctx.isEntangled && ctx.heroes.length > 1
+        ? ctx.heroes.slice(0, 3).map((hero, index) => ({
+            index,
+            label: subscripts[index] ?? `ψ${index + 1}`,
+            focused: Boolean(hero.isFocused)
+          }))
+        : [];
 
     useHudStore.getState().updateSnapshot({
       active: true,
@@ -492,6 +484,7 @@ export class HudController {
       levelZ: z,
       levelHintText,
       levelDiagramKind,
+      clones,
       symbol: ctx.levelData?.symbol || '?',
       timerText,
       timerDilated: Boolean(ctx.isTimeDilationActive),
@@ -534,55 +527,9 @@ export class HudController {
       pip.hitArea.destroy();
     }
     ctx.edgePips = [];
-
-    if (!ctx.hudContainer || ctx.isEntangled || ctx.heroes.length <= 1) {
-      return;
-    }
-
-    const dpr = this.getRenderDpr();
-    const camH = ctx.cameras.main.height;
-    const pipY = camH - Math.round(126 * dpr);
-    const subscripts = ['ψ₁', 'ψ₂', 'ψ₃'];
-
-    ctx.heroes.slice(0, 3).forEach((hero, index) => {
-      const pipX = Math.round((36 + index * 60) * dpr);
-      const isFocused = hero.isFocused;
-      const size = Math.round(46 * dpr);
-      const bg = ctx.add.rectangle(
-        pipX,
-        pipY,
-        size,
-        size,
-        isFocused ? 0x2f3a4d : 0xf6f3ec,
-        isFocused ? 0.96 : 0.9
-      );
-      bg.setStrokeStyle?.(2 * dpr, isFocused ? 0x52c4d6 : 0xcbc4b5, 0.95);
-
-      const label = ctx.add.text(pipX, pipY, subscripts[index] ?? `ψ${index + 1}`, {
-        fontFamily: "'Space Grotesk', sans-serif",
-        fontSize: `${Math.round(18 * dpr)}px`,
-        color: isFocused ? '#F6F3EC' : '#1F2733'
-      });
-      label.setOrigin(0.5);
-
-      const hitArea = ctx.add.zone(pipX, pipY, size + 6 * dpr, size + 6 * dpr);
-      hitArea.setInteractive({ useHandCursor: true });
-      hitArea.on(
-        'pointerdown',
-        (_p: unknown, _lx: unknown, _ly: unknown, ev?: { stopPropagation?: () => void }) => {
-          ctx.uiPointerConsumed = true;
-          ev?.stopPropagation?.();
-          soundManager.playUiClick('press');
-          hapticFeedback.triggerUiTap();
-          ctx.switchFocusTo(hero);
-        }
-      );
-
-      ctx.hudContainer?.add(bg);
-      ctx.hudContainer?.add(label);
-      ctx.hudContainer?.add(hitArea);
-      ctx.edgePips.push({ bg, label, hitArea });
-    });
+    // Clone selector pills are rendered in React (ThumbDeck on portrait, GameHudOverlay on
+    // desktop/landscape) so they never occlude the playable floor or the hero.
+    this.pushReactSnapshot(true);
   }
 
   public syncHudTransform(): void {

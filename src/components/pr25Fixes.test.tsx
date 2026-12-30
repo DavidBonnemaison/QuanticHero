@@ -103,4 +103,54 @@ describe('ThumbDeck collapse & Victory recap', () => {
     }
     expect(leaky).toEqual([]);
   });
+
+  it('resolves exact mechanic diagrams for Z=3 (chimney), Z=5 (clone_gate), Z=6 (fusion), Z=10 (bumper)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { resolveLevelDiagramKind } = await import('../data/poeticLevelCues');
+    const load = (z: number) =>
+      JSON.parse(fs.readFileSync(path.resolve(process.cwd(), `src/data/level${z}.json`), 'utf8'));
+
+    expect(resolveLevelDiagramKind(3, load(3))).toBe('chimney');
+    expect(resolveLevelDiagramKind(5, load(5))).toBe('clone_gate');
+    expect(resolveLevelDiagramKind(6, load(6))).toBe('fusion');
+    expect(resolveLevelDiagramKind(10, load(10))).toBe('bumper');
+  });
+
+  it('keeps all 118 EN & FR poetic level cues completely free of technical jargon', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { getPoeticLevelCue } = await import('../data/poeticLevelCues');
+    const jargonRe =
+      /\b\d+\s*(px|ms)\b|hitbox|velocity|vector|synthwave|pressing\s+jump|^(Ki|Shō|Sho|Ten|Ketsu)\s*[—–-]/i;
+    const offending: string[] = [];
+    for (let z = 1; z <= 118; z++) {
+      const data = JSON.parse(
+        fs.readFileSync(path.resolve(process.cwd(), `src/data/level${z}.json`), 'utf8')
+      );
+      for (const locale of ['en', 'fr'] as const) {
+        const cue = getPoeticLevelCue(z, data, locale);
+        if (!cue.trim() || jargonRe.test(cue)) {
+          offending.push(`Z=${z} (${locale}): ${cue}`);
+        }
+      }
+    }
+    expect(offending).toEqual([]);
+  });
+
+  it('renders Ψ₁/Ψ₂ clone selector pills inside ThumbDeck and calls onSwitchClone', () => {
+    const onSwitchClone = vi.fn();
+    useHudStore.setState({
+      clones: [
+        { index: 0, label: 'ψ₁', focused: true },
+        { index: 1, label: 'ψ₂', focused: false }
+      ],
+      callbacks: { onSwitchClone }
+    });
+    render(<ThumbDeck />);
+    const buttons = screen.getAllByTestId('clone-switch-btn');
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+    expect(onSwitchClone).toHaveBeenCalledWith(1);
+  });
 });
