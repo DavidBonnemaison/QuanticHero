@@ -80,6 +80,8 @@ export interface AcceleratorRoomOptions {
   isFusionSurge?: boolean;
   /** Restricts selection to the 8 classic horizontal sprint templates (used for baseline checks). */
   classicOnly?: boolean;
+  /** Allows optional Chrono-Loop anomaly chambers on deep Accelerator rooms (never in classicOnly). */
+  includeChronoAnomalies?: boolean;
 }
 
 const SUPERHEAVY_SYMBOLS = ['Uue', 'Ubn', 'Ubu', 'Ubb', 'Ubt', 'Ubq', 'Ubp', 'Ubh', 'Ubs', 'Ubo'];
@@ -1674,6 +1676,12 @@ export function generatePortraitAcceleratorRoom(
     ...(observerBeams.length > 0 ? { observerBeams } : {}),
     ...(cosmicClone ? { cosmicClone } : {}),
     ...(collapse ? { collapse } : {}),
+    ...(options?.includeChronoAnomalies &&
+    !options?.classicOnly &&
+    safeRoom >= 4 &&
+    safeRoom % 4 === 0
+      ? { timeLoop: { durationMs: 6500, maxClones: 1 } }
+      : {}),
     meta: {
       seed: effectiveSeed,
       generatorVersion: 'accelerator-sprint-v5'

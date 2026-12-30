@@ -115,6 +115,7 @@ export default function Menu(): React.ReactElement {
   const toggleLocale = useGameStore((state) => state.toggleLocale);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [showAllModes, setShowAllModes] = useState(false);
   const [audioActive, setAudioActive] = useState(() => soundManager.isAudioActive());
   const [showIntro, setShowIntro] = useState(() => !hasPlayedMenuIntro && !reducedEffects);
 
@@ -126,6 +127,13 @@ export default function Menu(): React.ReactElement {
     dailyStreak.lastCompletedDate === getPreviousDateKey(dailyPreview.dateKey);
   const effectiveStreak = isStreakActive ? dailyStreak.current : 0;
   const hasProgress = maxLevel > 1 || Object.keys(scores).length > 0;
+  const hasClearedPeriod1 =
+    maxLevel > 2 ||
+    Boolean(scores[2]?.best && scores[2].best > 0) ||
+    Boolean(acceleratorBest) ||
+    Object.keys(dailyHistory).length > 0 ||
+    effectiveStreak > 0;
+  const showSecondaryModes = hasClearedPeriod1 || showAllModes;
   const resumeLevel =
     currentLevel >= 1 && currentLevel <= MAX_CLASSIC_LEVEL
       ? currentLevel
@@ -375,78 +383,84 @@ export default function Menu(): React.ReactElement {
               </div>
             </button>
 
-            {/* 2. Particle Accelerator */}
-            <button
-              type="button"
-              className={`${styles.pillarCard} ${styles.acceleratorPillar}`}
-              onClick={handleAccelerator}
-              data-testid="accelerator-pillar-button"
-              style={{ animationDelay: '45ms' }}
-            >
-              <div className={styles.pillarTopRow}>
-                <span className={styles.acceleratorTitle}>{t.menu.acceleratorPillarTitle}</span>
-                <span className={styles.acceleratorArrow} aria-hidden="true">
-                  ▸
-                </span>
-              </div>
-              <div className={styles.acceleratorMeta} data-testid="accelerator-best-badge">
-                {acceleratorBest && acceleratorSymbol
-                  ? t.menu.acceleratorBestCompact(
-                      acceleratorBest.maxZ,
-                      acceleratorSymbol,
-                      acceleratorRooms
-                    )
-                  : t.menu.acceleratorNoRecord}
-              </div>
-            </button>
+            {/* 2. Progressive Disclosure: Secondary modes (revealed after Z=2 or in 1 tap) */}
+            {showSecondaryModes && (
+              <>
+                <button
+                  type="button"
+                  className={`${styles.pillarCard} ${styles.acceleratorPillar}`}
+                  onClick={handleAccelerator}
+                  data-testid="accelerator-pillar-button"
+                  style={{ animationDelay: '45ms' }}
+                >
+                  <div className={styles.pillarTopRow}>
+                    <span className={styles.acceleratorTitle}>{t.menu.acceleratorPillarTitle}</span>
+                    <span className={styles.acceleratorArrow} aria-hidden="true">
+                      ▸
+                    </span>
+                  </div>
+                  <div className={styles.acceleratorMeta} data-testid="accelerator-best-badge">
+                    {acceleratorBest && acceleratorSymbol
+                      ? t.menu.acceleratorBestCompact(
+                          acceleratorBest.maxZ,
+                          acceleratorSymbol,
+                          acceleratorRooms
+                        )
+                      : t.menu.acceleratorNoRecord}
+                  </div>
+                </button>
 
-            {/* 3. Daily Isotope */}
-            <button
-              type="button"
-              className={`${styles.pillarCard} ${styles.dailyCard}`}
-              onClick={handleDailyIsotope}
-              data-testid="daily-isotope-card"
-              style={{ animationDelay: '90ms' }}
-            >
-              <span className={styles.dailyAccentBar} aria-hidden="true" />
-              <div className={styles.dailyCardInner}>
-                <div className={styles.dailyCardHeader}>
-                  <span className={styles.dailyCardTitle}>
-                    {t.menu.dailyIsotopeTitle(
-                      dailyPreview.symbol,
-                      getLocalizedElementName(dailyPreview.z, dailyPreview.atom, locale)
-                    )}
-                  </span>
-                  {effectiveStreak > 0 && (
-                    <span className={styles.dailyStreakBadge} data-testid="daily-streak-badge">
-                      {t.menu.dailyStreak(effectiveStreak)}
-                    </span>
-                  )}
-                </div>
-                <div className={styles.dailyCardMeta}>
-                  {todayDailyEntry ? (
-                    <span
-                      className={styles.dailyCompletedBadge}
-                      data-testid="daily-completed-status"
-                    >
-                      {t.menu.dailyCompleted} ·{' '}
-                      {t.menu.dailyBestTime(formatScore(todayDailyEntry.bestMs))}
-                    </span>
-                  ) : (
-                    <span className={styles.dailyDifficultyTag}>
-                      #{dailyPreview.z} · {t.menu.dailyDifficulty(dailyPreview.difficulty)}
-                    </span>
-                  )}
-                  <DailyCountdownLabel locale={locale} />
-                </div>
-              </div>
-            </button>
+                <button
+                  type="button"
+                  className={`${styles.pillarCard} ${styles.dailyCard}`}
+                  onClick={handleDailyIsotope}
+                  data-testid="daily-isotope-card"
+                  style={{ animationDelay: '90ms' }}
+                >
+                  <span className={styles.dailyAccentBar} aria-hidden="true" />
+                  <div className={styles.dailyCardInner}>
+                    <div className={styles.dailyCardHeader}>
+                      <span className={styles.dailyCardTitle}>
+                        {t.menu.dailyIsotopeTitle(
+                          dailyPreview.symbol,
+                          getLocalizedElementName(dailyPreview.z, dailyPreview.atom, locale)
+                        )}
+                      </span>
+                      {effectiveStreak > 0 && (
+                        <span className={styles.dailyStreakBadge} data-testid="daily-streak-badge">
+                          {t.menu.dailyStreak(effectiveStreak)}
+                        </span>
+                      )}
+                    </div>
+                    <div className={styles.dailyCardMeta}>
+                      {todayDailyEntry ? (
+                        <span
+                          className={styles.dailyCompletedBadge}
+                          data-testid="daily-completed-status"
+                        >
+                          {t.menu.dailyCompleted} ·{' '}
+                          {t.menu.dailyBestTime(formatScore(todayDailyEntry.bestMs))}
+                        </span>
+                      ) : (
+                        <span className={styles.dailyDifficultyTag}>
+                          #{dailyPreview.z} · {t.menu.dailyDifficulty(dailyPreview.difficulty)}
+                        </span>
+                      )}
+                      <DailyCountdownLabel locale={locale} />
+                    </div>
+                  </div>
+                </button>
+              </>
+            )}
 
-            {/* 4. 50/50 Bottom Row: Periodic Table | Quantum Labs */}
+            {/* 3. Bottom Row: Periodic Table (+ Chrono & Anomalies when unlocked/expanded) */}
             <div
               className={styles.secondaryBar}
               data-testid="menu-secondary-bar"
-              style={{ animationDelay: '135ms' }}
+              style={{
+                animationDelay: '135ms',
+                gridTemplateColumns: showSecondaryModes ? '1fr 1fr' : '1fr'
+              }}
             >
               <button
                 type="button"
@@ -462,27 +476,43 @@ export default function Menu(): React.ReactElement {
                   {locale === 'fr' ? '118 ÉLÉMENTS' : '118 ELEMENTS'}
                 </span>
               </button>
+              {showSecondaryModes && (
+                <button
+                  type="button"
+                  className={styles.secondaryBarButton}
+                  onClick={() => {
+                    triggerTapFeedback('press');
+                    soundManager.stopMenuAmbient();
+                    navigate('/accelerator');
+                  }}
+                  data-testid="quantum-modes-button"
+                >
+                  <div className={styles.secondaryTopRow}>
+                    <span className={styles.secondaryTitle}>
+                      {locale === 'fr' ? 'CHRONO & ANOMALIES' : 'CHRONO & ANOMALIES'}
+                    </span>
+                    <MiniOrbitIcon />
+                  </div>
+                  <span className={styles.secondarySub}>
+                    {locale === 'fr' ? 'ACCÉLÉRATEUR' : 'ACCELERATOR'}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {!showSecondaryModes && (
               <button
                 type="button"
-                className={styles.secondaryBarButton}
+                className={styles.disclosureButton}
+                data-testid="toggle-all-modes"
                 onClick={() => {
-                  triggerTapFeedback('press');
-                  soundManager.stopMenuAmbient();
-                  navigate('/accelerator');
+                  triggerTapFeedback('toggle');
+                  setShowAllModes(true);
                 }}
-                data-testid="quantum-modes-button"
               >
-                <div className={styles.secondaryTopRow}>
-                  <span className={styles.secondaryTitle}>
-                    {locale === 'fr' ? 'CHRONO & ANOMALIES' : 'CHRONO & ANOMALIES'}
-                  </span>
-                  <MiniOrbitIcon />
-                </div>
-                <span className={styles.secondarySub}>
-                  {locale === 'fr' ? 'ACCÉLÉRATEUR' : 'ACCELERATOR'}
-                </span>
+                {locale === 'fr' ? 'Explorer tous les modes ▾' : 'Explore all modes ▾'}
               </button>
-            </div>
+            )}
           </div>
 
           {/* Conditional Footer Actions */}

@@ -5,6 +5,7 @@ import { PHYSICS } from '../physics/constants';
 import { stepHeroControl } from '../physics/stepHeroPhysics';
 import { countJumpsInTrajectory } from '../services/MedalService';
 import { type GhostFrame, compressTrajectory } from '../tools/GhostRecorder';
+import { encodeLevelToUrl } from '../tools/levelCodec';
 import type { LevelData } from '../types';
 import styles from './CraftWorkshopOverlay.module.css';
 
@@ -196,6 +197,22 @@ export const CraftWorkshopOverlay: React.FC = () => {
     }
   };
 
+  const shareLevelUrl = async () => {
+    const scene = getCraftScene();
+    const lvl = scene?.levelData;
+    if (!lvl) {
+      setStatus('No active level');
+      return;
+    }
+    const url = encodeLevelToUrl(lvl);
+    try {
+      await navigator.clipboard?.writeText?.(url);
+      setStatus(`Copied #level= link (${url.length} chars)`);
+    } catch {
+      setStatus(`Share ready: ${url.slice(0, 48)}…`);
+    }
+  };
+
   return (
     <>
       {showArcs && arcPaths.length > 0 && (
@@ -253,6 +270,9 @@ export const CraftWorkshopOverlay: React.FC = () => {
               </button>
               <button type="button" className={styles.btn} onClick={() => void exportJson()}>
                 Export JSON
+              </button>
+              <button type="button" className={styles.btn} onClick={() => void shareLevelUrl()}>
+                Share #level=
               </button>
             </div>
             <div className={styles.status}>{status || 'Ready — move hero & inspect arcs'}</div>

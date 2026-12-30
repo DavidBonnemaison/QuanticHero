@@ -756,9 +756,9 @@ export class RespawnTransitionController {
         const spawnX = nextData.player?.position?.x ?? 100;
         const spawnY = nextData.player?.position?.y ?? 100;
         this.playIrisRing('open', spawnX, spawnY);
-        ctx.cameras.main.fadeIn(220, 243, 239, 230);
+        ctx.cameras.main.fadeIn(160, 243, 239, 230);
       });
-      ctx.cameras.main.fadeOut(220, 243, 239, 230);
+      ctx.cameras.main.fadeOut(160, 243, 239, 230);
     } else {
       this.rebuildForLevel(nextData);
     }

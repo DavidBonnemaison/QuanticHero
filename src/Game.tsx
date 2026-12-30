@@ -18,7 +18,7 @@ import PreloadScene from './scenes/PreloadScene';
 import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { useGameStore } from './store';
 import { useHudStore } from './store/hudBridge';
-import { decodeDuelFromUrl } from './tools/levelCodec';
+import { decodeDuelFromUrl, decodeLevelFromUrl } from './tools/levelCodec';
 
 const CraftWorkshopOverlay = lazy(() => import('./dev/CraftWorkshopOverlay'));
 
@@ -44,6 +44,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
 
   useEffect(() => {
     let cancelled = false;
+    let decodedCustomLevel = false;
 
     if (chronoId) {
       const entry = getChronoLoopLevelById(chronoId);
@@ -68,6 +69,20 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
         const duel = decodeDuelFromUrl(hash.includes('duel=') ? hash : search);
         if (duel) {
           useGameStore.getState().setActiveDuel(duel);
+        }
+      } else if (
+        hash.includes('custom=') ||
+        search.includes('custom=') ||
+        hash.includes('level=') ||
+        search.includes('level=')
+      ) {
+        const source = hash.includes('custom=') || hash.includes('level=') ? hash : search;
+        const customLevel = decodeLevelFromUrl(source);
+        if (customLevel) {
+          const store = useGameStore.getState();
+          store.setActiveDuel(null);
+          store.setSharedLevel(customLevel);
+          decodedCustomLevel = true;
         }
       }
     }
@@ -161,7 +176,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
         const dailyLevel = await generateDailyIsotope();
         if (cancelled) return;
         store.setSharedLevel(dailyLevel);
-      } else {
+      } else if (!decodedCustomLevel) {
         const currentLevel = store.currentLevel || 1;
         await Promise.all([loadLevel(1), loadLevel(currentLevel)]);
         preloadLevel(currentLevel + 1);

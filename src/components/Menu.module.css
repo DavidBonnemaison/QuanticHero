@@ -485,6 +485,29 @@
   flex-shrink: 0;
 }
 
+.disclosureButton {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-chamfer);
+  border: 1px dashed rgba(31, 39, 51, 0.28);
+  background: rgba(246, 243, 236, 0.65);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-crisp), color 120ms var(--ease-crisp);
+}
+
+.disclosureButton:hover,
+.disclosureButton:active {
+  background: rgba(246, 243, 236, 0.92);
+  color: var(--text-primary);
+}
+
 .footerActions {
   display: flex;
   justify-content: center;

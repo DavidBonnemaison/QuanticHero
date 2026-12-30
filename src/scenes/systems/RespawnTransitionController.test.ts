@@ -313,7 +313,7 @@ describe('RespawnTransitionController', () => {
     expect(useGameStore.getState().activeDuel).toBeNull();
   });
 
-  it('uses alabaster #F3EFE6 (220 ms) fadeOut and fadeIn on level transitions instead of pure black', () => {
+  it('uses alabaster #F3EFE6 (160 ms) fadeOut and fadeIn on level transitions instead of pure black', () => {
     const ctx = makeRespawnContext();
     const fadeOutSpy = ctx.cameras.main.fadeOut as ReturnType<typeof vi.fn>;
     const fadeInSpy = ctx.cameras.main.fadeIn as ReturnType<typeof vi.fn>;
@@ -327,10 +327,10 @@ describe('RespawnTransitionController', () => {
     const controller = new RespawnTransitionController(ctx);
     controller.performLevelTransition({ ...ctx.levelData, id: '2' }, 2);
 
-    expect(fadeOutSpy).toHaveBeenCalledWith(220, 243, 239, 230);
+    expect(fadeOutSpy).toHaveBeenCalledWith(160, 243, 239, 230);
     expect(fadeOutSpy).not.toHaveBeenCalledWith(expect.any(Number), 0, 0, 0);
     completeCb?.();
-    expect(fadeInSpy).toHaveBeenCalledWith(220, 243, 239, 230);
+    expect(fadeInSpy).toHaveBeenCalledWith(160, 243, 239, 230);
     expect(fadeInSpy).not.toHaveBeenCalledWith(expect.any(Number), 0, 0, 0);
   });
 });
