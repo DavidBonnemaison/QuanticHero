@@ -22,6 +22,8 @@ export const GameHudOverlay: React.FC = () => {
   const isPaused = useHudStore((s) => s.isPaused);
   const victory = useHudStore((s) => s.victory);
   const toast = useHudStore((s) => s.toast);
+  const checkpointSplit = useHudStore((s) => s.checkpointSplit);
+  const clearCheckpointSplit = useHudStore((s) => s.clearCheckpointSplit);
   const levelBanner = useHudStore((s) => s.levelBanner);
   const callbacks = useHudStore((s) => s.callbacks);
   const clearToast = useHudStore((s) => s.clearToast);
@@ -32,6 +34,12 @@ export const GameHudOverlay: React.FC = () => {
     const t = window.setTimeout(() => clearToast(toast.id), 2200);
     return () => window.clearTimeout(t);
   }, [toast, clearToast]);
+
+  useEffect(() => {
+    if (!checkpointSplit) return;
+    const t = window.setTimeout(() => clearCheckpointSplit(checkpointSplit.id), 2200);
+    return () => window.clearTimeout(t);
+  }, [checkpointSplit, clearCheckpointSplit]);
 
   useEffect(() => {
     if (!levelBanner) return;
@@ -103,6 +111,16 @@ export const GameHudOverlay: React.FC = () => {
             {duelBadge && <span className={styles.statusBadge}>{duelBadge}</span>}
             {phaseLabel && <span className={styles.statusBadge}>{phaseLabel}</span>}
             {timeLoopStatus && <span className={styles.statusBadge}>{timeLoopStatus}</span>}
+          </div>
+        )}
+
+        {checkpointSplit && !isPaused && (
+          <div
+            key={checkpointSplit.id}
+            className={`${styles.splitToast} ${checkpointSplit.ahead ? styles.splitAhead : styles.splitBehind}`}
+            data-testid="hud-checkpoint-split"
+          >
+            CP{checkpointSplit.index + 1} {checkpointSplit.label}
           </div>
         )}
 

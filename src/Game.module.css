@@ -30,8 +30,17 @@
 }
 
 @media (max-width: 768px) and (orientation: portrait) {
+  .viewport {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+
   .gameStage {
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
-    height: 100%;
+    height: auto;
   }
 }

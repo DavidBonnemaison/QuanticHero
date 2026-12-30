@@ -44,6 +44,14 @@ export interface HudToastState {
   text: string;
 }
 
+export interface HudCheckpointSplitState {
+  id: number;
+  index: number;
+  deltaMs: number;
+  label: string;
+  ahead: boolean;
+}
+
 export interface HudCallbacks {
   onPause?: () => void;
   onResume?: () => void;
@@ -63,6 +71,7 @@ export interface HudBridgeState {
   active: boolean;
   hideTopBar: boolean;
   levelIdentifier: string;
+  levelZ: number | null;
   symbol: string;
   timerText: string;
   timerDilated: boolean;
@@ -82,6 +91,7 @@ export interface HudBridgeState {
   isPaused: boolean;
   victory: VictoryOverlayPayload | null;
   toast: HudToastState | null;
+  checkpointSplit: HudCheckpointSplitState | null;
   levelBanner: { id: number; symbol: string; atom: string; z: number | null } | null;
   callbacks: HudCallbacks;
 
@@ -89,6 +99,8 @@ export interface HudBridgeState {
   updateSnapshot: (partial: Partial<Omit<HudBridgeState, 'callbacks'>>) => void;
   showToast: (text: string) => void;
   clearToast: (id?: number) => void;
+  showCheckpointSplit: (index: number, deltaMs: number) => void;
+  clearCheckpointSplit: (id?: number) => void;
   showLevelBanner: (symbol: string, atom: string, z: number | null) => void;
   clearLevelBanner: (id?: number) => void;
   clearOverlays: () => void;
@@ -97,6 +109,7 @@ export interface HudBridgeState {
 
 let toastSeq = 1;
 let bannerSeq = 1;
+let splitSeq = 1;
 
 const INITIAL_OBJECTIVE: HudObjectiveChip = { label: '○', color: '#9B958B', active: false };
 
@@ -104,6 +117,7 @@ const INITIAL_STATE = {
   active: false,
   hideTopBar: false,
   levelIdentifier: '',
+  levelZ: null as number | null,
   symbol: '',
   timerText: '00.00s',
   timerDilated: false,
@@ -123,9 +137,16 @@ const INITIAL_STATE = {
   isPaused: false,
   victory: null as VictoryOverlayPayload | null,
   toast: null as HudToastState | null,
+  checkpointSplit: null as HudCheckpointSplitState | null,
   levelBanner: null as { id: number; symbol: string; atom: string; z: number | null } | null,
   callbacks: {} as HudCallbacks
 };
+
+export function formatCheckpointDelta(deltaMs: number): string {
+  const sec = Math.abs(deltaMs) / 1000;
+  const sign = deltaMs <= 0 ? '−' : '+';
+  return `${sign}${sec.toFixed(2)}s`;
+}
 
 export const useHudStore = create<HudBridgeState>((set) => ({
   ...INITIAL_STATE,
@@ -137,12 +158,27 @@ export const useHudStore = create<HudBridgeState>((set) => ({
       if (id !== undefined && state.toast?.id !== id) return state;
       return { toast: null };
     }),
+  showCheckpointSplit: (index, deltaMs) =>
+    set({
+      checkpointSplit: {
+        id: ++splitSeq,
+        index,
+        deltaMs,
+        label: formatCheckpointDelta(deltaMs),
+        ahead: deltaMs <= 0
+      }
+    }),
+  clearCheckpointSplit: (id) =>
+    set((state) => {
+      if (id !== undefined && state.checkpointSplit?.id !== id) return state;
+      return { checkpointSplit: null };
+    }),
   showLevelBanner: (symbol, atom, z) => set({ levelBanner: { id: ++bannerSeq, symbol, atom, z } }),
   clearLevelBanner: (id) =>
     set((state) => {
       if (id !== undefined && state.levelBanner?.id !== id) return state;
       return { levelBanner: null };
     }),
-  clearOverlays: () => set({ isPaused: false, victory: null, toast: null }),
+  clearOverlays: () => set({ isPaused: false, victory: null, toast: null, checkpointSplit: null }),
   reset: () => set({ ...INITIAL_STATE })
 }));

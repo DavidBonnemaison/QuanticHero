@@ -431,6 +431,7 @@ export class HudController {
       active: true,
       hideTopBar: Boolean(ctx.acceleratorMode),
       levelIdentifier: formatLevelIdentifier(ctx),
+      levelZ: z,
       symbol: ctx.levelData?.symbol || '?',
       timerText,
       timerDilated: Boolean(ctx.isTimeDilationActive),

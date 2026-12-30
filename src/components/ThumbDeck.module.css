@@ -1,0 +1,357 @@
+.deckRoot {
+  display: none;
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+  .deckRoot {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    height: clamp(196px, 28dvh, 250px);
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.42) 0%, transparent 18%),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0px,
+        transparent 23px,
+        rgba(31, 39, 51, 0.045) 23px,
+        rgba(31, 39, 51, 0.045) 24px
+      ), linear-gradient(180deg, #e8e2d5 0%, #dcd4c4 100%);
+    border-top: 1.5px solid rgba(31, 39, 51, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 6px 14px rgba(31, 39, 51, 0.06);
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    z-index: 25;
+  }
+
+  .bevelStrip {
+    position: relative;
+    flex: 0 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    border-bottom: 1px solid rgba(31, 39, 51, 0.1);
+    background: rgba(246, 243, 236, 0.55);
+  }
+
+  .coherenceBar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 3px;
+    background: rgba(31, 39, 51, 0.1);
+    overflow: hidden;
+  }
+
+  .coherenceFill {
+    height: 100%;
+    background: linear-gradient(90deg, #2e8b6e, #52c4d6);
+    transition: width 120ms linear;
+  }
+
+  .coherenceHyper {
+    background: linear-gradient(90deg, #d9a13b, #52c4d6);
+  }
+
+  .bevelMeta {
+    font-family: var(--font-mono, "JetBrains Mono", monospace);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted-engraved, #6e6a61);
+    text-transform: uppercase;
+  }
+
+  .splitBadge {
+    font-family: var(--font-mono, "JetBrains Mono", monospace);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    padding: 1px 7px;
+    border-radius: 3px;
+    letter-spacing: 0.02em;
+    animation: splitPulse 2.2s ease forwards;
+  }
+
+  .splitAhead {
+    background: rgba(46, 139, 110, 0.15);
+    color: #216b53;
+    border: 1px solid rgba(46, 139, 110, 0.4);
+  }
+
+  .splitBehind {
+    background: rgba(201, 75, 50, 0.15);
+    color: #a63721;
+    border: 1px solid rgba(201, 75, 50, 0.4);
+  }
+
+  @keyframes splitPulse {
+    0% {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+    10%,
+    78% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-2px);
+    }
+  }
+
+  .surface {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .oneThumbPad {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .engravedCrosshair {
+    position: relative;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: 1px dashed rgba(31, 39, 51, 0.14);
+    pointer-events: none;
+    opacity: 0.72;
+  }
+
+  .engravedCrosshair::before,
+  .engravedCrosshair::after {
+    content: "";
+    position: absolute;
+    background: rgba(31, 39, 51, 0.12);
+  }
+
+  .engravedCrosshair::before {
+    left: 50%;
+    top: 12px;
+    bottom: 12px;
+    width: 1px;
+    transform: translateX(-50%);
+  }
+
+  .engravedCrosshair::after {
+    top: 50%;
+    left: 12px;
+    right: 12px;
+    height: 1px;
+    transform: translateY(-50%);
+  }
+
+  .tetherSvg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .onboardingHint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .thumbprintSvg {
+    width: 144px;
+    height: 76px;
+    overflow: visible;
+  }
+
+  .thumbMover {
+    animation: thumbSlideJump 2.2s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  @keyframes thumbSlideJump {
+    0%,
+    10% {
+      transform: translate(0px, 0px);
+      opacity: 0.35;
+    }
+    25% {
+      transform: translate(0px, 0px);
+      opacity: 0.92;
+    }
+    55% {
+      transform: translate(44px, 0px);
+      opacity: 0.92;
+    }
+    76% {
+      transform: translate(56px, -28px);
+      opacity: 0.95;
+    }
+    92%,
+    100% {
+      transform: translate(56px, -28px);
+      opacity: 0;
+    }
+  }
+
+  .reducedMotion .thumbMover {
+    animation: none;
+    opacity: 0.85;
+  }
+
+  .hintCaption {
+    font-family: var(--font-mono, "JetBrains Mono", monospace);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgba(31, 39, 51, 0.58);
+    text-transform: uppercase;
+  }
+
+  .controlsOverlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 10px 12px 8px;
+    pointer-events: none;
+    box-sizing: border-box;
+  }
+
+  .leftDock {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .rightDock {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .restartWrap {
+    position: relative;
+    width: 50px;
+    height: 50px;
+    pointer-events: auto;
+  }
+
+  .restartRingSvg {
+    position: absolute;
+    inset: -3px;
+    width: 56px;
+    height: 56px;
+    pointer-events: none;
+    transform: rotate(-90deg);
+  }
+
+  .restartRingProgress {
+    stroke: #d9a13b;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 400ms linear;
+  }
+
+  .restartBtn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(31, 39, 51, 0.24);
+    background: rgba(246, 243, 236, 0.94);
+    color: #1f2733;
+    font-size: 20px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    box-shadow: 0 2px 5px rgba(31, 39, 51, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  .restartBtn:active {
+    transform: scale(0.95);
+    background: #eae3d4;
+  }
+
+  .twoThumbCluster {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .twoThumbKey {
+    width: 58px;
+    height: 58px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(31, 39, 51, 0.28);
+    background: rgba(246, 243, 236, 0.96);
+    color: #1f2733;
+    font-size: 20px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    box-shadow: 0 3px 6px rgba(31, 39, 51, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  }
+
+  .twoThumbKeyActive {
+    background: #2f3a4d;
+    color: #f6f3ec;
+    border-color: #1f2733;
+    transform: translateY(1px);
+  }
+
+  .actionBtn {
+    pointer-events: auto;
+    width: 54px;
+    height: 54px;
+    border-radius: 10px;
+    border: 1.5px solid #52c4d6;
+    background: #2f3a4d;
+    color: #f6f3ec;
+    font-size: 21px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    box-shadow: 0 3px 8px rgba(31, 39, 51, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .secondaryActionBtn {
+    width: 46px;
+    height: 46px;
+    font-size: 17px;
+    background: rgba(47, 58, 77, 0.9);
+    border-color: rgba(82, 196, 214, 0.68);
+  }
+
+  .actionBtn:active {
+    transform: scale(0.95);
+  }
+}

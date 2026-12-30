@@ -49,6 +49,10 @@ export class MobileTouchController {
   private lastPointerDownY = 0;
   private anchorTimeMs = 0;
   private upMoveStartMs: number | null = null;
+  private downMoveStartMs: number | null = null;
+  private recentJumpPeakY: number | null = null;
+  private recentJumpDropStartMs: number | null = null;
+  private leftGroundDuringJump = false;
   private jumpActive = false;
 
   public state: TouchInputState = {
@@ -82,6 +86,10 @@ export class MobileTouchController {
     this.minPointerY = y;
     this.anchorTimeMs = timeMs;
     this.upMoveStartMs = null;
+    this.downMoveStartMs = null;
+    this.recentJumpPeakY = null;
+    this.recentJumpDropStartMs = null;
+    this.leftGroundDuringJump = false;
     this.jumpActive = false;
 
     this.state.left = false;
@@ -99,9 +107,10 @@ export class MobileTouchController {
     x: number,
     y: number,
     timeMs: number,
-    _touchingGround = false,
+    touchingGround = false,
     pointerId?: number,
-    upsideDown = 1
+    upsideDown = 1,
+    invertOnUpsideDown = true
   ): TouchInputState {
     if (!this.isPointerDown) return this.state;
     if (
@@ -126,10 +135,25 @@ export class MobileTouchController {
     this.state.right = dx > DEADZONE_X;
     this.state.left = dx < -DEADZONE_X;
 
-    // 2. Impulse Flick-Jump & Flick-Down (inverted when upsideDown === -1)
-    const dir = upsideDown < 0 ? -1 : 1;
+    // 2. Impulse Flick-Jump & Flick-Down (inverted when upsideDown === -1 and enabled)
+    const dir = invertOnUpsideDown && upsideDown < 0 ? -1 : 1;
     const rawDy = (y - this.anchorY) * dir;
     if (!this.jumpActive) {
+      if (
+        this.recentJumpPeakY !== null &&
+        this.recentJumpDropStartMs !== null &&
+        timeMs - this.recentJumpDropStartMs >= FLICK_DOWN_WINDOW_MS
+      ) {
+        this.recentJumpPeakY = null;
+        this.recentJumpDropStartMs = null;
+      }
+
+      const peakDiveTriggered =
+        this.recentJumpPeakY !== null &&
+        this.recentJumpDropStartMs !== null &&
+        (y - this.recentJumpPeakY) * dir >= FLICK_DOWN_THRESHOLD_Y &&
+        timeMs - this.recentJumpDropStartMs < FLICK_DOWN_WINDOW_MS;
+
       this.state.isHoldingDown = rawDy > HOLD_DOWN_THRESHOLD_Y;
       if (rawDy <= 3) {
         // Keep flick-down window fresh while running horizontally
@@ -141,11 +165,29 @@ export class MobileTouchController {
         this.upMoveStartMs = timeMs;
       }
 
-      if (rawDy < -FLICK_JUMP_THRESHOLD_Y) {
+      if (peakDiveTriggered) {
+        this.state.diveRequested = true;
+        this.lastFlickDownAtMs = timeMs;
+        this.lastFlickDownX = x;
+        this.lastFlickDownY = y;
+        this.lastFlickX = x;
+        this.lastFlickY = y;
+        this.anchorY = y;
+        this.anchorTimeMs = timeMs;
+        this.minPointerY = y;
+        this.upMoveStartMs = null;
+        this.downMoveStartMs = null;
+        this.recentJumpPeakY = null;
+        this.recentJumpDropStartMs = null;
+      } else if (rawDy < -FLICK_JUMP_THRESHOLD_Y) {
         const startMs = this.upMoveStartMs ?? timeMs;
         if (timeMs - startMs <= FLICK_UP_WINDOW_MS) {
           this.jumpActive = true;
+          this.leftGroundDuringJump = !touchingGround;
           this.minPointerY = y;
+          this.downMoveStartMs = null;
+          this.recentJumpPeakY = null;
+          this.recentJumpDropStartMs = null;
           this.lastFlickUpAtMs = timeMs;
           this.lastFlickUpX = x;
           this.lastFlickUpY = y;
@@ -177,6 +219,9 @@ export class MobileTouchController {
         this.anchorTimeMs = timeMs;
         this.minPointerY = y;
         this.upMoveStartMs = null;
+        this.downMoveStartMs = null;
+        this.recentJumpPeakY = null;
+        this.recentJumpDropStartMs = null;
       } else if (rawDy > 0 && timeMs - this.anchorTimeMs >= FLICK_DOWN_WINDOW_MS) {
         // Slowly re-center vertical anchor on slow drift toward dive direction while preserving hold-down
         if (rawDy <= HOLD_DOWN_THRESHOLD_Y) {
@@ -187,20 +232,74 @@ export class MobileTouchController {
     } else {
       this.state.isHoldingDown = false;
       this.upMoveStartMs = null;
-      if ((y - this.minPointerY) * dir < 0) {
-        this.minPointerY = y;
+      if (!touchingGround) {
+        this.leftGroundDuringJump = true;
       }
-      if ((y - this.minPointerY) * dir >= JUMP_REARM_DROP_Y) {
+      const dropDelta = (y - this.minPointerY) * dir;
+      if (dropDelta < 0) {
+        this.minPointerY = y;
+        this.downMoveStartMs = null;
+      } else if (dropDelta <= 3) {
+        this.downMoveStartMs = null;
+      } else if (this.downMoveStartMs === null) {
+        this.downMoveStartMs = timeMs;
+      }
+
+      // Direct jump -> flick-down dive in a single fluid gesture
+      if (
+        dropDelta >= FLICK_DOWN_THRESHOLD_Y &&
+        timeMs - (this.downMoveStartMs ?? timeMs) < FLICK_DOWN_WINDOW_MS
+      ) {
         this.state.jump = false;
         this.state.jumpHeld = false;
+        this.state.diveRequested = true;
         this.jumpActive = false;
+        this.leftGroundDuringJump = false;
+        this.lastFlickDownAtMs = timeMs;
+        this.lastFlickDownX = x;
+        this.lastFlickDownY = y;
+        this.lastFlickX = x;
+        this.lastFlickY = y;
         this.anchorY = y;
         this.anchorTimeMs = timeMs;
         this.minPointerY = y;
+        this.downMoveStartMs = null;
+        this.recentJumpPeakY = null;
+        this.recentJumpDropStartMs = null;
+      } else if (dropDelta >= JUMP_REARM_DROP_Y || (this.leftGroundDuringJump && touchingGround)) {
+        // Preserve recent peak briefly when re-arming mid-air so a multi-frame flick-down still dives
+        if (dropDelta >= JUMP_REARM_DROP_Y && !touchingGround) {
+          this.recentJumpPeakY = this.minPointerY;
+          this.recentJumpDropStartMs = this.downMoveStartMs ?? timeMs;
+        } else {
+          this.recentJumpPeakY = null;
+          this.recentJumpDropStartMs = null;
+        }
+        // Release jump on slight pullback OR landing so thumb staying high never causes auto-pogo
+        this.state.jump = false;
+        this.state.jumpHeld = false;
+        this.jumpActive = false;
+        this.leftGroundDuringJump = false;
+        this.anchorY = y;
+        this.anchorTimeMs = timeMs;
+        this.minPointerY = y;
+        this.downMoveStartMs = null;
       }
     }
 
     return this.state;
+  }
+
+  public setDirectControls(controls: Partial<TouchInputState>): void {
+    if (controls.left !== undefined) this.state.left = controls.left;
+    if (controls.right !== undefined) this.state.right = controls.right;
+    if (controls.jump !== undefined) this.state.jump = controls.jump;
+    if (controls.jumpJustPressed !== undefined) {
+      this.state.jumpJustPressed = controls.jumpJustPressed;
+    }
+    if (controls.jumpHeld !== undefined) this.state.jumpHeld = controls.jumpHeld;
+    if (controls.diveRequested !== undefined) this.state.diveRequested = controls.diveRequested;
+    if (controls.isHoldingDown !== undefined) this.state.isHoldingDown = controls.isHoldingDown;
   }
 
   public onPointerUp(pointerId?: number, timeMs?: number): TouchInputState {
@@ -219,6 +318,10 @@ export class MobileTouchController {
     this.isPointerDown = false;
     this.activePointerId = null;
     this.upMoveStartMs = null;
+    this.downMoveStartMs = null;
+    this.recentJumpPeakY = null;
+    this.recentJumpDropStartMs = null;
+    this.leftGroundDuringJump = false;
     this.jumpActive = false;
     this.state.left = false;
     this.state.right = false;
@@ -247,5 +350,9 @@ export class MobileTouchController {
     this.minPointerY = 0;
     this.anchorTimeMs = 0;
     this.upMoveStartMs = null;
+    this.downMoveStartMs = null;
+    this.recentJumpPeakY = null;
+    this.recentJumpDropStartMs = null;
+    this.leftGroundDuringJump = false;
   }
 }

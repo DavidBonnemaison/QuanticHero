@@ -62,6 +62,9 @@ export interface GameStoreState {
   acceleratorBest: AcceleratorBestRecord | null;
   completedGestureHints: string[];
   transitionOrigin: { nx: number; ny: number } | null;
+  touchControlScheme: 'one-thumb' | 'two-thumb';
+  invertTouchAntiGravity: boolean;
+  checkpointSplits: Record<string, number[]>;
 }
 
 export interface RecordScoreMeta {
@@ -121,6 +124,9 @@ export interface GameStoreActions {
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
   unlockBellSync: (level: number) => void;
+  setTouchControlScheme: (scheme: 'one-thumb' | 'two-thumb') => void;
+  setInvertTouchAntiGravity: (invert: boolean) => void;
+  recordCheckpointSplit: (levelId: string, index: number, elapsedMs: number) => void;
   recordAcceleratorRun: (run: {
     maxZ: number;
     roomsCleared: number;
@@ -252,6 +258,9 @@ export const useGameStore = create<GameStore>()(
       customModeScores: {},
       completedGestureHints: [],
       transitionOrigin: null,
+      touchControlScheme: 'one-thumb',
+      invertTouchAntiGravity: true,
+      checkpointSplits: {},
       dailyHistory: {},
       dailyStreak: {
         current: 0,
@@ -682,6 +691,31 @@ export const useGameStore = create<GameStore>()(
           const current = state.completedGestureHints ?? [];
           if (current.includes(hintId)) return state;
           return { completedGestureHints: [...current, hintId] };
+        }),
+
+      setTouchControlScheme: (scheme: 'one-thumb' | 'two-thumb') =>
+        set({ touchControlScheme: scheme }),
+
+      setInvertTouchAntiGravity: (invert: boolean) => set({ invertTouchAntiGravity: invert }),
+
+      recordCheckpointSplit: (levelId: string, index: number, elapsedMs: number) =>
+        set((state) => {
+          if (!levelId || index < 0 || !Number.isFinite(elapsedMs) || elapsedMs <= 0) {
+            return state;
+          }
+          const existing = state.checkpointSplits?.[levelId] ?? [];
+          const prev = existing[index];
+          if (typeof prev === 'number' && prev <= elapsedMs) {
+            return state;
+          }
+          const nextSplits = existing.slice();
+          nextSplits[index] = elapsedMs;
+          return {
+            checkpointSplits: {
+              ...state.checkpointSplits,
+              [levelId]: nextSplits
+            }
+          };
         })
     }),
     {
@@ -722,7 +756,10 @@ export const useGameStore = create<GameStore>()(
         dailyHistory: state.dailyHistory,
         dailyStreak: state.dailyStreak,
         acceleratorBest: state.acceleratorBest,
-        completedGestureHints: state.completedGestureHints
+        completedGestureHints: state.completedGestureHints,
+        touchControlScheme: state.touchControlScheme,
+        invertTouchAntiGravity: state.invertTouchAntiGravity,
+        checkpointSplits: state.checkpointSplits
       })
     }
   )

@@ -6,6 +6,7 @@ import styles from './Game.module.css';
 import GameHudOverlay from './components/GameHudOverlay';
 import PauseModal from './components/PauseModal';
 import ShareModal from './components/ShareModal';
+import ThumbDeck from './components/ThumbDeck';
 import VictoryOverlay from './components/VictoryOverlay';
 import { computeViewportSize, getInitialViewportSize } from './config';
 import { getChronoLoopLevelById } from './data/chronoLoopLevels';
@@ -246,6 +247,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
   return (
     <div className={styles.viewport}>
       <div id="game" ref={stageRef} className={styles.gameStage} />
+      <ThumbDeck />
       <GameHudOverlay />
       <PauseModal />
       <VictoryOverlay />

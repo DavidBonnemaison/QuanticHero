@@ -26,6 +26,10 @@ export const PauseModal: React.FC = () => {
   const cycleGhostMode = useGameStore((s) => s.cycleGhostMode);
   const heroSkin = useGameStore((s) => s.heroSkin ?? 'nucleus');
   const setHeroSkin = useGameStore((s) => s.setHeroSkin);
+  const touchScheme = useGameStore((s) => s.touchControlScheme ?? 'one-thumb');
+  const setTouchControlScheme = useGameStore((s) => s.setTouchControlScheme);
+  const invertAntiGravity = useGameStore((s) => s.invertTouchAntiGravity ?? true);
+  const setInvertTouchAntiGravity = useGameStore((s) => s.setInvertTouchAntiGravity);
 
   if (!isPaused) return null;
 
@@ -141,6 +145,44 @@ export const PauseModal: React.FC = () => {
             }}
           >
             {t.ghost[ghostMode]}
+          </button>
+
+          <button
+            type="button"
+            className={styles.secondaryBtn}
+            onClick={() => {
+              soundManager.playUiClick('toggle');
+              hapticFeedback.triggerUiTap();
+              setTouchControlScheme(touchScheme === 'one-thumb' ? 'two-thumb' : 'one-thumb');
+            }}
+            data-testid="pause-touch-scheme-btn"
+          >
+            {touchScheme === 'two-thumb'
+              ? isFr
+                ? 'TACTILE : 2 POUCES'
+                : 'TOUCH: 2-THUMB'
+              : isFr
+                ? 'TACTILE : 1 POUCE'
+                : 'TOUCH: 1-THUMB'}
+          </button>
+
+          <button
+            type="button"
+            className={styles.secondaryBtn}
+            onClick={() => {
+              soundManager.playUiClick('toggle');
+              hapticFeedback.triggerUiTap();
+              setInvertTouchAntiGravity(!invertAntiGravity);
+            }}
+            data-testid="pause-invert-antigrav-btn"
+          >
+            {invertAntiGravity
+              ? isFr
+                ? 'ANTI-G : INVERSÉ'
+                : 'ANTI-G: INVERT'
+              : isFr
+                ? 'ANTI-G : FIXE'
+                : 'ANTI-G: FIXED'}
           </button>
 
           <button

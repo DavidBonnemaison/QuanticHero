@@ -330,4 +330,83 @@ describe('Spec-03 MobileTouchController', () => {
       expect(released.isHoldingDown).toBe(false);
     });
   });
+
+  describe('MobileTouchController v2 (PR #7)', () => {
+    it('allows direct single-frame jump -> flick-down dive', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.onPointerDown(200, 500, 100, 1);
+      ctrl.onPointerMove(200, 500 - FLICK_JUMP_THRESHOLD_Y - 4, 120, true, 1, 1);
+      expect(ctrl.state.jump).toBe(true);
+
+      ctrl.consumeFrameFlags();
+      ctrl.onPointerMove(200, ctrl.minPointerY + FLICK_DOWN_THRESHOLD_Y + 4, 150, false, 1, 1);
+      expect(ctrl.state.jump).toBe(false);
+      expect(ctrl.state.jumpHeld).toBe(false);
+      expect(ctrl.state.diveRequested).toBe(true);
+    });
+
+    it('allows multi-frame jump -> flick-down dive across JUMP_REARM_DROP_Y boundary', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.onPointerDown(200, 500, 100, 1);
+      ctrl.onPointerMove(200, 480, 120, true, 1, 1);
+      const peakY = ctrl.minPointerY;
+      expect(ctrl.state.jump).toBe(true);
+      ctrl.consumeFrameFlags();
+
+      // Frame 1: crosses JUMP_REARM_DROP_Y while airborne (not yet full dive threshold)
+      ctrl.onPointerMove(200, peakY + JUMP_REARM_DROP_Y + 2, 136, false, 1, 1);
+      expect(ctrl.state.jump).toBe(false);
+      expect(ctrl.state.diveRequested).toBe(false);
+
+      // Frame 2: completes downward flick within FLICK_DOWN_WINDOW_MS
+      ctrl.onPointerMove(200, peakY + FLICK_DOWN_THRESHOLD_Y + 2, 160, false, 1, 1);
+      expect(ctrl.state.diveRequested).toBe(true);
+    });
+
+    it('releases jumpActive on landing so holding thumb high never auto-pogos', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.onPointerDown(200, 500, 100, 1);
+      // Flick jump while grounded
+      ctrl.onPointerMove(200, 480, 120, true, 1, 1);
+      expect(ctrl.state.jumpHeld).toBe(true);
+      ctrl.consumeFrameFlags();
+
+      // Leaves ground
+      ctrl.onPointerMove(200, 470, 160, false, 1, 1);
+      expect(ctrl.state.jumpHeld).toBe(true);
+
+      // Lands with thumb still at y=470 -> releases jump & re-arms cleanly
+      ctrl.onPointerMove(200, 470, 400, true, 1, 1);
+      expect(ctrl.state.jump).toBe(false);
+      expect(ctrl.state.jumpHeld).toBe(false);
+      expect(ctrl.state.jumpJustPressed).toBe(false);
+    });
+
+    it('respects invertOnUpsideDown = false under antigravity', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.onPointerDown(200, 500, 100, 1);
+      // Swipe UP with upsideDown = -1 and invertOnUpsideDown = false -> still jumps
+      ctrl.onPointerMove(200, 500 - FLICK_JUMP_THRESHOLD_Y - 3, 120, true, 1, -1, false);
+      expect(ctrl.state.jump).toBe(true);
+      expect(ctrl.state.diveRequested).toBe(false);
+    });
+
+    it('supports direct two-thumb controls via setDirectControls', () => {
+      const ctrl = new MobileTouchController();
+      ctrl.setDirectControls({ right: true, jump: true, jumpJustPressed: true, jumpHeld: true });
+      expect(ctrl.state.right).toBe(true);
+      expect(ctrl.state.jump).toBe(true);
+      expect(ctrl.state.jumpJustPressed).toBe(true);
+      expect(ctrl.state.jumpHeld).toBe(true);
+
+      ctrl.consumeFrameFlags();
+      expect(ctrl.state.jumpJustPressed).toBe(false);
+      expect(ctrl.state.jumpHeld).toBe(true);
+
+      ctrl.setDirectControls({ right: false, jump: false, jumpHeld: false, diveRequested: true });
+      expect(ctrl.state.right).toBe(false);
+      expect(ctrl.state.jump).toBe(false);
+      expect(ctrl.state.diveRequested).toBe(true);
+    });
+  });
 });

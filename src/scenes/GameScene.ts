@@ -7,7 +7,7 @@ import { getSchrodingerLevelById } from '../data/schrodingerLevels';
 import type { AmbientMotionLayer } from '../effects/AmbientMotionLayer';
 import type { BohrBackgroundRenderer } from '../effects/BohrBackgroundRenderer';
 import type { QuantumEffectsManager } from '../effects/QuantumEffectsManager';
-import { MobileTouchController } from '../input/MobileTouchController';
+import { MobileTouchController, type TouchInputState } from '../input/MobileTouchController';
 import { CoherenceSystem } from '../mechanics/coherenceSystem';
 import {
   type ContextualQuantumAction,
@@ -52,6 +52,7 @@ import {
   computeHeroProximityEffects
 } from './systems/DioramaDepthController';
 import { GhostController } from './systems/GhostController';
+import { HorizonSightlines } from './systems/HorizonSightlines';
 import { HUD_TOP_BAR_HEIGHT, HudController } from './systems/HudController';
 import { JuiceController } from './systems/JuiceController';
 import { LevelBuilder } from './systems/LevelBuilder';
@@ -163,6 +164,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public cursors: Phaser.Types.Input.Keyboard.CursorKeys | null = null;
   public wasd: { [key: string]: Phaser.Input.Keyboard.Key } | null = null;
   public touchController: MobileTouchController = new MobileTouchController();
+  public horizonSightlines: HorizonSightlines = new HorizonSightlines();
   public uiPointerConsumed = false;
   public thumbRibbonGraphics: Phaser.GameObjects.Graphics | null = null;
   public diveTrailGraphics: Phaser.GameObjects.Graphics | null = null;
@@ -473,6 +475,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     soundManager.init();
     hapticFeedback.init();
     this.juiceController.attach(this);
+    this.horizonSightlines.attach(this);
     this.coherenceSystem.attach();
     beatPulseTracker.attach();
     this.unsubChallengeJump?.();
@@ -522,6 +525,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.surfaceMemory?.destroy();
       this.surfaceMemory = null;
       this.diegeticGestureGuide.destroy();
+      this.horizonSightlines.destroy();
       this.juiceController.destroy();
       this.hitStopPausedPhysics = false;
       this.zeroButtonMechanicsController.destroy();
@@ -613,7 +617,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         this.time.now,
         touchingGround,
         pointer.id,
-        focused?.upsideDown ?? 1
+        focused?.upsideDown ?? 1,
+        useGameStore.getState().invertTouchAntiGravity ?? true
       );
     });
 
@@ -628,6 +633,68 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.input.on('pointerup', handlePointerEnd);
     this.input.on('pointercancel', handlePointerEnd);
     this.input.on('pointerupoutside', handlePointerEnd);
+  }
+
+  public handleDeckPointerDown(logicalX: number, logicalY: number, pointerId: number): void {
+    if (this.isPaused || this.isLevelCompleted) return;
+    if (
+      this.touchController.isPointerDown &&
+      this.touchController.activePointerId !== null &&
+      this.touchController.activePointerId !== pointerId
+    ) {
+      this.triggerQuantumAction();
+      return;
+    }
+    const { doubleTap } = this.touchController.onPointerDown(
+      logicalX,
+      logicalY,
+      this.time?.now ?? 0,
+      pointerId
+    );
+    if (doubleTap) {
+      this.triggerQuantumAction();
+    }
+  }
+
+  public handleDeckPointerMove(logicalX: number, logicalY: number, pointerId: number): void {
+    if (
+      this.isPaused ||
+      this.isLevelCompleted ||
+      !this.touchController.isPointerDown ||
+      (this.touchController.activePointerId !== null &&
+        this.touchController.activePointerId !== pointerId)
+    ) {
+      return;
+    }
+    const focused = this.heroes.find((h) => h.isFocused) || this.heroes[0];
+    const touchingGround = focused?.body
+      ? focused.upsideDown === 1
+        ? focused.body.touching.down || focused.body.blocked.down
+        : focused.body.touching.up || focused.body.blocked.up
+      : false;
+    this.touchController.onPointerMove(
+      logicalX,
+      logicalY,
+      this.time?.now ?? 0,
+      touchingGround,
+      pointerId,
+      focused?.upsideDown ?? 1,
+      useGameStore.getState().invertTouchAntiGravity ?? true
+    );
+  }
+
+  public handleDeckPointerUp(pointerId: number): void {
+    if (
+      this.touchController.activePointerId === null ||
+      this.touchController.activePointerId === pointerId
+    ) {
+      this.touchController.onPointerUp(pointerId, this.time?.now ?? 0);
+    }
+  }
+
+  public handleDeckDirectControls(controls: Partial<TouchInputState>): void {
+    if (this.isPaused || this.isLevelCompleted) return;
+    this.touchController.setDirectControls(controls);
   }
 
   // --- LevelBuilder delegations ---
@@ -1247,6 +1314,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
 
     this.hudController.updateTimerAndIndicators();
     this.cameraDirector.updateFraming(delta);
+    this.horizonSightlines.update(this, Number(this.registry?.get?.('renderDpr')) || 1);
 
     const mainCam = this.cameras?.main;
     if (mainCam) {

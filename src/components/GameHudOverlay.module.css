@@ -294,3 +294,31 @@
     background: #3a475e;
   }
 }
+
+@media (max-width: 768px) and (orientation: portrait) {
+  .bottomDock,
+  .splitToast {
+    display: none;
+  }
+}
+
+.splitToast {
+  align-self: center;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.splitAhead {
+  background: rgba(46, 139, 110, 0.92);
+  color: #f6f3ec;
+}
+
+.splitBehind {
+  background: rgba(201, 75, 50, 0.92);
+  color: #f6f3ec;
+}

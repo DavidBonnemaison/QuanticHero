@@ -169,8 +169,10 @@ export class CameraDirector {
     cam.centerOn(levelW / 2, this.towerCamY);
   }
 
+  private leapZoomScale = 1.0;
+
   public getSingleHeroZoom(viewW: number): number {
-    return Phaser.Math.Clamp(viewW / 680, 0.56, 1.0);
+    return Phaser.Math.Clamp(viewW / 540, 0.68, 1.0);
   }
 
   public destroyBetaPipCamera(): void {
@@ -582,30 +584,55 @@ export class CameraDirector {
       }
     } else {
       this.destroyBetaPipCamera();
-      const runnerZoom = this.getSingleHeroZoom(logicalW) * dpr;
+      const lookHero = ctx.heroes.find((h) => h.isFocused) || ctx.heroes[0];
+      const baseZoom = this.getSingleHeroZoom(logicalW);
+      const isPortrait = logicalW < logicalH;
+      const reduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
+      const dtSec = Math.max(0.001, Math.min(0.1, delta / 1000));
+
+      // Elastic Leap-Zoom: slightly pull back during fast airborne leaps on portrait
+      let targetLeapScale = 1.0;
+      if (isPortrait && !reduced && lookHero?.active && lookHero.body) {
+        const grounded =
+          lookHero.upsideDown === 1
+            ? lookHero.body.touching?.down || lookHero.body.blocked?.down
+            : lookHero.body.touching?.up || lookHero.body.blocked?.up;
+        const speed = Math.hypot(lookHero.body.velocity.x, lookHero.body.velocity.y);
+        if (!grounded && speed > 260) {
+          targetLeapScale = 0.88;
+        }
+      }
+      const leapLerp = 1 - Math.exp((targetLeapScale < this.leapZoomScale ? -6.5 : -4.2) * dtSec);
+      this.leapZoomScale = reduced
+        ? 1.0
+        : Phaser.Math.Linear(this.leapZoomScale, targetLeapScale, leapLerp);
+      const effectiveZoom = baseZoom * this.leapZoomScale;
+      const runnerZoom = effectiveZoom * dpr;
       if (Math.abs(ctx.cameras.main.zoom - runnerZoom) > 0.002) {
         ctx.cameras.main.setZoom(runnerZoom);
         ctx.syncHudTransform?.();
       }
-      const lookHero = ctx.heroes.find((h) => h.isFocused) || ctx.heroes[0];
+
       if (lookHero?.active && lookHero.body) {
         const baseOffset = computeLookAheadOffset(
           lookHero.body.velocity.x,
           lookHero.body.velocity.y
         );
-        const isPortrait = logicalW < logicalH;
         let targetX = baseOffset.x;
         if (isPortrait) {
+          // Keep hero anchored around ~26% from left edge when moving right (maximizing forward sightline)
+          const visibleHalfW = logicalW / Math.max(0.1, effectiveZoom * 2);
+          const asymOffset = Math.min(180, Math.max(96, visibleHalfW * 0.48));
           const vx = lookHero.body.velocity.x;
           if (vx > 25) {
-            targetX = -125;
+            targetX = -asymOffset;
           } else if (vx < -25) {
-            targetX = 125;
+            targetX = asymOffset;
           } else {
-            targetX = lookHero.flipX ? 105 : -105;
+            targetX = lookHero.flipX ? asymOffset * 0.85 : -asymOffset * 0.85;
           }
         }
-        const lerpFactor = 1 - Math.exp(-8 * (delta / 1000));
+        const lerpFactor = 1 - Math.exp(-8 * dtSec);
         ctx.cameras.main.followOffset.x = Phaser.Math.Linear(
           ctx.cameras.main.followOffset.x,
           targetX,
