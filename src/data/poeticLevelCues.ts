@@ -98,49 +98,105 @@ const BESPOKE_CUES: Record<number, LocalizedCue> = {
 };
 
 const DIAGRAM_CUES: Record<LevelDiagramKind, LocalizedCue> = {
-  chimney: {
-    en: 'Two walls face each other like an echo — climb between them one crisp kick at a time.',
-    fr: 'Deux murs se répondent en écho — grimpe entre eux d’un rebond précis à l’autre.'
+  collapse: {
+    en: 'The sky descends like a closing book — keep moving forward toward the calm doorway.',
+    fr: 'Le ciel descend comme un livre qui se ferme — avance sans faiblir vers le seuil calme.'
   },
-  clone_gate: {
-    en: 'Leave one quiet silhouette to hold the seal while the other passes freely ahead.',
-    fr: 'Laisse une silhouette calme tenir le sceau tandis que l’autre passe librement.'
+  time_loop: {
+    en: 'Rewind leaves a faithful shadow behind — collaborate with your own echo.',
+    fr: 'Le retour laisse une ombre fidèle — avance de concert avec ton propre écho.'
   },
-  fusion: {
-    en: 'Bring twin sparks back together to awaken a brighter, steadier passage.',
-    fr: 'Rapproche les deux étincelles jumelles pour éveiller un passage plus clair.'
+  cosmic_clone: {
+    en: 'A distant mirror retraces every step you took — stay one breath ahead of it.',
+    fr: 'Un miroir lointain suit chacun de tes pas — garde toujours un souffle d’avance.'
   },
-  bumper: {
-    en: 'Trust the brass dial — meet its compass needle and ride the arc it draws.',
-    fr: 'Fais confiance au cadran de laiton — effleure son aiguille et suis l’arc tracé.'
+  wormhole: {
+    en: 'Enter one folded gate and emerge across the room with your full stride intact.',
+    fr: 'Franchis une arche repliée et ressurgis plus loin sans rien perdre de ton élan.'
   },
-  phase: {
-    en: 'Two worlds share the same room — step lightly as light alternates between them.',
-    fr: 'Deux mondes partagent la même salle — avance avec justesse au rythme de la lumière.'
+  gravity_well: {
+    en: 'Lean into the silent rings — let each orbital pull curve your flight cleanly ahead.',
+    fr: 'Appuie-toi sur les anneaux silencieux — laisse leur orbite courber ton vol vers l’avant.'
   },
-  cryo: {
-    en: 'Cold marble remembers every stride — let the glide carry you farther than a leap.',
-    fr: 'Le marbre froid garde chaque élan — laisse la glisse te porter plus loin qu’un bond.'
+  local_gravity: {
+    en: 'Weight turns upside down inside the veil — trust the ceiling as softly as the floor.',
+    fr: 'Le poids s’inverse sous le voile — confie tes pas au plafond comme au sol.'
   },
-  gas_plasma: {
-    en: 'Lean into rising currents and glowing springs — let height come without forcing it.',
-    fr: 'Appuie-toi sur les souffles ascendants et les ressorts dorés sans forcer le geste.'
+  screen_wrap: {
+    en: 'The room curves back on itself — leave one edge gently to arrive on the other.',
+    fr: 'La salle se referme sur elle-même — sors par un bord pour renaître de l’autre.'
   },
-  tunnel: {
-    en: 'What looks closed may yield to grace — slip softly through the veil with full stride.',
-    fr: 'Ce qui semble clos s’ouvre avec grâce — glisse doucement à travers le voile.'
+  pauli: {
+    en: 'Carry a golden pulse that parts obstacles when two paths try to share one space.',
+    fr: 'Porte l’élan doré qui écarte ce qui se dresse quand deux routes se croisent.'
   },
-  decay: {
-    en: 'These bridges bloom only for a heartbeat — keep moving like ink on warm paper.',
-    fr: 'Ces ponts n’existent qu’un battement — avance avec la légèreté d’un trait d’encre.'
+  broglie: {
+    en: 'Turn ripples into fleeting stone — crystallize a foothold right beneath your arc.',
+    fr: 'Change l’onde en pierre fugace — fais naître un appui sous ta propre courbe.'
   },
   entanglement: {
     en: 'Twin paths mirror each other across the frame — watch both horizons as you move.',
     fr: 'Deux chemins se répondent en miroir — veille sur les deux horizons à la fois.'
   },
-  resonance: {
-    en: 'Follow the curve of orbit and time — let the room’s pulse carry your next leap.',
-    fr: 'Suis la courbe des orbites et du temps — laisse la cadence guider ton prochain bond.'
+  fusion: {
+    en: 'Bring twin sparks back together to awaken a brighter, steadier passage.',
+    fr: 'Rapproche les deux étincelles jumelles pour éveiller un passage plus clair.'
+  },
+  clone_gate: {
+    en: 'Leave one quiet silhouette to hold the seal while the other passes freely ahead.',
+    fr: 'Laisse une silhouette calme tenir le sceau tandis que l’autre passe librement.'
+  },
+  chimney: {
+    en: 'Two walls face each other like an echo — climb between them one crisp kick at a time.',
+    fr: 'Deux murs se répondent en écho — grimpe entre eux d’un rebond précis à l’autre.'
+  },
+  phase_spikes: {
+    en: 'Even thorns sleep when light changes hue — cross calmly while they are only ghosts.',
+    fr: 'Même les épines s’endorment à contre-teinte — passe quand elles ne sont que des ombres.'
+  },
+  bumper: {
+    en: 'Trust the brass dial — meet its compass needle and ride the arc it draws.',
+    fr: 'Fais confiance au cadran de laiton — effleure son aiguille et suis l’arc tracé.'
+  },
+  rhythm_laser: {
+    en: 'Threads of light open and close like breathing — step between the quiet beats.',
+    fr: 'Les fils de lumière s’ouvrent comme une respiration — avance entre deux silences.'
+  },
+  time_dilation: {
+    en: 'Let the room slow to a deep breath so every delicate leap finds its room.',
+    fr: 'Laisse la salle ralentir d’un grand souffle pour offrir de l’air à chaque saut.'
+  },
+  liquid: {
+    en: 'Plunge softly through cool glass water, then rise on the crest of your own rebound.',
+    fr: 'Plonge doucement dans l’eau calme puis remonte sur la crête de ton élan.'
+  },
+  tunnel: {
+    en: 'What looks closed may yield to grace — slip softly through the veil with full stride.',
+    fr: 'Ce qui semble clos s’ouvre avec grâce — glisse doucement à travers le voile.'
+  },
+  phase: {
+    en: 'Two worlds share the same room — step lightly as light alternates between them.',
+    fr: 'Deux mondes partagent la même salle — avance avec justesse au rythme de la lumière.'
+  },
+  plasma: {
+    en: 'Let golden springs throw you skyward — trust the height before you reach for the edge.',
+    fr: 'Laisse les ressorts dorés te porter vers le haut sans forcer le geste.'
+  },
+  gas: {
+    en: 'Drift upon warm rising currents and shape your arc with light, patient touches.',
+    fr: 'Porte-toi sur les souffles chauds et sculpte ta courbe par touches légères.'
+  },
+  moving: {
+    en: 'Meet the drifting stone mid-tide and ride its quiet sway across the open air.',
+    fr: 'Rejoins la pierre mouvante à mi-course et suis son balancement au-dessus du vide.'
+  },
+  cryo: {
+    en: 'Cold marble remembers every stride — let the glide carry you farther than a leap.',
+    fr: 'Le marbre froid garde chaque élan — laisse la glisse te porter plus loin qu’un bond.'
+  },
+  decay: {
+    en: 'These bridges bloom only for a heartbeat — keep moving like ink on warm paper.',
+    fr: 'Ces ponts n’existent qu’un battement — avance avec la légèreté d’un trait d’encre.'
   },
   momentum: {
     en: 'Follow the quiet curve from ledge to ledge and keep the spark in effortless motion.',
@@ -169,12 +225,23 @@ function hasVerticalChimney(z: number, levelData: LevelData | null | undefined):
 }
 
 /**
- * Resolves the exact architectural SVG schematic matching a level's real geometry and mechanics.
+ * Resolves the exact architectural SVG schematic matching a level's signature mechanic.
+ * Signature mechanics strictly take precedence over ubiquitous terrain modifiers (cryo, decay).
  */
 export function resolveLevelDiagramKind(
   z: number,
   levelData: LevelData | null | undefined
 ): LevelDiagramKind {
+  if (levelData?.collapse) return 'collapse';
+  if (levelData?.timeLoop) return 'time_loop';
+  if (levelData?.cosmicClone) return 'cosmic_clone';
+  if ((levelData?.wormholes?.length ?? 0) > 0) return 'wormhole';
+  if ((levelData?.gravityWells?.length ?? 0) > 0) return 'gravity_well';
+  if ((levelData?.localGravityZones?.length ?? 0) > 0) return 'local_gravity';
+  if (levelData?.screenWrap) return 'screen_wrap';
+  if (levelData?.particles?.some((p) => p.type === 'pauli')) return 'pauli';
+  if (levelData?.particles?.some((p) => p.type === 'condense')) return 'broglie';
+  if (levelData?.entanglement) return 'entanglement';
   if (levelData?.allowCloneFusion) return 'fusion';
   if (
     (levelData?.pressurePlates?.length ?? 0) > 0 ||
@@ -184,25 +251,19 @@ export function resolveLevelDiagramKind(
     return 'clone_gate';
   }
   if (hasVerticalChimney(z, levelData)) return 'chimney';
-  if ((levelData?.directionalBumpers?.length ?? 0) > 0) return 'bumper';
-  if (levelData?.entanglement) return 'entanglement';
-  if (levelData?.platforms?.some((p) => Boolean(p.phase))) return 'phase';
+  if (levelData?.spikes?.some((s) => Boolean(s.phase))) return 'phase_spikes';
   if (levelData?.particles?.some((p) => p.type === 'tunnel')) return 'tunnel';
+  if ((levelData?.directionalBumpers?.length ?? 0) > 0) return 'bumper';
+  if ((levelData?.rhythmLasers?.length ?? 0) > 0) return 'rhythm_laser';
+  if (levelData?.particles?.some((p) => p.type === 'timeDilation')) return 'time_dilation';
+  if (levelData?.platforms?.some((p) => p.matterState === 'liquid')) return 'liquid';
+  if (levelData?.platforms?.some((p) => Boolean(p.phase))) return 'phase';
+  if (levelData?.platforms?.some((p) => p.matterState === 'plasma')) return 'plasma';
+  if (levelData?.platforms?.some((p) => p.matterState === 'gas')) return 'gas';
+  if (levelData?.platforms?.some((p) => Boolean(p.movesTo))) return 'moving';
   if (levelData?.platforms?.some((p) => p.matterState === 'cryo')) return 'cryo';
-  if (levelData?.platforms?.some((p) => p.matterState === 'gas' || p.matterState === 'plasma')) {
-    return 'gas_plasma';
-  }
   if (levelData?.platforms?.some((p) => (p.decayMs ?? 0) > 0 || Boolean(p.cracked))) {
     return 'decay';
-  }
-  if (
-    (levelData?.wormholes?.length ?? 0) > 0 ||
-    (levelData?.gravityWells?.length ?? 0) > 0 ||
-    (levelData?.localGravityZones?.length ?? 0) > 0 ||
-    Boolean(levelData?.timeLoop) ||
-    (levelData?.rhythmLasers?.length ?? 0) > 0
-  ) {
-    return 'resonance';
   }
   return 'momentum';
 }

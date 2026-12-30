@@ -164,6 +164,34 @@
     transform: translateY(2px) rotate(-135deg);
   }
 
+  .bevelOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 48px 0 12px;
+    pointer-events: none;
+    background: transparent;
+    border-bottom: none;
+    z-index: 4;
+    box-sizing: border-box;
+  }
+
+  .collapseBtnFloating {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+    width: 44px;
+    height: 44px;
+    z-index: 6;
+    pointer-events: auto;
+  }
+
   .bevelStrip {
     position: relative;
     flex: 0 0 22px;
@@ -360,7 +388,7 @@
 
   .levelHintPanel {
     position: absolute;
-    inset: 10px 68px 14px 68px;
+    inset: 14px 48px 14px 48px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -383,14 +411,14 @@
 
   .levelHintCaption {
     margin: 0;
-    max-width: 240px;
+    max-width: 268px;
     font-family: var(--font-mono, "JetBrains Mono", monospace);
     font-size: 9.5px;
     line-height: 1.35;
     font-weight: 600;
     color: rgba(31, 39, 51, 0.62);
     display: -webkit-box;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }

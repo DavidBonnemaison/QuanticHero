@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store';
 import { useHudStore } from '../store/hudBridge';
@@ -152,5 +152,52 @@ describe('ThumbDeck collapse & Victory recap', () => {
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[1]);
     expect(onSwitchClone).toHaveBeenCalledWith(1);
+  });
+
+  it('resolves signature mechanics over cryo/decay (e.g. Ni Z=28 -> gravity_well)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const { resolveLevelDiagramKind } = await import('../data/poeticLevelCues');
+    const load = (z: number) =>
+      JSON.parse(fs.readFileSync(path.resolve(process.cwd(), `src/data/level${z}.json`), 'utf8'));
+
+    expect(resolveLevelDiagramKind(28, load(28))).toBe('gravity_well');
+    expect(resolveLevelDiagramKind(12, load(12))).toBe('tunnel');
+    expect(resolveLevelDiagramKind(26, load(26))).toBe('pauli');
+    expect(resolveLevelDiagramKind(89, load(89))).toBe('collapse');
+  });
+
+  it('recovers ThumbDeck from stuck dimmed state on blur, lostpointercapture, or level change', () => {
+    act(() => {
+      useHudStore.setState({
+        levelZ: 28,
+        levelHintText: 'Lean into the silent rings.',
+        levelDiagramKind: 'gravity_well',
+        clones: []
+      });
+    });
+    render(<ThumbDeck />);
+    expect(screen.getByTestId('thumb-deck-bevel-overlay')).toBeTruthy();
+
+    const pad = screen.getByTestId('thumb-deck-pad');
+    // 1. Recovery on window blur
+    fireEvent.pointerDown(pad, { pointerId: 7, clientX: 80, clientY: 10 });
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('true');
+    fireEvent.blur(window);
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('false');
+
+    // 2. Recovery on lostpointercapture
+    fireEvent.pointerDown(pad, { pointerId: 8, clientX: 80, clientY: 10 });
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('true');
+    fireEvent(pad, new Event('lostpointercapture', { bubbles: true }));
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('false');
+
+    // 3. Recovery on level change
+    fireEvent.pointerDown(pad, { pointerId: 9, clientX: 80, clientY: 10 });
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('true');
+    act(() => {
+      useHudStore.setState({ levelZ: 29 });
+    });
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('false');
   });
 });
