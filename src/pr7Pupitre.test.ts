@@ -33,7 +33,7 @@ describe('PR #7 — Pupitre, Camera Leap-Zoom, HorizonSightlines & Diapason spli
     expect(director.getSingleHeroZoom(800)).toBe(1.0);
   });
 
-  it('applies elastic Leap-Zoom pull-back during fast airborne portrait jumps', () => {
+  it('keeps zoom constant during fast airborne portrait jumps (no shortened-jump illusion) while framing the facing side', () => {
     const cam = {
       width: 390,
       height: 600,
@@ -72,9 +72,8 @@ describe('PR #7 — Pupitre, Camera Leap-Zoom, HorizonSightlines & Diapason spli
     for (let i = 0; i < 20; i++) {
       director.updateFraming(16);
     }
-    expect(cam.zoom).toBeLessThan(baseZoom);
-    expect(cam.zoom).toBeGreaterThan(baseZoom * 0.85);
-    expect(cam.followOffset.x).toBeLessThan(-90);
+    expect(cam.zoom).toBeCloseTo(baseZoom, 2);
+    expect(cam.followOffset.x).toBeLessThan(-50);
   });
 
   it('projects off-screen upcoming platforms, spikes, and portal on right edge via HorizonSightlines', () => {

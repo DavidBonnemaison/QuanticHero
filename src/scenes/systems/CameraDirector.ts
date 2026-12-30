@@ -590,22 +590,10 @@ export class CameraDirector {
       const reduced = isReducedMotionActive(useGameStore.getState?.()?.reducedEffects);
       const dtSec = Math.max(0.001, Math.min(0.1, delta / 1000));
 
-      // Elastic Leap-Zoom: slightly pull back during fast airborne leaps on portrait
-      let targetLeapScale = 1.0;
-      if (isPortrait && !reduced && lookHero?.active && lookHero.body) {
-        const grounded =
-          lookHero.upsideDown === 1
-            ? lookHero.body.touching?.down || lookHero.body.blocked?.down
-            : lookHero.body.touching?.up || lookHero.body.blocked?.up;
-        const speed = Math.hypot(lookHero.body.velocity.x, lookHero.body.velocity.y);
-        if (!grounded && speed > 260) {
-          targetLeapScale = 0.88;
-        }
-      }
-      const leapLerp = 1 - Math.exp((targetLeapScale < this.leapZoomScale ? -6.5 : -4.2) * dtSec);
-      this.leapZoomScale = reduced
-        ? 1.0
-        : Phaser.Math.Linear(this.leapZoomScale, targetLeapScale, leapLerp);
+      // Zoom stays constant while airborne: a breathing zoom during leaps made jumps read as
+      // shorter (the world scale shrinks mid-arc) and masked where the hero actually lands.
+      this.leapZoomScale = 1.0;
+      void reduced;
       const effectiveZoom = baseZoom * this.leapZoomScale;
       const runnerZoom = effectiveZoom * dpr;
       if (Math.abs(ctx.cameras.main.zoom - runnerZoom) > 0.002) {
@@ -623,16 +611,14 @@ export class CameraDirector {
           // Keep hero anchored around ~26% from left edge when moving right (maximizing forward sightline)
           const visibleHalfW = logicalW / Math.max(0.1, effectiveZoom * 2);
           const asymOffset = Math.min(180, Math.max(96, visibleHalfW * 0.48));
+          // Anchored on facing (not instantaneous velocity) so the framing never flips mid-arc
+          // when vx crosses zero (wall bounce, direction change at apex).
           const vx = lookHero.body.velocity.x;
-          if (vx > 25) {
-            targetX = -asymOffset;
-          } else if (vx < -25) {
-            targetX = asymOffset;
-          } else {
-            targetX = lookHero.flipX ? asymOffset * 0.85 : -asymOffset * 0.85;
-          }
+          const moving = Math.abs(vx) > 25;
+          const scale = moving ? 1 : 0.85;
+          targetX = lookHero.flipX ? asymOffset * scale : -asymOffset * scale;
         }
-        const lerpFactor = 1 - Math.exp(-8 * dtSec);
+        const lerpFactor = 1 - Math.exp(-(isPortrait ? 3.5 : 8) * dtSec);
         ctx.cameras.main.followOffset.x = Phaser.Math.Linear(
           ctx.cameras.main.followOffset.x,
           targetX,

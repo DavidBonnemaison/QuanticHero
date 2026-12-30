@@ -618,13 +618,24 @@ export class LevelBuilder {
     }
     ctx.molecules = [];
 
-    ctx.heroGroup?.clear?.(true, true);
-    ctx.platforms?.clear?.(true, true);
-    ctx.movingPlatformsGroup?.clear?.(true, true);
-    ctx.sceneBounds?.clear?.(true, true);
-    ctx.spikes?.clear?.(true, true);
-    ctx.particles?.clear?.(true, true);
-    ctx.gatesGroup?.clear?.(true, true);
+    // Groups may already be torn down by Phaser's own shutdown (scene.restart): clearing a
+    // destroyed group throws and aborts the whole restart (black screen on "Next").
+    const safeClear = (group: unknown): void => {
+      const g = group as Phaser.GameObjects.Group | undefined | null;
+      if (!g || !g.children) return;
+      try {
+        g.clear(true, true);
+      } catch {
+        // already destroyed
+      }
+    };
+    safeClear(ctx.heroGroup);
+    safeClear(ctx.platforms);
+    safeClear(ctx.movingPlatformsGroup);
+    safeClear(ctx.sceneBounds);
+    safeClear(ctx.spikes);
+    safeClear(ctx.particles);
+    safeClear(ctx.gatesGroup);
 
     ctx.heroes = [];
     ctx.betaHero = null;

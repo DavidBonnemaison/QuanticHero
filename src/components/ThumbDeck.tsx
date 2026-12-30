@@ -50,6 +50,8 @@ export const ThumbDeck: React.FC = () => {
 
   const locale = useGameStore((s) => s.locale ?? 'en');
   const touchScheme = useGameStore((s) => s.touchControlScheme ?? 'one-thumb');
+  const collapsedPref = useGameStore((s) => s.thumbDeckCollapsed ?? false);
+  const setThumbDeckCollapsed = useGameStore((s) => s.setThumbDeckCollapsed);
   const completedHints = useGameStore((s) => s.completedGestureHints ?? []);
   const reducedMotion = useReducedMotion();
 
@@ -88,6 +90,9 @@ export const ThumbDeck: React.FC = () => {
   if (!active || hideTopBar || victory) return null;
 
   const isFr = locale === 'fr';
+  // The slide pad can be tucked away (the canvas keeps accepting the same gestures);
+  // the 2-thumb keys are the only input in that scheme, so they never collapse.
+  const collapsed = collapsedPref && touchScheme === 'one-thumb';
   const showOnboarding =
     touchScheme === 'one-thumb' && levelZ === 1 && !completedHints.includes('move_jump');
   const showPrimaryAction = contextualAction !== 'none';
@@ -212,7 +217,8 @@ export const ThumbDeck: React.FC = () => {
 
   return (
     <section
-      className={`${styles.deckRoot} ${reducedMotion ? styles.reducedMotion : ''}`}
+      className={`${styles.deckRoot} ${collapsed ? styles.deckCollapsed : ''} ${reducedMotion ? styles.reducedMotion : ''}`}
+      data-collapsed={collapsed ? 'true' : 'false'}
       aria-label={isFr ? 'Pupitre tactile' : 'Tactile deck'}
       data-testid="thumb-deck"
     >
@@ -232,6 +238,34 @@ export const ThumbDeck: React.FC = () => {
               ? 'GLISSER · FLICK ↑↓'
               : 'SLIDE · FLICK ↑↓'}
         </span>
+        {touchScheme === 'one-thumb' && (
+          <button
+            type="button"
+            className={styles.collapseBtn}
+            aria-expanded={!collapsed}
+            aria-label={
+              collapsed
+                ? isFr
+                  ? 'Afficher le pavé tactile'
+                  : 'Show touch pad'
+                : isFr
+                  ? 'Masquer le pavé tactile'
+                  : 'Hide touch pad'
+            }
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              hapticFeedback.triggerUiTap();
+              setThumbDeckCollapsed(!collapsed);
+            }}
+            data-testid="deck-collapse-btn"
+          >
+            <span
+              className={`${styles.chevron} ${collapsed ? styles.chevronUp : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+        )}
         {checkpointSplit && (
           <span
             key={checkpointSplit.id}
@@ -244,7 +278,7 @@ export const ThumbDeck: React.FC = () => {
       </div>
 
       <div className={styles.surface}>
-        {touchScheme === 'one-thumb' && (
+        {touchScheme === 'one-thumb' && !collapsed && (
           <div
             ref={padRef}
             className={styles.oneThumbPad}

@@ -63,6 +63,7 @@ export interface GameStoreState {
   completedGestureHints: string[];
   transitionOrigin: { nx: number; ny: number } | null;
   touchControlScheme: 'one-thumb' | 'two-thumb';
+  thumbDeckCollapsed: boolean;
   invertTouchAntiGravity: boolean;
   checkpointSplits: Record<string, number[]>;
   pureSpectra: Record<number, boolean>;
@@ -126,6 +127,7 @@ export interface GameStoreActions {
   toggleLocale: () => void;
   unlockBellSync: (level: number) => void;
   setTouchControlScheme: (scheme: 'one-thumb' | 'two-thumb') => void;
+  setThumbDeckCollapsed: (collapsed: boolean) => void;
   setInvertTouchAntiGravity: (invert: boolean) => void;
   recordCheckpointSplit: (levelId: string, index: number, elapsedMs: number) => void;
   recordPureSpectrum: (z: number) => void;
@@ -261,6 +263,7 @@ export const useGameStore = create<GameStore>()(
       completedGestureHints: [],
       transitionOrigin: null,
       touchControlScheme: 'one-thumb',
+      thumbDeckCollapsed: false,
       invertTouchAntiGravity: true,
       checkpointSplits: {},
       pureSpectra: {},
@@ -699,6 +702,8 @@ export const useGameStore = create<GameStore>()(
       setTouchControlScheme: (scheme: 'one-thumb' | 'two-thumb') =>
         set({ touchControlScheme: scheme }),
 
+      setThumbDeckCollapsed: (collapsed: boolean) => set({ thumbDeckCollapsed: collapsed }),
+
       setInvertTouchAntiGravity: (invert: boolean) => set({ invertTouchAntiGravity: invert }),
 
       recordCheckpointSplit: (levelId: string, index: number, elapsedMs: number) =>
@@ -773,6 +778,7 @@ export const useGameStore = create<GameStore>()(
         acceleratorBest: state.acceleratorBest,
         completedGestureHints: state.completedGestureHints,
         touchControlScheme: state.touchControlScheme,
+        thumbDeckCollapsed: state.thumbDeckCollapsed,
         invertTouchAntiGravity: state.invertTouchAntiGravity,
         checkpointSplits: state.checkpointSplits,
         pureSpectra: state.pureSpectra

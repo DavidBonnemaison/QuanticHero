@@ -10,6 +10,8 @@ import { useGameStore } from '../store';
 import { type HudCallbacks, type VictoryOverlayPayload, useHudStore } from '../store/hudBridge';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import formatScore from '../tools/formatScore';
+import { useReducedMotion } from '../tools/useReducedMotion';
+import TrajectoryPreview from './TrajectoryPreview';
 import styles from './VictoryOverlay.module.css';
 
 interface VictoryOverlayCardProps {
@@ -19,6 +21,7 @@ interface VictoryOverlayCardProps {
 
 const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callbacks }) => {
   const locale = useGameStore((s) => s.locale ?? 'en');
+  const reducedEffects = useReducedMotion();
   const [showBlueprint, setShowBlueprint] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -84,6 +87,18 @@ const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callba
           </span>
         )}
       </div>
+
+      {victory.levelData && victory.ghostTrajectory && (
+        <div className={styles.recap} data-testid="victory-recap">
+          <TrajectoryPreview
+            level={victory.levelData}
+            ghostTrajectory={victory.ghostTrajectory}
+            rivalTrajectory={victory.rivalTrajectory}
+            reducedEffects={reducedEffects}
+            compact
+          />
+        </div>
+      )}
 
       <div className={styles.stats}>
         <div className={styles.statItem}>

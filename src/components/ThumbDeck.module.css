@@ -28,6 +28,39 @@
     z-index: 25;
   }
 
+  .deckCollapsed {
+    height: calc(94px + max(6px, env(safe-area-inset-bottom, 0px)));
+  }
+
+  .collapseBtn {
+    position: relative;
+    z-index: 2;
+    width: 44px;
+    height: 44px;
+    margin: -11px -10px -11px 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .chevron {
+    width: 9px;
+    height: 9px;
+    border-right: 2px solid var(--text-muted-engraved, #6e6a61);
+    border-bottom: 2px solid var(--text-muted-engraved, #6e6a61);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .chevronUp {
+    transform: translateY(2px) rotate(-135deg);
+  }
+
   .bevelStrip {
     position: relative;
     flex: 0 0 22px;
