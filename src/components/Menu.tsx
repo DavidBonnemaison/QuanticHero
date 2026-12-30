@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { soundManager } from '../audio/SoundManager';
+import { getLocalizedElementName } from '../data/elementNamesFr';
 import { getLevelMetadata } from '../data/levels';
 import { getStrings } from '../i18n/strings';
 import { computeObjectivesCount } from '../mechanics/quantumChallenges';
@@ -411,7 +412,10 @@ export default function Menu(): React.ReactElement {
               <div className={styles.dailyCardInner}>
                 <div className={styles.dailyCardHeader}>
                   <span className={styles.dailyCardTitle}>
-                    {t.menu.dailyIsotopeTitle(dailyPreview.symbol, dailyPreview.atom)}
+                    {t.menu.dailyIsotopeTitle(
+                      dailyPreview.symbol,
+                      getLocalizedElementName(dailyPreview.z, dailyPreview.atom, locale)
+                    )}
                   </span>
                   {effectiveStreak > 0 && (
                     <span className={styles.dailyStreakBadge} data-testid="daily-streak-badge">

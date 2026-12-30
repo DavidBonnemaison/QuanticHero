@@ -1,3 +1,8 @@
+import {
+  getKishotenketsuBeat,
+  getKishotenketsuGlyph,
+  getLocalizedElementName
+} from './elementNamesFr';
 import { getElementSpectroscopy } from './spectroscopy';
 
 export interface CosmicAct {
@@ -95,6 +100,41 @@ export const LEVEL_NARRATIVES: Record<number, string[]> = {
   ]
 };
 
+export const COSMIC_ACTS_FR: Record<1 | 2 | 3 | 4, CosmicAct> = {
+  1: {
+    act: 1,
+    title: 'La Soupe Primordiale',
+    subtitle: 'Z 1–6 : Refroidissement quark-gluon & premiers quanta',
+    zRange: [1, 6],
+    description:
+      'Refroidissement du plasma primordial vers les tout premiers quanta d’énergie et noyaux légers.'
+  },
+  2: {
+    act: 2,
+    title: 'La Forge Stellaire',
+    subtitle: 'Z 7–26 : Nucléosynthèse massive jusqu’au pic du Fer',
+    zRange: [7, 26],
+    description:
+      'Nucléosynthèse au cœur des étoiles massives et cycles CNO culminant au pic du Fer-56.'
+  },
+  3: {
+    act: 3,
+    title: 'Cataclysme Supernova & Processus r',
+    subtitle: 'Z 27–82 : Explosions cosmiques & captures rapides',
+    zRange: [27, 82],
+    description:
+      'Effondrements de cœur, kilonovas et captures rapides de neutrons forgeant les métaux lourds.'
+  },
+  4: {
+    act: 4,
+    title: 'Îlot de Stabilité & Frontière Transuranienne',
+    subtitle: 'Z 83–118 : Géants super-lourds aux limites quantiques',
+    zRange: [83, 118],
+    description:
+      'Éléments transuraniens synthétisés dans les accélérateurs relativistes défiant les lois classiques.'
+  }
+};
+
 /**
  * Returns explanations only for key story, transition, and boss levels.
  * Intermediate levels return [] so gameplay flows without constant interruptions.
@@ -104,11 +144,20 @@ export function getCampaignExplanations(z: number): string[] {
 }
 
 /**
- * Returns the narrative lines for any given level (1 to 118).
- * If a curated dialogue exists, it is returned. Otherwise, an evocative,
- * scientifically grounded narrative is synthesized from the element's spectroscopy and cosmic act.
+ * Returns localized narrative lines for any given level (1 to 118).
  */
-export function getNarrativeForLevel(z: number): string[] {
+export function getNarrativeForLevel(z: number, locale: 'en' | 'fr' = 'en'): string[] {
+  if (locale === 'fr') {
+    const element = getElementSpectroscopy(z);
+    const act = COSMIC_ACTS_FR[element.act];
+    const frName = getLocalizedElementName(element.z, element.name, 'fr');
+    const beatGlyph = getKishotenketsuGlyph(getKishotenketsuBeat(element.z));
+    return [
+      `${frName} (${element.symbol}, Z=${element.z}) · ${beatGlyph}`,
+      `${act.title} — ${act.subtitle}`
+    ];
+  }
+
   if (LEVEL_NARRATIVES[z]) {
     return LEVEL_NARRATIVES[z];
   }
@@ -128,14 +177,14 @@ export function getNarrativeForLevel(z: number): string[] {
 /**
  * Returns the Cosmic Act details for a given act number (1 to 4).
  */
-export function getCosmicAct(act: 1 | 2 | 3 | 4): CosmicAct {
-  return COSMIC_ACTS[act];
+export function getCosmicAct(act: 1 | 2 | 3 | 4, locale: 'en' | 'fr' = 'en'): CosmicAct {
+  return locale === 'fr' ? COSMIC_ACTS_FR[act] : COSMIC_ACTS[act];
 }
 
 /**
  * Returns the Cosmic Act associated with a given atomic number Z.
  */
-export function getActForElement(z: number): CosmicAct {
+export function getActForElement(z: number, locale: 'en' | 'fr' = 'en'): CosmicAct {
   const element = getElementSpectroscopy(z);
-  return COSMIC_ACTS[element.act];
+  return locale === 'fr' ? COSMIC_ACTS_FR[element.act] : COSMIC_ACTS[element.act];
 }

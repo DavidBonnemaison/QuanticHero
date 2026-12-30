@@ -2,6 +2,7 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { soundManager } from '../audio/SoundManager';
 import { getNarrativeForLevel } from '../data/cosmicNarrative';
+import { getLocalizedElementName } from '../data/elementNamesFr';
 import { getStrings } from '../i18n/strings';
 import { getMedalDisplayInfo } from '../services/MedalService';
 import { shareReplayCard } from '../services/ReplayCardGenerator';
@@ -25,12 +26,15 @@ const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callba
   const isFr = locale === 'fr';
   const t = getStrings(locale);
   const medalInfo = getMedalDisplayInfo(victory.medal, locale);
+  const localizedAtom = getLocalizedElementName(victory.z, victory.atom, locale);
   const explanations =
-    victory.levelData?.explanations && victory.levelData.explanations.length > 0
-      ? victory.levelData.explanations
-      : victory.z
-        ? getNarrativeForLevel(victory.z)
-        : [];
+    locale === 'fr' && victory.z
+      ? getNarrativeForLevel(victory.z, 'fr')
+      : victory.levelData?.explanations && victory.levelData.explanations.length > 0
+        ? victory.levelData.explanations
+        : victory.z
+          ? getNarrativeForLevel(victory.z, locale)
+          : [];
 
   const handleShareCard = async () => {
     if (!victory.levelData || sharing) return;
@@ -60,7 +64,7 @@ const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callba
       <div className={styles.eyebrow}>{t.levelFinished.plateEyebrow}</div>
       <div className={styles.header}>
         <span className={styles.symbol}>{victory.symbol}</span>
-        <span className={styles.atom}>{victory.atom}</span>
+        <span className={styles.atom}>{localizedAtom}</span>
       </div>
 
       <div className={styles.badgeRow}>

@@ -2307,7 +2307,12 @@ export class SoundManager {
     if (!this.ctx || !this.bgmGain) return;
 
     const profile = FAMILY_MUSICAL_PROFILES[this.currentFamily];
-    const chordIndex = Math.floor(step / 4) % profile.progressionSemitones.length;
+    const quartetBeat = (Math.max(1, this.atomicNumber) - 1) % 4; // 0=Ki, 1=Shō, 2=Ten, 3=Ketsu
+    const rawChordIndex = Math.floor(step / 4) % profile.progressionSemitones.length;
+    const chordIndex =
+      quartetBeat === 2
+        ? (rawChordIndex + 1) % profile.progressionSemitones.length // Ten twist inversion
+        : rawChordIndex;
     this.updateActiveChordFrequencies(chordIndex);
 
     if (step % 4 === 0 && this.pendingModulation) {

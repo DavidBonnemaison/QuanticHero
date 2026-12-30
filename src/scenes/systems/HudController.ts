@@ -1,5 +1,6 @@
 import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
+import { getLocalizedElementName } from '../../data/elementNamesFr';
 import { getLevelMetadata } from '../../data/levels';
 import { getCalibratedSpectralLines, getElementSpectroscopy } from '../../data/spectroscopy';
 import { resolveQuantumActions } from '../../mechanics/contextualQuantumAction';
@@ -716,9 +717,10 @@ export class HudController {
     this.ctx.lastShownLevelId = rawId;
     const numericZ = Number.parseInt(rawId, 10);
     const z = !Number.isNaN(numericZ) && String(numericZ) === rawId ? numericZ : null;
-    useHudStore
-      .getState()
-      .showLevelBanner(this.ctx.levelData?.symbol || '?', this.ctx.levelData?.atom || '', z);
+    const locale = useGameStore.getState().locale ?? 'en';
+    const rawAtom = this.ctx.levelData?.atom || '';
+    const atom = z !== null ? getLocalizedElementName(z, rawAtom, locale) : rawAtom;
+    useHudStore.getState().showLevelBanner(this.ctx.levelData?.symbol || '?', atom, z);
   }
 
   public showRetroToast(message: string): void {
@@ -756,13 +758,21 @@ export class HudController {
       storeState.recordPureSpectrum?.(z);
     }
 
+    const locale = storeState.locale ?? 'en';
+    const rawAtom = ctx.levelData?.atom || '';
+    const localizedAtom = z !== null ? getLocalizedElementName(z, rawAtom, locale) : rawAtom;
+    const localizedNextAtom =
+      nextLevelNumber !== null && nextMeta
+        ? getLocalizedElementName(nextLevelNumber, nextMeta.atom, locale)
+        : null;
+
     useHudStore.getState().updateSnapshot({
       isPaused: false,
       victory: {
         levelId: rawId,
         z,
         symbol: ctx.levelData?.symbol || '?',
-        atom: ctx.levelData?.atom || '',
+        atom: localizedAtom,
         elapsedMs,
         bestMs: bestMs > 0 ? bestMs : elapsedMs,
         prevBestMs,
@@ -773,7 +783,7 @@ export class HudController {
         pureSpectrum,
         nextLevelNumber,
         nextSymbol: nextMeta?.symbol ?? null,
-        nextAtom: nextMeta?.atom ?? null,
+        nextAtom: localizedNextAtom,
         isDaily,
         isDuel: Boolean(activeDuel),
         duelRivalName: activeDuel?.challengerName,

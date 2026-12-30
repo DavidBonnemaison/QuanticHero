@@ -1,6 +1,12 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundManager } from '../audio/SoundManager';
+import {
+  getKishotenketsuBeat,
+  getKishotenketsuGlyph,
+  getLocalizedElementName,
+  getQuartetPosition
+} from '../data/elementNamesFr';
 import { getCachedLevel, loadLevel } from '../data/levels';
 import {
   type ChemicalFamily,
@@ -746,6 +752,9 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                 const isMatch = matchesFilter(item, filter);
                 const isPeriodHighlighted = highlightedPeriod === pos.period;
                 const isPreviewed = previewEntry?.item.id === item.id;
+                const quartetBeat = getKishotenketsuBeat(item.id);
+                const quartetPos = getQuartetPosition(item.id);
+                const localizedName = getLocalizedElementName(item.id, item.atom, locale);
 
                 return (
                   <div
@@ -761,6 +770,9 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-noble={item.isNobleGas ? 'true' : undefined}
                     data-signature={item.isSignature ? 'true' : undefined}
                     data-pure-spectrum={pureSpectra[item.id] ? 'true' : undefined}
+                    data-quartet-beat={quartetBeat}
+                    data-quartet-pos={quartetPos}
+                    title={`${localizedName} · ${getKishotenketsuGlyph(quartetBeat)}`}
                     data-filtered-out={!isMatch ? 'true' : undefined}
                     role="button"
                     tabIndex={item.disabled ? -1 : 0}
@@ -774,10 +786,16 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     className={`${styles.elementTile} ${getMedalClass(item.medal)} ${
                       item.isNobleGas ? styles.nobleGasTile : ''
                     } ${pureSpectra[item.id] ? styles.pureSpectrumTile : ''} ${
-                      item.disabled ? styles.menuItemDisabled : ''
-                    } ${!isMatch ? styles.elementTileFilteredOut : ''} ${
-                      isPeriodHighlighted ? styles.elementTilePeriodHighlight : ''
-                    } ${isPreviewed ? styles.elementTilePreviewed : ''}`}
+                      quartetPos === 'start'
+                        ? styles.quartetStart
+                        : quartetPos === 'mid'
+                          ? styles.quartetMid
+                          : ''
+                    } ${item.disabled ? styles.menuItemDisabled : ''} ${
+                      !isMatch ? styles.elementTileFilteredOut : ''
+                    } ${isPeriodHighlighted ? styles.elementTilePeriodHighlight : ''} ${
+                      isPreviewed ? styles.elementTilePreviewed : ''
+                    }`}
                     onClick={(e) => handleTileClick(item.id, e)}
                     onMouseEnter={() => {
                       if (!isCompactTapMode) setPreviewZ(item.id);

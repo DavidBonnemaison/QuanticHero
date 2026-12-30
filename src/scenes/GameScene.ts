@@ -61,6 +61,7 @@ import { QuantumSystems } from './systems/QuantumSystems';
 import { RespawnTransitionController } from './systems/RespawnTransitionController';
 import { SurfaceMemoryController } from './systems/SurfaceMemoryController';
 import { TimeLoopSystem } from './systems/TimeLoopSystem';
+import { WallFrescoRenderer } from './systems/WallFrescoRenderer';
 import { ZeroButtonMechanicsController } from './systems/ZeroButtonMechanicsController';
 import type {
   ActiveObserverFlash,
@@ -167,6 +168,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public touchController: MobileTouchController = new MobileTouchController();
   public horizonSightlines: HorizonSightlines = new HorizonSightlines();
   public spectroscopeSystem: SpectroscopeSystem = new SpectroscopeSystem();
+  public wallFrescoRenderer: WallFrescoRenderer = new WallFrescoRenderer();
   public uiPointerConsumed = false;
   public thumbRibbonGraphics: Phaser.GameObjects.Graphics | null = null;
   public diveTrailGraphics: Phaser.GameObjects.Graphics | null = null;
@@ -529,6 +531,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.surfaceMemory?.destroy();
       this.surfaceMemory = null;
       this.diegeticGestureGuide.destroy();
+      this.wallFrescoRenderer.destroy();
       this.horizonSightlines.destroy();
       this.juiceController.destroy();
       this.hitStopPausedPhysics = false;
@@ -721,6 +724,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.zeroButtonMechanicsController.setup(this.levelData);
     if (this.levelData) {
       this.diegeticGestureGuide.attach(this, this.levelData);
+      this.wallFrescoRenderer.attach(this, this.levelData);
     }
     const storeState = useGameStore.getState();
     const origin = storeState.transitionOrigin;
@@ -1354,6 +1358,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.lastLightAzimuthDeg = 315;
     }
     this.surfaceMemory?.update(time, delta, isReducedMotion);
+    this.wallFrescoRenderer.update(delta);
     if (focusedHero?.active) {
       this.diegeticGestureGuide.update(
         time,
