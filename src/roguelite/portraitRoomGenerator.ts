@@ -1680,7 +1680,7 @@ export function generatePortraitAcceleratorRoom(
     !options?.classicOnly &&
     safeRoom >= 4 &&
     safeRoom % 4 === 0
-      ? { timeLoop: { durationMs: 6500, maxClones: 1 } }
+      ? { timeLoop: { cycleMs: 6500, maxEchoes: 1 } }
       : {}),
     meta: {
       seed: effectiveSeed,

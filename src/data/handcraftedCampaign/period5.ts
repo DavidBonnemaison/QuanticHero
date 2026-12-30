@@ -115,7 +115,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — A mirrored twin walks the ceiling: every jump you make, Beta makes too.',
+      'A mirrored twin walks the ceiling: every jump you make, Beta makes too.',
       'Six 230px voids over narrow decks: land short of the spikes and keep your speed!'
     ],
     player: { position: { x: 105, y: 568 } },
@@ -173,7 +173,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Alpha runs the lower lane rightward while Beta runs the upper lane leftward.',
+      'Alpha runs the lower lane rightward while Beta runs the upper lane leftward.',
       'Each hop must land on BOTH decks: aim for the overlap, release early and brake in mid-air!'
     ],
     player: { position: { x: 105, y: 588 } },
@@ -227,7 +227,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Lasers pulse to the beat: Alpha and Beta never have the same safe moment.',
+      'Lasers pulse to the beat: Alpha and Beta never have the same safe moment.',
       'Stop before a beam, count the beat, then dash through — the last pair sits only 60px apart!'
     ],
     player: { position: { x: 105, y: 568 } },
@@ -280,7 +280,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Everything you learned in Rubidium, Strontium and Yttrium, at full sprint.',
+      'Everything you learned in Rubidium, Strontium and Yttrium, at full sprint.',
       'Nine mirrored peaks: land both twins on Cryo slides and glide into the dual portals.'
     ]
   }),
@@ -302,7 +302,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.',
+      'Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.',
       'Eight hops over narrow 110px ledges: no pausing mid-air, the stairs rise and fall!'
     ],
     player: { position: { x: 105, y: 568 } },
@@ -340,7 +340,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Duplicate your particle, ride the phased ledges and lock the plate on the terrace.',
+      'Duplicate your particle, ride the phased ledges and lock the plate on the terrace.',
       'Blaze across the final phased spans straight through the unlocked gate.'
     ]
   }),
@@ -359,7 +359,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Flip the world while standing on grey ground, then walk the bridge.',
+      'Flip the world while standing on grey ground, then walk the bridge.',
       'Grey islands crumble 1.7s after you land: hop at once and move on!'
     ],
     player: { position: { x: 105, y: 568 } },
@@ -401,7 +401,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Every phase trick of Niobium, Molybdenum and Technetium in one sprint.',
+      'Every phase trick of Niobium, Molybdenum and Technetium in one sprint.',
       'Take the Speed orb at the checkpoint and fly across the great void.'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -456,7 +456,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Your antimatter twin starts chasing you shortly after you move.',
+      'Your antimatter twin starts chasing you shortly after you move.',
       'Keep a steady rhythm across the platforms and reach the portal before it catches up.'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -498,7 +498,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — The pursuit turns vertical: a staircase of icy and decaying ledges.',
+      'The pursuit turns vertical: a staircase of icy and decaying ledges.',
       'Never stall mid-climb, the clone is only two seconds behind.'
     ],
     player: { position: { x: 105, y: 728 } },
@@ -528,7 +528,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
 
   47: anchor(47, {
     explanations: [
-      'Ten — The clone returns at full chase: stopping is fatal, speed is your only friend.',
+      'The clone returns at full chase: stopping is fatal, speed is your only friend.',
       'Grab both Speed orbs, clear the 475px chasm and vault the decaying bridges!'
     ]
   }),
@@ -548,7 +548,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Cryo, Plasma and decaying decks with the antimatter clone on your heels.',
+      'Cryo, Plasma and decaying decks with the antimatter clone on your heels.',
       'Hold right on the Plasma pad: the bounce carries you up to the high ledge.'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -594,7 +594,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Condense orbs let you freeze your own trail into a mid-air wave bridge.',
+      'Condense orbs let you freeze your own trail into a mid-air wave bridge.',
       'Take the orb, run off the edge and trigger [⚡] to cross the 485px void.'
     ],
     player: { position: { x: 105, y: 628 } },
@@ -625,7 +625,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
 
   50: anchor(50, {
     explanations: [
-      'Shō — Two massive 485px chasms: collect a Condense orb before each one.',
+      'Two massive 485px chasms: collect a Condense orb before each one.',
       'Chain the bridges, the Cryo ledges and the final decay hop at full speed.'
     ]
   }),
@@ -644,7 +644,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Bumpers float in the middle of the voids: the only bridge is the ricochet.',
+      'Bumpers float in the middle of the voids: the only bridge is the ricochet.',
       'Trust the arrow: leave the edge, touch the bumper and steer in flight.'
     ],
     player: { position: { x: 105, y: 668 } },
@@ -690,7 +690,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Wave bridge, Plasma springs and a long skyline sprint to the portal.',
+      'Wave bridge, Plasma springs and a long skyline sprint to the portal.',
       'The Condense orb is only at the start: spend it on the very first void.'
     ],
     player: { position: { x: 105, y: 768 } },
@@ -738,7 +738,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — The finale begins: the clone chases you across a wave-bridged void.',
+      'The finale begins: the clone chases you across a wave-bridged void.',
       'Trigger [⚡] while running: stopping to think is what the clone wants.'
     ],
     player: { position: { x: 105, y: 628 } },
@@ -778,7 +778,7 @@ export const PERIOD_5_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Xenon Noble Playground: zero hazards, every mechanic of Period 5 is a toy.',
+      'Xenon Noble Playground: zero hazards, every mechanic of Period 5 is a toy.',
       'Ride the neon skyway rollercoaster in one breathless high-speed symphony.'
     ]
   })

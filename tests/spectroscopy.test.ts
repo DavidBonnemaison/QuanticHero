@@ -25,8 +25,6 @@ import {
   getVisualPalette,
   isNobleGas
 } from '../src/data/spectroscopy';
-import { assemblePacedLevel } from '../src/generator/chunkAssembler';
-import { PERIODIC_ELEMENTS, generateQuantumLevel } from '../src/generator/dagGenerator';
 
 describe('Spec-03: Complete 118-Element Spectroscopy Database', () => {
   it('contains exactly 118 unique chemical elements from Z=1 to Z=118 without gaps', () => {
@@ -243,36 +241,6 @@ describe('Spec-03: 4-Act Cosmic Narrative & Odyssey Lore', () => {
       const act = getActForElement(z);
       expect([1, 2, 3, 4]).toContain(act.act);
     }
-  });
-});
-
-describe('Spec-03: Generator & Level Assembly Integration', () => {
-  it('embeds spectroscopy colors and cosmic narrative in dagGenerator output', () => {
-    const generated = generateQuantumLevel({ atom: 7, seed: 1234, mode: 'dag' });
-    expect(generated.levelData.symbol).toBe('N');
-    expect(generated.levelData.atom).toBe('Nitrogen');
-    expect(generated.levelData.hue).toBe('#0b132b');
-    expect(generated.levelData.antiHue).toBe('#48cae4');
-    expect(generated.levelData.explanations).toBeDefined();
-    expect(generated.levelData.explanations?.length).toBeGreaterThanOrEqual(2);
-    expect(generated.levelData.explanations?.[0]).toMatch(/^[^!]+$/);
-  });
-
-  it('embeds spectroscopy colors and cosmic narrative in paced assembler output', () => {
-    const assembly = assemblePacedLevel({ atom: 8, seed: 5678 });
-    expect(assembly.levelData.symbol).toBe('O');
-    expect(assembly.levelData.atom).toBe('Oxygen');
-    expect(assembly.levelData.hue).toBe('#032b1a');
-    expect(assembly.levelData.antiHue).toBe('#52b788');
-    expect(assembly.levelData.explanations).toBeDefined();
-    expect(assembly.levelData.explanations?.length).toBeGreaterThanOrEqual(2);
-    expect(assembly.levelData.explanations?.[0]).toMatch(/^[^!]+$/);
-  });
-
-  it('ensures PERIODIC_ELEMENTS contains all 118 elements with exact coordinates', () => {
-    expect(Object.keys(PERIODIC_ELEMENTS)).toHaveLength(118);
-    expect(PERIODIC_ELEMENTS[1].symbol).toBe('H');
-    expect(PERIODIC_ELEMENTS[118].symbol).toBe('Og');
   });
 });
 

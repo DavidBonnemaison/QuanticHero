@@ -1,7 +1,6 @@
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { soundManager } from '../audio/SoundManager';
-import { getNarrativeForLevel } from '../data/cosmicNarrative';
 import { getLocalizedElementName } from '../data/elementNamesFr';
 import { getStrings } from '../i18n/strings';
 import { getMedalDisplayInfo } from '../services/MedalService';
@@ -22,7 +21,6 @@ interface VictoryOverlayCardProps {
 const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callbacks }) => {
   const locale = useGameStore((s) => s.locale ?? 'en');
   const reducedEffects = useReducedMotion();
-  const [showBlueprint, setShowBlueprint] = useState(false);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
 
@@ -30,14 +28,6 @@ const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callba
   const t = getStrings(locale);
   const medalInfo = getMedalDisplayInfo(victory.medal, locale);
   const localizedAtom = getLocalizedElementName(victory.z, victory.atom, locale);
-  const explanations =
-    locale === 'fr' && victory.z
-      ? getNarrativeForLevel(victory.z, 'fr')
-      : victory.levelData?.explanations && victory.levelData.explanations.length > 0
-        ? victory.levelData.explanations
-        : victory.z
-          ? getNarrativeForLevel(victory.z, locale)
-          : [];
 
   const handleShareCard = async () => {
     if (!victory.levelData || sharing) return;
@@ -115,14 +105,6 @@ const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callba
         </div>
       </div>
 
-      {showBlueprint && explanations.length > 0 && (
-        <div className={styles.blueprintDrawer} data-testid="victory-blueprint-drawer">
-          {explanations.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      )}
-
       {shareNote && <div className={styles.toast}>{shareNote}</div>}
 
       <div className={styles.actions}>
@@ -154,17 +136,6 @@ const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callba
         >
           {t.hud.retryButton}
         </button>
-
-        {explanations.length > 0 && (
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            onClick={() => setShowBlueprint((v) => !v)}
-            data-testid="victory-blueprint-btn"
-          >
-            {t.levelFinished.patentPlateButton}
-          </button>
-        )}
 
         {victory.levelData && (
           <button

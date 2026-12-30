@@ -3,7 +3,6 @@ import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
 import { getNextChronoLoopLevel } from '../../data/chronoLoopLevels';
 import { getLevelMetadata, loadLevel, preloadLevel } from '../../data/levels';
-import { getNextSchrodingerLevel } from '../../data/schrodingerLevels';
 import { getStrings } from '../../i18n/strings';
 import { createSuperpositionState } from '../../mechanics/wavefunctionCollapse';
 import { PHYSICS } from '../../physics/constants';
@@ -684,17 +683,6 @@ export class RespawnTransitionController {
         store.setPendingDuelShare(null);
         store.setSharedLevel(nextChrono.levelData);
         this.performLevelTransition(nextChrono.levelData, nextChrono.index);
-        return;
-      }
-    }
-    if (/^schrodinger-\d+$/i.test(rawLevelId)) {
-      const nextSchrodinger = getNextSchrodingerLevel(rawLevelId.toLowerCase());
-      if (nextSchrodinger) {
-        const store = useGameStore.getState();
-        store.setActiveDuel(null);
-        store.setPendingDuelShare(null);
-        store.setSharedLevel(nextSchrodinger.levelData);
-        this.performLevelTransition(nextSchrodinger.levelData, nextSchrodinger.index);
         return;
       }
     }

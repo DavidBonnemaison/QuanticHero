@@ -68,5 +68,39 @@ describe('ThumbDeck collapse & Victory recap', () => {
     } as never);
     render(<VictoryOverlay />);
     expect(screen.getByTestId('victory-recap')).toBeTruthy();
+    expect(screen.queryByTestId('victory-blueprint-btn')).toBeNull();
+  });
+
+  it('shows engraved diagram & hint in expanded ThumbDeck and dims while touching', () => {
+    useHudStore.setState({
+      levelZ: 10,
+      levelHintText: 'Trust the brass resonator to ricochet across the void.',
+      levelDiagramKind: 'bumper'
+    });
+    render(<ThumbDeck />);
+    const hint = screen.getByTestId('thumb-deck-hint');
+    expect(hint.getAttribute('data-diagram')).toBe('bumper');
+    expect(hint.getAttribute('data-dimmed')).toBe('false');
+
+    const pad = screen.getByTestId('thumb-deck-pad');
+    fireEvent.pointerDown(pad, { pointerId: 1, clientX: 100, clientY: 100 });
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('true');
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+    expect(screen.getByTestId('thumb-deck-hint').getAttribute('data-dimmed')).toBe('false');
+  });
+
+  it('contains zero leaky Ki/Shō/Ten/Ketsu prefixes in all 118 campaign levels', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const prefixRe = /^(Ki|Shō|Sho|Ten|Ketsu)\s*[—–-]/i;
+    const leaky: string[] = [];
+    for (let z = 1; z <= 118; z++) {
+      const raw = fs.readFileSync(path.resolve(process.cwd(), `src/data/level${z}.json`), 'utf8');
+      const data = JSON.parse(raw) as { explanations?: string[] };
+      for (const line of data.explanations ?? []) {
+        if (prefixRe.test(line)) leaky.push(`Z=${z}: ${line}`);
+      }
+    }
+    expect(leaky).toEqual([]);
   });
 });

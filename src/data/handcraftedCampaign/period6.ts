@@ -145,7 +145,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   // ---------------------------------------------------------------------------
   55: anchor(55, {
     explanations: [
-      'Ki — The metronome starts: 650 ms decaying bridges crumble right behind your heels.',
+      'The metronome starts: 650 ms decaying bridges crumble right behind your heels.',
       'Grab the clone orb, hold the plate with it and sprint through the opened gate!'
     ]
   }),
@@ -156,7 +156,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'tempo_rubato',
     explanations: [
-      'Shō — Narrow crumbling bridges, Cryo ice and syncopated elevators keep shifting the beat.',
+      'Narrow crumbling bridges, Cryo ice and syncopated elevators keep shifting the beat.',
       'Slip through both BPM lasers in rhythm and never stall on a half-life deck.'
     ],
     player: { position: { x: 105, y: 628 } },
@@ -203,7 +203,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — The metronome turns vertical: scale the crumbling spire between pulsing lasers.',
+      'The metronome turns vertical: scale the crumbling spire between pulsing lasers.',
       'Reach the mid-tower checkpoint safely, then dash across the top Cryo sprint!'
     ],
     player: { position: { x: 105, y: 1128 } },
@@ -254,7 +254,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Every long bridge crumbles in 260 ms: without Time Dilation, it collapses under you.',
+      'Every long bridge crumbles in 260 ms: without Time Dilation, it collapses under you.',
       'Chain all three orbs across the Cerium gauntlet to reach the portal in slow motion.'
     ],
     player: { position: { x: 105, y: 628 } },
@@ -305,7 +305,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Dive off each ledge into the sunken wormhole: fall speed powers your exit cannon!',
+      'Dive off each ledge into the sunken wormhole: fall speed powers your exit cannon!',
       'Steer smoothly onto the Cryo and crumbling decks after every diagonal warp.'
     ],
     player: { position: { x: 105, y: 508 } },
@@ -367,7 +367,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — A compact single-room puzzle: drop beneath the barrier, then leap into both cannons.',
+      'A compact single-room puzzle: drop beneath the barrier, then leap into both cannons.',
       'Hold your jumps at the edges so each portal shoots you higher up the shaft.'
     ],
     player: { position: { x: 75, y: 178 } },
@@ -431,7 +431,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Three mid-air portals: redirect jumps AND Plasma bounces into flat speed cannons.',
+      'Three mid-air portals: redirect jumps AND Plasma bounces into flat speed cannons.',
       'Time your entry around both BPM lasers guarding the final aerial warp!'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -509,7 +509,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Four angled wormholes chained with Speed, Cryo ice and Plasma springs.',
+      'Four angled wormholes chained with Speed, Cryo ice and Plasma springs.',
       'Hit the Speed orb at the midpoint checkpoint — the final gap requires boosted momentum.'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -600,7 +600,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — The gate only stays open while weight presses the locking plate behind you.',
+      'The gate only stays open while weight presses the locking plate behind you.',
       'Stand on the balcony plate, rewind time, and rush through while your Echo stays on duty.'
     ],
     player: { position: { x: 85, y: 538 } },
@@ -655,7 +655,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Land on top of your own Echoes mid-fall to trigger a 233 px Ghost Surf boost!',
+      'Land on top of your own Echoes mid-fall to trigger a 233 px Ghost Surf boost!',
       'Stack two temporal echoes to climb the impossible Gadolinium steps.'
     ],
     player: { position: { x: 85, y: 608 } },
@@ -694,7 +694,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Colliding from the left of a Pauli-charged Echo fires you UP & LEFT (-620, -580)!',
+      'Colliding from the left of a Pauli-charged Echo fires you UP & LEFT (-620, -580)!',
       'The portal sits 215 px above the floor on the far left — let Pauli blast you skyward.'
     ],
     player: { position: { x: 95, y: 548 } },
@@ -727,7 +727,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     timeLoop: { cycleMs: 11000, maxEchoes: 2 },
     archetype: 'echo_twin_vault',
     explanations: [
-      'Ketsu — Two Echoes, two jobs: Echo 1 locks the balcony gate, Echo 2 boosts you over the wall!',
+      'Two Echoes, two jobs: Echo 1 locks the balcony gate, Echo 2 boosts you over the wall!',
       'Surf off Echo 2 inside the open vault and slip past the Dysprosium rhythm laser.'
     ],
     player: { position: { x: 95, y: 608 } },
@@ -788,7 +788,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Your trailing twin follows across Cryo slides and decaying planks, then takes the relay.',
+      'Your trailing twin follows across Cryo slides and decaying planks, then takes the relay.',
       'Watch both lasers: the switch triggers cleanly the moment the plate locks!'
     ],
     player: { position: { x: 105, y: 648 } },
@@ -833,7 +833,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
 
   68: anchor(68, {
     explanations: [
-      'Shō — Crumbling and moving bridges, then a plate that switches your body on contact.',
+      'Crumbling and moving bridges, then a plate that switches your body on contact.',
       'Lock the auto-switch plate and surge through the gate over the Erbium spike hurdles.'
     ]
   }),
@@ -845,7 +845,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     allowCloneFusion: false,
     archetype: 'balcony_plate',
     explanations: [
-      'Ten — Climb the crumbling steps up to the Thulium balcony to lock the remote gate.',
+      'Climb the crumbling steps up to the Thulium balcony to lock the remote gate.',
       'Drop down through the Cryo corridor and thread both rhythm lasers to exit!'
     ],
     player: { position: { x: 105, y: 648 } },
@@ -897,7 +897,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     allowCloneFusion: false,
     archetype: 'warp_assist',
     explanations: [
-      'Ketsu — Lock the Ytterbium plate, then warp through an angled wormhole across the abyss.',
+      'Lock the Ytterbium plate, then warp through an angled wormhole across the abyss.',
       'Hold speed through the opened gate, clear the laser and chain two 600 ms decay bridges.'
     ],
     player: { position: { x: 105, y: 628 } },
@@ -969,7 +969,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Directional bumpers sling you into mid-air wormholes at 600 px/s.',
+      'Directional bumpers sling you into mid-air wormholes at 600 px/s.',
       'Hold speed out of each exit across the Cryo slide and crumbling bridge!'
     ],
     player: { position: { x: 105, y: 628 } },
@@ -1034,7 +1034,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'orbital_warp',
     explanations: [
-      'Shō — Gravity wells curve your jumps into wormholes, and wormholes feed Plasma springs!',
+      'Gravity wells curve your jumps into wormholes, and wormholes feed Plasma springs!',
       'Time your final orbital arc cleanly past the Hafnium laser onto the goal deck.'
     ],
     player: { position: { x: 105, y: 588 } },
@@ -1104,7 +1104,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Dive to shatter the sealed floor, drop into the wormhole, and wrap across space!',
+      'Dive to shatter the sealed floor, drop into the wormhole, and wrap across space!',
       'Exit at full dive velocity through the open corridor to bypass the central wall.'
     ],
     player: { position: { x: 85, y: 188 } },
@@ -1151,7 +1151,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
 
   74: anchor(74, {
     explanations: [
-      'Ketsu — Gravitational Cannon: warp through THREE paired Wormholes to conserve full velocity!',
+      'Gravitational Cannon: warp through THREE paired Wormholes to conserve full velocity!',
       'Chain Cryo speedways, vertical drops, and 500 px+ warp leaps into the Tungsten portal.'
     ]
   }),
@@ -1174,7 +1174,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Even space warps won’t shake the antimatter clone for long: keep flying!',
+      'Even space warps won’t shake the antimatter clone for long: keep flying!',
       'Thread three consecutive wormholes over icy slabs and crumbling ledges.'
     ],
     player: { position: { x: 105, y: 588 } },
@@ -1237,7 +1237,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     cosmicClone: { delayMs: 1700, startAfterMs: 700 },
     archetype: 'osmium_density',
     explanations: [
-      'Shō — Anti-gravity shafts pull you onto Cryo ceilings while the clone hunts your heels!',
+      'Anti-gravity shafts pull you onto Cryo ceilings while the clone hunts your heels!',
       'Drop smoothly out of both inverted zones before the crumbling bridges give way.'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -1277,7 +1277,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     cosmicClone: { delayMs: 1650, startAfterMs: 700 },
     archetype: 'iridium_phase_chase',
     explanations: [
-      'Ten — Alternate Cyan and Magenta stairs at full sprint, then grab Speed for the 465 px chasm!',
+      'Alternate Cyan and Magenta stairs at full sprint, then grab Speed for the 465 px chasm!',
       'Two rhythm lasers guard the fast descent: hesitation brings the clone straight to you.'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -1316,7 +1316,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     cosmicClone: { delayMs: 1500, startAfterMs: 650 },
     archetype: 'platinum_dilation_chase',
     explanations: [
-      'Ketsu — Outrun the clone across 260 ms crumbling bridges using slow-motion Time Dilation!',
+      'Outrun the clone across 260 ms crumbling bridges using slow-motion Time Dilation!',
       'Launch off the Plasma pad and chain two neon bumpers to shake your twin at the finish.'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -1368,7 +1368,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Gold’s golden vault requires a locking Echo perched high above the sealed corridor.',
+      'Gold’s golden vault requires a locking Echo perched high above the sealed corridor.',
       'Reach the balcony, rewind time [⚡], then charge through the gate and laser below!'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -1424,7 +1424,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Plunge into three Mercury basins to dolphin-leap into high wormholes.',
+      'Plunge into three Mercury basins to dolphin-leap into high wormholes.',
       'Time Dilation slows the 260 ms bridge between geysers, and BPM lasers guard the exits!'
     ],
     player: { position: { x: 95, y: 568 } },
@@ -1511,7 +1511,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Dive beneath the solid bulkhead into an underwater wormhole hidden inside the pool.',
+      'Dive beneath the solid bulkhead into an underwater wormhole hidden inside the pool.',
       'Your dive speed launches you vertically up to the upper chamber past the laser!'
     ],
     player: { position: { x: 75, y: 408 } },
@@ -1560,7 +1560,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     allowCloneFusion: false,
     archetype: 'lead_pauli_vault',
     explanations: [
-      'Ketsu — Breach both thick Lead shields with Tunnel orbs while your clone holds the vault open.',
+      'Breach both thick Lead shields with Tunnel orbs while your clone holds the vault open.',
       'Switch focus at the locking balcony, grab the second Tunnel charge behind the gate, and burst out!'
     ],
     player: { position: { x: 105, y: 588 } },
@@ -1632,7 +1632,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'bismuth_crystals',
     explanations: [
-      'Ki — Phase stairs lead to two 485 px wave chasms linked by an angled wormhole.',
+      'Phase stairs lead to two 485 px wave chasms linked by an angled wormhole.',
       'Grab each Condense orb cleanly on the neutral landings and crystallize mid-air!'
     ],
     player: { position: { x: 105, y: 608 } },
@@ -1682,7 +1682,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'polonium_half_life',
     explanations: [
-      'Shō — Both entangled twins race across mirrored 440 ms bridges under dilated time!',
+      'Both entangled twins race across mirrored 440 ms bridges under dilated time!',
       'Thread four alternating floor and ceiling rhythm lasers to bring Alpha and Beta home.'
     ],
     player: { position: { x: 105, y: 648 } },
@@ -1751,7 +1751,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — The three-act Period 6 boss: dilated decays, bumper lasers, and a 485 px wave chasm.',
+      'The three-act Period 6 boss: dilated decays, bumper lasers, and a 485 px wave chasm.',
       'Reach both mid-course checkpoints and sprint across Cryo into the Radon prelude!'
     ],
     player: { position: { x: 105, y: 628 } },
@@ -1828,7 +1828,7 @@ export const PERIOD_6_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Radon Noble Playground: zero hazards, Chrono-Loop + Time Dilation rollercoaster!',
+      'Radon Noble Playground: zero hazards, Chrono-Loop + Time Dilation rollercoaster!',
       'Trigger Time Dilation and bumpers to blitz across 8 undulating 350 ms decay bridges!'
     ]
   })

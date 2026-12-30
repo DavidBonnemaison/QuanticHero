@@ -18,7 +18,7 @@
     ]
   },
   "explanations": [
-    "Ten — Horizontal passages are armored, but floors <= 40px yield to a vertical Dive!",
+    "Horizontal passages are armored, but floors <= 40px yield to a vertical Dive!",
     "Jump above each icy hatch, press DOWN (↓) with a Tunnel charge, and drop into the core!"
   ],
   "player": {

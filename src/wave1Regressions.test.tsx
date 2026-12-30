@@ -107,7 +107,7 @@ describe('Wave 1 P0 regressions', () => {
     juice.attach(mockScene);
     expect(mockScene.add.graphics).toHaveBeenCalledTimes(1);
 
-    gameEvents.emit('hero:death', { x: 100, y: 200 });
+    gameEvents.emit('hero:death', { x: 100, y: 200, remaining: 3 });
     juice.update(16);
     expect(mockGraphics.clear).toHaveBeenCalled();
     juice.destroy();

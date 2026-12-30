@@ -126,7 +126,7 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     });
 
     // Quantum mode: draws procedural hero, hides classic sprite via alpha = 0 while preserving visible = true & body
-    renderer.render(1000, [hero], { skin: 'quantum', reducedEffects: false });
+    renderer.render(1000, [hero], { skin: 'nucleus', reducedEffects: false });
     expect(hero.alpha).toBe(0);
     expect(hero.visible).toBe(true);
     expect(hero.body?.width).toBe(64);
@@ -177,7 +177,7 @@ describe('HeroRenderer & computeHeroVisualState', () => {
     expect(reducedState.phasePulseProgress).toBe(0);
 
     renderer.render(1100, [hero], {
-      skin: 'quantum',
+      skin: 'nucleus',
       reducedEffects: false,
       hasPhasePlatforms: true,
       activePhase: 'magenta',

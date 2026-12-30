@@ -64,10 +64,10 @@ export class HorizonSightlines {
     const platforms = ctx.levelData.platforms ?? [];
     for (let i = 0; i < platforms.length; i++) {
       const p = platforms[i];
-      if (!p?.position) continue;
-      const dx = p.position.x - rightEdge;
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+      const dx = p.x - rightEdge;
       if (dx < LOOKAHEAD_MIN_PX || dx > LOOKAHEAD_MAX_PX) continue;
-      const sy = toScreenY(p.position.y);
+      const sy = toScreenY(p.y);
       const t = 1 - dx / LOOKAHEAD_MAX_PX;
       const alpha = 0.28 + t * 0.56;
       const tickW = (6 + t * 6) * dpr;
@@ -79,10 +79,10 @@ export class HorizonSightlines {
     const spikes = ctx.levelData.spikes ?? [];
     for (let i = 0; i < spikes.length; i++) {
       const s = spikes[i];
-      if (!s?.position) continue;
-      const dx = s.position.x - rightEdge;
+      if (!s || !Number.isFinite(s.x) || !Number.isFinite(s.y)) continue;
+      const dx = s.x - rightEdge;
       if (dx < LOOKAHEAD_MIN_PX || dx > LOOKAHEAD_MAX_PX) continue;
-      const sy = toScreenY(s.position.y);
+      const sy = toScreenY(s.y);
       const t = 1 - dx / LOOKAHEAD_MAX_PX;
       const alpha = 0.35 + t * 0.55;
       const size = (4 + t * 2.5) * dpr;

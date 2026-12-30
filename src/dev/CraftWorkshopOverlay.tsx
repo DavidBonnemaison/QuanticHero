@@ -98,10 +98,7 @@ export const CraftWorkshopOverlay: React.FC = () => {
     setViolations(lintLevelCraft(scene.levelData));
   }, [tick]);
 
-  const errorCount = useMemo(
-    () => violations.filter((v) => v.severity === 'error').length,
-    [violations]
-  );
+  const errorCount = violations.length;
 
   const arcPaths = useMemo(() => {
     void tick;
@@ -139,12 +136,9 @@ export const CraftWorkshopOverlay: React.FC = () => {
     const px = Math.round(hero.x + 120);
     const py = Math.round(hero.y);
     if (kind === 'platform') {
-      lvl.platforms = [
-        ...(lvl.platforms ?? []),
-        { position: { x: px, y: py + 24 }, width: 120, height: 24 }
-      ];
+      lvl.platforms = [...(lvl.platforms ?? []), { x: px, y: py + 24, width: 120, height: 24 }];
     } else if (kind === 'spike') {
-      lvl.spikes = [...(lvl.spikes ?? []), { position: { x: px, y: py + 4 } }];
+      lvl.spikes = [...(lvl.spikes ?? []), { x: px, y: py + 4, width: 32, height: 20 }];
     } else {
       lvl.checkpoints = [...(lvl.checkpoints ?? []), { x: px, y: py }];
     }
@@ -278,12 +272,9 @@ export const CraftWorkshopOverlay: React.FC = () => {
             <div className={styles.status}>{status || 'Ready — move hero & inspect arcs'}</div>
             {errorCount > 0 && (
               <ul className={styles.violationList}>
-                {violations
-                  .filter((v) => v.severity === 'error')
-                  .slice(0, 4)
-                  .map((v, idx) => (
-                    <li key={`${v.code}-${idx}`}>{v.message}</li>
-                  ))}
+                {violations.slice(0, 4).map((v, idx) => (
+                  <li key={`${v.rule}-${idx}`}>{v.message}</li>
+                ))}
               </ul>
             )}
           </>

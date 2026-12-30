@@ -11,7 +11,7 @@
   "allowCloneFusion": false,
   "archetype": "warp_assist",
   "explanations": [
-    "Ketsu — Lock the Ytterbium plate, then warp through an angled wormhole across the abyss.",
+    "Lock the Ytterbium plate, then warp through an angled wormhole across the abyss.",
     "Hold speed through the opened gate, clear the laser and chain two 600 ms decay bridges."
   ],
   "player": {

@@ -216,7 +216,7 @@ export async function generateDailyIsotope(dateKey?: string): Promise<LevelData>
       });
 
       const violations = lintLevelCraft(candidate);
-      const lintOk = violations.every((v) => v.severity !== 'error');
+      const lintOk = violations.length === 0;
       const shortcut = detectTrivialShortcut(candidate);
       if (lintOk && !firstLintCleanLevel) {
         firstLintCleanLevel = candidate;

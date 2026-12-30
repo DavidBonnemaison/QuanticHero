@@ -3,7 +3,6 @@ import { beatPulseTracker, isReducedMotionActive } from '../audio/BeatPulseTrack
 import { soundManager } from '../audio/SoundManager';
 import { getChronoLoopLevelById } from '../data/chronoLoopLevels';
 import { getCachedLevel, preloadLevel } from '../data/levels';
-import { getSchrodingerLevelById } from '../data/schrodingerLevels';
 import type { AmbientMotionLayer } from '../effects/AmbientMotionLayer';
 import type { BohrBackgroundRenderer } from '../effects/BohrBackgroundRenderer';
 import type { QuantumEffectsManager } from '../effects/QuantumEffectsManager';
@@ -357,13 +356,6 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       const chronoMatch = /\/game\/chrono\/([^/?#]+)/i.exec(window.location.pathname);
       if (chronoMatch) {
         const entry = getChronoLoopLevelById(chronoMatch[1]);
-        if (entry) {
-          store.setSharedLevel(entry.levelData);
-        }
-      }
-      const schrodingerMatch = /\/game\/schrodinger\/([^/?#]+)/i.exec(window.location.pathname);
-      if (schrodingerMatch) {
-        const entry = getSchrodingerLevelById(schrodingerMatch[1]);
         if (entry) {
           store.setSharedLevel(entry.levelData);
         }
@@ -763,9 +755,6 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   }
   public createHUD(): void {
     this.hudController.createHUD();
-  }
-  public drawHudBar(camW: number): void {
-    this.hudController.drawHudBar(camW);
   }
   public updateEdgePips(): void {
     this.hudController.updateEdgePips();

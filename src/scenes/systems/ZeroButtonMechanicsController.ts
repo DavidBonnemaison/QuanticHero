@@ -538,94 +538,107 @@ export class ZeroButtonMechanicsController {
               (1 - (progress - 0.28) / 0.72)
           : 0;
       const r = Math.max(8, bumper.radius);
-      const slateDark = hexToNumber(SLATE_DARK_HEX);
+      const brassMuted = 0xb89652;
+      const slateInk = 0x2f3a4d;
+      const alabasterCore = 0xf6f3ec;
+      const harmonicCyan = 0x52c4d6;
+      const harmonicGold = 0xd9a13b;
+      void ivory;
 
-      // Approach telegraph chevrons in impulse axis (< 115 px)
+      // Delicate brass approach telegraph chevrons in impulse axis (< 115 px)
       const heroDist = this.bumperMinHeroDist[i] ?? Number.POSITIVE_INFINITY;
       const approach = Math.max(0, Math.min(1, 1 - heroDist / BUMPER_TELEGRAPH_DIST_PX));
       if (approach > 0.05 || firing) {
-        const chevAlpha = Math.min(0.9, Math.max(approach * 0.72, firing ? 1 - progress : 0));
-        const chevPulse = reducedEffects ? 0 : Math.sin(elapsedMs * 0.012) * 2.2;
-        g.lineStyle(2, BUMPER_FACE, chevAlpha);
+        const chevAlpha = Math.min(
+          0.75,
+          Math.max(approach * 0.56, firing ? (1 - progress) * 0.85 : 0)
+        );
+        const chevPulse = reducedEffects ? 0 : Math.sin(elapsedMs * 0.01) * 1.8;
+        g.lineStyle(1.2, brassMuted, chevAlpha);
         for (let c = 0; c < 3; c++) {
-          const distAhead = r + 10 + c * 9 + chevPulse;
+          const distAhead = r + 9 + c * 8 + chevPulse;
           const cx = bumper.x + cos * distAhead;
           const cy = bumper.y + sin * distAhead;
-          const span = 5.5 - c * 0.8;
+          const span = 4.6 - c * 0.65;
           g.beginPath();
-          g.moveTo(cx - Math.cos(rad - 0.75) * span, cy - Math.sin(rad - 0.75) * span);
+          g.moveTo(cx - Math.cos(rad - 0.72) * span, cy - Math.sin(rad - 0.72) * span);
           g.lineTo(cx, cy);
-          g.lineTo(cx - Math.cos(rad + 0.75) * span, cy - Math.sin(rad + 0.75) * span);
+          g.lineTo(cx - Math.cos(rad + 0.72) * span, cy - Math.sin(rad + 0.72) * span);
           g.strokePath();
         }
       }
 
-      // Recessed Z2 slate mounting collar + 315° drop shadow
-      g.fillStyle(SHADOW_TINT, 0.24);
-      g.fillCircle(bumper.x + 2.5, bumper.y + 3.5, r + 3);
-      g.fillStyle(slateDark, 0.96);
-      g.fillCircle(bumper.x, bumper.y, r + 3);
-      g.lineStyle(1.5, 0x4b5970, 0.7);
-      g.strokeCircle(bumper.x, bumper.y, r + 3);
+      // Soft ambient mounting shadow + faint drafting reticle on alabaster wall
+      g.fillStyle(SHADOW_TINT, 0.12);
+      g.fillCircle(bumper.x + 1.5, bumper.y + 2.5, r + 1.5);
+      g.lineStyle(0.9, brassMuted, 0.28);
+      g.strokeCircle(bumper.x, bumper.y, r + 4);
 
-      // Directional impact wave ring on thrust
-      if (firing && !reducedEffects && typeof g.strokeEllipse === 'function') {
-        const ringAlpha = (1 - progress) * 0.65;
-        g.lineStyle(2, BUMPER_EDGE, ringAlpha);
-        g.strokeEllipse(
-          bumper.x + cos * (r * 0.8 + progress * 18),
-          bumper.y + sin * (r * 0.8 + progress * 18),
-          14 + progress * 24,
-          6 + progress * 10
-        );
+      // Harmonic cyan/brass ring pulse on thrust
+      if (firing && !reducedEffects) {
+        const ringAlpha = (1 - progress) * 0.68;
+        const pulseColor = progress < 0.45 ? harmonicCyan : harmonicGold;
+        g.lineStyle(1.5, pulseColor, ringAlpha);
+        g.strokeCircle(bumper.x, bumper.y, r + 2 + progress * 18);
+        if (typeof g.strokeEllipse === 'function') {
+          g.lineStyle(1.2, brassMuted, ringAlpha * 0.7);
+          g.strokeEllipse(
+            bumper.x + cos * (r * 0.7 + progress * 16),
+            bumper.y + sin * (r * 0.7 + progress * 16),
+            12 + progress * 20,
+            5 + progress * 8
+          );
+        }
       }
 
-      // Brushed-brass piston cap moving along angleDeg
+      // Translucent alabaster core disc with fine double-engraved brass bezel
       const px = bumper.x + cos * pistonOffset;
       const py = bumper.y + sin * pistonOffset;
-      g.fillStyle(SHADOW_TINT, 0.22);
-      g.fillCircle(px + 1.5, py + 2, r - 1);
-      g.fillStyle(BUMPER_FACE, 0.98);
-      g.fillCircle(px, py, r - 1);
-      g.lineStyle(2, BUMPER_SHADOW, 0.95);
-      g.strokeCircle(px, py, r - 1);
-      g.lineStyle(1.5, BUMPER_EDGE, 0.92);
+      g.fillStyle(alabasterCore, 0.86);
+      g.fillCircle(px, py, r);
+      g.lineStyle(1.4, brassMuted, firing ? 1 : 0.85);
+      g.strokeCircle(px, py, r);
+      g.lineStyle(0.9, brassMuted, isHighTier && downbeatImpulse > 0.05 ? 0.72 : 0.45);
       g.strokeCircle(px, py, Math.max(4, r - 4));
 
-      // Specular 315° brass rim highlight
+      // Subtle directional specular arc aligned with key light
       if (typeof g.arc === 'function') {
-        g.lineStyle(2, ivory, isHighTier && downbeatImpulse > 0.05 ? 0.82 : 0.48);
+        g.lineStyle(1.1, alabasterCore, 0.9);
         g.beginPath();
         g.arc(
           px,
           py,
-          Math.max(4, r - 3.5),
-          Math.PI * 0.92 + azimuthShiftRad,
-          Math.PI * 1.62 + azimuthShiftRad,
+          Math.max(4, r - 2),
+          Math.PI * 0.95 + azimuthShiftRad,
+          Math.PI * 1.58 + azimuthShiftRad,
           false
         );
         g.strokePath();
       }
 
-      // Ivory #F6F3EC directional impulse arrow engraved on piston face
-      const arrowLen = Math.max(8, r * 0.56);
+      // Delicate architectural slate vector needle + open chevron
+      const arrowLen = Math.max(8, r * 0.54);
       const tipX = px + cos * arrowLen;
       const tipY = py + sin * arrowLen;
-      const tailX = px - cos * (arrowLen * 0.52);
-      const tailY = py - sin * (arrowLen * 0.52);
-      const headSize = 6.5;
+      const tailX = px - cos * (arrowLen * 0.56);
+      const tailY = py - sin * (arrowLen * 0.56);
+      const headSize = 5.4;
 
-      g.lineStyle(2.6, ivory, 0.98);
+      g.lineStyle(1.8, slateInk, 0.9);
       g.beginPath();
       g.moveTo(tailX, tailY);
       g.lineTo(tipX, tipY);
       g.strokePath();
 
       g.beginPath();
-      g.moveTo(tipX - Math.cos(rad - 0.58) * headSize, tipY - Math.sin(rad - 0.58) * headSize);
+      g.moveTo(tipX - Math.cos(rad - 0.62) * headSize, tipY - Math.sin(rad - 0.62) * headSize);
       g.lineTo(tipX, tipY);
-      g.lineTo(tipX - Math.cos(rad + 0.58) * headSize, tipY - Math.sin(rad + 0.58) * headSize);
+      g.lineTo(tipX - Math.cos(rad + 0.62) * headSize, tipY - Math.sin(rad + 0.62) * headSize);
       g.strokePath();
+
+      // Tiny brass pivot dot anchoring the needle tail
+      g.fillStyle(brassMuted, 0.88);
+      g.fillCircle(tailX, tailY, 1.8);
     }
   }
 

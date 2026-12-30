@@ -120,7 +120,7 @@ describe('PR #6 — VRAM/DisplayList leak purge & skin pruning', () => {
     };
 
     for (let z = 1; z <= 35; z++) {
-      const bohr = new BohrBackgroundRenderer(mockScene as never, z, '#F3EFE6', 195, 422);
+      const bohr = new BohrBackgroundRenderer(mockScene as never, z, 195, 422);
       bohr.destroy();
     }
 

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundManager } from '../audio/SoundManager';
 import {
   getKishotenketsuBeat,
-  getKishotenketsuGlyph,
   getLocalizedElementName,
   getQuartetPosition
 } from '../data/elementNamesFr';
@@ -772,7 +771,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-pure-spectrum={pureSpectra[item.id] ? 'true' : undefined}
                     data-quartet-beat={quartetBeat}
                     data-quartet-pos={quartetPos}
-                    title={`${localizedName} · ${getKishotenketsuGlyph(quartetBeat)}`}
+                    title={localizedName}
                     data-filtered-out={!isMatch ? 'true' : undefined}
                     role="button"
                     tabIndex={item.disabled ? -1 : 0}

@@ -21,9 +21,9 @@ export const PauseModal: React.FC = () => {
   const reducedEffects = useGameStore((s) => s.reducedEffects);
   const setReducedEffects = useGameStore((s) => s.setReducedEffects);
   const tiltEnabled = useGameStore((s) => s.tiltEnabled ?? true);
-  const toggleTilt = useGameStore((s) => s.toggleTilt);
+  const toggleTilt = useGameStore((s) => s.toggleTiltEnabled);
   const ghostMode = useGameStore((s) => s.ghostMode ?? (s.ghostEnabled ? 'swarm' : 'off'));
-  const cycleGhostMode = useGameStore((s) => s.cycleGhostMode);
+  const cycleGhostMode = useGameStore((s) => s.toggleGhost);
   const heroSkin = useGameStore((s) => s.heroSkin ?? 'nucleus');
   const setHeroSkin = useGameStore((s) => s.setHeroSkin);
   const touchScheme = useGameStore((s) => s.touchControlScheme ?? 'one-thumb');
@@ -57,7 +57,7 @@ export const PauseModal: React.FC = () => {
   const handleToggleTilt = async () => {
     hapticFeedback.triggerUiTap();
     if (!effectiveTiltOn && !deviceTiltController.isPermissionGranted()) {
-      const granted = await deviceTiltController.requestPermission();
+      const granted = await deviceTiltController.requestPermissionIfNeeded();
       if (!granted) return;
       if (!tiltEnabled) toggleTilt();
     } else {

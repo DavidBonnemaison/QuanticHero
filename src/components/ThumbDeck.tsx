@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { TouchInputState } from '../input/MobileTouchController';
 import { QUANTUM_ACTION_GLYPHS } from '../mechanics/contextualQuantumAction';
 import { useGameStore } from '../store';
-import { useHudStore } from '../store/hudBridge';
+import { type LevelDiagramKind, useHudStore } from '../store/hudBridge';
 import { hapticFeedback } from '../tools/HapticFeedback';
 import { useReducedMotion } from '../tools/useReducedMotion';
 import styles from './ThumbDeck.module.css';
@@ -26,10 +26,186 @@ function getActiveGameScene(): GameSceneBridge | null {
 const FULL_RESTART_HOLD_MS = 400;
 const RING_CIRCUMFERENCE = 2 * Math.PI * 24;
 
+function ThumbDeckDiagram({ kind }: { kind: LevelDiagramKind }): React.ReactElement {
+  return (
+    <svg
+      className={styles.levelDiagramSvg}
+      viewBox="0 0 180 56"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <line x1="12" y1="46" x2="168" y2="46" stroke="rgba(47, 58, 77, 0.14)" strokeWidth="1" />
+      {kind === 'bumper' && (
+        <>
+          <line
+            x1="20"
+            y1="42"
+            x2="68"
+            y2="34"
+            stroke="rgba(47, 58, 77, 0.28)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <circle
+            cx="78"
+            cy="32"
+            r="11"
+            fill="rgba(246, 243, 236, 0.8)"
+            stroke="rgba(184, 150, 82, 0.85)"
+            strokeWidth="1.4"
+          />
+          <circle
+            cx="78"
+            cy="32"
+            r="7.5"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.45)"
+            strokeWidth="0.9"
+          />
+          <path
+            d="M74 36 L83 27 M78 27 L83 27 L83 32"
+            fill="none"
+            stroke="rgba(47, 58, 77, 0.72)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M89 24 Q122 6 154 22"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.55)"
+            strokeWidth="1.5"
+            strokeDasharray="3 3"
+          />
+          <rect x="136" y="24" width="30" height="5" rx="1" fill="rgba(47, 58, 77, 0.24)" />
+        </>
+      )}
+      {kind === 'phase' && (
+        <>
+          <rect x="18" y="34" width="48" height="6" rx="1" fill="rgba(36, 142, 163, 0.45)" />
+          <rect
+            x="114"
+            y="34"
+            width="48"
+            height="6"
+            rx="1"
+            fill="none"
+            stroke="rgba(126, 78, 136, 0.55)"
+            strokeWidth="1.2"
+            strokeDasharray="3 2"
+          />
+          <path
+            d="M44 30 Q90 8 136 30"
+            fill="none"
+            stroke="rgba(47, 58, 77, 0.4)"
+            strokeWidth="1.4"
+            strokeDasharray="3 3"
+          />
+          <circle cx="90" cy="18" r="4.5" fill="rgba(217, 161, 59, 0.7)" />
+        </>
+      )}
+      {kind === 'tunnel' && (
+        <>
+          <rect
+            x="80"
+            y="10"
+            width="16"
+            height="36"
+            rx="1"
+            fill="rgba(47, 58, 77, 0.16)"
+            stroke="rgba(47, 58, 77, 0.35)"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M20 28 Q50 18 80 28 L96 28 Q126 38 156 28"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.6)"
+            strokeWidth="1.5"
+            strokeDasharray="3 2.5"
+          />
+          <circle cx="52" cy="24" r="3.5" fill="rgba(47, 58, 77, 0.55)" />
+          <circle
+            cx="152"
+            cy="28"
+            r="4.5"
+            fill="none"
+            stroke="rgba(217, 161, 59, 0.8)"
+            strokeWidth="1.4"
+          />
+        </>
+      )}
+      {kind === 'entanglement' && (
+        <>
+          <path
+            d="M22 28 C52 8, 78 48, 108 28 C132 12, 150 38, 160 28"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.5)"
+            strokeWidth="1.3"
+          />
+          <path
+            d="M22 28 C52 48, 78 8, 108 28 C132 44, 150 18, 160 28"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.55)"
+            strokeWidth="1.3"
+            strokeDasharray="3 2"
+          />
+          <circle cx="90" cy="28" r="4" fill="rgba(47, 58, 77, 0.45)" />
+        </>
+      )}
+      {kind === 'resonance' && (
+        <>
+          <circle
+            cx="90"
+            cy="26"
+            r="18"
+            fill="none"
+            stroke="rgba(47, 58, 77, 0.16)"
+            strokeWidth="1"
+          />
+          <circle
+            cx="90"
+            cy="26"
+            r="11"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.65)"
+            strokeWidth="1.3"
+          />
+          <circle cx="90" cy="26" r="3.5" fill="rgba(47, 58, 77, 0.55)" />
+          <circle cx="108" cy="26" r="2.5" fill="rgba(36, 142, 163, 0.8)" />
+        </>
+      )}
+      {kind === 'momentum' && (
+        <>
+          <rect x="18" y="38" width="42" height="5" rx="1" fill="rgba(47, 58, 77, 0.28)" />
+          <rect x="74" y="29" width="42" height="5" rx="1" fill="rgba(47, 58, 77, 0.24)" />
+          <rect x="130" y="20" width="34" height="5" rx="1" fill="rgba(47, 58, 77, 0.24)" />
+          <path
+            d="M36 34 Q60 12 88 26 T146 16"
+            fill="none"
+            stroke="rgba(184, 150, 82, 0.62)"
+            strokeWidth="1.4"
+            strokeDasharray="3 2.5"
+          />
+          <circle cx="36" cy="33" r="3.5" fill="rgba(47, 58, 77, 0.58)" />
+          <circle
+            cx="147"
+            cy="14"
+            r="4"
+            fill="none"
+            stroke="rgba(36, 142, 163, 0.75)"
+            strokeWidth="1.4"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /**
  * « Le Pupitre d'Atelier » — portrait tactile drafting desk occupying bottom ~28dvh.
  * Eliminates thumb occlusion on the horizontal leaping playfield while providing:
- * - Default 1-thumb floating ribbon pad (with live SVG anchor & Z=1 thumbprint onboarding)
+ * - Default 1-thumb floating ribbon pad (with live SVG anchor, Z=1 thumbprint onboarding,
+ *   and subtle engraved mechanic schematic + level hint that fades while touching)
  * - Optional 2-thumb discrete tactile keys (◀/▶ + ▲/▼ >= 58×58 px)
  * - Double-gesture [↻] (tap = checkpoint respawn, 400 ms hold = full restart with brass ring)
  * - Top-bevel Diapason checkpoint split delta & hairline coherence gauge
@@ -40,6 +216,8 @@ export const ThumbDeck: React.FC = () => {
   const isPaused = useHudStore((s) => s.isPaused);
   const victory = useHudStore((s) => s.victory);
   const levelZ = useHudStore((s) => s.levelZ);
+  const levelHintText = useHudStore((s) => s.levelHintText);
+  const levelDiagramKind = useHudStore((s) => s.levelDiagramKind);
   const coherencePct = useHudStore((s) => s.coherencePct);
   const coherenceTier = useHudStore((s) => s.coherenceTier);
   const contextualAction = useHudStore((s) => s.contextualAction);
@@ -65,6 +243,7 @@ export const ThumbDeck: React.FC = () => {
   const holdTimerRef = useRef<number | null>(null);
   const holdTriggeredRef = useRef(false);
   const [holdingRestart, setHoldingRestart] = useState(false);
+  const [isTouchingPad, setIsTouchingPad] = useState(false);
   const [activeKeys, setActiveKeys] = useState<{
     left: boolean;
     right: boolean;
@@ -133,6 +312,7 @@ export const ThumbDeck: React.FC = () => {
       return;
     }
     activePadPointerId.current = e.pointerId;
+    setIsTouchingPad(true);
     e.currentTarget.setPointerCapture?.(e.pointerId);
     const pt = getLocalCoords(e);
     padOriginRef.current = pt;
@@ -153,6 +333,7 @@ export const ThumbDeck: React.FC = () => {
   const handlePadUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (activePadPointerId.current !== e.pointerId) return;
     activePadPointerId.current = null;
+    setIsTouchingPad(false);
     setTetherVisual(false);
     getActiveGameScene()?.handleDeckPointerUp?.(e.pointerId);
   };
@@ -387,7 +568,10 @@ export const ThumbDeck: React.FC = () => {
                 onPointerCancel={handlePadUp}
                 data-testid="thumb-deck-pad"
               >
-                <div className={styles.engravedCrosshair} aria-hidden="true" />
+                <div
+                  className={`${styles.engravedCrosshair} ${!showOnboarding && levelHintText ? styles.engravedCrosshairHidden : ''}`}
+                  aria-hidden="true"
+                />
                 <svg className={styles.tetherSvg} aria-hidden="true">
                   <line
                     ref={tetherLineRef}
@@ -446,6 +630,18 @@ export const ThumbDeck: React.FC = () => {
                     <span className={styles.hintCaption}>
                       {isFr ? 'GLISSER →  PUIS FLICK ↑' : 'SLIDE →  THEN FLICK ↑'}
                     </span>
+                  </div>
+                )}
+                {!showOnboarding && levelHintText && (
+                  <div
+                    className={`${styles.levelHintPanel} ${isTouchingPad ? styles.levelHintDimmed : ''}`}
+                    data-testid="thumb-deck-hint"
+                    data-dimmed={isTouchingPad ? 'true' : 'false'}
+                    data-diagram={levelDiagramKind ?? 'momentum'}
+                    aria-hidden="true"
+                  >
+                    <ThumbDeckDiagram kind={levelDiagramKind ?? 'momentum'} />
+                    <p className={styles.levelHintCaption}>{levelHintText}</p>
                   </div>
                 )}
               </div>

@@ -38,16 +38,24 @@ export default defineConfig({
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        globIgnores: ['**/level[0-9]*.js', '**/*.woff'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        globIgnores: [
+          '**/level[0-9]*.js',
+          '**/*.woff',
+          '**/phaser-*.js',
+          '**/PreloadScene-*.js',
+          '**/spectroscopy-*.js',
+          '**/ReplayCardGenerator-*.js',
+          '**/assets/images/**'
+        ],
         runtimeCaching: [
           {
-            urlPattern: /\/assets\/level\d+.*\.js$/i,
+            urlPattern: /\/assets\/.*\.js$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'levels-cache',
+              cacheName: 'js-chunks-cache',
               expiration: {
-                maxEntries: 150,
+                maxEntries: 200,
                 maxAgeSeconds: 60 * 60 * 24 * 60
               },
               cacheableResponse: {

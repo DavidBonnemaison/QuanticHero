@@ -105,8 +105,8 @@ describe('PR #7 — Pupitre, Camera Leap-Zoom, HorizonSightlines & Diapason spli
       isLevelCompleted: false,
       levelData: {
         roomCameraMode: 'follow',
-        platforms: [{ position: { x: 640, y: 400 } }],
-        spikes: [{ position: { x: 700, y: 420 } }],
+        platforms: [{ x: 640, y: 400, width: 100, height: 20 }],
+        spikes: [{ x: 700, y: 420, width: 32, height: 20 }],
         rhythmLasers: [],
         door: { x: 900, y: 360 }
       }

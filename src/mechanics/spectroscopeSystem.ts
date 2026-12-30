@@ -51,7 +51,7 @@ export class SpectroscopeSystem {
     this.lines = chosen.map((l, idx) => ({
       position: Number.isFinite(l.position) ? l.position : (idx + 0.5) / Math.max(1, chosen.length),
       color: l.color,
-      wavelengthNm: l.wavelengthNm,
+      wavelengthNm: l.nm,
       lit: false
     }));
     this.litCount = 0;

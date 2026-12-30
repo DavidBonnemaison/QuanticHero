@@ -1,12 +1,13 @@
 import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
+import { getNarrativeForLevel } from '../../data/cosmicNarrative';
 import { getLocalizedElementName } from '../../data/elementNamesFr';
 import { getLevelMetadata } from '../../data/levels';
 import { getCalibratedSpectralLines, getElementSpectroscopy } from '../../data/spectroscopy';
 import { resolveQuantumActions } from '../../mechanics/contextualQuantumAction';
 import { push } from '../../shims/navigation';
 import { useGameStore } from '../../store';
-import { useHudStore } from '../../store/hudBridge';
+import { type LevelDiagramKind, useHudStore } from '../../store/hudBridge';
 import { hapticFeedback } from '../../tools/HapticFeedback';
 import { formatDuelSeconds } from '../../tools/levelCodec';
 import type { IsotopeMedal } from '../../types';
@@ -245,6 +246,15 @@ export class HudController {
           const store = useGameStore.getState();
           store.setSharedLevel(null);
           store.updateCurrentLevel(nextLevelNumber);
+          if (
+            typeof ctx.advanceToNextLevel === 'function' &&
+            (ctx.isLevelCompleted || ctx.canAdvanceLevel)
+          ) {
+            ctx.nextLevelNumberPending = nextLevelNumber;
+            ctx.isTransitioningLevel = false;
+            ctx.advanceToNextLevel();
+            return;
+          }
           ctx.isLevelCompleted = false;
           ctx.isTransitioningLevel = false;
           ctx.scene?.restart?.();
@@ -449,11 +459,39 @@ export class HudController {
           lit: false
         }));
 
+    const locale = useGameStore.getState().locale ?? 'en';
+    const rawHint =
+      locale === 'fr' && z >= 1 && z <= 118
+        ? (getNarrativeForLevel(z, 'fr')[0] ?? '')
+        : (ctx.levelData?.explanations?.[0] ??
+          (z >= 1 && z <= 118 ? (getNarrativeForLevel(z, locale)[0] ?? '') : ''));
+    const levelHintText = rawHint.replace(/^(Ki|Shō|Sho|Ten|Ketsu)\s*[—–-]\s*/i, '').trim() || null;
+
+    let levelDiagramKind: LevelDiagramKind = 'momentum';
+    const ld = ctx.levelData;
+    if ((ld?.directionalBumpers?.length ?? 0) > 0) {
+      levelDiagramKind = 'bumper';
+    } else if (ld?.entanglement) {
+      levelDiagramKind = 'entanglement';
+    } else if (ld?.platforms?.some((p) => Boolean(p.phase))) {
+      levelDiagramKind = 'phase';
+    } else if (ld?.particles?.some((p) => p.type === 'tunnel')) {
+      levelDiagramKind = 'tunnel';
+    } else if (
+      (ld?.wormholes?.length ?? 0) > 0 ||
+      (ld?.gravityWells?.length ?? 0) > 0 ||
+      Boolean(ld?.timeLoop)
+    ) {
+      levelDiagramKind = 'resonance';
+    }
+
     useHudStore.getState().updateSnapshot({
       active: true,
       hideTopBar: Boolean(ctx.acceleratorMode),
       levelIdentifier: formatLevelIdentifier(ctx),
       levelZ: z,
+      levelHintText,
+      levelDiagramKind,
       symbol: ctx.levelData?.symbol || '?',
       timerText,
       timerDilated: Boolean(ctx.isTimeDilationActive),
@@ -791,7 +829,7 @@ export class HudController {
         duelVictory: activeDuel ? elapsedMs < activeDuel.challengerTimeMs : undefined,
         levelData: ctx.levelData ?? null,
         ghostTrajectory: storeState.lastRun?.ghostTrajectory,
-        rivalTrajectory: activeDuel?.challengerGhost
+        rivalTrajectory: activeDuel?.ghostTrajectory
       }
     });
   }

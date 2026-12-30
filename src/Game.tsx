@@ -11,7 +11,6 @@ import VictoryOverlay from './components/VictoryOverlay';
 import { computeViewportSize, getInitialViewportSize } from './config';
 import { getChronoLoopLevelById } from './data/chronoLoopLevels';
 import { loadLevel, preloadLevel } from './data/levels';
-import { getSchrodingerLevelById } from './data/schrodingerLevels';
 import BootScene from './scenes/BootScene';
 import GameScene from './scenes/GameScene';
 import PreloadScene from './scenes/PreloadScene';
@@ -35,9 +34,8 @@ export interface GameContainerProps {
 export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false }) => {
   const gameRef = useRef<Phaser.Game | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const { chronoId, schrodingerId } = useParams<{
+  const { chronoId } = useParams<{
     chronoId?: string;
-    schrodingerId?: string;
   }>();
   const pendingDuelShare = useGameStore((state) => state.pendingDuelShare);
   const setPendingDuelShare = useGameStore((state) => state.setPendingDuelShare);
@@ -48,13 +46,6 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
 
     if (chronoId) {
       const entry = getChronoLoopLevelById(chronoId);
-      if (entry) {
-        const store = useGameStore.getState();
-        store.setActiveDuel(null);
-        store.setSharedLevel(entry.levelData);
-      }
-    } else if (schrodingerId) {
-      const entry = getSchrodingerLevelById(schrodingerId);
       if (entry) {
         const store = useGameStore.getState();
         store.setActiveDuel(null);
@@ -144,20 +135,20 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
         hashParams?.get('seed') ||
         hashParams?.get('levelSeed');
 
-      if (!activeDuel && !isDaily && !chronoId && !schrodingerId && seedParam) {
+      if (!activeDuel && !isDaily && !chronoId && seedParam) {
         const seedVal = Number.parseInt(seedParam, 10);
         if (!Number.isNaN(seedVal)) {
           const atomParam = searchParams?.get('atom') || hashParams?.get('atom');
           const atomVal = atomParam ? Number.parseInt(atomParam, 10) : store.currentLevel || 1;
-          const { assembleCampaignLevel, assemblePacedLevel } = await import(
-            './generator/chunkAssembler'
+          const { generatePortraitAcceleratorRoom } = await import(
+            './roguelite/portraitRoomGenerator'
           );
           if (cancelled) return;
-          const paced =
-            atomVal <= 10
-              ? assembleCampaignLevel(atomVal, seedVal)
-              : assemblePacedLevel({ atom: atomVal, seed: seedVal });
-          store.setSharedLevel(paced.levelData);
+          const roomLevel = generatePortraitAcceleratorRoom(seedVal, 0, Math.max(1, atomVal), {
+            classicOnly: true,
+            isFusionSurge: false
+          });
+          store.setSharedLevel(roomLevel);
         }
       } else if (activeDuel) {
         if (activeDuel.kind === 'campaign') {
@@ -246,7 +237,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
       window.removeEventListener('orientationchange', handleViewportResize);
       useGameStore.getState().setPendingDuelShare(null);
       useHudStore.getState().reset();
-      if (chronoId || schrodingerId || isDaily) {
+      if (chronoId || isDaily) {
         useGameStore.getState().setSharedLevel(null);
       }
       if (gameRef.current) {
@@ -259,7 +250,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
         window.game = null;
       }
     };
-  }, [chronoId, schrodingerId, isDaily]);
+  }, [chronoId, isDaily]);
 
   const isCraftMode = useMemo(() => {
     if (typeof window === 'undefined') return false;

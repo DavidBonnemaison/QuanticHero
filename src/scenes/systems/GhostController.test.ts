@@ -269,7 +269,7 @@ describe('GhostController', () => {
       { timeMs: 500, x: 240, y: 360, flipX: false, animState: 'right' }
     ]);
 
-    useGameStore.setState({ ghostMode: 'optimal', heroSkin: 'quantum' });
+    useGameStore.setState({ ghostMode: 'optimal', heroSkin: 'nucleus' });
     const controller = new GhostController(ctx);
     controller.applyGhostMode();
     expect(ctx.ghostHero).not.toBeNull();

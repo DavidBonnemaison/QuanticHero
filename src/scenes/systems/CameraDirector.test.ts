@@ -254,7 +254,7 @@ describe('CameraDirector', () => {
     expect(pipCam.setZoom).toHaveBeenCalledWith(0.42);
     expect(pipCam.ignore).toHaveBeenCalledWith(hudContainer);
     expect(pipCam.centerOn).toHaveBeenCalledWith(2361, 291);
-    expect(ctx.betaPipFrame ?? null).toBeNull();
+    expect(ctx.betaPipFrameGraphics).toBeDefined();
     expect(ctx.betaPipFrameGraphics).not.toBeNull();
     expect(ctx.betaPipLabel).not.toBeNull();
 
@@ -264,7 +264,7 @@ describe('CameraDirector', () => {
     director.handleResize({ width: 1600, height: 900 });
 
     expect(ctx.betaPipCamera).toBeNull();
-    expect(ctx.betaPipFrame ?? null).toBeNull();
+    expect(ctx.betaPipFrameGraphics).toBeDefined();
     expect(ctx.betaPipFrameGraphics ?? null).toBeNull();
     expect(ctx.betaPipLabel).toBeNull();
     expect(camMgr.remove).toHaveBeenCalledWith(pipCam);

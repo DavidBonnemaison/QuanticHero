@@ -54,7 +54,7 @@ describe('PR #14 — Capstone (Résonances Accélérateur, Chrono Anomalies, #le
     const anomalyRoom = generatePortraitAcceleratorRoom(42, 4, 5, {
       includeChronoAnomalies: true
     });
-    expect(anomalyRoom.timeLoop).toEqual({ durationMs: 6500, maxClones: 1 });
+    expect(anomalyRoom.timeLoop).toEqual({ cycleMs: 6500, maxEchoes: 1 });
 
     const classicRoom = generatePortraitAcceleratorRoom(42, 4, 5, {
       classicOnly: true,
@@ -70,7 +70,7 @@ describe('PR #14 — Capstone (Résonances Accélérateur, Chrono Anomalies, #le
 
   it('round-trips custom Atelier levels through #level= URL codec', () => {
     const level: LevelData = {
-      id: 999,
+      id: '999',
       symbol: 'At',
       atom: 'Atelier',
       width: 960,

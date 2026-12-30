@@ -210,10 +210,10 @@ export interface WorldRenderContext {
 }
 
 export interface HudStateBridge {
-  isPaused: boolean;
+  isPaused?: boolean;
   isLevelCompleted: boolean;
   dilatedElapsedMs: number;
-  showRetroToast: (text: string) => void;
+  showRetroToast(message: string): void;
 }
 
 export interface AudioBridge {
@@ -241,6 +241,7 @@ export interface GameSceneContext
   readonly events: Phaser.Events.EventEmitter;
   readonly scale: Phaser.Scale.ScaleManager;
   readonly game: Phaser.Game;
+  readonly sys?: Phaser.Scenes.Systems;
 
   // Core level state
   levelData: LevelData;
@@ -449,7 +450,6 @@ export interface GameSceneContext
   setPaused?(paused: boolean): void;
   togglePause?(): void;
   createHUD(): void;
-  drawHudBar(camW: number): void;
   updateEdgePips(): void;
   syncHudTransform(): void;
   showLevelTitle(): void;
@@ -481,6 +481,7 @@ export interface GameSceneContext
   triggerActiveObservation?(targetWorldPoint?: { x: number; y: number }): number;
   getContextualQuantumAction?(): ContextualQuantumAction;
   triggerQuantumAction?(actionOverride?: ContextualQuantumAction): ContextualQuantumAction;
+  triggerSecondaryQuantumAction?(): void;
   quickRespawn(deathPosition?: { x: number; y: number }, options?: { fullRestart?: boolean }): void;
   killHero(hero: Hero): void;
   completeLevel(): void;

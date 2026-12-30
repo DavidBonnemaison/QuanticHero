@@ -123,26 +123,9 @@
   color: #1f2733;
 }
 
-.blueprintDrawer {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px dashed rgba(31, 39, 51, 0.24);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #2c3545;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.blueprintDrawer p {
-  margin: 0;
-}
-
 .actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 

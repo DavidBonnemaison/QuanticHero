@@ -14,7 +14,9 @@ export function resolveFrescoMotif(levelData: LevelData): FrescoMotif {
   if ((levelData.wormholes?.length ?? 0) > 0) return 'wormhole';
   if (levelData.platforms?.some((p) => Boolean(p.phase))) return 'phase';
   if (levelData.particles?.some((p) => p.type === 'tunnel')) return 'tunnel';
-  if (levelData.particles?.some((p) => p.type === 'gravity')) return 'gravity';
+  if ((levelData.gravityWells?.length ?? 0) > 0 || (levelData.localGravityZones?.length ?? 0) > 0) {
+    return 'gravity';
+  }
   return 'jump';
 }
 

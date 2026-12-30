@@ -69,11 +69,21 @@ export interface HudCallbacks {
   onToggleTilt?: () => void;
 }
 
+export type LevelDiagramKind =
+  | 'momentum'
+  | 'tunnel'
+  | 'phase'
+  | 'entanglement'
+  | 'bumper'
+  | 'resonance';
+
 export interface HudBridgeState {
   active: boolean;
   hideTopBar: boolean;
   levelIdentifier: string;
   levelZ: number | null;
+  levelHintText: string | null;
+  levelDiagramKind: LevelDiagramKind | null;
   symbol: string;
   timerText: string;
   timerDilated: boolean;
@@ -121,6 +131,8 @@ const INITIAL_STATE = {
   hideTopBar: false,
   levelIdentifier: '',
   levelZ: null as number | null,
+  levelHintText: null as string | null,
+  levelDiagramKind: null as LevelDiagramKind | null,
   symbol: '',
   timerText: '00.00s',
   timerDilated: false,

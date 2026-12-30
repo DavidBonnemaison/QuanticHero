@@ -81,7 +81,7 @@ describe('PR #9 — Hitbox unity & modern DailyIsotopeService', () => {
     const level = await generateDailyIsotope('2026-04-15');
     expect(level.id).toBe('daily:2026-04-15');
     expect(level.platforms.length).toBeGreaterThan(0);
-    const errors = lintLevelCraft(level).filter((v) => v.severity === 'error');
+    const errors = lintLevelCraft(level);
     expect(errors).toEqual([]);
   });
 });
