@@ -75,7 +75,6 @@ export class BeatPulseTracker {
   private lastBeatAtMs = 0;
 
   private lastSyncedBeatCss = -1;
-  private lastSyncedBreathCss = -1;
   private lastSyncedBpmCss = -1;
   private unsubBeat: (() => void) | null = null;
   private unsubCoherence: (() => void) | null = null;
@@ -177,16 +176,11 @@ export class BeatPulseTracker {
     if (typeof document === 'undefined' || !document.documentElement?.style) return;
     const style = document.documentElement.style;
     const targetBeat = reduced ? 0 : Number(this.beatEnvelope.toFixed(3));
-    const targetBreath = reduced ? 0.5 : Number(this.ambientBreath.toFixed(3));
     const targetBpm = Math.round(this.bpm);
 
     if (Math.abs(targetBeat - this.lastSyncedBeatCss) >= 0.005) {
       style.setProperty('--qh-beat-pulse', String(targetBeat));
       this.lastSyncedBeatCss = targetBeat;
-    }
-    if (Math.abs(targetBreath - this.lastSyncedBreathCss) >= 0.005) {
-      style.setProperty('--qh-ambient-breath', String(targetBreath));
-      this.lastSyncedBreathCss = targetBreath;
     }
     if (targetBpm !== this.lastSyncedBpmCss) {
       style.setProperty('--qh-beat-bpm', String(targetBpm));

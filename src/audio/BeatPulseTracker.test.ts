@@ -63,11 +63,11 @@ describe('BeatPulseTracker', () => {
     });
     expect(tracker.getBeatEnvelope()).toBe(0);
 
-    // Peak at T / 4 = 1.05s = 1050 ms -> ambientBreath = 1.0
+    // Peak at T / 4 = 1.05s = 1050 ms -> ambientBreath = 1.0 (no unused 60 Hz :root write)
     tracker.update(1050, 16, { isMuted: true, isBgmPlaying: false, reducedEffects: false });
     expect(tracker.getAmbientBreath()).toBeCloseTo(1.0, 3);
-    expect(setPropSpy).toHaveBeenCalledWith('--qh-ambient-breath', '1');
     expect(setPropSpy).toHaveBeenCalledWith('--qh-beat-pulse', '0');
+    expect(setPropSpy).not.toHaveBeenCalledWith('--qh-ambient-breath', expect.anything());
 
     tracker.destroy();
   });

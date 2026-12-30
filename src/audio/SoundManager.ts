@@ -2,6 +2,22 @@ import { type ChemicalFamily, getChemicalFamily } from '../data/spectroscopy';
 import { useGameStore } from '../store';
 import { gameEvents } from '../tools/gameEvents';
 import type { CoherenceTier, ParticleType } from '../types';
+import {
+  AudioLifecycle,
+  isContextResumableState,
+  resumeAudioContextIfNeeded
+} from './AudioLifecycle';
+import { BgmSequencer } from './BgmSequencer';
+import {
+  FAMILY_ROOM_REVERB_SPECS,
+  type FamilyRoomReverbSpec,
+  ReverbBus,
+  getFamilyRoomReverbSpec
+} from './ReverbBus';
+import { WallSlideVoice, autoDisconnectOnEnded } from './SfxSynth';
+
+export { FAMILY_ROOM_REVERB_SPECS, getFamilyRoomReverbSpec };
+export type { FamilyRoomReverbSpec };
 
 export interface FamilyMusicalProfile {
   family: ChemicalFamily;
@@ -177,27 +193,6 @@ const SUBMERGED_LPF_HZ = 680;
 const OPEN_LPF_HZ = 20000;
 const TENSION_MAX_GAIN = 0.06;
 
-export interface FamilyRoomReverbSpec {
-  decaySec: number;
-  lpfHz: number;
-  wetSend: number;
-  bgmSend: number;
-}
-
-export const FAMILY_ROOM_REVERB_SPECS: Record<ChemicalFamily, FamilyRoomReverbSpec> = {
-  noble_gas: { decaySec: 0.62, lpfHz: 3400, wetSend: 0.22, bgmSend: 0.11 },
-  alkali_alkaline_earth: { decaySec: 0.36, lpfHz: 2200, wetSend: 0.15, bgmSend: 0.07 },
-  transition_metal: { decaySec: 0.48, lpfHz: 3100, wetSend: 0.18, bgmSend: 0.09 },
-  nonmetal_halogen: { decaySec: 0.3, lpfHz: 3800, wetSend: 0.14, bgmSend: 0.06 },
-  lanthanide_actinide: { decaySec: 0.72, lpfHz: 1900, wetSend: 0.24, bgmSend: 0.12 },
-  metalloid: { decaySec: 0.28, lpfHz: 2900, wetSend: 0.13, bgmSend: 0.06 },
-  post_transition: { decaySec: 0.44, lpfHz: 2400, wetSend: 0.17, bgmSend: 0.08 }
-};
-
-export function getFamilyRoomReverbSpec(family: ChemicalFamily): FamilyRoomReverbSpec {
-  return FAMILY_ROOM_REVERB_SPECS[family];
-}
-
 function semitonesToHz(baseHz: number, semitones: number): number {
   return baseHz * 2 ** (semitones / 12);
 }
@@ -206,10 +201,10 @@ export class SoundManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private masterCompressor: DynamicsCompressorNode | null = null;
-  private reverbNode: ConvolverNode | null = null;
-  private reverbSendGain: GainNode | null = null;
-  private bgmReverbSendGain: GainNode | null = null;
-  private familyReverbCache = new Map<ChemicalFamily, AudioBuffer>();
+  private readonly audioLifecycle = new AudioLifecycle();
+  private readonly reverbBus = new ReverbBus();
+  private readonly bgmSequencer = new BgmSequencer();
+  private readonly wallSlideVoice = new WallSlideVoice();
   private bgmGain: GainNode | null = null;
   private bgmDuckGain: GainNode | null = null;
   private bgmPauseFilter: BiquadFilterNode | null = null;
@@ -226,20 +221,10 @@ export class SoundManager {
   private isMuted = false;
   private isPaused = false;
   private isSubmerged = false;
-  private isBgmPlaying = false;
   private isMenuAmbientPlaying = false;
-  private bgmTimer: ReturnType<typeof setInterval> | null = null;
-  private currentStep = 0;
-  private nextNoteTime = 0;
   private clonesCount = 1;
   private isInitialized = false;
   private pendingModulation = false;
-
-  private wallSlideNoise: AudioBufferSourceNode | null = null;
-  private wallSlideFilter: BiquadFilterNode | null = null;
-  private wallSlideGain: GainNode | null = null;
-  private wallSlidePanner: StereoPannerNode | null = null;
-  private wallSlideActive = false;
 
   private tensionOsc: OscillatorNode | null = null;
   private tensionFilter: BiquadFilterNode | null = null;
@@ -263,7 +248,23 @@ export class SoundManager {
   private unsubStore: (() => void) | null = null;
   private unsubEvents: Array<() => void> = [];
   private audioStateListeners = new Set<(active: boolean) => void>();
-  private cleanupLifecycleListeners: (() => void) | null = null;
+
+  private get reverbNode(): ConvolverNode | null {
+    return this.reverbBus.getReverbNode();
+  }
+  private get reverbSendGain(): GainNode | null {
+    return this.reverbBus.getSfxSendGain();
+  }
+  private get bgmReverbSendGain(): GainNode | null {
+    return this.reverbBus.getBgmSendGain();
+  }
+
+  private get isBgmPlaying(): boolean {
+    return this.bgmSequencer.isPlaying();
+  }
+  private get currentStep(): number {
+    return this.bgmSequencer.getCurrentStep();
+  }
 
   constructor() {
     this.updateActiveChordFrequencies(0);
@@ -273,10 +274,16 @@ export class SoundManager {
     if (this.isInitialized) return;
     this.isInitialized = true;
 
-    // Listen for mute state changes from zustand store
-    this.isMuted = useGameStore.getState().isMuted;
+    // Listen for mute / reducedEffects state changes from zustand store
+    const initialState = useGameStore.getState();
+    this.isMuted = initialState.isMuted;
+    this.reverbBus.setBypassed(
+      this.ctx,
+      initialState.isMuted || Boolean(initialState.reducedEffects)
+    );
     this.unsubStore = useGameStore.subscribe((state) => {
       this.setMuted(state.isMuted);
+      this.reverbBus.setBypassed(this.ctx, state.isMuted || Boolean(state.reducedEffects));
     });
 
     // Subscribe to gameEvents
@@ -298,6 +305,9 @@ export class SoundManager {
         this.setWallSlideActive(false);
         this.setSubmerged(false);
         this.setTensionState({ tetherTension: 0, portalProximity: 0 });
+        if (this.bgmSequencer.recordDeath()) {
+          this.applyConcentrationBubble();
+        }
         this.duckBgm(-8, 0.35);
         this.playDeath();
       }),
@@ -305,6 +315,9 @@ export class SoundManager {
         this.setWallSlideActive(false);
         this.setSubmerged(false);
         this.setTensionState({ tetherTension: 0, portalProximity: 0 });
+        if (this.bgmSequencer.resetConcentration()) {
+          this.applyConcentrationBubble();
+        }
         this.duckBgm(-7, 0.45);
         this.playVictory();
       }),
@@ -390,6 +403,9 @@ export class SoundManager {
         this.playCrystallizeChime();
       }),
       gameEvents.on('checkpoint:reach', () => {
+        if (this.bgmSequencer.resetConcentration()) {
+          this.applyConcentrationBubble();
+        }
         this.playCheckpointChime();
       }),
       gameEvents.on('hero:portal_docked', ({ isBeta }) => {
@@ -444,116 +460,36 @@ export class SoundManager {
       })
     );
 
-    // Setup user gesture unlock & iOS Safari visibility/pageshow recovery
-    if (typeof window !== 'undefined') {
-      const unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'] as const;
-      let unlockDetached = false;
-      const detachUnlockListeners = () => {
-        if (unlockDetached) return;
-        unlockDetached = true;
-        for (const evt of unlockEvents) {
-          window.removeEventListener(evt, unlock);
+    this.audioLifecycle.attach({
+      ensureContext: () => this.ctx,
+      onUnlocked: (ctx) => {
+        if (this.bgmSequencer.isPlaying()) {
+          this.bgmSequencer.ensureTimer(
+            ctx,
+            (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+            () => this.getCurrentBpm()
+          );
         }
-      };
-
-      const resumeIfNeeded = () => {
-        const ctx = this.ctx;
-        if (!ctx) return;
-        const state = ctx.state as string;
-        if (state === 'suspended' || state === 'interrupted') {
-          ctx
-            .resume()
-            .then(() => {
-              if (this.ctx && (this.ctx.state as string) === 'running') {
-                detachUnlockListeners();
-              }
-              if (this.isBgmPlaying && this.ctx) {
-                this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.03);
-                if (!this.bgmTimer) {
-                  this.bgmTimer = setInterval(() => {
-                    this.scheduleBgmTick();
-                  }, 35);
-                }
-              }
-              this.notifyAudioState();
-            })
-            .catch(() => {});
-        } else if (state === 'running') {
-          detachUnlockListeners();
-          if (this.isBgmPlaying && !this.bgmTimer) {
-            this.nextNoteTime = Math.max(this.nextNoteTime, ctx.currentTime + 0.03);
-            this.bgmTimer = setInterval(() => {
-              this.scheduleBgmTick();
-            }, 35);
-          }
+      },
+      onResumed: () => {
+        if (this.bgmSequencer.isPlaying() && this.ctx) {
+          this.bgmSequencer.ensureTimer(
+            this.ctx,
+            (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+            () => this.getCurrentBpm()
+          );
         }
-      };
-
-      const unlock = () => {
-        const ctx = this.ensureContext();
-        if (ctx) {
-          try {
-            if (
-              typeof ctx.createBuffer === 'function' &&
-              typeof ctx.createBufferSource === 'function'
-            ) {
-              const silent = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
-              const src = ctx.createBufferSource();
-              src.buffer = silent;
-              src.connect(ctx.destination);
-              src.start(0);
-            }
-          } catch {
-            // ignore prime failure
-          }
-          resumeIfNeeded();
-        }
-        if (this.isBgmPlaying && ctx && !this.bgmTimer) {
-          this.nextNoteTime = ctx.currentTime + 0.05;
-          this.bgmTimer = setInterval(() => {
-            this.scheduleBgmTick();
-          }, 35);
-        }
-      };
-
-      const onVisibilityChange = () => {
-        if (typeof document === 'undefined') return;
-        if (document.visibilityState === 'hidden') {
-          if (this.bgmTimer) {
-            clearInterval(this.bgmTimer);
-            this.bgmTimer = null;
-          }
-          if (this.ctx && typeof this.ctx.suspend === 'function' && this.ctx.state === 'running') {
-            this.ctx.suspend().catch(() => {});
-          }
-        } else if (document.visibilityState === 'visible') {
-          resumeIfNeeded();
-        }
-      };
-      const onPageShow = () => resumeIfNeeded();
-
-      for (const evt of unlockEvents) {
-        window.addEventListener(evt, unlock, { passive: true });
+        this.notifyAudioState();
+      },
+      onHidden: () => {
+        this.bgmSequencer.pauseTimer();
       }
-      if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', onVisibilityChange);
-      }
-      window.addEventListener('pageshow', onPageShow);
-
-      this.cleanupLifecycleListeners = () => {
-        detachUnlockListeners();
-        if (typeof document !== 'undefined') {
-          document.removeEventListener('visibilitychange', onVisibilityChange);
-        }
-        window.removeEventListener('pageshow', onPageShow);
-      };
-    }
+    });
   }
 
   private resumeContextIfNeeded(ctx: AudioContext): void {
-    const state = ctx.state as string;
-    if (state === 'suspended' || state === 'interrupted') {
-      ctx.resume?.().catch(() => {});
+    if (isContextResumableState(ctx.state as string)) {
+      resumeAudioContextIfNeeded(ctx);
     }
   }
 
@@ -609,31 +545,15 @@ export class SoundManager {
     this.sfxGain.gain.setValueAtTime(1, this.ctx.currentTime);
     this.sfxGain.connect(this.masterGain);
 
-    // Subtle procedural lab-room stereo reverb send (7 cached family IRs)
-    if (
-      typeof this.ctx.createConvolver === 'function' &&
-      typeof this.ctx.createBuffer === 'function'
-    ) {
-      try {
-        const spec = getFamilyRoomReverbSpec(this.currentFamily);
-        const ir = this.getOrCreateFamilyReverbBuffer(this.currentFamily);
-        this.reverbNode = this.ctx.createConvolver();
-        if (ir) {
-          this.reverbNode.buffer = ir;
-        }
-        this.reverbSendGain = this.ctx.createGain();
-        this.reverbSendGain.gain.setValueAtTime(spec.wetSend, this.ctx.currentTime);
-        this.sfxGain.connect(this.reverbSendGain);
-        this.reverbSendGain.connect(this.reverbNode);
-        this.reverbNode.connect(this.masterGain);
-      } catch {
-        this.reverbNode = null;
-        this.reverbSendGain = null;
-      }
-    } else {
-      this.reverbNode = null;
-      this.reverbSendGain = null;
-    }
+    // Subtle procedural lab-room stereo reverb send (7 cached family IRs, bypassed when muted/reduced)
+    const reverbBypassed = this.isMuted || Boolean(useGameStore.getState?.()?.reducedEffects);
+    this.reverbBus.setup(
+      this.ctx,
+      this.masterGain,
+      this.sfxGain,
+      this.currentFamily,
+      reverbBypassed
+    );
 
     this.bgmGain = this.ctx.createGain();
     this.bgmGain.gain.setValueAtTime(this.getAdaptiveBgmGain(), this.ctx.currentTime);
@@ -641,20 +561,6 @@ export class SoundManager {
     this.bgmDuckGain.gain.setValueAtTime(1, this.ctx.currentTime);
     this.bgmGain.connect(this.bgmDuckGain);
     this.bgmDuckGain.connect(this.masterGain);
-
-    if (this.reverbNode) {
-      try {
-        const spec = getFamilyRoomReverbSpec(this.currentFamily);
-        this.bgmReverbSendGain = this.ctx.createGain();
-        this.bgmReverbSendGain.gain.setValueAtTime(spec.bgmSend, this.ctx.currentTime);
-        this.bgmDuckGain.connect(this.bgmReverbSendGain);
-        this.bgmReverbSendGain.connect(this.reverbNode);
-      } catch {
-        this.bgmReverbSendGain = null;
-      }
-    } else {
-      this.bgmReverbSendGain = null;
-    }
 
     const profile = FAMILY_MUSICAL_PROFILES[this.currentFamily];
     // NOTE: bgmBassFilter must remain the 0th createBiquadFilter() call for unit tests
@@ -673,7 +579,10 @@ export class SoundManager {
     this.bgmBassLayerGain.connect(this.bgmGain);
 
     this.bgmArpLayerGain = this.ctx.createGain();
-    this.bgmArpLayerGain.gain.setValueAtTime(this.bgmLayerGains.arp, this.ctx.currentTime);
+    this.bgmArpLayerGain.gain.setValueAtTime(
+      this.bgmLayerGains.arp * this.bgmSequencer.getTrebleScale(),
+      this.ctx.currentTime
+    );
     this.bgmArpLayerGain.connect(this.bgmGain);
 
     this.bgmPercLayerGain = this.ctx.createGain();
@@ -691,10 +600,14 @@ export class SoundManager {
     this.bgmLeadFilter.connect(this.bgmGain);
 
     this.bgmLeadLayerGain = this.ctx.createGain();
-    this.bgmLeadLayerGain.gain.setValueAtTime(this.bgmLayerGains.lead, this.ctx.currentTime);
+    this.bgmLeadLayerGain.gain.setValueAtTime(
+      this.bgmLayerGains.lead * this.bgmSequencer.getTrebleScale(),
+      this.ctx.currentTime
+    );
     this.bgmLeadLayerGain.connect(this.bgmLeadFilter);
 
     // Glass-dome pause lowpass + underwater submersion lowpass in series after bgmDuckGain
+    let bgmPostFilterNode: AudioNode = this.bgmDuckGain;
     if (typeof this.ctx.createBiquadFilter === 'function') {
       try {
         this.bgmDuckGain.disconnect?.(this.masterGain);
@@ -706,6 +619,7 @@ export class SoundManager {
           this.ctx.currentTime
         );
         this.bgmDuckGain.connect(this.bgmPauseFilter);
+        bgmPostFilterNode = this.bgmPauseFilter;
 
         try {
           this.submersionFilter = this.ctx.createBiquadFilter();
@@ -717,6 +631,7 @@ export class SoundManager {
           );
           this.bgmPauseFilter.connect(this.submersionFilter);
           this.submersionFilter.connect(this.masterGain);
+          bgmPostFilterNode = this.submersionFilter;
         } catch {
           this.submersionFilter = null;
           this.bgmPauseFilter.connect(this.masterGain);
@@ -731,53 +646,42 @@ export class SoundManager {
       this.submersionFilter = null;
     }
 
+    // Wire BGM reverb send POST-FILTER so paused/submerged muffling applies to wet tails too
+    this.reverbBus.attachBgmPostFilterSource(this.ctx, bgmPostFilterNode, this.currentFamily);
+
     this.createNoiseBuffer();
   }
 
-  private getOrCreateFamilyReverbBuffer(family: ChemicalFamily): AudioBuffer | null {
-    const cached = this.familyReverbCache.get(family);
-    if (cached) return cached;
-    if (!this.ctx || typeof this.ctx.createBuffer !== 'function') return null;
-    try {
-      const spec = getFamilyRoomReverbSpec(family);
-      const sr = this.ctx.sampleRate || 44100;
-      const irLen = Math.max(128, Math.floor(sr * spec.decaySec));
-      const ir = this.ctx.createBuffer(2, irLen, sr);
-      const alpha = Math.min(1, (2 * Math.PI * spec.lpfHz) / sr);
-      for (let ch = 0; ch < 2; ch++) {
-        const data = ir.getChannelData(ch);
-        let lp = 0;
-        for (let i = 0; i < irLen; i++) {
-          const t = i / irLen;
-          const env = (1 - t) ** 2.8;
-          const white = Math.random() * 2 - 1;
-          lp += alpha * (white - lp);
-          data[i] = lp * env;
-        }
-      }
-      this.familyReverbCache.set(family, ir);
-      return ir;
-    } catch {
-      return null;
-    }
+  private applyFamilyRoomReverb(family: ChemicalFamily): void {
+    this.reverbBus.applyFamily(this.ctx, family);
   }
 
-  private applyFamilyRoomReverb(family: ChemicalFamily): void {
-    const spec = getFamilyRoomReverbSpec(family);
-    if (this.reverbNode && this.ctx) {
-      const ir = this.getOrCreateFamilyReverbBuffer(family);
-      if (ir) {
-        try {
-          this.reverbNode.buffer = ir;
-        } catch {
-          // ignore buffer swap error
-        }
+  public setConcentrationSoftened(active: boolean): void {
+    this.bgmSequencer.setConcentrationSoftened(active);
+    this.applyConcentrationBubble();
+  }
+
+  public isConcentrationSoftened(): boolean {
+    return this.bgmSequencer.isConcentrationSoftened();
+  }
+
+  private applyConcentrationBubble(): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const trebleScale = this.bgmSequencer.getTrebleScale();
+    this.rampGainParam(this.bgmArpLayerGain, this.bgmLayerGains.arp * trebleScale, now, 0.35);
+    this.rampGainParam(this.bgmLeadLayerGain, this.bgmLayerGains.lead * trebleScale, now, 0.35);
+    if (this.bgmLeadFilter) {
+      try {
+        this.bgmLeadFilter.frequency.cancelScheduledValues?.(now);
+        this.bgmLeadFilter.frequency.setValueAtTime?.(this.bgmLeadFilter.frequency.value, now);
+        this.bgmLeadFilter.frequency.linearRampToValueAtTime?.(
+          this.getLeadFilterCutoffFrequency(),
+          now + 0.35
+        );
+      } catch {
+        // safe fallback
       }
-    }
-    if (this.ctx) {
-      const now = this.ctx.currentTime;
-      this.rampGainParam(this.reverbSendGain, spec.wetSend, now, 0.25);
-      this.rampGainParam(this.bgmReverbSendGain, spec.bgmSend, now, 0.25);
     }
   }
 
@@ -786,7 +690,9 @@ export class SoundManager {
   }
 
   private getLeadFilterCutoffFrequency(): number {
-    return BGM_LEAD_BASE_CUTOFF_HZ + (this.coherenceTier === 'HYPER' ? BGM_LEAD_HYPER_BOOST_HZ : 0);
+    const base =
+      BGM_LEAD_BASE_CUTOFF_HZ + (this.coherenceTier === 'HYPER' ? BGM_LEAD_HYPER_BOOST_HZ : 0);
+    return Math.round(base * this.bgmSequencer.getTrebleScale());
   }
 
   private rampGainParam(
@@ -835,6 +741,10 @@ export class SoundManager {
 
   public setMuted(muted: boolean): void {
     this.isMuted = muted;
+    this.reverbBus.setBypassed(
+      this.ctx,
+      muted || Boolean(useGameStore.getState?.()?.reducedEffects)
+    );
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
@@ -1133,15 +1043,26 @@ export class SoundManager {
         }
       }
 
+      const trebleScale = this.bgmSequencer.getTrebleScale();
       this.rampGainParam(this.bgmBassLayerGain, this.bgmLayerGains.bass, now, BGM_LAYER_RAMP_SEC);
-      this.rampGainParam(this.bgmArpLayerGain, this.bgmLayerGains.arp, now, BGM_LAYER_RAMP_SEC);
+      this.rampGainParam(
+        this.bgmArpLayerGain,
+        this.bgmLayerGains.arp * trebleScale,
+        now,
+        BGM_LAYER_RAMP_SEC
+      );
       this.rampGainParam(
         this.bgmPercLayerGain,
         this.bgmLayerGains.percussion,
         now,
         BGM_LAYER_RAMP_SEC
       );
-      this.rampGainParam(this.bgmLeadLayerGain, this.bgmLayerGains.lead, now, BGM_LAYER_RAMP_SEC);
+      this.rampGainParam(
+        this.bgmLeadLayerGain,
+        this.bgmLayerGains.lead * trebleScale,
+        now,
+        BGM_LAYER_RAMP_SEC
+      );
 
       if (this.bgmLeadFilter) {
         try {
@@ -1436,77 +1357,18 @@ export class SoundManager {
 
   public setWallSlideActive(active: boolean, speedRatio = 0.6, pan?: number): void {
     if (!active || this.isMuted || this.isPaused) {
-      if (this.wallSlideGain && this.ctx) {
-        try {
-          const now = this.ctx.currentTime;
-          this.wallSlideGain.gain.cancelScheduledValues?.(now);
-          this.wallSlideGain.gain.setTargetAtTime?.(0, now, 0.03);
-        } catch {
-          // safe fallback
-        }
-      }
-      this.wallSlideActive = false;
+      this.wallSlideVoice.setActive(false, this.ctx, null, null);
       return;
     }
 
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || !this.noiseBuffer) return;
     this.resumeContextIfNeeded(ctx);
-
-    try {
-      const now = ctx.currentTime;
-      if (!this.wallSlideNoise || !this.wallSlideGain || !this.wallSlideFilter) {
-        if (
-          typeof ctx.createBufferSource !== 'function' ||
-          typeof ctx.createBiquadFilter !== 'function'
-        ) {
-          return;
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        noise.loop = true;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime?.(1400, now);
-        filter.Q.setValueAtTime?.(2.4, now);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.0001, now);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        if (typeof ctx.createStereoPanner === 'function') {
-          const panner = ctx.createStereoPanner();
-          panner.pan.setValueAtTime?.(Math.max(-0.55, Math.min(0.55, pan ?? 0)), now);
-          gain.connect(panner);
-          panner.connect(this.sfxGain);
-          this.wallSlidePanner = panner;
-        } else {
-          gain.connect(this.sfxGain);
-          this.wallSlidePanner = null;
-        }
-
-        noise.start(now);
-        this.wallSlideNoise = noise;
-        this.wallSlideFilter = filter;
-        this.wallSlideGain = gain;
-      }
-
-      const clampedSpeed = Math.max(0.15, Math.min(1, speedRatio));
-      this.wallSlideFilter?.frequency.setTargetAtTime?.(1100 + clampedSpeed * 900, now, 0.04);
-      this.wallSlideGain?.gain.setTargetAtTime?.(0.032 * clampedSpeed, now, 0.04);
-      if (this.wallSlidePanner && pan !== undefined) {
-        this.wallSlidePanner.pan.setTargetAtTime?.(Math.max(-0.55, Math.min(0.55, pan)), now, 0.04);
-      }
-      this.wallSlideActive = true;
-    } catch {
-      this.wallSlideActive = false;
-    }
+    this.wallSlideVoice.setActive(true, ctx, this.sfxGain, this.noiseBuffer, speedRatio, pan);
   }
 
   public getIsWallSlideActive(): boolean {
-    return this.wallSlideActive;
+    return this.wallSlideVoice.isActive();
   }
 
   public playLiquidSplash(emerge: boolean, pan?: number): void {
@@ -1645,7 +1507,8 @@ export class SoundManager {
       osc.connect(gain);
       harmonic.connect(hGain);
       hGain.connect(gain);
-      gain.connect(this.reverbSendGain ?? this.sfxGain);
+      gain.connect(this.sfxGain);
+      autoDisconnectOnEnded(osc, [harmonic, gain, hGain]);
 
       osc.start(now);
       harmonic.start(now);
@@ -2367,68 +2230,43 @@ export class SoundManager {
    * Driven by the chemical family of the current atomic number Z
    */
   public startBgm(): void {
-    if (this.isBgmPlaying) return;
+    if (this.bgmSequencer.isPlaying()) return;
     this.stopMenuAmbient();
     if (this.isPaused) {
       this.setPaused(false);
     }
-    this.isBgmPlaying = true;
     const ctx = this.ensureContext();
-    if (!ctx) {
-      this.notifyAudioState();
-      return;
+    if (ctx && isContextResumableState(ctx.state as string)) {
+      resumeAudioContextIfNeeded(ctx, () => this.notifyAudioState());
     }
-
-    if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
-      ctx
-        .resume()
-        .then(() => this.notifyAudioState())
-        .catch(() => {});
-    }
-
-    this.nextNoteTime = ctx.currentTime + 0.05;
-    this.currentStep = 0;
-
-    // Scheduler tick every 35ms
-    this.bgmTimer = setInterval(() => {
-      this.scheduleBgmTick();
-    }, 35);
+    this.bgmSequencer.start(
+      ctx,
+      (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+      () => this.getCurrentBpm()
+    );
     this.notifyAudioState();
   }
 
   public stopBgm(): void {
-    this.isBgmPlaying = false;
+    this.bgmSequencer.stop();
     this.pendingModulation = false;
     this.setWallSlideActive(false);
     this.setSubmerged(false);
     this.stopTensionDrone();
-    if (this.bgmTimer) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
     this.notifyAudioState();
   }
 
   public getIsBgmPlaying(): boolean {
-    return this.isBgmPlaying;
+    return this.bgmSequencer.isPlaying();
   }
 
   private scheduleBgmTick(): void {
-    if (!this.ctx || !this.bgmGain || !this.isBgmPlaying) return;
-
-    const scheduleAheadTime = 0.12;
-    if (this.nextNoteTime < this.ctx.currentTime - 0.25) {
-      this.nextNoteTime = this.ctx.currentTime + 0.02;
-    }
-
-    const bpm = this.getCurrentBpm();
-    const stepDuration = 60 / (bpm * 4); // 16th note duration
-
-    while (this.nextNoteTime < this.ctx.currentTime + scheduleAheadTime) {
-      this.scheduleStep(this.nextNoteTime, this.currentStep, stepDuration, bpm);
-      this.nextNoteTime += stepDuration;
-      this.currentStep = (this.currentStep + 1) % 16;
-    }
+    if (!this.ctx || !this.bgmGain || !this.bgmSequencer.isPlaying()) return;
+    this.bgmSequencer.tick(
+      this.ctx,
+      (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+      () => this.getCurrentBpm()
+    );
   }
 
   private scheduleStep(time: number, step: number, stepDuration: number, bpm = 118): void {
@@ -2469,6 +2307,7 @@ export class SoundManager {
           bridgeGain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
           bridgeOsc.connect(bridgeGain);
           bridgeGain.connect(this.sfxGain);
+          autoDisconnectOnEnded(bridgeOsc, [bridgeGain]);
           bridgeOsc.start(time);
           bridgeOsc.stop(time + 0.3);
         } catch {
@@ -2478,12 +2317,15 @@ export class SoundManager {
     }
 
     if (step % 4 === 0) {
-      gameEvents.emit('bgm:beat', {
+      const beatPayload = {
         step,
         bpm,
         isDownbeat: step === 0,
         coherenceTier: this.coherenceTier,
         chordIndex
+      };
+      this.bgmSequencer.scheduleAlignedBeat(this.ctx, time, () => {
+        gameEvents.emit('bgm:beat', beatPayload);
       });
     }
 
@@ -3618,6 +3460,7 @@ export class SoundManager {
       if (this.noiseBuffer) {
         const noise = ctx.createBufferSource();
         noise.buffer = this.noiseBuffer;
+        noise.loop = true;
         const bp = ctx.createBiquadFilter();
         bp.type = 'bandpass';
         bp.Q.setValueAtTime(1.8, now);
@@ -3631,6 +3474,7 @@ export class SoundManager {
         noise.connect(bp);
         bp.connect(nGain);
         nGain.connect(this.sfxGain);
+        autoDisconnectOnEnded(noise, [bp, nGain]);
         noise.start(now);
         noise.stop(now + dur + 0.02);
       }
@@ -3688,19 +3532,9 @@ export class SoundManager {
     this.stopBgm();
     this.stopMenuAmbient();
     this.stopTensionDrone();
-    if (this.wallSlideNoise) {
-      try {
-        this.wallSlideNoise.stop?.();
-        this.wallSlideNoise.disconnect?.();
-      } catch {
-        // safe
-      }
-      this.wallSlideNoise = null;
-    }
-    if (this.cleanupLifecycleListeners) {
-      this.cleanupLifecycleListeners();
-      this.cleanupLifecycleListeners = null;
-    }
+    this.wallSlideVoice.dispose();
+    this.audioLifecycle.dispose();
+    this.bgmSequencer.resetConcentration();
     if (this.unsubStore) {
       this.unsubStore();
       this.unsubStore = null;
@@ -3708,7 +3542,7 @@ export class SoundManager {
     this.unsubEvents.forEach((unsub) => unsub());
     this.unsubEvents = [];
     this.audioStateListeners.clear();
-    this.familyReverbCache.clear();
+    this.reverbBus.clearCache();
     if (this.ctx && this.ctx.state !== 'closed') {
       try {
         this.ctx.close().catch(() => {});
@@ -3719,9 +3553,6 @@ export class SoundManager {
     this.ctx = null;
     this.masterGain = null;
     this.masterCompressor = null;
-    this.reverbNode = null;
-    this.reverbSendGain = null;
-    this.bgmReverbSendGain = null;
     this.sfxGain = null;
     this.bgmGain = null;
     this.bgmDuckGain = null;
@@ -3733,10 +3564,6 @@ export class SoundManager {
     this.bgmArpLayerGain = null;
     this.bgmPercLayerGain = null;
     this.bgmLeadLayerGain = null;
-    this.wallSlideFilter = null;
-    this.wallSlideGain = null;
-    this.wallSlidePanner = null;
-    this.wallSlideActive = false;
     this.isPaused = false;
     this.isSubmerged = false;
     this.pendingModulation = false;
