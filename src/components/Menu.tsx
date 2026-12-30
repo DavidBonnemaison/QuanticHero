@@ -464,16 +464,18 @@ export default function Menu(): React.ReactElement {
                 onClick={() => {
                   triggerTapFeedback('press');
                   soundManager.stopMenuAmbient();
-                  navigate('/modes');
+                  navigate('/accelerator');
                 }}
                 data-testid="quantum-modes-button"
               >
                 <div className={styles.secondaryTopRow}>
-                  <span className={styles.secondaryTitle}>{t.menu.quantumLabs}</span>
+                  <span className={styles.secondaryTitle}>
+                    {locale === 'fr' ? 'CHRONO & ANOMALIES' : 'CHRONO & ANOMALIES'}
+                  </span>
                   <MiniOrbitIcon />
                 </div>
                 <span className={styles.secondarySub}>
-                  {locale === 'fr' ? '14 LABOS' : '14 LABS'}
+                  {locale === 'fr' ? 'ACCÉLÉRATEUR' : 'ACCELERATOR'}
                 </span>
               </button>
             </div>

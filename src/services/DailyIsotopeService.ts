@@ -191,56 +191,48 @@ export async function generateDailyIsotope(dateKey?: string): Promise<LevelData>
 
   const generationPromise = (async () => {
     const [
-      { generateQuantumLevel },
-      { ALL_LEVEL_TOPOLOGIES },
+      { generatePortraitAcceleratorRoom },
+      { lintLevelCraft },
       { detectTrivialShortcut, simulateLevelData },
       { countJumpsInTrajectory },
       { decompressTrajectory }
     ] = await Promise.all([
-      import('../generator/dagGenerator'),
-      import('../generator/chunkAssembler'),
+      import('../roguelite/portraitRoomGenerator'),
+      import('../generator/levelCraftLinter'),
       import('../generator/simulator'),
       import('./MedalService'),
       import('../tools/GhostRecorder')
     ]);
 
     let chosenLevel: LevelData | null = null;
-    let fallbackLevel: LevelData | null = null;
-    const preferredTopologyIndex = preview.seed % ALL_LEVEL_TOPOLOGIES.length;
+    let firstLintCleanLevel: LevelData | null = null;
 
     for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
       const attemptSeed = attempt === 0 ? preview.seed : (preview.seed + attempt * 10007) >>> 0;
-      // Try deterministic topology first; on later retries fall back toward 'right'
-      const topology =
-        attempt < 3
-          ? ALL_LEVEL_TOPOLOGIES[(preferredTopologyIndex + attempt) % ALL_LEVEL_TOPOLOGIES.length]
-          : 'right';
-      const result = generateQuantumLevel({
-        atom: preview.z,
-        difficulty: preview.difficulty,
-        seed: attemptSeed,
-        mode: 'paced',
-        topology
+      const roomIndex = preview.difficulty === 'hard' ? 6 + (attempt % 4) : 2 + (attempt % 3);
+      const candidate = generatePortraitAcceleratorRoom(attemptSeed, roomIndex, preview.z, {
+        classicOnly: true,
+        isFusionSurge: false
       });
 
-      if (!fallbackLevel) {
-        fallbackLevel = result.levelData;
+      const violations = lintLevelCraft(candidate);
+      const lintOk = violations.every((v) => v.severity !== 'error');
+      const shortcut = detectTrivialShortcut(candidate);
+      if (lintOk && !firstLintCleanLevel) {
+        firstLintCleanLevel = candidate;
       }
 
-      const shortcut = detectTrivialShortcut(result.levelData);
-      const isVerified =
-        !shortcut.hasShortcut &&
-        (result.simulation.success || simulateLevelData(result.levelData).success);
+      const isVerified = lintOk && !shortcut.hasShortcut && simulateLevelData(candidate).success;
 
       if (isVerified) {
-        chosenLevel = result.levelData;
+        chosenLevel = candidate;
         break;
       }
     }
 
-    const baseLevel = chosenLevel ?? fallbackLevel;
+    const baseLevel = chosenLevel ?? firstLintCleanLevel;
     if (!baseLevel) {
-      throw new Error(`Failed to generate Daily Isotope for ${resolvedDateKey}`);
+      throw new Error(`Failed to generate verified Daily Isotope for ${resolvedDateKey}`);
     }
 
     const rawAuthorTime = baseLevel.authorTime;

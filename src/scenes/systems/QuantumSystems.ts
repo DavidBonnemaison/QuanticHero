@@ -505,9 +505,7 @@ export class QuantumSystems {
       this.tryCloneFusion(time);
     }
 
-    if (ctx.fusionHaloGraphics) {
-      ctx.fusionHaloGraphics.clear();
-    }
+    // Fusion halo rendered directly by HeroRenderer
 
     if (ctx.diveTrailGraphics) {
       ctx.diveTrailGraphics.clear();

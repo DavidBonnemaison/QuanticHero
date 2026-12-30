@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type React from 'react';
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import styles from './Game.module.css';
 import GameHudOverlay from './components/GameHudOverlay';
@@ -19,6 +19,8 @@ import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { useGameStore } from './store';
 import { useHudStore } from './store/hudBridge';
 import { decodeDuelFromUrl } from './tools/levelCodec';
+
+const CraftWorkshopOverlay = lazy(() => import('./dev/CraftWorkshopOverlay'));
 
 declare global {
   interface Window {
@@ -244,6 +246,11 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
     };
   }, [chronoId, schrodingerId, isDaily]);
 
+  const isCraftMode = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('craft') === '1';
+  }, []);
+
   return (
     <div className={styles.viewport}>
       <div id="game" ref={stageRef} className={styles.gameStage} />
@@ -251,6 +258,11 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
       <GameHudOverlay />
       <PauseModal />
       <VictoryOverlay />
+      {isCraftMode && (
+        <Suspense fallback={null}>
+          <CraftWorkshopOverlay />
+        </Suspense>
+      )}
       {pendingDuelShare && (
         <ShareModal
           isOpen={true}

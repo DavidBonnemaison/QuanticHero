@@ -1,6 +1,6 @@
 import type React from 'react';
 import { Suspense, lazy, useEffect, useRef } from 'react';
-import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styles from './App.module.css';
 import { soundManager } from './audio/SoundManager';
 import Menu from './components/Menu';
@@ -17,11 +17,10 @@ const AcceleratorMode = lazy(() => import('./components/AcceleratorMode'));
 const Explanation = lazy(() => import('./components/Explanation'));
 const LevelFinished = lazy(() => import('./components/LevelFinished'));
 const Levels = lazy(() => import('./components/LevelSelection'));
-const QuantumModesHub = lazy(() => import('./components/QuantumModesHub'));
 
 function getRouteDepth(pathname: string): number {
   if (pathname === '/') return 0;
-  if (pathname === '/levels' || pathname === '/modes') return 1;
+  if (pathname === '/levels' || pathname === '/accelerator') return 1;
   if (pathname === '/done') return 3;
   return 2;
 }
@@ -118,11 +117,14 @@ const AnimatedRoutes: React.FC = () => {
         <Routes location={location}>
           <Route path="/" element={<Menu />} />
           <Route path="/levels" element={<Levels />} />
-          <Route path="/modes" element={<QuantumModesHub />} />
+          <Route path="/modes" element={<Navigate to="/accelerator" replace />} />
           <Route path="/accelerator" element={<AcceleratorMode />} />
           <Route path="/game" element={<Game />} />
           <Route path="/game/chrono/:chronoId" element={<Game />} />
-          <Route path="/game/schrodinger/:schrodingerId" element={<Game />} />
+          <Route
+            path="/game/schrodinger/:schrodingerId"
+            element={<Navigate to="/levels" replace />}
+          />
           <Route path="/daily" element={<Game isDaily />} />
           <Route path="/done" element={<LevelFinished />} />
           <Route path="/explanation" element={<Explanation />} />

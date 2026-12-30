@@ -603,7 +603,6 @@ export class TimeLoopSystem {
     ctx.pauliGraphics?.clear();
     ctx.diveTrailGraphics?.clear();
     ctx.focusArcGraphics?.clear();
-    ctx.fusionHaloGraphics?.clear();
     ctx.hasCondenseAbility = false;
     for (const crystal of ctx.broglieCrystals) {
       crystal.image?.destroy?.();

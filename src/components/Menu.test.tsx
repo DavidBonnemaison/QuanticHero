@@ -63,15 +63,15 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
     // Compact secondary bar
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/periodic table/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/quantum labs/i);
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/chrono & anomalies/i);
     expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
   });
 
-  it('navigates to /modes on "Quantum Labs" click without rendering Editor button', () => {
+  it('navigates to /accelerator on secondary button click without rendering Editor button', () => {
     renderWithRouter();
     expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('quantum-modes-button'));
-    expect(screen.getByText('Quantum Modes Page')).toBeInTheDocument();
+    expect(screen.getByText('Accelerator Page')).toBeInTheDocument();
   });
 
   it('navigates directly to /accelerator on Particle Accelerator pillar click and displays best record', () => {
@@ -181,7 +181,7 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     expect(screen.getByTestId('campaign-pillar-button')).toHaveTextContent('CONTINUER Z=2 — He');
     expect(screen.getByTestId('accelerator-pillar-button')).toHaveTextContent(/accélérateur/i);
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/tableau périodique/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs quantiques/i);
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/chrono & anomalies/i);
     expect(screen.getByRole('button', { name: /nouvelle partie/i })).toBeInTheDocument();
   });
 

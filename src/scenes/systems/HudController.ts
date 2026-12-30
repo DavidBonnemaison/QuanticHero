@@ -202,7 +202,7 @@ export class HudController {
   private exitToMenu(): void {
     const rawId = String(this.ctx.levelData?.id ?? '');
     const isQuantumModeLevel = /^(?:chrono|schrodinger|accelerator)-/i.test(rawId);
-    this.exitToRoute(isQuantumModeLevel ? '/modes' : '/');
+    this.exitToRoute(isQuantumModeLevel ? '/accelerator' : '/');
   }
 
   private registerCallbacks(): void {
@@ -339,7 +339,7 @@ export class HudController {
     ctx.objectiveClearText = null;
     ctx.objectiveGoldText = null;
     ctx.objectiveChallengeText = null;
-    ctx.objectiveIconsText = null;
+    // objectiveIconsText removed (HUD rendered in React)
     ctx.splitDeltaText = null;
     ctx.coherenceTierText = null;
     ctx.thumbRestartBg = null;

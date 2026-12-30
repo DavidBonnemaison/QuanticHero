@@ -364,7 +364,7 @@ export default function AcceleratorMode({
               if (typeof window !== 'undefined' && window.history.length > 1) {
                 navigate(-1);
               } else {
-                navigate('/modes');
+                navigate('/');
               }
             }}
             data-testid="accelerator-exit-btn"
@@ -647,7 +647,7 @@ export default function AcceleratorMode({
                 onClick={() => {
                   soundManager.playUiClick('back');
                   hapticFeedback.triggerUiTap();
-                  navigate('/modes');
+                  navigate('/');
                 }}
                 data-testid="accelerator-to-modes"
               >

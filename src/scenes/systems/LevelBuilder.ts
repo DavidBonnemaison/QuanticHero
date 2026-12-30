@@ -51,7 +51,7 @@ export class LevelBuilder {
     ctx.tetherPylonGraphics = null;
     ctx.screenWrapGraphics = null;
     ctx.screenWrapGhosts = [];
-    ctx.fusionHaloGraphics = null;
+    // fusionHaloGraphics removed
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
     ctx.wormholeGraphics = null;
@@ -110,7 +110,6 @@ export class LevelBuilder {
     ctx.pauseButtonLabel = null;
     ctx.pauseButtonZone = null;
     ctx.levelIdentifierText = null;
-    ctx.objectiveIconsText = null;
     ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
@@ -295,8 +294,7 @@ export class LevelBuilder {
     ctx.diveTrailGraphics.setDepth(18);
     ctx.focusArcGraphics = ctx.add.graphics();
     ctx.focusArcGraphics.setDepth(26);
-    ctx.fusionHaloGraphics = ctx.add.graphics();
-    ctx.fusionHaloGraphics.setDepth(19);
+    // fusionHaloGraphics removed (rendered by HeroRenderer)
     ctx.wormholeGraphics = ctx.add.graphics();
     ctx.wormholeGraphics.setDepth(17);
     if (
@@ -503,7 +501,6 @@ export class LevelBuilder {
     ctx.thumbRibbonGraphics = destroyGraphic(ctx.thumbRibbonGraphics);
     ctx.tetherPylonGraphics = destroyGraphic(ctx.tetherPylonGraphics);
     ctx.screenWrapGraphics = destroyGraphic(ctx.screenWrapGraphics);
-    ctx.fusionHaloGraphics = destroyGraphic(ctx.fusionHaloGraphics);
     ctx.wormholeGraphics = destroyGraphic(ctx.wormholeGraphics);
     ctx.checkpointGraphics = destroyGraphic(ctx.checkpointGraphics ?? null);
     ctx.activeCheckpoint = null;
@@ -572,7 +569,6 @@ export class LevelBuilder {
     ctx.pauseButtonLabel = null;
     ctx.pauseButtonZone = null;
     ctx.levelIdentifierText = null;
-    ctx.objectiveIconsText = null;
     ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;

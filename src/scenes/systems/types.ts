@@ -202,23 +202,45 @@ export interface ActiveObserverFlash {
   durationMs: number;
 }
 
+export interface WorldRenderContext {
+  readonly add: Phaser.GameObjects.GameObjectFactory;
+  readonly cameras: Phaser.Cameras.Scene2D.CameraManager;
+  readonly textures?: Phaser.Textures.TextureManager;
+  levelData: LevelData;
+}
+
+export interface HudStateBridge {
+  isPaused: boolean;
+  isLevelCompleted: boolean;
+  dilatedElapsedMs: number;
+  showRetroToast: (text: string) => void;
+}
+
+export interface AudioBridge {
+  isMuted?: boolean;
+  activeCheckpointIndex?: number;
+}
+
+export interface LevelLifecycleContext {
+  readonly scene: Phaser.Scenes.ScenePlugin;
+  readonly time: Phaser.Time.Clock;
+  readonly tweens: Phaser.Tweens.TweenManager;
+  readonly physics: Phaser.Physics.Arcade.ArcadePhysics;
+}
+
 /**
  * Shared typed contract between GameScene and its extracted systems.
  * Keeps all systems decoupled from GameScene.ts (zero circular imports).
  */
-export interface GameSceneContext {
+export interface GameSceneContext
+  extends WorldRenderContext,
+    HudStateBridge,
+    LevelLifecycleContext {
   // Phaser.Scene core APIs
-  readonly add: Phaser.GameObjects.GameObjectFactory;
-  readonly physics: Phaser.Physics.Arcade.ArcadePhysics;
-  readonly cameras: Phaser.Cameras.Scene2D.CameraManager;
-  readonly tweens: Phaser.Tweens.TweenManager;
-  readonly time: Phaser.Time.Clock;
   readonly input: Phaser.Input.InputPlugin;
   readonly events: Phaser.Events.EventEmitter;
   readonly scale: Phaser.Scale.ScaleManager;
   readonly game: Phaser.Game;
-  readonly scene: Phaser.Scenes.ScenePlugin;
-  readonly textures?: Phaser.Textures.TextureManager;
 
   // Core level state
   levelData: LevelData;
@@ -322,7 +344,6 @@ export interface GameSceneContext {
   pauseButtonZone?: Phaser.GameObjects.Zone | null;
   levelIdentifierText?: Phaser.GameObjects.Text | null;
   hudEyebrowText?: Phaser.GameObjects.Text | null;
-  objectiveIconsText?: Phaser.GameObjects.Text | null;
   objectiveClearText?: Phaser.GameObjects.Text | null;
   objectiveGoldText?: Phaser.GameObjects.Text | null;
   objectiveChallengeText?: Phaser.GameObjects.Text | null;
@@ -392,7 +413,6 @@ export interface GameSceneContext {
   tetherPylonGraphics: Phaser.GameObjects.Graphics | null;
   screenWrapGraphics: Phaser.GameObjects.Graphics | null;
   screenWrapGhosts: Phaser.GameObjects.Sprite[];
-  fusionHaloGraphics: Phaser.GameObjects.Graphics | null;
   liquidPlatforms: LiquidPlatformEntry[];
   gasPlatforms: Phaser.GameObjects.Rectangle[];
   wormholeGraphics: Phaser.GameObjects.Graphics | null;

@@ -98,7 +98,6 @@ describe('DA V1 Wave 1 — Self-Hosted Typography & Maquette Épurée Design Tok
       'src/components/Menu.module.css',
       'src/components/LevelSelection.module.css',
       'src/components/LevelFinished.module.css',
-      'src/components/QuantumModesHub.module.css',
       'src/components/AcceleratorMode.module.css',
       'src/components/PeriodicTable.module.css',
       'src/components/Explanation.module.css',
@@ -115,7 +114,6 @@ describe('DA V1 Wave 1 — Self-Hosted Typography & Maquette Épurée Design Tok
       'src/components/Menu.module.css',
       'src/components/LevelSelection.module.css',
       'src/components/LevelFinished.module.css',
-      'src/components/QuantumModesHub.module.css',
       'src/components/AcceleratorMode.module.css'
     ]) {
       expect(

@@ -181,7 +181,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public pauseButtonLabel: Phaser.GameObjects.Text | null = null;
   public pauseButtonZone: Phaser.GameObjects.Zone | null = null;
   public levelIdentifierText: Phaser.GameObjects.Text | null = null;
-  public objectiveIconsText: Phaser.GameObjects.Text | null = null;
+  // objectiveIconsText removed (HUD rendered in React)
   public towerProgressGraphics: Phaser.GameObjects.Graphics | null = null;
   public thumbRestartBg: Phaser.GameObjects.Rectangle | null = null;
   public thumbRestartLabel: Phaser.GameObjects.Text | null = null;
@@ -228,7 +228,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public tetherPylonGraphics: Phaser.GameObjects.Graphics | null = null;
   public screenWrapGraphics: Phaser.GameObjects.Graphics | null = null;
   public screenWrapGhosts: Phaser.GameObjects.Sprite[] = [];
-  public fusionHaloGraphics: Phaser.GameObjects.Graphics | null = null;
+  // fusionHaloGraphics removed (rendered by HeroRenderer)
   public liquidPlatforms: LiquidPlatformEntry[] = [];
   public gasPlatforms: Phaser.GameObjects.Rectangle[] = [];
   public wormholeGraphics: Phaser.GameObjects.Graphics | null = null;

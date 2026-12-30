@@ -88,6 +88,16 @@ export default class Hero extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
+    const physBody = this.body as Phaser.Physics.Arcade.Body | null;
+    if (physBody && typeof physBody.setSize === 'function') {
+      const hitW = PHYSICS.HERO_HITBOX_HALF_W * 2;
+      const hitH = PHYSICS.HERO_HITBOX_HALF_H * 2;
+      const frameW = this.width || PHYSICS.HERO_WIDTH;
+      const frameH = this.height || PHYSICS.HERO_HEIGHT;
+      physBody.setSize(hitW, hitH, false);
+      physBody.setOffset?.(Math.max(0, (frameW - hitW) / 2), Math.max(0, (frameH - hitH) / 2));
+    }
+
     this.setBounce(0, 0);
     this.setCollideWorldBounds(false);
     this.play(this.getAnimKey('idle'));

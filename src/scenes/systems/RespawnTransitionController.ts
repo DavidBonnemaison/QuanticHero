@@ -128,7 +128,6 @@ export class RespawnTransitionController {
     ctx.pauliGraphics?.clear();
     ctx.diveTrailGraphics?.clear();
     ctx.focusArcGraphics?.clear();
-    ctx.fusionHaloGraphics?.clear();
     ctx.wavefunctionGraphics?.clear();
     ctx.observerBeamGraphics?.clear();
     ctx.activeObserverFlash = null;
