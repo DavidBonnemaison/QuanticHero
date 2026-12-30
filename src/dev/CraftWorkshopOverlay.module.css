@@ -1,0 +1,109 @@
+.workshopRoot {
+  position: fixed;
+  top: max(62px, calc(env(safe-area-inset-top, 0px) + 58px));
+  right: 10px;
+  z-index: 50;
+  width: min(300px, calc(100vw - 20px));
+  max-height: calc(100dvh - 120px);
+  overflow-y: auto;
+  background: rgba(246, 243, 236, 0.96);
+  border: 1.5px solid #2f3a4d;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(31, 39, 51, 0.24);
+  padding: 10px;
+  font-family: var(--font-mono, "JetBrains Mono", monospace);
+  color: #1f2733;
+  font-size: 11px;
+  box-sizing: border-box;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(31, 39, 51, 0.16);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.title {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+
+.lintBadgeOk {
+  background: rgba(46, 139, 110, 0.16);
+  color: #1e644e;
+  border: 1px solid rgba(46, 139, 110, 0.45);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 10px;
+}
+
+.lintBadgeErr {
+  background: rgba(201, 75, 50, 0.16);
+  color: #9e3520;
+  border: 1px solid rgba(201, 75, 50, 0.45);
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: 10px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.btn {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(31, 39, 51, 0.25);
+  background: #f6f3ec;
+  color: #1f2733;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btnPrimary {
+  background: #2f3a4d;
+  color: #f6f3ec;
+  border-color: #1f2733;
+}
+
+.btnActive {
+  background: #d9a13b;
+  color: #1f2733;
+  border-color: #b07d20;
+}
+
+.status {
+  margin-top: 4px;
+  font-size: 10px;
+  color: #596270;
+  min-height: 14px;
+}
+
+.violationList {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: #9e3520;
+  font-size: 10px;
+}
+
+.arcSvg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 30;
+}

@@ -1,6 +1,11 @@
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { soundManager } from '../audio/SoundManager';
+import {
+  getKishotenketsuBeat,
+  getLocalizedElementName,
+  getQuartetPosition
+} from '../data/elementNamesFr';
 import { getCachedLevel, loadLevel } from '../data/levels';
 import {
   type ChemicalFamily,
@@ -12,6 +17,7 @@ import { type Locale, getStrings } from '../i18n/strings';
 import { getMedalDisplayInfo } from '../services/MedalService';
 import { useGameStore } from '../store';
 import { hapticFeedback } from '../tools/HapticFeedback';
+import { useReducedMotion } from '../tools/useReducedMotion';
 import type { IsotopeMedal, LevelData } from '../types';
 import styles from './PeriodicTable.module.css';
 import TrajectoryPreview from './TrajectoryPreview';
@@ -146,9 +152,22 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const [zoom, setZoom] = useState<number>(1);
   const [previewZ, setPreviewZ] = useState<number | null>(initialActiveZ);
   const [previewLevelData, setPreviewLevelData] = useState<LevelData | null>(null);
+  const [isMobileWidth, setIsMobileWidth] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX
+  );
   const scores = useGameStore((state) => state.scores);
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const pureSpectra = useGameStore((state) => state.pureSpectra ?? {});
+  const reducedEffects = useReducedMotion();
   const previewGhostTrajectory = previewZ !== null ? scores[previewZ]?.ghostTrajectory : undefined;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => {
+      setIsMobileWidth(window.innerWidth < MOBILE_BREAKPOINT_PX);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     if (previewZ === null || !previewGhostTrajectory) {
@@ -365,6 +384,9 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const handleViewportPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragPanRef.current || !viewportRef.current) return;
     const dx = e.clientX - dragPanRef.current.startX;
+    if (Math.abs(dx) > 8) {
+      suppressNextClickRef.current = true;
+    }
     viewportRef.current.scrollLeft = dragPanRef.current.scrollLeft - dx;
   };
 
@@ -390,9 +412,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     });
   };
 
-  const isCompactTapMode =
-    viewMode === 'period' ||
-    (typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX);
+  const isCompactTapMode = viewMode === 'period' || isMobileWidth;
 
   const handleTileClick = (id: number, e: React.MouseEvent) => {
     if (suppressNextClickRef.current) {
@@ -731,6 +751,9 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                 const isMatch = matchesFilter(item, filter);
                 const isPeriodHighlighted = highlightedPeriod === pos.period;
                 const isPreviewed = previewEntry?.item.id === item.id;
+                const quartetBeat = getKishotenketsuBeat(item.id);
+                const quartetPos = getQuartetPosition(item.id);
+                const localizedName = getLocalizedElementName(item.id, item.atom, locale);
 
                 return (
                   <div
@@ -745,6 +768,10 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-grid-col={pos.gridColumn}
                     data-noble={item.isNobleGas ? 'true' : undefined}
                     data-signature={item.isSignature ? 'true' : undefined}
+                    data-pure-spectrum={pureSpectra[item.id] ? 'true' : undefined}
+                    data-quartet-beat={quartetBeat}
+                    data-quartet-pos={quartetPos}
+                    title={localizedName}
                     data-filtered-out={!isMatch ? 'true' : undefined}
                     role="button"
                     tabIndex={item.disabled ? -1 : 0}
@@ -757,6 +784,12 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     }}
                     className={`${styles.elementTile} ${getMedalClass(item.medal)} ${
                       item.isNobleGas ? styles.nobleGasTile : ''
+                    } ${pureSpectra[item.id] ? styles.pureSpectrumTile : ''} ${
+                      quartetPos === 'start'
+                        ? styles.quartetStart
+                        : quartetPos === 'mid'
+                          ? styles.quartetMid
+                          : ''
                     } ${item.disabled ? styles.menuItemDisabled : ''} ${
                       !isMatch ? styles.elementTileFilteredOut : ''
                     } ${isPeriodHighlighted ? styles.elementTilePeriodHighlight : ''} ${

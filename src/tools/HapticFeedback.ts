@@ -168,6 +168,12 @@ export class HapticFeedback {
       return false;
     }
 
+    const ua = (navigator as Navigator & { userActivation?: { hasBeenActive?: boolean } })
+      .userActivation;
+    if (ua && ua.hasBeenActive === false) {
+      return false;
+    }
+
     try {
       const p = Array.isArray(pattern) ? [...pattern] : pattern;
       return navigator.vibrate(p as number | number[]);

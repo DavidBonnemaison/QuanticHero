@@ -202,23 +202,46 @@ export interface ActiveObserverFlash {
   durationMs: number;
 }
 
+export interface WorldRenderContext {
+  readonly add: Phaser.GameObjects.GameObjectFactory;
+  readonly cameras: Phaser.Cameras.Scene2D.CameraManager;
+  readonly textures?: Phaser.Textures.TextureManager;
+  levelData: LevelData;
+}
+
+export interface HudStateBridge {
+  isPaused?: boolean;
+  isLevelCompleted: boolean;
+  dilatedElapsedMs: number;
+  showRetroToast(message: string): void;
+}
+
+export interface AudioBridge {
+  isMuted?: boolean;
+  activeCheckpointIndex?: number;
+}
+
+export interface LevelLifecycleContext {
+  readonly scene: Phaser.Scenes.ScenePlugin;
+  readonly time: Phaser.Time.Clock;
+  readonly tweens: Phaser.Tweens.TweenManager;
+  readonly physics: Phaser.Physics.Arcade.ArcadePhysics;
+}
+
 /**
  * Shared typed contract between GameScene and its extracted systems.
  * Keeps all systems decoupled from GameScene.ts (zero circular imports).
  */
-export interface GameSceneContext {
+export interface GameSceneContext
+  extends WorldRenderContext,
+    HudStateBridge,
+    LevelLifecycleContext {
   // Phaser.Scene core APIs
-  readonly add: Phaser.GameObjects.GameObjectFactory;
-  readonly physics: Phaser.Physics.Arcade.ArcadePhysics;
-  readonly cameras: Phaser.Cameras.Scene2D.CameraManager;
-  readonly tweens: Phaser.Tweens.TweenManager;
-  readonly time: Phaser.Time.Clock;
   readonly input: Phaser.Input.InputPlugin;
   readonly events: Phaser.Events.EventEmitter;
   readonly scale: Phaser.Scale.ScaleManager;
   readonly game: Phaser.Game;
-  readonly scene: Phaser.Scenes.ScenePlugin;
-  readonly textures?: Phaser.Textures.TextureManager;
+  readonly sys?: Phaser.Scenes.Systems;
 
   // Core level state
   levelData: LevelData;
@@ -322,7 +345,6 @@ export interface GameSceneContext {
   pauseButtonZone?: Phaser.GameObjects.Zone | null;
   levelIdentifierText?: Phaser.GameObjects.Text | null;
   hudEyebrowText?: Phaser.GameObjects.Text | null;
-  objectiveIconsText?: Phaser.GameObjects.Text | null;
   objectiveClearText?: Phaser.GameObjects.Text | null;
   objectiveGoldText?: Phaser.GameObjects.Text | null;
   objectiveChallengeText?: Phaser.GameObjects.Text | null;
@@ -356,7 +378,6 @@ export interface GameSceneContext {
   observerBeamGraphics?: Phaser.GameObjects.Graphics | null;
   activeObserverFlash?: ActiveObserverFlash | null;
   betaPipCamera: Phaser.Cameras.Scene2D.Camera | null;
-  betaPipFrame: Phaser.GameObjects.Rectangle | null;
   betaPipLabel: Phaser.GameObjects.Text | null;
   lastTimerString: string;
   lastTimerColor: string;
@@ -393,14 +414,15 @@ export interface GameSceneContext {
   tetherPylonGraphics: Phaser.GameObjects.Graphics | null;
   screenWrapGraphics: Phaser.GameObjects.Graphics | null;
   screenWrapGhosts: Phaser.GameObjects.Sprite[];
-  fusionHaloGraphics: Phaser.GameObjects.Graphics | null;
   liquidPlatforms: LiquidPlatformEntry[];
   gasPlatforms: Phaser.GameObjects.Rectangle[];
   wormholeGraphics: Phaser.GameObjects.Graphics | null;
   broglieCrystals: BroglieCrystal[];
+  levelDecorGraphics?: Phaser.GameObjects.Graphics[];
   hasCondenseAbility: boolean;
   activeCheckpoint?: QuantumCheckpoint | null;
   activeCheckpointIndex?: number;
+  lastCheckpointTimeMs?: number;
   checkpointGraphics?: Phaser.GameObjects.Graphics | null;
   alphaArrivalTimeMs: number | null;
   betaArrivalTimeMs: number | null;
@@ -428,7 +450,6 @@ export interface GameSceneContext {
   setPaused?(paused: boolean): void;
   togglePause?(): void;
   createHUD(): void;
-  drawHudBar(camW: number): void;
   updateEdgePips(): void;
   syncHudTransform(): void;
   showLevelTitle(): void;
@@ -444,6 +465,7 @@ export interface GameSceneContext {
   initGhostForLevel(): void;
   applyGhostMode(): void;
   spawnSwarmGhosts(speed?: number): void;
+  spawnVictorySwarmReplay?(): void;
   destroySwarmGhosts(): void;
   setupInitialCameraFraming(initialHero: Hero): void;
   switchFocusTo(targetHero: Hero): void;
@@ -459,6 +481,7 @@ export interface GameSceneContext {
   triggerActiveObservation?(targetWorldPoint?: { x: number; y: number }): number;
   getContextualQuantumAction?(): ContextualQuantumAction;
   triggerQuantumAction?(actionOverride?: ContextualQuantumAction): ContextualQuantumAction;
+  triggerSecondaryQuantumAction?(): void;
   quickRespawn(deathPosition?: { x: number; y: number }, options?: { fullRestart?: boolean }): void;
   killHero(hero: Hero): void;
   completeLevel(): void;
@@ -484,6 +507,7 @@ export interface GameSceneContext {
   syncMaquetteVisuals?(timeMs?: number): void;
   triggerIronCoreCollapse(): void;
   triggerSupernovaShockwave(): void;
+  triggerNobleGasCelebration?(z: number): void;
   renderOganessonConstellation(): void;
   revealPeriodicTableSilhouette(): void;
 }

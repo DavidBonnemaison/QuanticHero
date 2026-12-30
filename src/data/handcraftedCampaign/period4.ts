@@ -110,7 +110,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Entering a glowing violet gravity field reverses your weight toward the ceiling.',
+      'Entering a glowing violet gravity field reverses your weight toward the ceiling.',
       'Stroll right into the anti-gravity column and float smoothly over the spikes in zero jumps!'
     ],
     player: { position: { x: 80, y: 508 } },
@@ -148,7 +148,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Ride the inverted gravity shafts along icy Cryo ceiling tracks.',
+      'Ride the inverted gravity shafts along icy Cryo ceiling tracks.',
       'Time each exit drop toward the checkpoint and Plasma launch deck!'
     ],
     player: { position: { x: 95, y: 618 } },
@@ -200,7 +200,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Climb the entire 1320px tower purely by steering between alternating gravity elevators.',
+      'Climb the entire 1320px tower purely by steering between alternating gravity elevators.',
       'Exiting an anti-gravity column restores normal weight so you land softly on the next deck!'
     ],
     player: { position: { x: 85, y: 1168 } },
@@ -254,7 +254,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Titanium locks Jump phase and binds Cyan ↔ Magenta shifts to your Dive (↓) dash!',
+      'Titanium locks Jump phase and binds Cyan ↔ Magenta shifts to your Dive (↓) dash!',
       'Leap freely, then snap Down (↓) before touchdown to materialize the matching color bridge.'
     ],
     player: { position: { x: 95, y: 588 } },
@@ -306,7 +306,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — When two particles are quantum-entangled in mirror_x, moving right pulls both inward.',
+      'When two particles are quantum-entangled in mirror_x, moving right pulls both inward.',
       'Scale the crystal stairs in unison and dock Alpha + Beta into the single Vanadium portal!'
     ],
     entanglement: {
@@ -351,7 +351,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Beta walks upside-down on the ceiling while an energy lasso links you both.',
+      'Beta walks upside-down on the ceiling while an energy lasso links you both.',
       'Sweep the center Speed orb with your tether beam so both twins soar into their portals!'
     ],
     entanglement: {
@@ -397,7 +397,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — When your beam brushes a magnetic pylon, Beta swings in a tight pendulum arc.',
+      'When your beam brushes a magnetic pylon, Beta swings in a tight pendulum arc.',
       'Hold Right across the upper skybridge to guide Beta into the bottom-left Manganese portal!'
     ],
     entanglement: {
@@ -445,7 +445,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — The Iron Core Climax: combine Pauli recoil launch and Clone Alibi lock.',
+      'The Iron Core Climax: combine Pauli recoil launch and Clone Alibi lock.',
       'Unlock the sealed Iron Core gate, time the BPM forge laser, and trigger core collapse!'
     ],
     player: { position: { x: 95, y: 608 } },
@@ -522,7 +522,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — The Cobalt Supernova splits the world across an unjumpable 365px chasm.',
+      'The Cobalt Supernova splits the world across an unjumpable 365px chasm.',
       'Activate Condense mid-flight to solidify your glowing wave trail into a bridge under your boots!'
     ],
     player: { position: { x: 75, y: 458 } },
@@ -558,7 +558,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Ride magnetic Gravity Wells to bend your flight path cleanly over Nickel voids.',
+      'Ride magnetic Gravity Wells to bend your flight path cleanly over Nickel voids.',
       'Hold forward through every orbital ring and touch down gently on the checkpoint!'
     ],
     player: { position: { x: 95, y: 588 } },
@@ -602,7 +602,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Sometimes forward flight must curve backward: launch off the right corner catapult!',
+      'Sometimes forward flight must curve backward: launch off the right corner catapult!',
       'Hold LEFT mid-air as the upper Attract well captures your arc onto the Copper balcony!'
     ],
     player: { position: { x: 90, y: 538 } },
@@ -642,7 +642,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Chain Gravity Wells, de Broglie crystallization, and a directional bumper finale.',
+      'Chain Gravity Wells, de Broglie crystallization, and a directional bumper finale.',
       'Crystallize your foothold halfway across the 450px chasm, then ride the bumper home!'
     ],
     player: { position: { x: 95, y: 588 } },
@@ -690,7 +690,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Fall or press Down (↓) into a Liquid pool to sink below its surface.',
+      'Fall or press Down (↓) into a Liquid pool to sink below its surface.',
       'Archimedes upward thrust then fires you far higher than any ordinary jump — steer toward the cliff!'
     ],
     player: { position: { x: 80, y: 463 } },
@@ -727,7 +727,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Alternates deep Liquid buoyancy pools, Cryo slides, and Plasma springs.',
+      'Alternates deep Liquid buoyancy pools, Cryo slides, and Plasma springs.',
       'Every dive out of the fluid converts into effortless forward airtime!'
     ],
     player: { position: { x: 95, y: 588 } },
@@ -768,7 +768,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Liquid is both a trampoline AND a submerged tunnel!',
+      'Liquid is both a trampoline AND a submerged tunnel!',
       'Drop into the pool close to the bulkhead so your dive carries you beneath it.'
     ],
     player: { position: { x: 75, y: 433 } },
@@ -807,7 +807,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Combine three vertical Liquid geysers, Gas updrafts, and a summit BPM laser.',
+      'Combine three vertical Liquid geysers, Gas updrafts, and a summit BPM laser.',
       'Reach the mid-tower checkpoint safely, then surf the violet gas plume skyward!'
     ],
     player: { position: { x: 95, y: 1118 } },
@@ -930,7 +930,7 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Krypton Noble Playground: zero hazards, pure entangled mirror choreography!',
+      'Krypton Noble Playground: zero hazards, pure entangled mirror choreography!',
       'Float through twin Gas plumes or plunge the central basin to reunite at the top!'
     ],
     entanglement: {
@@ -958,9 +958,10 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     spikes: [],
     particles: [],
     quantumChallenge: {
-      kind: 'hyper_finish',
-      labelEn: 'Dance into both Krypton portals in HYPER coherence',
-      labelFr: 'Entre dans les deux portails Krypton en cohérence HYPER'
+      kind: 'max_jumps',
+      target: 4,
+      labelEn: 'Dance into both Krypton portals in 4 jumps or fewer',
+      labelFr: 'Entre dans les deux portails Krypton en 4 sauts ou moins'
     },
     parTimeMs: 5200,
     parJumps: 3

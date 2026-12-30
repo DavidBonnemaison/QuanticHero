@@ -18,7 +18,7 @@
     ]
   },
   "explanations": [
-    "Ki — Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.",
+    "Each jump swaps Cyan ↔ Magenta: only ledges of the new color are solid.",
     "Eight hops over narrow 110px ledges: no pausing mid-air, the stairs rise and fall!"
   ],
   "player": {

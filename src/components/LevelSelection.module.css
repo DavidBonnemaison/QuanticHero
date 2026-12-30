@@ -50,11 +50,16 @@
 
 .backButton,
 .ghostToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
   background-color: var(--surface-stone);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.22);
   border-radius: var(--radius-tight);
-  padding: 7px 11px;
+  padding: 8px 12px;
   font-family: var(--font-display);
   font-size: 11px;
   font-weight: 700;
@@ -63,6 +68,7 @@
   white-space: nowrap;
   box-shadow: var(--bevel-highlight), var(--shadow-extrude-sm);
   transition: transform 70ms var(--ease-crisp);
+  box-sizing: border-box;
 }
 
 .backButton:active,

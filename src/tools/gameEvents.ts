@@ -66,6 +66,7 @@ export interface GameEventPayloads {
   'wow:iron_collapse': { level: number };
   'wow:supernova_shockwave': { level: number };
   'wow:oganesson_constellation': { level: number };
+  'wow:noble_celebration': { level: number };
   'coherence:changed': {
     value: number;
     tier: CoherenceTier;
@@ -96,6 +97,13 @@ export interface GameEventPayloads {
   };
   'accelerator:reflex_dilation': {
     durationMs: number;
+  };
+  'spectroscope:line_lit': {
+    z: number;
+    lineIndex: number;
+    totalLines: number;
+    wavelengthNm: number;
+    isPure: boolean;
   };
 }
 

@@ -6,10 +6,10 @@ import { BohrBackgroundRenderer } from '../../effects/BohrBackgroundRenderer';
 import { QuantumEffectsManager } from '../../effects/QuantumEffectsManager';
 import { PHYSICS } from '../../physics/constants';
 import { useGameStore } from '../../store';
+import { useHudStore } from '../../store/hudBridge';
 import Hero from '../Hero';
 import { HeroRenderer } from '../HeroRenderer';
 import { HUD_BOTTOM_FRAME_HEIGHT, HUD_TOP_BAR_HEIGHT } from './HudController';
-import { clearActiveOverlays } from './HudOverlayRenderer';
 import {
   createStudioBackdropTexture,
   createViewportAoTexture,
@@ -51,11 +51,12 @@ export class LevelBuilder {
     ctx.tetherPylonGraphics = null;
     ctx.screenWrapGraphics = null;
     ctx.screenWrapGhosts = [];
-    ctx.fusionHaloGraphics = null;
+    // fusionHaloGraphics removed
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
     ctx.wormholeGraphics = null;
     ctx.broglieCrystals = [];
+    ctx.levelDecorGraphics = [];
     ctx.hasCondenseAbility = false;
     ctx.activeCheckpoint = null;
     ctx.activeCheckpointIndex = -1;
@@ -109,7 +110,6 @@ export class LevelBuilder {
     ctx.pauseButtonLabel = null;
     ctx.pauseButtonZone = null;
     ctx.levelIdentifierText = null;
-    ctx.objectiveIconsText = null;
     ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
@@ -167,7 +167,11 @@ export class LevelBuilder {
     const z0Hex = atmosphere.z0Hex;
     const camW = ctx.cameras.main?.width || 800;
     const camH = ctx.cameras.main?.height || 600;
-    const topOffset = ctx.acceleratorMode ? 0 : HUD_TOP_BAR_HEIGHT;
+    const reg = (ctx as unknown as { registry?: { get?: (k: string) => unknown } }).registry;
+    const rawDpr = Number(reg?.get?.('renderDpr'));
+    const dpr = Number.isFinite(rawDpr) && rawDpr > 0 ? rawDpr : 1;
+    const topOffset = ctx.acceleratorMode ? 0 : Math.round(HUD_TOP_BAR_HEIGHT * dpr);
+    const frameBorder = Math.round(12 * dpr);
 
     ctx.physics.world.gravity.y = PHYSICS.GRAVITY_Y;
     ctx.physics.world.timeScale = 1.0;
@@ -175,7 +179,7 @@ export class LevelBuilder {
     ctx.physics.world.setBoundsCollision(false, false, false, false);
     ctx.cameras.main.setBounds(0, 0, ctx.levelData.width, ctx.levelData.height);
     ctx.cameras.main.setBackgroundColor(z0Hex);
-    ctx.cameras.main.setZoom(1);
+    ctx.cameras.main.setZoom(dpr);
     ctx.cameras.main.followOffset.set(0, 0);
 
     // Viewport-locked smooth sunlit studio wash Z0 surface (band-free gradient + micro-grain)
@@ -187,7 +191,8 @@ export class LevelBuilder {
       camH,
       atmosphere.z0GradientTopHex,
       atmosphere.z0Hex,
-      atmosphere.z0GradientBotHex
+      atmosphere.z0GradientBotHex,
+      atomicNumber
     );
     if (createdBgKey && typeof ctx.add.image === 'function') {
       const bgImg = ctx.add.image(0, 0, createdBgKey);
@@ -213,23 +218,23 @@ export class LevelBuilder {
       ctx.arenaBackdrop = bgGfx;
     }
 
-    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena + 12 px diorama overscan
-    const bottomFrame = ctx.acceleratorMode ? 12 : HUD_BOTTOM_FRAME_HEIGHT;
-    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_b${bottomFrame}_os12`;
+    // Permanent scrollFactor 0 internal AO vignette covering 100% of arena + diorama overscan
+    const bottomFrame = Math.round((ctx.acceleratorMode ? 12 : HUD_BOTTOM_FRAME_HEIGHT) * dpr);
+    const aoKey = `maquette_ao_${Math.round(camW)}x${Math.round(camH)}_t${topOffset}_b${bottomFrame}_os${frameBorder}`;
     const createdAoKey = createViewportAoTexture(
       ctx as unknown as Phaser.Scene,
       aoKey,
       camW,
       camH,
-      12,
+      frameBorder,
       topOffset,
-      12,
+      frameBorder,
       bottomFrame
     );
     if (createdAoKey && typeof ctx.add.image === 'function') {
-      const aoImg = ctx.add.image(-12, -12, createdAoKey);
+      const aoImg = ctx.add.image(-frameBorder, -frameBorder, createdAoKey);
       aoImg.setOrigin?.(0, 0);
-      aoImg.setDisplaySize?.(camW + 24, camH + 24);
+      aoImg.setDisplaySize?.(camW + frameBorder * 2, camH + frameBorder * 2);
       aoImg.setDepth?.(89);
       aoImg.setScrollFactor?.(0);
       ctx.viewportAoOverlay = aoImg;
@@ -240,7 +245,7 @@ export class LevelBuilder {
       frameGfx.setScrollFactor?.(0);
       frameGfx.setDepth?.(90);
       if (typeof frameGfx.fillRect === 'function' && typeof frameGfx.lineBetween === 'function') {
-        drawViewportFrame(frameGfx, camW, camH, 12, topOffset, bottomFrame);
+        drawViewportFrame(frameGfx, camW, camH, frameBorder, topOffset, bottomFrame);
       }
       ctx.viewportFrameGraphics = frameGfx;
     }
@@ -290,8 +295,7 @@ export class LevelBuilder {
     ctx.diveTrailGraphics.setDepth(18);
     ctx.focusArcGraphics = ctx.add.graphics();
     ctx.focusArcGraphics.setDepth(26);
-    ctx.fusionHaloGraphics = ctx.add.graphics();
-    ctx.fusionHaloGraphics.setDepth(19);
+    // fusionHaloGraphics removed (rendered by HeroRenderer)
     ctx.wormholeGraphics = ctx.add.graphics();
     ctx.wormholeGraphics.setDepth(17);
     if (
@@ -419,7 +423,11 @@ export class LevelBuilder {
 
   public clearLevelObjects(): void {
     const ctx = this.ctx;
-    clearActiveOverlays(ctx);
+    useHudStore.getState().clearOverlays();
+    ctx.pauseModalOverlay?.destroy?.();
+    ctx.pauseModalOverlay = null;
+    ctx.levelCompleteOverlay?.destroy?.();
+    ctx.levelCompleteOverlay = null;
     ctx.tweens?.killAll?.();
     ctx.physics?.world?.colliders?.destroy?.();
 
@@ -494,7 +502,6 @@ export class LevelBuilder {
     ctx.thumbRibbonGraphics = destroyGraphic(ctx.thumbRibbonGraphics);
     ctx.tetherPylonGraphics = destroyGraphic(ctx.tetherPylonGraphics);
     ctx.screenWrapGraphics = destroyGraphic(ctx.screenWrapGraphics);
-    ctx.fusionHaloGraphics = destroyGraphic(ctx.fusionHaloGraphics);
     ctx.wormholeGraphics = destroyGraphic(ctx.wormholeGraphics);
     ctx.checkpointGraphics = destroyGraphic(ctx.checkpointGraphics ?? null);
     ctx.activeCheckpoint = null;
@@ -522,6 +529,11 @@ export class LevelBuilder {
     }
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
+    for (const g of ctx.levelDecorGraphics ?? []) {
+      g?.destroy?.();
+    }
+    ctx.levelDecorGraphics = [];
+    ctx.time?.removeAllEvents?.();
     for (const ghost of ctx.screenWrapGhosts) {
       ghost.destroy();
     }
@@ -558,7 +570,6 @@ export class LevelBuilder {
     ctx.pauseButtonLabel = null;
     ctx.pauseButtonZone = null;
     ctx.levelIdentifierText = null;
-    ctx.objectiveIconsText = null;
     ctx.towerProgressGraphics = null;
     ctx.thumbRestartBg = null;
     ctx.thumbRestartLabel = null;
@@ -607,13 +618,24 @@ export class LevelBuilder {
     }
     ctx.molecules = [];
 
-    ctx.heroGroup?.clear?.(true, true);
-    ctx.platforms?.clear?.(true, true);
-    ctx.movingPlatformsGroup?.clear?.(true, true);
-    ctx.sceneBounds?.clear?.(true, true);
-    ctx.spikes?.clear?.(true, true);
-    ctx.particles?.clear?.(true, true);
-    ctx.gatesGroup?.clear?.(true, true);
+    // Groups may already be torn down by Phaser's own shutdown (scene.restart): clearing a
+    // destroyed group throws and aborts the whole restart (black screen on "Next").
+    const safeClear = (group: unknown): void => {
+      const g = group as Phaser.GameObjects.Group | undefined | null;
+      if (!g || !g.children) return;
+      try {
+        g.clear(true, true);
+      } catch {
+        // already destroyed
+      }
+    };
+    safeClear(ctx.heroGroup);
+    safeClear(ctx.platforms);
+    safeClear(ctx.movingPlatformsGroup);
+    safeClear(ctx.sceneBounds);
+    safeClear(ctx.spikes);
+    safeClear(ctx.particles);
+    safeClear(ctx.gatesGroup);
 
     ctx.heroes = [];
     ctx.betaHero = null;

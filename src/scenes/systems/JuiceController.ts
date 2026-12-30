@@ -215,8 +215,8 @@ export type JuicePresetKey = keyof typeof JUICE_PRESETS;
  * lightweight burst particles responsive.
  */
 export class JuiceController {
-  private readonly scene: JuiceSceneLike | null;
-  private readonly camera: JuiceCameraLike | null;
+  private scene: JuiceSceneLike | null;
+  private camera: JuiceCameraLike | null;
   private graphics: JuiceGraphicsLike | null = null;
   private hitStopRemainingMs = 0;
   private particles: BurstParticle[] = [];
@@ -229,6 +229,27 @@ export class JuiceController {
     this.camera = camera !== undefined ? camera : (scene?.cameras?.main ?? null);
     this.initGraphics();
     this.subscribeEvents();
+  }
+
+  /**
+   * Re-binds scene camera, graphics layer, and event listeners once Phaser has
+   * initialized scene subsystems (`create()`). Fixes silent null camera/graphics
+   * when instantiated in a Scene constructor.
+   */
+  public attach(scene?: JuiceSceneLike | null, camera?: JuiceCameraLike | null): void {
+    if (scene !== undefined) {
+      this.scene = scene;
+    }
+    this.destroyed = false;
+    this.camera = camera !== undefined ? camera : (this.scene?.cameras?.main ?? this.camera);
+    const gfxActive = (this.graphics as { active?: boolean } | null)?.active;
+    if (!this.graphics || gfxActive === false) {
+      this.graphics = null;
+      this.initGraphics();
+    }
+    if (this.unsubEvents.length === 0) {
+      this.subscribeEvents();
+    }
   }
 
   private initGraphics(): void {

@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'assets/images/**/*.png'],
       manifest: {
-        name: 'QuanticHero',
-        short_name: 'QuanticHero',
+        name: 'Quantum Hero',
+        short_name: 'Quantum Hero',
         description: 'Precision quantum platformer across the 118 elements of the Periodic Table.',
         theme_color: '#F3EFE6',
         background_color: '#F3EFE6',
@@ -37,9 +37,32 @@ export default defineConfig({
         ]
       },
       workbox: {
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        globIgnores: [
+          '**/level[0-9]*.js',
+          '**/*.woff',
+          '**/phaser-*.js',
+          '**/PreloadScene-*.js',
+          '**/spectroscopy-*.js',
+          '**/ReplayCardGenerator-*.js',
+          '**/assets/images/**'
+        ],
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/.*\.js$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'js-chunks-cache',
+              expiration: {
+                maxEntries: 200,
+                maxAgeSeconds: 60 * 60 * 24 * 60
+              },
+              cacheableResponse: {
+                statuses: [0, 200]
+              }
+            }
+          },
           {
             urlPattern: /\/assets\/images\/.*/i,
             handler: 'CacheFirst',
@@ -71,6 +94,18 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true
+    sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'phaser',
+              test: /[\\/]node_modules[\\/]phaser[\\/]/
+            }
+          ]
+        }
+      }
+    }
   }
 });

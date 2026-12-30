@@ -1,7 +1,11 @@
 import type Phaser from 'phaser';
 import type { ChemicalFamily } from '../../data/spectroscopy';
 import type { MatterState } from '../../types';
-import { applyChemicalFamilyTexture, applyPaperGrain } from './MaterialTextures';
+import {
+  applyChemicalFamilyTexture,
+  applyPaperGrain,
+  applyPeriodMaterialOverlay
+} from './MaterialTextures';
 
 export const SHADOW_TINT = 0x262a36;
 export const SHADOW_COLOR_STR = 'rgba(38, 42, 54, 0.18)';
@@ -219,7 +223,8 @@ function recordCachedTextureKey(textures: Phaser.Textures.TextureManager, key: s
   keys.push(key);
   while (keys.length > MAX_CACHED_TEXTURES_PER_MANAGER) {
     const oldest = keys.shift();
-    if (oldest && typeof textures.remove === 'function') {
+    if (!oldest || oldest === key) continue;
+    if (typeof textures.remove === 'function') {
       try {
         textures.remove(oldest);
       } catch {
@@ -594,7 +599,8 @@ export function createStudioBackdropTexture(
   height: number,
   topHex: string | number,
   midHex: string | number,
-  botHex: string | number
+  botHex: string | number,
+  atomicNumber?: number
 ): string | null {
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
@@ -626,6 +632,9 @@ export function createStudioBackdropTexture(
 
     // Subtle paper/plaster micro-grain eliminates 8-bit gradient banding and adds tactile depth
     applyPaperGrain(ctx, 0, 0, w, h, 0.34);
+    if (typeof atomicNumber === 'number' && atomicNumber >= 1) {
+      applyPeriodMaterialOverlay(ctx, 0, 0, w, h, atomicNumber);
+    }
 
     canvasTex.refresh?.();
     return key;

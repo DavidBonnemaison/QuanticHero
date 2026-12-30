@@ -3,7 +3,6 @@ import { isReducedMotionActive } from '../../audio/BeatPulseTracker';
 import { soundManager } from '../../audio/SoundManager';
 import { getNextChronoLoopLevel } from '../../data/chronoLoopLevels';
 import { getLevelMetadata, loadLevel, preloadLevel } from '../../data/levels';
-import { getNextSchrodingerLevel } from '../../data/schrodingerLevels';
 import { getStrings } from '../../i18n/strings';
 import { createSuperpositionState } from '../../mechanics/wavefunctionCollapse';
 import { PHYSICS } from '../../physics/constants';
@@ -15,6 +14,7 @@ import type { LevelData } from '../../types';
 import type Hero from '../Hero';
 import { type HeroVisualState, drawProceduralHeroForSkin } from '../HeroRenderer';
 import { PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
+import { isNobleGasZ } from './SetPieceController';
 import type { GameSceneContext } from './types';
 
 /**
@@ -128,7 +128,6 @@ export class RespawnTransitionController {
     ctx.pauliGraphics?.clear();
     ctx.diveTrailGraphics?.clear();
     ctx.focusArcGraphics?.clear();
-    ctx.fusionHaloGraphics?.clear();
     ctx.wavefunctionGraphics?.clear();
     ctx.observerBeamGraphics?.clear();
     ctx.activeObserverFlash = null;
@@ -150,6 +149,7 @@ export class RespawnTransitionController {
     }
     ctx.hasCondenseAbility = false;
     for (const crystal of ctx.broglieCrystals) {
+      crystal.image?.destroy?.();
       crystal.rect.destroy();
     }
     ctx.broglieCrystals = [];
@@ -299,6 +299,7 @@ export class RespawnTransitionController {
       }
     } else {
       ctx.timerStarted = ctx.timerStarted || ctx.dilatedElapsedMs > 0;
+      ctx.ghostRecorder.rollbackToCheckpoint?.();
     }
 
     if (ctx.ghostButton?.active) {
@@ -311,7 +312,7 @@ export class RespawnTransitionController {
     }
     ctx.touchController.reset();
 
-    // 10. Quantum implosion flash (120 ms)
+    // 10. Quantum implosion flash (120 ms) with gravity paused so hero never falls during input lockout
     ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
     const startX = ctx.activeCheckpoint?.x ?? ctx.levelData.player.position.x;
     const startY = ctx.activeCheckpoint?.y ?? ctx.levelData.player.position.y;
@@ -330,8 +331,15 @@ export class RespawnTransitionController {
     ctx.cameras?.main?.flash?.(95, 243, 239, 230, false);
 
     if (ctx.time?.delayedCall) {
+      ctx.physics?.world?.pause?.();
       ctx.time.delayedCall(120, () => {
+        if (ctx.sys && typeof ctx.sys.isActive === 'function' && !ctx.sys.isActive()) {
+          return;
+        }
         ctx.isRespawning = false;
+        if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+          ctx.physics?.world?.resume?.();
+        }
       });
     } else {
       ctx.isRespawning = false;
@@ -465,6 +473,9 @@ export class RespawnTransitionController {
     } else if (currentLvl === 118) {
       ctx.revealPeriodicTableSilhouette();
     }
+    if (!Number.isNaN(currentLvl) && isNobleGasZ(currentLvl)) {
+      ctx.triggerNobleGasCelebration?.(currentLvl);
+    }
     const prevBest = dailyDateKey
       ? (store.dailyHistory?.[dailyDateKey]?.bestMs ?? 0)
       : customModeId
@@ -585,7 +596,11 @@ export class RespawnTransitionController {
     }
 
     if (ctx.swarmBuffer.size > 0) {
-      ctx.spawnSwarmGhosts(2);
+      if (typeof ctx.spawnVictorySwarmReplay === 'function') {
+        ctx.spawnVictorySwarmReplay();
+      } else {
+        ctx.spawnSwarmGhosts(2.5);
+      }
     }
 
     // Golden Death Echo redemption wave: dissolve past-attempt silhouettes into warm ochre motes
@@ -671,17 +686,6 @@ export class RespawnTransitionController {
         return;
       }
     }
-    if (/^schrodinger-\d+$/i.test(rawLevelId)) {
-      const nextSchrodinger = getNextSchrodingerLevel(rawLevelId.toLowerCase());
-      if (nextSchrodinger) {
-        const store = useGameStore.getState();
-        store.setActiveDuel(null);
-        store.setPendingDuelShare(null);
-        store.setSharedLevel(nextSchrodinger.levelData);
-        this.performLevelTransition(nextSchrodinger.levelData, nextSchrodinger.index);
-        return;
-      }
-    }
 
     if (ctx.nextLevelNumberPending === null) return;
 
@@ -723,6 +727,7 @@ export class RespawnTransitionController {
 
   public performLevelTransition(nextData: LevelData, nextNumber: number): void {
     const ctx = this.ctx;
+    ctx.destroySwarmGhosts?.();
     ctx.isTransitioningLevel = true;
     ctx.canAdvanceLevel = false;
     const preloadTarget = getNextLevelId(nextNumber);
@@ -739,9 +744,9 @@ export class RespawnTransitionController {
         const spawnX = nextData.player?.position?.x ?? 100;
         const spawnY = nextData.player?.position?.y ?? 100;
         this.playIrisRing('open', spawnX, spawnY);
-        ctx.cameras.main.fadeIn(220, 243, 239, 230);
+        ctx.cameras.main.fadeIn(160, 243, 239, 230);
       });
-      ctx.cameras.main.fadeOut(220, 243, 239, 230);
+      ctx.cameras.main.fadeOut(160, 243, 239, 230);
     } else {
       this.rebuildForLevel(nextData);
     }
@@ -751,6 +756,7 @@ export class RespawnTransitionController {
     const ctx = this.ctx;
     ctx.clearLevelObjects();
     ctx.swarmBuffer.clear();
+    ctx.lastCheckpointTimeMs = 0;
     ctx.levelData = nextLevelData;
     ctx.buildLevel();
   }

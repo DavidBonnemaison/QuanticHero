@@ -51,6 +51,11 @@
 .filterButton,
 .viewToggleButton,
 .zoomButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
   background: transparent;
   color: var(--text-secondary);
   border: none;
@@ -62,6 +67,7 @@
   letter-spacing: 0.03em;
   cursor: pointer;
   transition: background-color 140ms var(--ease-crisp), color 140ms var(--ease-crisp);
+  box-sizing: border-box;
 }
 
 .filterButtonActive,
@@ -87,6 +93,7 @@
 
 .periodChip {
   min-width: 68px;
+  min-height: 44px;
   background-color: var(--surface-tile);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.18);
@@ -94,6 +101,7 @@
   padding: 6px 8px;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 4px;
   cursor: pointer;
   flex-shrink: 0;
@@ -264,7 +272,7 @@
 .tableViewport {
   width: 100%;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: auto;
   background-color: var(--bg-alabaster);
   border: 1px solid rgba(31, 39, 51, 0.14);
   border-radius: var(--radius-chamfer);
@@ -280,9 +288,9 @@
 
 .periodicGrid {
   display: grid;
-  grid-template-columns: repeat(18, minmax(40px, 1fr));
+  grid-template-columns: repeat(18, minmax(44px, 1fr));
   gap: 4px;
-  min-width: 790px;
+  min-width: 860px;
 }
 
 /* 5 Physical Maquette Tile States (Section 6.4, V1.5) */
@@ -290,7 +298,7 @@
 .elementTile {
   position: relative;
   min-height: 44px;
-  min-width: 40px;
+  min-width: 44px;
   background-color: var(--surface-tile) !important;
   color: var(--text-primary) !important;
   border: 1px solid rgba(31, 39, 51, 0.2);
@@ -307,9 +315,11 @@
   transition: transform 120ms var(--ease-crisp);
 }
 
-.elementTile:hover {
-  transform: translate(-1px, -1px);
-  z-index: 2;
+@media (hover: hover) and (pointer: fine) {
+  .elementTile:hover {
+    transform: translate(-1px, -1px);
+    z-index: 2;
+  }
 }
 
 /* State 1 (Locked): recessed cavity */
@@ -421,7 +431,7 @@
 
 .tileZ {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: 9.5px;
   font-weight: 700;
   opacity: 0.78;
   line-height: 1;
@@ -436,7 +446,7 @@
 
 .tileName {
   font-family: var(--font-ui);
-  font-size: 6.5px;
+  font-size: 9px;
   opacity: 0.7;
   max-width: 100%;
   overflow: hidden;
@@ -520,7 +530,7 @@
   position: absolute;
   top: 2px;
   right: 3px;
-  font-size: 7px;
+  font-size: 9px;
   line-height: 1;
   color: var(--color-ochre);
 }
@@ -529,7 +539,7 @@
   position: absolute;
   top: 2px;
   left: 3px;
-  font-size: 7px;
+  font-size: 9px;
   line-height: 1;
   color: var(--color-indigo-lab);
 }
@@ -547,7 +557,7 @@
   justify-content: center;
   gap: 1px;
   font-family: var(--font-mono);
-  font-size: 7.5px;
+  font-size: 9px;
   line-height: 1.05;
   font-weight: 700;
   white-space: nowrap;
@@ -738,6 +748,7 @@
 }
 
 .previewActionButton {
+  min-height: 44px;
   background-color: var(--surface-slate);
   color: var(--text-on-slate);
   border: 1px solid #1f2733;
@@ -763,4 +774,21 @@
     margin-left: 0;
     text-align: center;
   }
+}
+
+.pureSpectrumTile {
+  box-shadow: inset 0 3px 0 #d9a13b, 0 0 0 1px rgba(217, 161, 59, 0.55);
+}
+
+.quartetStart::after,
+.quartetMid::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -3px;
+  width: 6px;
+  height: 1.5px;
+  background: rgba(217, 161, 59, 0.55);
+  pointer-events: none;
+  z-index: 2;
 }

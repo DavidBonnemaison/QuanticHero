@@ -155,28 +155,48 @@ export default function AcceleratorMode({
       return { width: fallback.width, height: fallback.height };
     };
 
-    const handleResize = () => {
+    const getRenderDpr = () =>
+      typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
+
+    let resizeRafId: number | null = null;
+    const applyResize = () => {
+      resizeRafId = null;
       const game = gameRef.current;
       if (!game?.scale) return;
+      const dpr = getRenderDpr();
       const { width, height } = resolveStageSize();
       if (width > 0 && height > 0) {
-        game.scale.resize(width, height);
+        game.registry?.set?.('renderDpr', dpr);
+        game.scale.resize(Math.round(width * dpr), Math.round(height * dpr));
+        game.scale.setZoom(1 / dpr);
       }
     };
 
+    const handleResize = () => {
+      if (resizeRafId !== null || typeof requestAnimationFrame === 'undefined') {
+        if (typeof requestAnimationFrame === 'undefined') applyResize();
+        return;
+      }
+      resizeRafId = requestAnimationFrame(applyResize);
+    };
+
+    const dpr = getRenderDpr();
     const { width, height } = resolveStageSize();
+    const backingW = Math.round(width * dpr);
+    const backingH = Math.round(height * dpr);
     const gameConfig: Phaser.Types.Core.GameConfig = {
       type: Phaser.AUTO,
       parent: stageRef.current ?? 'accelerator-game',
-      width,
-      height,
+      width: backingW,
+      height: backingH,
       backgroundColor: '#F3EFE6',
       scale: {
-        mode: Phaser.Scale.RESIZE,
+        mode: Phaser.Scale.NONE,
         parent: stageRef.current ?? 'accelerator-game',
-        width,
-        height,
-        autoCenter: Phaser.Scale.CENTER_BOTH
+        width: backingW,
+        height: backingH,
+        zoom: 1 / dpr,
+        autoCenter: Phaser.Scale.NO_CENTER
       },
       physics: {
         default: 'arcade',
@@ -193,6 +213,7 @@ export default function AcceleratorMode({
     };
 
     const gameInstance = new Phaser.Game(gameConfig);
+    gameInstance.registry?.set?.('renderDpr', dpr);
     gameRef.current = gameInstance;
     window.game = gameInstance;
 
@@ -208,6 +229,9 @@ export default function AcceleratorMode({
     window.addEventListener('orientationchange', handleResize);
 
     return () => {
+      if (resizeRafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+        cancelAnimationFrame(resizeRafId);
+      }
       resizeObserver?.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
@@ -263,6 +287,7 @@ export default function AcceleratorMode({
     if (runState.status !== 'choosing_mutation') return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === '1' || event.code === 'Digit1' || event.code === 'Numpad1') {
         event.preventDefault();
         handleChooseMutation(0);
@@ -279,7 +304,7 @@ export default function AcceleratorMode({
   const handleDownloadCard = useCallback(async () => {
     soundManager.playUiClick('press');
     hapticFeedback.triggerUiTap();
-    await shareAcceleratorCard({
+    const outcome = await shareAcceleratorCard({
       maxZ: runState.currentZ,
       roomsCleared: runState.roomsCleared,
       totalTimeMs: runState.totalTimeMs,
@@ -287,6 +312,10 @@ export default function AcceleratorMode({
       isNewRecord: runState.isNewRecord,
       locale
     });
+    if (outcome === 'shared' || outcome === 'downloaded') {
+      setCopiedFeedback(true);
+      setTimeout(() => setCopiedFeedback(false), 2400);
+    }
   }, [runState, locale]);
 
   const handleCopySummary = useCallback(async () => {
@@ -332,7 +361,11 @@ export default function AcceleratorMode({
             onClick={() => {
               soundManager.playUiClick('back');
               hapticFeedback.triggerUiTap();
-              navigate('/modes');
+              if (typeof window !== 'undefined' && window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate('/');
+              }
             }}
             data-testid="accelerator-exit-btn"
             aria-label={t.accelerator.backToModes}
@@ -614,7 +647,7 @@ export default function AcceleratorMode({
                 onClick={() => {
                   soundManager.playUiClick('back');
                   hapticFeedback.triggerUiTap();
-                  navigate('/modes');
+                  navigate('/');
                 }}
                 data-testid="accelerator-to-modes"
               >

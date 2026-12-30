@@ -62,6 +62,11 @@ export interface GameStoreState {
   acceleratorBest: AcceleratorBestRecord | null;
   completedGestureHints: string[];
   transitionOrigin: { nx: number; ny: number } | null;
+  touchControlScheme: 'one-thumb' | 'two-thumb';
+  thumbDeckCollapsed: boolean;
+  invertTouchAntiGravity: boolean;
+  checkpointSplits: Record<string, number[]>;
+  pureSpectra: Record<number, boolean>;
 }
 
 export interface RecordScoreMeta {
@@ -121,6 +126,11 @@ export interface GameStoreActions {
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
   unlockBellSync: (level: number) => void;
+  setTouchControlScheme: (scheme: 'one-thumb' | 'two-thumb') => void;
+  setThumbDeckCollapsed: (collapsed: boolean) => void;
+  setInvertTouchAntiGravity: (invert: boolean) => void;
+  recordCheckpointSplit: (levelId: string, index: number, elapsedMs: number) => void;
+  recordPureSpectrum: (z: number) => void;
   recordAcceleratorRun: (run: {
     maxZ: number;
     roomsCleared: number;
@@ -168,24 +178,7 @@ const customStorage = {
           hapticsEnabled: parsed.hapticsEnabled ?? true,
           reducedEffects: parsed.reducedEffects ?? false,
           tiltEnabled: parsed.tiltEnabled ?? true,
-          heroSkin: (parsed.heroSkin === 'classic'
-            ? 'classic'
-            : [
-                  'nucleus',
-                  'pico',
-                  'gameboy',
-                  'megabit',
-                  'astronaut',
-                  'cybercat',
-                  'samurai',
-                  'bot',
-                  'wizard',
-                  'ninja',
-                  'neo',
-                  'quantum'
-                ].includes(parsed.heroSkin)
-              ? parsed.heroSkin
-              : 'nucleus') as HeroSkin,
+          heroSkin: (parsed.heroSkin === 'classic' ? 'classic' : 'nucleus') as HeroSkin,
           ghostMode: (parsed.state?.ghostMode ??
             (parsed.state?.ghostEnabled === false ? 'off' : 'swarm')) as GhostMode,
           ghostEnabled:
@@ -201,13 +194,48 @@ const customStorage = {
     }
   },
   setItem: (name: string, value: string): void => {
-    if (typeof window !== 'undefined' && window.localStorage) {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    try {
       window.localStorage.setItem(name, value);
+    } catch {
+      try {
+        const parsed = JSON.parse(value) as {
+          state?: { dailyHistory?: Record<string, Record<string, unknown>> };
+        };
+        const history = parsed?.state?.dailyHistory;
+        if (history && typeof history === 'object') {
+          const sortedKeys = Object.keys(history).sort();
+          // Keep only the 14 most recent daily ghosts on first retry
+          const cutoff = Math.max(0, sortedKeys.length - 14);
+          for (let i = 0; i < cutoff; i++) {
+            history[sortedKeys[i]].ghostTrajectory = undefined;
+          }
+          const prunedValue = JSON.stringify(parsed);
+          try {
+            window.localStorage.setItem(name, prunedValue);
+            return;
+          } catch {
+            // Strip all dailyHistory ghosts as last resort
+            for (const key of sortedKeys) {
+              history[key].ghostTrajectory = undefined;
+            }
+            window.localStorage.setItem(name, JSON.stringify(parsed));
+          }
+        }
+      } catch {
+        // Storage unavailable (e.g. private browsing strict quota) — degrade gracefully without crashing
+      }
     }
   },
   removeItem: (name: string): void => {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(name);
+      try {
+        window.localStorage.removeItem(name);
+      } catch {
+        // ignore storage removal errors
+      }
     }
   }
 };
@@ -234,6 +262,11 @@ export const useGameStore = create<GameStore>()(
       customModeScores: {},
       completedGestureHints: [],
       transitionOrigin: null,
+      touchControlScheme: 'one-thumb',
+      thumbDeckCollapsed: false,
+      invertTouchAntiGravity: true,
+      checkpointSplits: {},
+      pureSpectra: {},
       dailyHistory: {},
       dailyStreak: {
         current: 0,
@@ -254,7 +287,8 @@ export const useGameStore = create<GameStore>()(
       toggleTiltEnabled: () => set((state) => ({ tiltEnabled: !state.tiltEnabled })),
       setTiltEnabled: (enabled: boolean) => set({ tiltEnabled: enabled }),
 
-      setHeroSkin: (skin: HeroSkin) => set({ heroSkin: skin }),
+      setHeroSkin: (skin: HeroSkin) =>
+        set({ heroSkin: skin === 'classic' ? 'classic' : 'nucleus' }),
       toggleHeroSkin: () =>
         set((state) => ({
           heroSkin: state.heroSkin === 'nucleus' ? 'classic' : 'nucleus'
@@ -437,16 +471,30 @@ export const useGameStore = create<GameStore>()(
             };
           }
 
-          return {
-            dailyHistory: {
-              ...currentHistory,
-              [dateKey]: {
-                bestMs,
-                bestJumps,
-                medal: nextMedal,
-                ...(nextGhost ? { ghostTrajectory: nextGhost } : {})
+          const nextDailyHistory: Record<string, DailyScoreEntry> = {
+            ...currentHistory,
+            [dateKey]: {
+              bestMs,
+              bestJumps,
+              medal: nextMedal,
+              ...(nextGhost ? { ghostTrajectory: nextGhost } : {})
+            }
+          };
+          const sortedDates = Object.keys(nextDailyHistory).sort();
+          if (sortedDates.length > 30) {
+            const dropCount = sortedDates.length - 30;
+            for (let i = 0; i < dropCount; i++) {
+              const oldKey = sortedDates[i];
+              const oldEntry = nextDailyHistory[oldKey];
+              if (oldEntry?.ghostTrajectory) {
+                const { ghostTrajectory: _dropped, ...withoutGhost } = oldEntry;
+                nextDailyHistory[oldKey] = withoutGhost;
               }
-            },
+            }
+          }
+
+          return {
+            dailyHistory: nextDailyHistory,
             dailyStreak: nextStreak
           };
         }),
@@ -649,6 +697,45 @@ export const useGameStore = create<GameStore>()(
           const current = state.completedGestureHints ?? [];
           if (current.includes(hintId)) return state;
           return { completedGestureHints: [...current, hintId] };
+        }),
+
+      setTouchControlScheme: (scheme: 'one-thumb' | 'two-thumb') =>
+        set({ touchControlScheme: scheme }),
+
+      setThumbDeckCollapsed: (collapsed: boolean) => set({ thumbDeckCollapsed: collapsed }),
+
+      setInvertTouchAntiGravity: (invert: boolean) => set({ invertTouchAntiGravity: invert }),
+
+      recordCheckpointSplit: (levelId: string, index: number, elapsedMs: number) =>
+        set((state) => {
+          if (!levelId || index < 0 || !Number.isFinite(elapsedMs) || elapsedMs <= 0) {
+            return state;
+          }
+          const existing = state.checkpointSplits?.[levelId] ?? [];
+          const prev = existing[index];
+          if (typeof prev === 'number' && prev <= elapsedMs) {
+            return state;
+          }
+          const nextSplits = existing.slice();
+          nextSplits[index] = elapsedMs;
+          return {
+            checkpointSplits: {
+              ...state.checkpointSplits,
+              [levelId]: nextSplits
+            }
+          };
+        }),
+
+      recordPureSpectrum: (z: number) =>
+        set((state) => {
+          const safeZ = Math.round(z);
+          if (safeZ < 1 || safeZ > 118 || state.pureSpectra?.[safeZ]) return state;
+          return {
+            pureSpectra: {
+              ...state.pureSpectra,
+              [safeZ]: true
+            }
+          };
         })
     }),
     {
@@ -689,7 +776,12 @@ export const useGameStore = create<GameStore>()(
         dailyHistory: state.dailyHistory,
         dailyStreak: state.dailyStreak,
         acceleratorBest: state.acceleratorBest,
-        completedGestureHints: state.completedGestureHints
+        completedGestureHints: state.completedGestureHints,
+        touchControlScheme: state.touchControlScheme,
+        thumbDeckCollapsed: state.thumbDeckCollapsed,
+        invertTouchAntiGravity: state.invertTouchAntiGravity,
+        checkpointSplits: state.checkpointSplits,
+        pureSpectra: state.pureSpectra
       })
     }
   )

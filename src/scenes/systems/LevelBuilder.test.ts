@@ -385,8 +385,8 @@ describe('LevelBuilder', () => {
     expect(ctx.destroySwarmGhosts).toHaveBeenCalledTimes(1);
   });
 
-  it('omits DiscoveryBox banners in hudContainer while still destroying active toast overlays on clearLevelObjects', async () => {
-    const { showRetroToast } = await import('./HudOverlayRenderer');
+  it('omits DiscoveryBox banners in hudContainer while still clearing active HUD overlays/toasts on clearLevelObjects', async () => {
+    const { useHudStore } = await import('../../store/hudBridge');
     const ctx = makeContext(baseLevel);
     const hudAdd = vi.fn();
     ctx.createHUD = vi.fn(() => {
@@ -401,15 +401,11 @@ describe('LevelBuilder', () => {
     expect(ctx.discoveryBoxObjects).toHaveLength(0);
     expect(hudAdd).not.toHaveBeenCalled();
 
-    (ctx.add.text as ReturnType<typeof vi.fn>).mockClear();
-    (ctx.add.rectangle as ReturnType<typeof vi.fn>).mockClear();
-    showRetroToast(ctx, 'TUNNELING ! (0 LEFT)');
-    const toastObj = (ctx.add.text as ReturnType<typeof vi.fn>).mock.results[0]?.value;
-    const pillObj = (ctx.add.rectangle as ReturnType<typeof vi.fn>).mock.results[0]?.value;
+    useHudStore.getState().showToast('TUNNELING ! (0 LEFT)');
+    expect(useHudStore.getState().toast?.text).toBe('TUNNELING ! (0 LEFT)');
 
     builder.clearLevelObjects();
-    expect(toastObj.destroy).toHaveBeenCalled();
-    expect(pillObj.destroy).toHaveBeenCalled();
+    expect(useHudStore.getState().toast).toBeNull();
   });
 
   it('resolves architectural wall-kick faces and identifies orphan spikes needing neutral plinths', async () => {

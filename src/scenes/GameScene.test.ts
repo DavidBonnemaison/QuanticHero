@@ -604,7 +604,7 @@ describe('GameScene Spec-05: Zero-Cut Loop & quickRespawn', () => {
     expect(titleCallsForLevel2).toHaveLength(0);
   });
 
-  it('completeLevel() & advanceToNextLevel() preserve Phaser.Game instance and BGM across levels', () => {
+  it('completeLevel() & advanceToNextLevel() preserve Phaser.Game instance and BGM across levels', async () => {
     const stopBgmSpy = vi.spyOn(soundManager, 'stopBgm');
     const gameInstance = scene.game;
 
@@ -613,7 +613,8 @@ describe('GameScene Spec-05: Zero-Cut Loop & quickRespawn', () => {
     expect(scene.game.destroy).not.toHaveBeenCalled();
     expect(stopBgmSpy).not.toHaveBeenCalled();
     expect((scene as any).isLevelCompleted).toBe(true);
-    expect((scene as any).levelCompleteOverlay).not.toBeNull();
+    const { useHudStore } = await import('../store/hudBridge');
+    expect(useHudStore.getState().victory).not.toBeNull();
 
     // Advance to Level 2
     scene.advanceToNextLevel();
@@ -699,9 +700,10 @@ describe('GameScene Spec-06: Swarm Replay & Isotope Medals', () => {
 
     expect(scene.swarmBuffer.size).toBe(4);
     expect(scene.swarmGhosts).toHaveLength(4);
-    for (const sg of scene.swarmGhosts) {
-      expect(sg.alpha).toBe(0.22);
+    for (let i = 0; i < 3; i++) {
+      expect(scene.swarmGhosts[i].alpha).toBe(0.24);
     }
+    expect(scene.swarmGhosts[3].alpha).toBe(0.85);
 
     const saved = useGameStore.getState().scores[1];
     expect(saved.bestJumps).toBe(2);
@@ -709,22 +711,11 @@ describe('GameScene Spec-06: Swarm Replay & Isotope Medals', () => {
     expect(saved.medal).toBe('gold');
   });
 
-  it('renders high-visibility 36px screen-space power-up banner with extended hold duration', () => {
-    (scene as any).add.text.mockClear();
-    (scene as any).tweens.add.mockClear();
+  it('routes toast banners cleanly through the Retina React HUD store', async () => {
+    const { useHudStore } = await import('../store/hudBridge');
+    useHudStore.getState().clearOverlays();
     scene.showRetroToast('QUANTUM SPEED !');
-
-    expect((scene as any).add.text).toHaveBeenCalledTimes(1);
-    const [tx, ty, msg, style] = (scene as any).add.text.mock.calls[0];
-    expect(tx).toBe((scene as any).cameras.main.width / 2);
-    expect(ty).toBe(84);
-    expect(msg).toBe('QUANTUM SPEED !');
-    const fontSizePx = Number.parseInt(String(style.fontSize), 10);
-    expect(fontSizePx).toBeGreaterThanOrEqual(13);
-    expect(style.wordWrap?.width).toBeGreaterThan(0);
-    const tweenConfig = (scene as any).tweens.add.mock.calls[0]?.[0];
-    expect(tweenConfig?.delay).toBeGreaterThanOrEqual(1100);
-    expect(tweenConfig?.duration).toBeGreaterThanOrEqual(400);
+    expect(useHudStore.getState().toast?.text).toBe('QUANTUM SPEED !');
   });
 
   it('Spec-07: creates BohrBackgroundRenderer with zero clutter murals or floating molecule circles and adds valence electron on collectParticle', () => {
@@ -1064,28 +1055,15 @@ describe('GameScene Spec-10: Curiosity Secrets (HUD Phase, Bubble Antigravity & 
     expect(scene.cameras.main.width).toBe(1280);
     expect(scene.cameras.main.height).toBe(800);
 
-    // Top HUD card anchored cleanly inside 60px top frame
-    expect((scene as any).timerText.x).toBe(158);
-    expect((scene as any).timerText.y).toBe(11);
-    expect((scene as any).splitDeltaText.x).toBe(1219);
-    expect((scene as any).splitDeltaText.y).toBe(33);
-
-    // Bottom-left 45° chamfered dock Restart button anchored at (32, camH - 54)
-    expect((scene as any).thumbRestartBg.x).toBe(32);
-    expect((scene as any).thumbRestartBg.y).toBe(746);
-    expect((scene as any).thumbRestartLabel.x).toBe(32);
-    expect((scene as any).thumbRestartLabel.y).toBe(746);
-    expect((scene as any).thumbRestartZone.x).toBe(32);
-    expect((scene as any).thumbRestartZone.y).toBe(746);
-
     // BohrBackgroundRenderer re-centered without artifacts
     expect(scene.bohrBackground?.getCenter()).toEqual({ x: 640, y: 400 });
+    expect((scene as any).timerText).toBeNull();
+    expect((scene as any).thumbRestartBg).toBeNull();
 
     // Rotating to mobile portrait 390x844 repositions cleanly again
     (scene as any).scale.emit('resize', { width: 390, height: 844 });
-    expect((scene as any).timerText.x).toBe(118);
-    expect((scene as any).thumbRestartBg.x).toBe(32);
-    expect((scene as any).thumbRestartBg.y).toBe(790);
+    expect(scene.cameras.main.width).toBe(390);
+    expect(scene.cameras.main.height).toBe(844);
     expect(scene.bohrBackground?.getCenter()).toEqual({ x: 195, y: 422 });
   });
 

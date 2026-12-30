@@ -28,6 +28,7 @@ const SESSION_CACHE_PREFIX = 'quantic_daily_isotope_v1:';
 const MAX_GENERATION_ATTEMPTS = 6;
 
 const dailyLevelCache = new Map<string, LevelData>();
+const inflightDailyGenerations = new Map<string, Promise<LevelData>>();
 
 /**
  * Pure helper returning the UTC date key in 'YYYY-MM-DD' format.
@@ -183,94 +184,100 @@ export async function generateDailyIsotope(dateKey?: string): Promise<LevelData>
     return sessionCached;
   }
 
-  const [
-    { generateQuantumLevel },
-    { ALL_LEVEL_TOPOLOGIES },
-    { detectTrivialShortcut, simulateLevelData },
-    { countJumpsInTrajectory },
-    { decompressTrajectory }
-  ] = await Promise.all([
-    import('../generator/dagGenerator'),
-    import('../generator/chunkAssembler'),
-    import('../generator/simulator'),
-    import('./MedalService'),
-    import('../tools/GhostRecorder')
-  ]);
-
-  let chosenLevel: LevelData | null = null;
-  let fallbackLevel: LevelData | null = null;
-  const preferredTopologyIndex = preview.seed % ALL_LEVEL_TOPOLOGIES.length;
-
-  for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
-    const attemptSeed = attempt === 0 ? preview.seed : (preview.seed + attempt * 10007) >>> 0;
-    // Try deterministic topology first; on later retries fall back toward 'right'
-    const topology =
-      attempt < 3
-        ? ALL_LEVEL_TOPOLOGIES[(preferredTopologyIndex + attempt) % ALL_LEVEL_TOPOLOGIES.length]
-        : 'right';
-    const result = generateQuantumLevel({
-      atom: preview.z,
-      difficulty: preview.difficulty,
-      seed: attemptSeed,
-      mode: 'paced',
-      topology
-    });
-
-    if (!fallbackLevel) {
-      fallbackLevel = result.levelData;
-    }
-
-    const shortcut = detectTrivialShortcut(result.levelData);
-    const isVerified =
-      !shortcut.hasShortcut &&
-      (result.simulation.success || simulateLevelData(result.levelData).success);
-
-    if (isVerified) {
-      chosenLevel = result.levelData;
-      break;
-    }
+  const inflight = inflightDailyGenerations.get(resolvedDateKey);
+  if (inflight) {
+    return inflight;
   }
 
-  const baseLevel = chosenLevel ?? fallbackLevel;
-  if (!baseLevel) {
-    throw new Error(`Failed to generate Daily Isotope for ${resolvedDateKey}`);
-  }
+  const generationPromise = (async () => {
+    const [
+      { generatePortraitAcceleratorRoom },
+      { lintLevelCraft },
+      { detectTrivialShortcut, simulateLevelData },
+      { countJumpsInTrajectory },
+      { decompressTrajectory }
+    ] = await Promise.all([
+      import('../roguelite/portraitRoomGenerator'),
+      import('../generator/levelCraftLinter'),
+      import('../generator/simulator'),
+      import('./MedalService'),
+      import('../tools/GhostRecorder')
+    ]);
 
-  const rawAuthorTime = baseLevel.authorTime;
-  const parTimeMs =
-    typeof rawAuthorTime === 'number' && rawAuthorTime > 0
-      ? Math.max(3000, Math.round(rawAuthorTime * 1.15))
-      : 15000;
+    let chosenLevel: LevelData | null = null;
+    let firstLintCleanLevel: LevelData | null = null;
 
-  let parJumps = Math.max(4, baseLevel.platforms.length);
-  if (baseLevel.authorGhost) {
-    const frames = decompressTrajectory(baseLevel.authorGhost);
-    const counted = countJumpsInTrajectory(frames);
-    if (counted > 0) {
-      parJumps = counted;
+    for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
+      const attemptSeed = attempt === 0 ? preview.seed : (preview.seed + attempt * 10007) >>> 0;
+      const roomIndex = preview.difficulty === 'hard' ? 6 + (attempt % 4) : 2 + (attempt % 3);
+      const candidate = generatePortraitAcceleratorRoom(attemptSeed, roomIndex, preview.z, {
+        classicOnly: true,
+        isFusionSurge: false
+      });
+
+      const violations = lintLevelCraft(candidate);
+      const lintOk = violations.length === 0;
+      const shortcut = detectTrivialShortcut(candidate);
+      if (lintOk && !firstLintCleanLevel) {
+        firstLintCleanLevel = candidate;
+      }
+
+      const isVerified = lintOk && !shortcut.hasShortcut && simulateLevelData(candidate).success;
+
+      if (isVerified) {
+        chosenLevel = candidate;
+        break;
+      }
     }
-  }
 
-  const dailyLevel: LevelData = {
-    ...baseLevel,
-    id: `daily:${resolvedDateKey}`,
-    symbol: preview.symbol,
-    atom: preview.atom,
-    hue: preview.hue,
-    antiHue: preview.antiHue,
-    parTimeMs,
-    parJumps,
-    meta: {
-      ...baseLevel.meta,
-      seed: preview.seed,
-      generatorVersion: baseLevel.meta?.generatorVersion ?? '2.0.0'
+    const baseLevel = chosenLevel ?? firstLintCleanLevel;
+    if (!baseLevel) {
+      throw new Error(`Failed to generate verified Daily Isotope for ${resolvedDateKey}`);
     }
-  };
 
-  dailyLevelCache.set(resolvedDateKey, dailyLevel);
-  writeToSessionCache(resolvedDateKey, dailyLevel);
+    const rawAuthorTime = baseLevel.authorTime;
+    const parTimeMs =
+      typeof rawAuthorTime === 'number' && rawAuthorTime > 0
+        ? Math.max(3000, Math.round(rawAuthorTime * 1.15))
+        : 15000;
 
-  return dailyLevel;
+    let parJumps = Math.max(4, baseLevel.platforms.length);
+    if (baseLevel.authorGhost) {
+      const frames = decompressTrajectory(baseLevel.authorGhost);
+      const counted = countJumpsInTrajectory(frames);
+      if (counted > 0) {
+        parJumps = counted;
+      }
+    }
+
+    const dailyLevel: LevelData = {
+      ...baseLevel,
+      id: `daily:${resolvedDateKey}`,
+      symbol: preview.symbol,
+      atom: preview.atom,
+      hue: preview.hue,
+      antiHue: preview.antiHue,
+      parTimeMs,
+      parJumps,
+      meta: {
+        ...baseLevel.meta,
+        seed: preview.seed,
+        generatorVersion: baseLevel.meta?.generatorVersion ?? '2.0.0'
+      }
+    };
+
+    dailyLevelCache.set(resolvedDateKey, dailyLevel);
+    writeToSessionCache(resolvedDateKey, dailyLevel);
+
+    return dailyLevel;
+  })();
+
+  inflightDailyGenerations.set(resolvedDateKey, generationPromise);
+  try {
+    return await generationPromise;
+  } finally {
+    inflightDailyGenerations.delete(resolvedDateKey);
+  }
 }
 
 /**
@@ -278,6 +285,7 @@ export async function generateDailyIsotope(dateKey?: string): Promise<LevelData>
  */
 export function clearDailyIsotopeCache(): void {
   dailyLevelCache.clear();
+  inflightDailyGenerations.clear();
   try {
     if (typeof window !== 'undefined' && window.sessionStorage) {
       const keysToRemove: string[] = [];

@@ -168,7 +168,8 @@ export class AcceleratorRunManager {
       modifiers: DEFAULT_MUTATION_MODIFIERS,
       mutationCount: 0,
       synergyCount: 0,
-      isFusionSurge: false
+      isFusionSurge: false,
+      includeChronoAnomalies: true
     });
     const power = computePowerIndex(DEFAULT_MUTATION_MODIFIERS, 0, 0, 0);
     this.state = {
@@ -217,7 +218,8 @@ export class AcceleratorRunManager {
       nextRoomsCleared,
       {
         guaranteedRareOrBetter: wasSurge,
-        beatPar
+        beatPar,
+        pureSpectra: useGameStore.getState().pureSpectra
       }
     );
 
@@ -294,7 +296,8 @@ export class AcceleratorRunManager {
         modifiers: nextMods,
         mutationCount: nextMutations.length,
         synergyCount: nextSynergies.length,
-        isFusionSurge: nextIsSurge
+        isFusionSurge: nextIsSurge,
+        includeChronoAnomalies: true
       }
     );
 

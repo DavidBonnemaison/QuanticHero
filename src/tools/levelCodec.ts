@@ -957,8 +957,13 @@ export function decodeLevelFromUrl(hashOrQueryOrUrl: string): LevelData | null {
   let payload = '';
 
   const customIndex = hashOrQueryOrUrl.indexOf('custom=');
+  const levelIndex = hashOrQueryOrUrl.indexOf('level=');
   if (customIndex !== -1) {
     const start = customIndex + 'custom='.length;
+    const end = hashOrQueryOrUrl.indexOf('&', start);
+    payload = end === -1 ? hashOrQueryOrUrl.slice(start) : hashOrQueryOrUrl.slice(start, end);
+  } else if (levelIndex !== -1) {
+    const start = levelIndex + 'level='.length;
     const end = hashOrQueryOrUrl.indexOf('&', start);
     payload = end === -1 ? hashOrQueryOrUrl.slice(start) : hashOrQueryOrUrl.slice(start, end);
   } else {

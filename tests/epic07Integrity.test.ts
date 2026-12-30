@@ -121,7 +121,7 @@ describe('Epic 07: Quantum Reforge — Transversal Integrity Suite', () => {
       79: (l) => Boolean(l.timeLoop),
       86: (l) => Boolean(l.noblePlayground) && Boolean(l.timeLoop),
       88: (l) => l.archetype === 'conservation_cage',
-      92: (l) => (l.observerBeams?.length ?? 0) > 0,
+      92: (l) => !l.observerBeams && l.platforms.some((p) => (p.decayMs ?? 0) > 0),
       100: (l) => Boolean(l.timeLoop),
       118: (l) => Boolean(l.surfableGhost) && l.roomCameraMode === 'follow'
     };

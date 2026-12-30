@@ -23,16 +23,16 @@ describe('Spec-01: Contextual Quantum Action & Twist Primitives', () => {
       expect(QUANTUM_ACTION_GLYPHS[action]).toBe('⟲');
     });
 
-    it('returns "observe" (◉) when wavefunction mechanics are present', () => {
+    it('does NOT return "observe" (◉) after superposition retirement (#13)', () => {
       const action = resolveContextualQuantumAction({
-        levelData: {},
+        levelData: { observerBeams: [{ x: 100, y: 100 }] },
         hasWavefunctionMechanics: () => true,
         hasCondenseAbility: true,
         heroes: [{ active: true }, { active: true }],
         isEntangled: false
       });
-      expect(action).toBe('observe');
-      expect(QUANTUM_ACTION_GLYPHS[action]).toBe('◉');
+      expect(action).toBe('condense');
+      expect(QUANTUM_ACTION_GLYPHS[action]).toBe('◈');
     });
 
     it('returns "condense" (◈) when hasCondenseAbility is true', () => {
@@ -84,7 +84,7 @@ describe('Spec-01: Contextual Quantum Action & Twist Primitives', () => {
       expect(QUANTUM_ACTION_GLYPHS.none).toBe('');
     });
 
-    it('resolves a discreet secondary satellite only when two distinct mechanics coexist', async () => {
+    it('resolves a discreet secondary satellite only when two distinct active mechanics coexist', async () => {
       const { resolveQuantumActions } = await import('./contextualQuantumAction');
       expect(resolveQuantumActions({ hasCondenseAbility: true })).toEqual({
         primary: 'condense',
@@ -97,16 +97,16 @@ describe('Spec-01: Contextual Quantum Action & Twist Primitives', () => {
         })
       ).toEqual({
         primary: 'rewind',
-        secondary: 'observe'
+        secondary: null
       });
       expect(
         resolveQuantumActions({
-          hasWavefunctionMechanics: true,
+          hasCondenseAbility: true,
           heroes: [{ active: true }, { active: true }],
           isEntangled: false
         })
       ).toEqual({
-        primary: 'observe',
+        primary: 'condense',
         secondary: 'clone_switch'
       });
     });

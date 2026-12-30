@@ -38,40 +38,43 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     );
   };
 
-  it('renders the title, 3 pillars, compact secondary bar, and clean 3-button top bar when no progress exists', () => {
+  it('renders clean Progressive Disclosure for newcomers and reveals all modes in 1 tap', () => {
     renderWithRouter();
 
     expect(screen.getByRole('heading', { level: 1, name: /quantum hero/i })).toBeInTheDocument();
 
-    // Top bar has exactly SND, TILT, and EN/FR (SKIN toggle moved to Pause modal per DA Section 6.2)
+    // Top bar has exactly SND, TILT, and EN/FR
     const topBar = screen.getByTestId('menu-top-bar');
     expect(topBar.querySelectorAll('button')).toHaveLength(3);
     expect(screen.getByTestId('tilt-toggle')).toBeInTheDocument();
     expect(screen.queryByTestId('skin-toggle')).not.toBeInTheDocument();
 
-    // Pillar 1: Campaign New Game + 0 / 354 stars
+    // Campaign + Periodic Table always visible
     const campaignPillar = screen.getByTestId('campaign-pillar-button');
     expect(campaignPillar).toHaveTextContent(/new game/i);
     expect(screen.getByTestId('campaign-stars-counter')).toHaveTextContent('★ 0 / 354');
-
-    // Pillar 2: Particle Accelerator promoted to 1st rank
-    const acceleratorPillar = screen.getByTestId('accelerator-pillar-button');
-    expect(acceleratorPillar).toHaveTextContent(/particle accelerator/i);
-
-    // Pillar 3: Daily Isotope
-    expect(screen.getByTestId('daily-isotope-card')).toBeInTheDocument();
-
-    // Compact secondary bar
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/periodic table/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/quantum labs/i);
     expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
+
+    // Secondary modes hidden behind 1-tap disclosure before Z=2
+    expect(screen.queryByTestId('accelerator-pillar-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('daily-isotope-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('quantum-modes-button')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('toggle-all-modes'));
+    expect(screen.getByTestId('accelerator-pillar-button')).toHaveTextContent(
+      /particle accelerator/i
+    );
+    expect(screen.getByTestId('daily-isotope-card')).toBeInTheDocument();
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/chrono & anomalies/i);
   });
 
-  it('navigates to /modes on "Quantum Labs" click without rendering Editor button', () => {
+  it('navigates to /accelerator on secondary button click without rendering Editor button', () => {
+    useGameStore.setState({ maxLevel: 3 });
     renderWithRouter();
     expect(screen.queryByTestId('editor-button')).not.toBeInTheDocument();
     fireEvent.click(screen.getByTestId('quantum-modes-button'));
-    expect(screen.getByText('Quantum Modes Page')).toBeInTheDocument();
+    expect(screen.getByText('Accelerator Page')).toBeInTheDocument();
   });
 
   it('navigates directly to /accelerator on Particle Accelerator pillar click and displays best record', () => {
@@ -169,7 +172,7 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
   });
 
   it('toggles EN / FR locale and renders fully localized French labels for all 3 pillars', () => {
-    useGameStore.setState({ maxLevel: 2 });
+    useGameStore.setState({ maxLevel: 3 });
     renderWithRouter();
 
     const localeToggle = screen.getByTestId('locale-toggle');
@@ -178,10 +181,10 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
     fireEvent.click(localeToggle);
     expect(useGameStore.getState().locale).toBe('fr');
 
-    expect(screen.getByTestId('campaign-pillar-button')).toHaveTextContent('CONTINUER Z=2 — He');
+    expect(screen.getByTestId('campaign-pillar-button')).toHaveTextContent('CONTINUER Z=3 — Li');
     expect(screen.getByTestId('accelerator-pillar-button')).toHaveTextContent(/accélérateur/i);
     expect(screen.getByTestId('periodic-table-button')).toHaveTextContent(/tableau périodique/i);
-    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/labs quantiques/i);
+    expect(screen.getByTestId('quantum-modes-button')).toHaveTextContent(/chrono & anomalies/i);
     expect(screen.getByRole('button', { name: /nouvelle partie/i })).toBeInTheDocument();
   });
 
@@ -219,6 +222,7 @@ describe('Menu component (Spec-07 3-Pillar Mobile-First)', () => {
 
   it('renders the Daily Isotope card with atom preview, countdown, and navigates to /daily on click', () => {
     const preview = getDailyIsotopePreview();
+    useGameStore.setState({ maxLevel: 3 });
     renderWithRouter();
 
     const dailyCard = screen.getByTestId('daily-isotope-card');

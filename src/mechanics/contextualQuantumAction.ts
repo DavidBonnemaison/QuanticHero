@@ -38,18 +38,7 @@ export function resolveQuantumActions(ctx: QuantumActionContextInput): ResolvedQ
     candidates.push('rewind');
   }
 
-  const hasWavefunction =
-    typeof ctx.hasWavefunctionMechanics === 'function'
-      ? ctx.hasWavefunctionMechanics()
-      : Boolean(
-          ctx.hasWavefunctionMechanics ||
-            (ctx.superposedPlatforms && ctx.superposedPlatforms.length > 0) ||
-            (ctx.superposedSpikes && ctx.superposedSpikes.length > 0) ||
-            (ctx.levelData?.observerBeams && ctx.levelData.observerBeams.length > 0)
-        );
-  if (hasWavefunction) {
-    candidates.push('observe');
-  }
+  // Superposition / Observe (◉) retired from active campaign HUD (decision #13).
 
   if (ctx.hasCondenseAbility) {
     candidates.push('condense');

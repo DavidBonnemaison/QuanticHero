@@ -1192,7 +1192,7 @@ export function simulatePlatformTransition(
       }
     } else if (!jumped) {
       const closeGap = liveFrom.y - liveTo.y >= 100 ? 60 : 24;
-      const clearPad = current.speedMultiplier > 1.1 ? 30 : 14;
+      const clearPad = current.velocityMultiplier > 1.1 ? 30 : 14;
       const overlapsOrCloseAscending =
         liveTo.y < liveFrom.y - 20 &&
         (isTargetRight

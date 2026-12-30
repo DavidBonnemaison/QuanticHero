@@ -1,7 +1,11 @@
 import type Phaser from 'phaser';
 import { getStrings } from '../../i18n/strings';
 import { canGhostSurf, getGhostSurfVelocity } from '../../physics/matterStates';
-import { getSwarmSpectrumTint } from '../../services/GhostManager';
+import {
+  calibrateSwarmPlayback,
+  getSwarmSpectrumTint,
+  getVictorySwarmTint
+} from '../../services/GhostManager';
 import { useGameStore } from '../../store';
 import {
   calculateSplitDelta,
@@ -93,6 +97,40 @@ export class GhostController {
     ctx.swarmPlaybackSpeed = speed;
     ctx.swarmPlaybackElapsedMs = 0;
     ctx.swarmPlaybackMaxMs = ctx.swarmBuffer.getMaxDurationMs();
+    ctx.swarmPlaybackActive = ctx.swarmGhosts.length > 0;
+  }
+
+  /**
+   * Spawns the calibrated victory swarm apotheosis behind the translucent VictoryOverlay:
+   * - Max 12 recent attempts
+   * - Final checkpoint segment only for runs `> 25 s`
+   * - Dynamic speed so total wall-clock replay never exceeds `3.5 s`
+   * - Graphite ink filaments for failed runs, brass/gold ribbon for the winning run
+   */
+  public spawnVictorySwarmReplay(): void {
+    const ctx = this.ctx;
+    this.destroySwarmGhosts();
+    const calibrated = calibrateSwarmPlayback(ctx.swarmBuffer.getAttempts(), {
+      lastCheckpointTimeMs: ctx.lastCheckpointTimeMs ?? 0
+    });
+    if (calibrated.attempts.length === 0) return;
+
+    for (const attempt of calibrated.attempts) {
+      if (!attempt.frames || attempt.frames.length === 0) continue;
+      const tint = getVictorySwarmTint(attempt.isVictory);
+      const ghost = new GhostHero(ctx as unknown as Phaser.Scene, attempt.frames, {
+        alpha: attempt.isVictory ? 0.85 : 0.24,
+        finishedAlpha: attempt.isVictory ? 0.45 : 0.08,
+        tint,
+        variant: attempt.isVictory ? 'optimal' : 'swarm'
+      });
+      ghost.setVisible(true);
+      ctx.swarmGhosts.push(ghost);
+    }
+
+    ctx.swarmPlaybackSpeed = calibrated.playbackSpeed;
+    ctx.swarmPlaybackElapsedMs = 0;
+    ctx.swarmPlaybackMaxMs = calibrated.effectiveMaxMs;
     ctx.swarmPlaybackActive = ctx.swarmGhosts.length > 0;
   }
 

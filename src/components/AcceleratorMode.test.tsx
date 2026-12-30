@@ -38,7 +38,7 @@ describe('AcceleratorMode UI (Spec-03)', () => {
             path="/accelerator"
             element={<AcceleratorMode runManager={manager} disablePhaser />}
           />
-          <Route path="/modes" element={<div>Modes Hub Page</div>} />
+          <Route path="/" element={<div>Home Page</div>} />
         </Routes>
       </MemoryRouter>
     );
@@ -140,12 +140,12 @@ describe('AcceleratorMode UI (Spec-03)', () => {
     expect(screen.getByTestId('accelerator-z-badge')).toHaveTextContent('Z = 1');
   });
 
-  it('navigates back to /modes from HUD exit button', () => {
+  it('navigates back to / from HUD exit button', () => {
     const manager = new AcceleratorRunManager(7);
     renderAccelerator(manager);
 
     fireEvent.click(screen.getByTestId('accelerator-exit-btn'));
-    expect(screen.getByText('Modes Hub Page')).toBeInTheDocument();
+    expect(screen.getByText('Home Page')).toBeInTheDocument();
   });
 
   it('displays FLOW badge, rarity badges, pulsing SYNERGY ! badge with bonus description, and launches next 540x900 room on 1-tap (Spec-08)', () => {

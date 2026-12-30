@@ -1,5 +1,5 @@
 .viewport {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   height: 100dvh;
   display: flex;
@@ -20,6 +20,24 @@
   position: relative;
   overflow: hidden;
   touch-action: none;
+  animation: maquetteEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes maquetteEnter {
+  from {
+    opacity: 0.88;
+    transform: scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gameStage {
+    animation: none;
+  }
 }
 
 .gameStage canvas {
@@ -30,8 +48,17 @@
 }
 
 @media (max-width: 768px) and (orientation: portrait) {
+  .viewport {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding-bottom: 0;
+  }
+
   .gameStage {
+    flex: 1 1 auto;
+    min-height: 0;
     width: 100%;
-    height: 100%;
+    height: auto;
   }
 }

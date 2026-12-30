@@ -234,7 +234,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       hintSteps: ['Jump into a neon wall to auto-kick', 'Zig-zag up both chimneys to the summit']
     },
     explanations: [
-      'Ki — Step into the glowing vertical chimney and let neon wall-kicks launch you skyward.',
+      'Step into the glowing vertical chimney and let neon wall-kicks launch you skyward.',
       'Reach the mid-tower checkpoint, then chain kicks up the offset summit shaft!'
     ],
     player: { position: { x: 105, y: 1308 } },
@@ -278,7 +278,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       hintSteps: ['Ski down the Cryo ice without braking', 'Grab >> Speed to clear the 505px chasm']
     },
     explanations: [
-      'Shō — Build blinding momentum down the Cryo ski slope and grab the Speed orb.',
+      'Build blinding momentum down the Cryo ski slope and grab the Speed orb.',
       'Soar across the 505px mega-chasm to the checkpoint and ride the icy finish!'
     ],
     player: { position: { x: 95, y: 168 } },
@@ -324,7 +324,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — One body cannot stand on the lock plate and cross the gate at the same time.',
+      'One body cannot stand on the lock plate and cross the gate at the same time.',
       'Spawn your quantum clone, hold the balcony plate, and walk your clone into the vault!'
     ],
     player: { position: { x: 75, y: 468 } },
@@ -377,7 +377,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Flip the clone rule: merge into golden Super-Quanta instead of splitting!',
+      'Flip the clone rule: merge into golden Super-Quanta instead of splitting!',
       'Clear 205px barriers, crush cracked glass onto Plasma springs, and rocket home!'
     ],
     player: { position: { x: 95, y: 648 } },
@@ -437,7 +437,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — The world breathes between Cyan and Magenta on every single jump.',
+      'The world breathes between Cyan and Magenta on every single jump.',
       'Climb the 1-screen S-spiral cleanly to awaken Nitrogen.'
     ],
     player: { position: { x: 95, y: 573 } },
@@ -476,7 +476,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Spikes also shift phase: out-of-phase hazards cannot scratch your suit!',
+      'Spikes also shift phase: out-of-phase hazards cannot scratch your suit!',
       'Run straight through phantom spikes and time your leaps across the moving finale.'
     ],
     player: { position: { x: 95, y: 608 } },
@@ -535,7 +535,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Every platform is Cyan Cryo ice: pressing JUMP erases the entire course!',
+      'Every platform is Cyan Cryo ice: pressing JUMP erases the entire course!',
       'Ski off the steps and hit the mid-air bumper with ZERO jumps to rocket into the exit.'
     ],
     player: { position: { x: 100, y: 128 } },
@@ -587,7 +587,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Neon Noble Playground: jumping no longer shifts phase — walls flip the synthwave grid!',
+      'Neon Noble Playground: jumping no longer shifts phase — walls flip the synthwave grid!',
       'Richochet off bumpers and Plasma pads in total freedom across Period 2.'
     ],
     player: { position: { x: 100, y: 648 } },
@@ -646,7 +646,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Opaque barriers cannot stop a quantized wavepacket carrying a Tunnel orb.',
+      'Opaque barriers cannot stop a quantized wavepacket carrying a Tunnel orb.',
       'Phase straight through two sealed laboratory chambers and past the phantom spike!'
     ],
     player: { position: { x: 75, y: 448 } },
@@ -687,7 +687,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Quantum tunneling preserves 100% of your kinetic velocity vector on exit!',
+      'Quantum tunneling preserves 100% of your kinetic velocity vector on exit!',
       'Blast through Wall 1 at boosted speed, then ride the bumper to breach Wall 2 in flight!'
     ],
     player: { position: { x: 95, y: 428 } },
@@ -735,7 +735,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Horizontal passages are armored, but floors <= 40px yield to a vertical Dive!',
+      'Horizontal passages are armored, but floors <= 40px yield to a vertical Dive!',
       'Jump above each icy hatch, press DOWN (↓) with a Tunnel charge, and drop into the core!'
     ],
     player: { position: { x: 155, y: 228 } },
@@ -785,7 +785,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Combine horizontal breaches and vertical Dive-Tunnels in one silicon microchip!',
+      'Combine horizontal breaches and vertical Dive-Tunnels in one silicon microchip!',
       'When the thick 100px wall blocks your path, dive downward onto the decay bus below!'
     ],
     player: { position: { x: 90, y: 228 } },
@@ -844,7 +844,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ki — Vertical energy beams synchronize cleanly with the soundtrack pulse.',
+      'Vertical energy beams synchronize cleanly with the soundtrack pulse.',
       'Read the 2-beat cadence, hit the bumper at mid-course, and surf past the finale beam!'
     ],
     player: { position: { x: 95, y: 568 } },
@@ -922,7 +922,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Shō — Space loops around itself: leap off the right frame to appear high on the left!',
+      'Space loops around itself: leap off the right frame to appear high on the left!',
       'Spiral up three toroidal tiers past the timed BPM beam.'
     ],
     player: { position: { x: 85, y: 553 } },
@@ -976,7 +976,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ten — Ahead lies a spiked BPM gauntlet ending in a solid, impenetrable steel vault.',
+      'Ahead lies a spiked BPM gauntlet ending in a solid, impenetrable steel vault.',
       'Turn LEFT off the edge of the screen to stroll through the back door in zero jumps!'
     ],
     player: { position: { x: 135, y: 468 } },
@@ -1029,7 +1029,7 @@ export const PERIODS_1_TO_3_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       ]
     },
     explanations: [
-      'Ketsu — Argon Vertical Torus Noble Playground: zero spikes, infinite terminal drop!',
+      'Argon Vertical Torus Noble Playground: zero spikes, infinite terminal drop!',
       'Loop through the open sky abyss, then smash all 3 cracked icebreaker vaults in sequence!'
     ],
     player: { position: { x: 85, y: 118 } },

@@ -359,24 +359,31 @@ describe('ReplayCardGenerator', () => {
 
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
-    const shareUrl = 'https://quantumhero.app/#duel=desktop42';
-    const result = await shareReplayCard(
-      {
-        level: sampleLevel,
-        timeMs: 7420,
-        jumps: 6,
-        medal: 'gold',
-        ghostTrajectory: sampleGhost
-      },
-      { shareUrl }
-    );
+    vi.useFakeTimers();
+    try {
+      const shareUrl = 'https://quantumhero.app/#duel=desktop42';
+      const result = await shareReplayCard(
+        {
+          level: sampleLevel,
+          timeMs: 7420,
+          jumps: 6,
+          medal: 'gold',
+          ghostTrajectory: sampleGhost
+        },
+        { shareUrl }
+      );
 
-    expect(result).toBe('downloaded');
-    expect(createObjectURLMock).toHaveBeenCalledTimes(1);
-    expect(clickSpy).toHaveBeenCalledTimes(1);
-    expect(revokeObjectURLMock).toHaveBeenCalledWith('blob:mock-card-url');
-    expect(writeTextMock).toHaveBeenCalledWith(shareUrl);
+      expect(result).toBe('downloaded');
+      expect(createObjectURLMock).toHaveBeenCalledTimes(1);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectURLMock).not.toHaveBeenCalled();
+      expect(writeTextMock).toHaveBeenCalledWith(shareUrl);
 
-    vi.unstubAllGlobals();
+      vi.advanceTimersByTime(10_000);
+      expect(revokeObjectURLMock).toHaveBeenCalledWith('blob:mock-card-url');
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });

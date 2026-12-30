@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import type { CoherenceTier, HeroSkin, PlatformPhase } from '../types';
 import type Hero from './Hero';
-import { drawPixelArtHero, isPixelHeroSkin } from './PixelHeroSkins';
 import type {
   HeroContactShadow,
   HeroMaterialBounce,
@@ -529,174 +528,6 @@ function drawBrutalistPoly(
   g.closePath?.();
   g.fillPath?.();
   g.strokePath();
-}
-
-// 14x16 crisp GameBoy DMG pixel-art sprite frames:
-// '.' = transparent, 'O' = dark pixel outline, 'D' = shadow shade, 'M' = mid body, 'L' = bright highlight, 'A' = phase/neon accent, 'E' = eye
-const GB_SPRITE_IDLE = [
-  '.....OOOO.....',
-  '....OAAAOO....',
-  '...OLLLLLLO...',
-  '..OLLLOOLLLO..',
-  '..OLLOOELLLO..',
-  '..OLMOOMELMO..',
-  '..OMMMMMMMMO..',
-  '...OOOOOOOO...',
-  '..OOMMAAMMOO..',
-  '.OMOMMMMMMOMO.',
-  '.ODOMDDDDMODO.',
-  '..OOMMMMMMOO..',
-  '...OODDDDOO...',
-  '...OOM..MOO...',
-  '...OOD..DOO...',
-  '...OOO..OOO...'
-];
-
-const GB_SPRITE_RUN_A = [
-  '.....OOOO.....',
-  '....OAAAOO....',
-  '...OLLLLLLO...',
-  '..OLLLOOLLLO..',
-  '..OLLOOELLLO..',
-  '..OLMOOMELMO..',
-  '..OMMMMMMMMO..',
-  '...OOOOOOOO...',
-  '..OOMMAAMMOO..',
-  '.OMOMMMMMMOMO.',
-  '..OOMDDDDMODO.',
-  '...OMMMMMMOO..',
-  '..OODDDDOO....',
-  '.OOM....MOO...',
-  '.OOO....OOO...',
-  '..............'
-];
-
-const GB_SPRITE_RUN_B = [
-  '..............',
-  '.....OOOO.....',
-  '....OAAAOO....',
-  '...OLLLLLLO...',
-  '..OLLLOOLLLO..',
-  '..OLLOOELLLO..',
-  '..OLMOOMELMO..',
-  '..OMMMMMMMMO..',
-  '...OOOOOOOO...',
-  '..OOMMAAMMOO..',
-  '.ODOMMMMMMOMO.',
-  '..OOMDDDDMOO..',
-  '...OODDDDOO...',
-  '....OOMMOO....',
-  '...OOD..DOO...',
-  '...OOO..OOO...'
-];
-
-const GB_SPRITE_JUMP = [
-  '.....OOOO.....',
-  '....OAAAOO....',
-  '...OLLLLLLO...',
-  '..OLLLOOLLLO..',
-  '..OLLOOELLLO..',
-  '.OOLMOOMELMOO.',
-  '.OMOMMMMMMOMO.',
-  '..OOOOOOOOOO..',
-  '...OMMAAMMO...',
-  '...OMMMMMMO...',
-  '...OMDDDDMO...',
-  '..OODDDDOO....',
-  '..OOM..OOM....',
-  '..OOO..OOO....',
-  '..............',
-  '..............'
-];
-
-/**
- * Skin 1: GameBoy DMG / Pocket pixel-art hero (`gameboy`).
- * Crisp integer pixel blocks with classic 4-shade GameBoy LCD charm + active quantum state accents.
- */
-export function drawGameboyHeroShape(
-  g: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  timeMs: number,
-  state: HeroVisualState,
-  reducedEffects: boolean,
-  isGhost = false
-): void {
-  const t = timeMs * 0.001;
-  const a = state.alpha;
-  const dir = state.facingDir;
-  const pxW = 2.6 * state.scaleX;
-  const pxH = 2.6 * state.scaleY;
-
-  const sprite =
-    state.isAirborne || state.isDiving
-      ? GB_SPRITE_JUMP
-      : state.isRunning
-        ? Math.floor(timeMs / 110) % 2 === 0
-          ? GB_SPRITE_RUN_A
-          : GB_SPRITE_RUN_B
-        : GB_SPRITE_IDLE;
-
-  const rows = sprite.length;
-  const cols = sprite[0].length;
-  const originX = x - (cols * pxW) / 2;
-  const originY = y - (rows * pxH) / 2;
-
-  // Classic GameBoy DMG 4-shade LCD palette (tinted for ghosts)
-  const palette: Record<string, number> = isGhost
-    ? {
-        O: state.envelopeColor,
-        D: state.envelopeColor,
-        M: state.accentColor,
-        L: 0xf8fafc,
-        A: state.coreColor,
-        E: 0x1f2733
-      }
-    : {
-        O: 0x0f380f, // DMG darkest green-black outline
-        D: 0x306230, // DMG dark shade
-        M: 0x8bac0f, // DMG mid green
-        L: 0x9bbc0f, // DMG bright LCD green
-        A: state.envelopeColor, // Dynamic phase / quantum accent band & antenna
-        E: 0x0f380f // Crisp pixel eye
-      };
-
-  // Subtle LCD glow halo behind character in FX:HI
-  if (!isGhost && !reducedEffects) {
-    g.fillStyle(state.envelopeColor, 0.14 * a);
-    g.fillCircle(x, y, 24 * Math.max(state.scaleX, state.scaleY));
-  }
-
-  for (let r = 0; r < rows; r++) {
-    const rowStr = sprite[r];
-    const drawRow = state.upsideDown === -1 ? rows - 1 - r : r;
-    for (let c = 0; c < cols; c++) {
-      const ch = rowStr[c];
-      if (ch === '.') continue;
-      const drawCol = dir === -1 ? cols - 1 - c : c;
-      const color = palette[ch];
-      if (color === undefined) continue;
-      const cellAlpha = isGhost ? (ch === 'O' ? 0.72 * a : 0.48 * a) : a;
-      g.fillStyle(color, cellAlpha);
-      if (typeof g.fillRect === 'function') {
-        g.fillRect(originX + drawCol * pxW, originY + drawRow * pxH, pxW + 0.35, pxH + 0.35);
-      } else {
-        g.fillCircle(originX + (drawCol + 0.5) * pxW, originY + (drawRow + 0.5) * pxH, pxW * 0.6);
-      }
-    }
-  }
-
-  // Dive pixel chevron beneath feet
-  if (state.isDiving && !isGhost) {
-    const tipY = y + 26 * state.scaleY * state.upsideDown;
-    const baseY = y + 18 * state.scaleY * state.upsideDown;
-    g.fillStyle(state.accentColor, 0.9 * a);
-    g.fillTriangle?.(x - 8 * state.scaleX, baseY, x, tipY, x + 8 * state.scaleX, baseY);
-  }
-
-  if (!isGhost) {
-    drawPowerupAuras(g, x, y, t, state, reducedEffects);
-  }
 }
 
 /**
@@ -2100,7 +1931,7 @@ export function drawNucleusHeroShape(
       g.lineStyle(1.3, 0x5d5499, 0.78 * state.alpha);
       for (let t = 0; t < 4; t++) {
         const a = (t * Math.PI) / 2 + Math.PI / 4;
-        g.lineBetween(
+        g.lineBetween?.(
           cx + Math.cos(a) * (R * 1.18),
           cy + Math.sin(a) * (R * 1.18),
           cx + Math.cos(a) * (R * 1.38),
@@ -2295,7 +2126,7 @@ export function drawDecoherenceShards(
  */
 export function drawProceduralHeroForSkin(
   g: Phaser.GameObjects.Graphics,
-  skin: Exclude<HeroSkin, 'classic'>,
+  _skin: Exclude<HeroSkin, 'classic'>,
   x: number,
   y: number,
   timeMs: number,
@@ -2304,22 +2135,11 @@ export function drawProceduralHeroForSkin(
   isGhost = false,
   heroRef?: object
 ): void {
-  if (skin === 'nucleus') {
-    drawNucleusHeroShape(g, x, y, timeMs, state, reducedEffects, isGhost, heroRef);
-  } else if (isPixelHeroSkin(skin)) {
-    drawPixelArtHero(g, skin, x, y, timeMs, state, isGhost);
-    if (!isGhost) {
-      drawPowerupAuras(g, x, y, timeMs * 0.001, state, reducedEffects);
-    }
-  } else if (skin === 'neo') {
-    drawNeoHeroShape(g, x, y, timeMs, state, reducedEffects, isGhost);
-  } else {
-    drawQuantumHeroShape(g, x, y, timeMs, state, reducedEffects, isGhost);
-  }
+  drawNucleusHeroShape(g, x, y, timeMs, state, reducedEffects, isGhost, heroRef);
 }
 
 /**
- * Multi-skin procedural Hero renderer (`nucleus` / `gameboy` / `neo` / `quantum`) with instant live switching
+ * Procedural Hero renderer for H4 "Noyau Incarné" (`nucleus`) with live toggle
  * to/from the Classic retro spritesheet (`hero.png` / `disabled.png`).
  * Never modifies Hero Arcade Physics bodies, hitboxes, or `stepHeroPhysics.ts`.
  */
@@ -2328,6 +2148,8 @@ export class HeroRenderer {
   private graphics: Phaser.GameObjects.Graphics | null;
   private farShadowGraphics: Phaser.GameObjects.Graphics | null;
   private farShadowSprites: Phaser.GameObjects.Image[] = [];
+  private cachedShadowDisc: ReturnType<typeof createSoftShadowDiscTexture> = null;
+  private shadowDiscResolved = false;
   private lastSkin: HeroSkin | null = null;
   private lastRenderTimeMs: number | null = null;
   private decoherenceShards: NucleusDecoherenceShard[] = [];
@@ -2455,10 +2277,14 @@ export class HeroRenderer {
         const farDx = 11 - farPx * 4.5;
         const farDy = 16 - farPy * 4.5;
         const maxS = Math.max(state.scaleX, state.scaleY) * (state.superScale ?? 1);
-        const discTex =
-          typeof this.sceneRef?.add?.image === 'function'
-            ? createSoftShadowDiscTexture(this.sceneRef, 18, 11)
-            : null;
+        if (!this.shadowDiscResolved) {
+          this.shadowDiscResolved = true;
+          this.cachedShadowDisc =
+            typeof this.sceneRef?.add?.image === 'function'
+              ? createSoftShadowDiscTexture(this.sceneRef, 18, 11)
+              : null;
+        }
+        const discTex = this.cachedShadowDisc;
         if (discTex && typeof this.sceneRef?.add?.image === 'function') {
           let sp = this.farShadowSprites[farShadowSpriteIdx];
           if (!sp) {

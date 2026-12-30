@@ -30,14 +30,14 @@ describe('DA V1 Wave 1 — Self-Hosted Typography & Maquette Épurée Design Tok
   it('imports self-hosted Space Grotesk, Inter, JetBrains Mono, and centralized tokens in src/main.tsx', () => {
     const mainTsx = readRepoFile('src/main.tsx');
     expect(mainTsx).not.toContain('@fontsource/silkscreen');
-    expect(mainTsx).toContain('@fontsource/space-grotesk/500.css');
-    expect(mainTsx).toContain('@fontsource/space-grotesk/600.css');
-    expect(mainTsx).toContain('@fontsource/space-grotesk/700.css');
-    expect(mainTsx).toContain('@fontsource/inter/400.css');
-    expect(mainTsx).toContain('@fontsource/inter/500.css');
-    expect(mainTsx).toContain('@fontsource/inter/600.css');
-    expect(mainTsx).toContain('@fontsource/inter/700.css');
-    expect(mainTsx).toContain('@fontsource/jetbrains-mono/');
+    expect(mainTsx).toContain('@fontsource/space-grotesk/latin-500.css');
+    expect(mainTsx).toContain('@fontsource/space-grotesk/latin-600.css');
+    expect(mainTsx).toContain('@fontsource/space-grotesk/latin-700.css');
+    expect(mainTsx).toContain('@fontsource/inter/latin-400.css');
+    expect(mainTsx).toContain('@fontsource/inter/latin-500.css');
+    expect(mainTsx).toContain('@fontsource/inter/latin-600.css');
+    expect(mainTsx).toContain('@fontsource/inter/latin-700.css');
+    expect(mainTsx).toContain('@fontsource/jetbrains-mono/latin-');
     expect(mainTsx).toContain('./styles/tokens.css');
   });
 
@@ -98,7 +98,6 @@ describe('DA V1 Wave 1 — Self-Hosted Typography & Maquette Épurée Design Tok
       'src/components/Menu.module.css',
       'src/components/LevelSelection.module.css',
       'src/components/LevelFinished.module.css',
-      'src/components/QuantumModesHub.module.css',
       'src/components/AcceleratorMode.module.css',
       'src/components/PeriodicTable.module.css',
       'src/components/Explanation.module.css',
@@ -115,7 +114,6 @@ describe('DA V1 Wave 1 — Self-Hosted Typography & Maquette Épurée Design Tok
       'src/components/Menu.module.css',
       'src/components/LevelSelection.module.css',
       'src/components/LevelFinished.module.css',
-      'src/components/QuantumModesHub.module.css',
       'src/components/AcceleratorMode.module.css'
     ]) {
       expect(

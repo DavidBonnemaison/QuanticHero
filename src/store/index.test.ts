@@ -584,12 +584,12 @@ describe('useGameStore', () => {
       useGameStore.getState().toggleHeroSkin();
       expect(useGameStore.getState().heroSkin).toBe('nucleus');
 
-      // Explicit setHeroSkin continues accepting any valid HeroSkin
-      useGameStore.getState().setHeroSkin('cybercat');
-      expect(useGameStore.getState().heroSkin).toBe('cybercat');
+      // Legacy removed pixel skins coerce cleanly to 'nucleus'
+      useGameStore.getState().setHeroSkin('cybercat' as unknown as 'nucleus');
+      expect(useGameStore.getState().heroSkin).toBe('nucleus');
 
       const persistedExplicit = JSON.parse(localStorage.getItem('qtmhro') || '{}');
-      expect(persistedExplicit.state.heroSkin).toBe('cybercat');
+      expect(persistedExplicit.state.heroSkin).toBe('nucleus');
 
       // Legacy v4 default ('hazmat') migrates to 'nucleus' during rehydrate
       localStorage.setItem(

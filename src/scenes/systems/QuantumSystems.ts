@@ -37,6 +37,7 @@ import {
 } from '../../physics/entanglementTether';
 import { applyLowGravity, isHeroOnPressurePlate } from '../../physics/stepHeroPhysics';
 import { useGameStore } from '../../store';
+import { useHudStore } from '../../store/hudBridge';
 import { gameEvents } from '../../tools/gameEvents';
 import type { ParticleType, PlatformPhase } from '../../types';
 import Hero from '../Hero';
@@ -504,9 +505,7 @@ export class QuantumSystems {
       this.tryCloneFusion(time);
     }
 
-    if (ctx.fusionHaloGraphics) {
-      ctx.fusionHaloGraphics.clear();
-    }
+    // Fusion halo rendered directly by HeroRenderer
 
     if (ctx.diveTrailGraphics) {
       ctx.diveTrailGraphics.clear();
@@ -1694,6 +1693,20 @@ export class QuantumSystems {
       const cp = checkpoints[nextIdx];
       ctx.activeCheckpointIndex = nextIdx;
       ctx.activeCheckpoint = { x: cp.x, y: cp.y };
+      ctx.ghostRecorder?.markCheckpoint?.();
+      const levelId = String(ctx.levelData?.id ?? '');
+      const elapsedMs = Math.max(0, Math.round(ctx.dilatedElapsedMs ?? 0));
+      ctx.lastCheckpointTimeMs = elapsedMs;
+      if (levelId && elapsedMs > 0) {
+        const store = useGameStore.getState();
+        const prevBest = store.checkpointSplits?.[levelId]?.[nextIdx];
+        if (typeof prevBest === 'number' && Number.isFinite(prevBest)) {
+          useHudStore.getState().showCheckpointSplit(nextIdx, elapsedMs - prevBest);
+        } else {
+          useHudStore.getState().showCheckpointSplit(nextIdx, 0);
+        }
+        store.recordCheckpointSplit?.(levelId, nextIdx, elapsedMs);
+      }
       gameEvents.emit('checkpoint:reach', { index: nextIdx, x: cp.x, y: cp.y });
     }
 

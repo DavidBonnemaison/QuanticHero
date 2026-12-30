@@ -2,244 +2,73 @@ import { type ChemicalFamily, getChemicalFamily } from '../data/spectroscopy';
 import { useGameStore } from '../store';
 import { gameEvents } from '../tools/gameEvents';
 import type { CoherenceTier, ParticleType } from '../types';
+import {
+  AudioLifecycle,
+  isContextResumableState,
+  resumeAudioContextIfNeeded
+} from './AudioLifecycle';
+import {
+  BGM_LAYER_MIX,
+  type BgmLayerGains,
+  BgmSequencer,
+  FAMILY_MUSICAL_PROFILES,
+  FLOW_COMBO_MAX_STEP,
+  type FamilyMusicalProfile,
+  semitonesToHz
+} from './BgmSequencer';
+import {
+  FAMILY_ROOM_REVERB_SPECS,
+  type FamilyRoomReverbSpec,
+  ReverbBus,
+  getFamilyRoomReverbSpec
+} from './ReverbBus';
+import * as SfxSynth from './SfxSynth';
+import { WallSlideVoice, autoDisconnectOnEnded } from './SfxSynth';
 
-export interface FamilyMusicalProfile {
-  family: ChemicalFamily;
-  label: string;
-  mode:
-    | 'lydian'
-    | 'acid_minor'
-    | 'dorian'
-    | 'mixolydian'
-    | 'phrygian'
-    | 'aeolian'
-    | 'pentatonic_syncopated';
-  baseBpm: number;
-  rootHz: number;
-  /** Semitone offsets for scale degrees */
-  scaleSemitones: readonly number[];
-  /** Chord progression root offsets in semitones (4 bars / 4 beats per 16-step bar) */
-  progressionSemitones: readonly [number, number, number, number];
-  /** Intervals (in semitones from chord root) for 1st, 3rd, 5th, 7th, 9th */
-  chordIntervals: readonly [number, number, number, number, number];
-  bassOscType: OscillatorType;
-  arpOscType: OscillatorType;
-  bassFilterCutoff: number;
-  bassFilterQ: number;
-  useFmArp: boolean;
-  syncopated: boolean;
-  geigerPulse: boolean;
-}
-
-export const FAMILY_MUSICAL_PROFILES: Record<ChemicalFamily, FamilyMusicalProfile> = {
-  noble_gas: {
-    family: 'noble_gas',
-    label: 'Gaz Nobles (Lydien Maj7)',
-    mode: 'lydian',
-    baseBpm: 108,
-    rootHz: 130.81, // C3
-    scaleSemitones: [0, 2, 4, 6, 7, 9, 11],
-    progressionSemitones: [0, 7, 5, 2], // I - V - IV - II
-    chordIntervals: [0, 4, 7, 11, 14], // Maj7(9)
-    bassOscType: 'sine',
-    arpOscType: 'triangle',
-    bassFilterCutoff: 900,
-    bassFilterQ: 1.5,
-    useFmArp: false,
-    syncopated: false,
-    geigerPulse: false
-  },
-  alkali_alkaline_earth: {
-    family: 'alkali_alkaline_earth',
-    label: 'Métaux Alcalins & Alcalino-Terreux (Acid 128 BPM)',
-    mode: 'acid_minor',
-    baseBpm: 128,
-    rootHz: 110.0, // A2
-    scaleSemitones: [0, 2, 3, 5, 7, 8, 10],
-    progressionSemitones: [0, 0, 5, 7], // i - i - iv - v
-    chordIntervals: [0, 3, 7, 10, 14], // m7(9)
-    bassOscType: 'sawtooth',
-    arpOscType: 'sawtooth',
-    bassFilterCutoff: 1400,
-    bassFilterQ: 8,
-    useFmArp: false,
-    syncopated: false,
-    geigerPulse: false
-  },
-  transition_metal: {
-    family: 'transition_metal',
-    label: 'Métaux de Transition (Dorien Synthwave)',
-    mode: 'dorian',
-    baseBpm: 120,
-    rootHz: 146.83, // D3
-    scaleSemitones: [0, 2, 3, 5, 7, 9, 10],
-    progressionSemitones: [0, 5, 7, 10], // i - IV - v - bVII
-    chordIntervals: [0, 3, 7, 10, 14], // m7(9)
-    bassOscType: 'triangle',
-    arpOscType: 'sawtooth',
-    bassFilterCutoff: 1200,
-    bassFilterQ: 2.5,
-    useFmArp: false,
-    syncopated: false,
-    geigerPulse: false
-  },
-  nonmetal_halogen: {
-    family: 'nonmetal_halogen',
-    label: 'Non-Métaux & Halogènes (FM Syncopé)',
-    mode: 'pentatonic_syncopated',
-    baseBpm: 124,
-    rootHz: 164.81, // E3
-    scaleSemitones: [0, 3, 5, 7, 10, 12],
-    progressionSemitones: [0, 3, 7, 5],
-    chordIntervals: [0, 3, 7, 10, 14],
-    bassOscType: 'square',
-    arpOscType: 'sine',
-    bassFilterCutoff: 1100,
-    bassFilterQ: 2,
-    useFmArp: true,
-    syncopated: true,
-    geigerPulse: false
-  },
-  lanthanide_actinide: {
-    family: 'lanthanide_actinide',
-    label: 'Lanthanides & Actinides (Phrygien & Geiger)',
-    mode: 'phrygian',
-    baseBpm: 112,
-    rootHz: 87.31, // F2
-    scaleSemitones: [0, 1, 3, 5, 7, 8, 10],
-    progressionSemitones: [0, 1, 3, 1], // i - bII - bIII - bII
-    chordIntervals: [0, 3, 7, 10, 13], // m7(b9)
-    bassOscType: 'sine',
-    arpOscType: 'triangle',
-    bassFilterCutoff: 500,
-    bassFilterQ: 3,
-    useFmArp: false,
-    syncopated: false,
-    geigerPulse: true
-  },
-  metalloid: {
-    family: 'metalloid',
-    label: 'Métalloïdes (Mixolydien Modulaire)',
-    mode: 'mixolydian',
-    baseBpm: 116,
-    rootHz: 98.0, // G2
-    scaleSemitones: [0, 2, 4, 5, 7, 9, 10],
-    progressionSemitones: [0, 10, 5, 0], // I - bVII - IV - I
-    chordIntervals: [0, 4, 7, 10, 14], // 7(9)
-    bassOscType: 'triangle',
-    arpOscType: 'square',
-    bassFilterCutoff: 1300,
-    bassFilterQ: 2,
-    useFmArp: false,
-    syncopated: false,
-    geigerPulse: false
-  },
-  post_transition: {
-    family: 'post_transition',
-    label: 'Métaux Post-Transition (Éolien Industriel)',
-    mode: 'aeolian',
-    baseBpm: 114,
-    rootHz: 123.47, // B2
-    scaleSemitones: [0, 2, 3, 5, 7, 8, 10],
-    progressionSemitones: [0, 8, 5, 7], // i - bVI - iv - v
-    chordIntervals: [0, 3, 7, 10, 14],
-    bassOscType: 'sawtooth',
-    arpOscType: 'triangle',
-    bassFilterCutoff: 850,
-    bassFilterQ: 2,
-    useFmArp: false,
-    syncopated: true,
-    geigerPulse: false
-  }
+export {
+  BGM_LAYER_MIX,
+  FAMILY_MUSICAL_PROFILES,
+  FAMILY_ROOM_REVERB_SPECS,
+  FLOW_COMBO_MAX_STEP,
+  getFamilyRoomReverbSpec
 };
+export type { BgmLayerGains, FamilyMusicalProfile, FamilyRoomReverbSpec };
 
-export interface BgmLayerGains {
-  bass: number;
-  arp: number;
-  percussion: number;
-  lead: number;
-}
-
-export const BGM_LAYER_MIX: Record<CoherenceTier, BgmLayerGains> = {
-  x1: { bass: 1.0, arp: 0.15, percussion: 0.0, lead: 0.0 },
-  x2: { bass: 1.0, arp: 0.75, percussion: 0.35, lead: 0.0 },
-  x3: { bass: 1.0, arp: 0.85, percussion: 0.85, lead: 0.35 },
-  HYPER: { bass: 1.0, arp: 0.95, percussion: 0.95, lead: 0.9 }
-};
-
-export const FLOW_COMBO_MAX_STEP = 11;
 const BGM_LAYER_RAMP_SEC = 0.18;
-const DECOHERENCE_SWEEP_SEC = 0.2;
-const DECOHERENCE_RECOVERY_SEC = 0.45;
 const BGM_LEAD_BASE_CUTOFF_HZ = 2400;
 const BGM_LEAD_HYPER_BOOST_HZ = 400;
 const SUBMERGED_LPF_HZ = 680;
 const OPEN_LPF_HZ = 20000;
 const TENSION_MAX_GAIN = 0.06;
 
-export interface FamilyRoomReverbSpec {
-  decaySec: number;
-  lpfHz: number;
-  wetSend: number;
-  bgmSend: number;
-}
-
-export const FAMILY_ROOM_REVERB_SPECS: Record<ChemicalFamily, FamilyRoomReverbSpec> = {
-  noble_gas: { decaySec: 0.62, lpfHz: 3400, wetSend: 0.22, bgmSend: 0.11 },
-  alkali_alkaline_earth: { decaySec: 0.36, lpfHz: 2200, wetSend: 0.15, bgmSend: 0.07 },
-  transition_metal: { decaySec: 0.48, lpfHz: 3100, wetSend: 0.18, bgmSend: 0.09 },
-  nonmetal_halogen: { decaySec: 0.3, lpfHz: 3800, wetSend: 0.14, bgmSend: 0.06 },
-  lanthanide_actinide: { decaySec: 0.72, lpfHz: 1900, wetSend: 0.24, bgmSend: 0.12 },
-  metalloid: { decaySec: 0.28, lpfHz: 2900, wetSend: 0.13, bgmSend: 0.06 },
-  post_transition: { decaySec: 0.44, lpfHz: 2400, wetSend: 0.17, bgmSend: 0.08 }
-};
-
-export function getFamilyRoomReverbSpec(family: ChemicalFamily): FamilyRoomReverbSpec {
-  return FAMILY_ROOM_REVERB_SPECS[family];
-}
-
-function semitonesToHz(baseHz: number, semitones: number): number {
-  return baseHz * 2 ** (semitones / 12);
-}
-
 export class SoundManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private masterCompressor: DynamicsCompressorNode | null = null;
-  private reverbNode: ConvolverNode | null = null;
-  private reverbSendGain: GainNode | null = null;
-  private bgmReverbSendGain: GainNode | null = null;
-  private familyReverbCache = new Map<ChemicalFamily, AudioBuffer>();
-  private bgmGain: GainNode | null = null;
-  private bgmDuckGain: GainNode | null = null;
+  private readonly audioLifecycle = new AudioLifecycle();
+  private readonly reverbBus = new ReverbBus();
+  private readonly bgmSequencer = new BgmSequencer();
+  private readonly wallSlideVoice = new WallSlideVoice();
+  public bgmGain: GainNode | null = null;
+  public bgmDuckGain: GainNode | null = null;
   private bgmPauseFilter: BiquadFilterNode | null = null;
   private submersionFilter: BiquadFilterNode | null = null;
-  private bgmBassFilter: BiquadFilterNode | null = null;
-  private bgmLeadFilter: BiquadFilterNode | null = null;
+  public bgmBassFilter: BiquadFilterNode | null = null;
+  public bgmLeadFilter: BiquadFilterNode | null = null;
   private bgmBassLayerGain: GainNode | null = null;
   private bgmArpLayerGain: GainNode | null = null;
   private bgmPercLayerGain: GainNode | null = null;
   private bgmLeadLayerGain: GainNode | null = null;
-  private sfxGain: GainNode | null = null;
-  private noiseBuffer: AudioBuffer | null = null;
+  public sfxGain: GainNode | null = null;
+  public noiseBuffer: AudioBuffer | null = null;
 
-  private isMuted = false;
+  public isMuted = false;
   private isPaused = false;
   private isSubmerged = false;
-  private isBgmPlaying = false;
   private isMenuAmbientPlaying = false;
-  private bgmTimer: ReturnType<typeof setInterval> | null = null;
-  private currentStep = 0;
-  private nextNoteTime = 0;
   private clonesCount = 1;
   private isInitialized = false;
   private pendingModulation = false;
-
-  private wallSlideNoise: AudioBufferSourceNode | null = null;
-  private wallSlideFilter: BiquadFilterNode | null = null;
-  private wallSlideGain: GainNode | null = null;
-  private wallSlidePanner: StereoPannerNode | null = null;
-  private wallSlideActive = false;
 
   private tensionOsc: OscillatorNode | null = null;
   private tensionFilter: BiquadFilterNode | null = null;
@@ -263,7 +92,23 @@ export class SoundManager {
   private unsubStore: (() => void) | null = null;
   private unsubEvents: Array<() => void> = [];
   private audioStateListeners = new Set<(active: boolean) => void>();
-  private cleanupLifecycleListeners: (() => void) | null = null;
+
+  private get reverbNode(): ConvolverNode | null {
+    return this.reverbBus.getReverbNode();
+  }
+  private get reverbSendGain(): GainNode | null {
+    return this.reverbBus.getSfxSendGain();
+  }
+  private get bgmReverbSendGain(): GainNode | null {
+    return this.reverbBus.getBgmSendGain();
+  }
+
+  private get isBgmPlaying(): boolean {
+    return this.bgmSequencer.isPlaying();
+  }
+  private get currentStep(): number {
+    return this.bgmSequencer.getCurrentStep();
+  }
 
   constructor() {
     this.updateActiveChordFrequencies(0);
@@ -273,10 +118,16 @@ export class SoundManager {
     if (this.isInitialized) return;
     this.isInitialized = true;
 
-    // Listen for mute state changes from zustand store
-    this.isMuted = useGameStore.getState().isMuted;
+    // Listen for mute / reducedEffects state changes from zustand store
+    const initialState = useGameStore.getState();
+    this.isMuted = initialState.isMuted;
+    this.reverbBus.setBypassed(
+      this.ctx,
+      initialState.isMuted || Boolean(initialState.reducedEffects)
+    );
     this.unsubStore = useGameStore.subscribe((state) => {
       this.setMuted(state.isMuted);
+      this.reverbBus.setBypassed(this.ctx, state.isMuted || Boolean(state.reducedEffects));
     });
 
     // Subscribe to gameEvents
@@ -298,6 +149,9 @@ export class SoundManager {
         this.setWallSlideActive(false);
         this.setSubmerged(false);
         this.setTensionState({ tetherTension: 0, portalProximity: 0 });
+        if (this.bgmSequencer.recordDeath()) {
+          this.applyConcentrationBubble();
+        }
         this.duckBgm(-8, 0.35);
         this.playDeath();
       }),
@@ -305,6 +159,9 @@ export class SoundManager {
         this.setWallSlideActive(false);
         this.setSubmerged(false);
         this.setTensionState({ tetherTension: 0, portalProximity: 0 });
+        if (this.bgmSequencer.resetConcentration()) {
+          this.applyConcentrationBubble();
+        }
         this.duckBgm(-7, 0.45);
         this.playVictory();
       }),
@@ -390,6 +247,9 @@ export class SoundManager {
         this.playCrystallizeChime();
       }),
       gameEvents.on('checkpoint:reach', () => {
+        if (this.bgmSequencer.resetConcentration()) {
+          this.applyConcentrationBubble();
+        }
         this.playCheckpointChime();
       }),
       gameEvents.on('hero:portal_docked', ({ isBeta }) => {
@@ -441,83 +301,42 @@ export class SoundManager {
       }),
       gameEvents.on('wavefunction:collapse', () => {
         this.playCollapseSnap();
+      }),
+      gameEvents.on('spectroscope:line_lit', ({ z, lineIndex, isPure }) => {
+        this.playSpectralLineHarmonic(z, lineIndex, isPure);
       })
     );
 
-    // Setup user gesture unlock & iOS Safari visibility/pageshow recovery
-    if (typeof window !== 'undefined') {
-      const unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'] as const;
-      const resumeIfNeeded = () => {
-        const ctx = this.ctx;
-        if (!ctx) return;
-        const state = ctx.state as string;
-        if (state === 'suspended' || state === 'interrupted') {
-          ctx
-            .resume()
-            .then(() => {
-              if (this.isBgmPlaying && this.ctx) {
-                this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.03);
-              }
-              this.notifyAudioState();
-            })
-            .catch(() => {});
+    this.audioLifecycle.attach({
+      ensureContext: () => this.ctx,
+      onUnlocked: (ctx) => {
+        if (this.bgmSequencer.isPlaying()) {
+          this.bgmSequencer.ensureTimer(
+            ctx,
+            (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+            () => this.getCurrentBpm()
+          );
         }
-      };
-
-      const unlock = () => {
-        const ctx = this.ensureContext();
-        if (ctx) {
-          try {
-            if (
-              typeof ctx.createBuffer === 'function' &&
-              typeof ctx.createBufferSource === 'function'
-            ) {
-              const silent = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
-              const src = ctx.createBufferSource();
-              src.buffer = silent;
-              src.connect(ctx.destination);
-              src.start(0);
-            }
-          } catch {
-            // ignore prime failure
-          }
-          resumeIfNeeded();
+      },
+      onResumed: () => {
+        if (this.bgmSequencer.isPlaying() && this.ctx) {
+          this.bgmSequencer.ensureTimer(
+            this.ctx,
+            (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+            () => this.getCurrentBpm()
+          );
         }
-        if (this.isBgmPlaying && ctx && !this.bgmTimer) {
-          this.nextNoteTime = ctx.currentTime + 0.05;
-          this.bgmTimer = setInterval(() => {
-            this.scheduleBgmTick();
-          }, 35);
-        }
-        for (const evt of unlockEvents) {
-          window.removeEventListener(evt, unlock);
-        }
-      };
-
-      const onVisibilityChange = () => {
-        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-          resumeIfNeeded();
-        }
-      };
-      const onPageShow = () => resumeIfNeeded();
-
-      for (const evt of unlockEvents) {
-        window.addEventListener(evt, unlock, { once: true });
+        this.notifyAudioState();
+      },
+      onHidden: () => {
+        this.bgmSequencer.pauseTimer();
       }
-      if (typeof document !== 'undefined') {
-        document.addEventListener('visibilitychange', onVisibilityChange);
-      }
-      window.addEventListener('pageshow', onPageShow);
+    });
+  }
 
-      this.cleanupLifecycleListeners = () => {
-        for (const evt of unlockEvents) {
-          window.removeEventListener(evt, unlock);
-        }
-        if (typeof document !== 'undefined') {
-          document.removeEventListener('visibilitychange', onVisibilityChange);
-        }
-        window.removeEventListener('pageshow', onPageShow);
-      };
+  public resumeContextIfNeeded(ctx: AudioContext): void {
+    if (isContextResumableState(ctx.state as string)) {
+      resumeAudioContextIfNeeded(ctx);
     }
   }
 
@@ -573,31 +392,15 @@ export class SoundManager {
     this.sfxGain.gain.setValueAtTime(1, this.ctx.currentTime);
     this.sfxGain.connect(this.masterGain);
 
-    // Subtle procedural lab-room stereo reverb send (7 cached family IRs)
-    if (
-      typeof this.ctx.createConvolver === 'function' &&
-      typeof this.ctx.createBuffer === 'function'
-    ) {
-      try {
-        const spec = getFamilyRoomReverbSpec(this.currentFamily);
-        const ir = this.getOrCreateFamilyReverbBuffer(this.currentFamily);
-        this.reverbNode = this.ctx.createConvolver();
-        if (ir) {
-          this.reverbNode.buffer = ir;
-        }
-        this.reverbSendGain = this.ctx.createGain();
-        this.reverbSendGain.gain.setValueAtTime(spec.wetSend, this.ctx.currentTime);
-        this.sfxGain.connect(this.reverbSendGain);
-        this.reverbSendGain.connect(this.reverbNode);
-        this.reverbNode.connect(this.masterGain);
-      } catch {
-        this.reverbNode = null;
-        this.reverbSendGain = null;
-      }
-    } else {
-      this.reverbNode = null;
-      this.reverbSendGain = null;
-    }
+    // Subtle procedural lab-room stereo reverb send (7 cached family IRs, bypassed when muted/reduced)
+    const reverbBypassed = this.isMuted || Boolean(useGameStore.getState?.()?.reducedEffects);
+    this.reverbBus.setup(
+      this.ctx,
+      this.masterGain,
+      this.sfxGain,
+      this.currentFamily,
+      reverbBypassed
+    );
 
     this.bgmGain = this.ctx.createGain();
     this.bgmGain.gain.setValueAtTime(this.getAdaptiveBgmGain(), this.ctx.currentTime);
@@ -605,20 +408,6 @@ export class SoundManager {
     this.bgmDuckGain.gain.setValueAtTime(1, this.ctx.currentTime);
     this.bgmGain.connect(this.bgmDuckGain);
     this.bgmDuckGain.connect(this.masterGain);
-
-    if (this.reverbNode) {
-      try {
-        const spec = getFamilyRoomReverbSpec(this.currentFamily);
-        this.bgmReverbSendGain = this.ctx.createGain();
-        this.bgmReverbSendGain.gain.setValueAtTime(spec.bgmSend, this.ctx.currentTime);
-        this.bgmDuckGain.connect(this.bgmReverbSendGain);
-        this.bgmReverbSendGain.connect(this.reverbNode);
-      } catch {
-        this.bgmReverbSendGain = null;
-      }
-    } else {
-      this.bgmReverbSendGain = null;
-    }
 
     const profile = FAMILY_MUSICAL_PROFILES[this.currentFamily];
     // NOTE: bgmBassFilter must remain the 0th createBiquadFilter() call for unit tests
@@ -637,7 +426,10 @@ export class SoundManager {
     this.bgmBassLayerGain.connect(this.bgmGain);
 
     this.bgmArpLayerGain = this.ctx.createGain();
-    this.bgmArpLayerGain.gain.setValueAtTime(this.bgmLayerGains.arp, this.ctx.currentTime);
+    this.bgmArpLayerGain.gain.setValueAtTime(
+      this.bgmLayerGains.arp * this.bgmSequencer.getTrebleScale(),
+      this.ctx.currentTime
+    );
     this.bgmArpLayerGain.connect(this.bgmGain);
 
     this.bgmPercLayerGain = this.ctx.createGain();
@@ -655,10 +447,14 @@ export class SoundManager {
     this.bgmLeadFilter.connect(this.bgmGain);
 
     this.bgmLeadLayerGain = this.ctx.createGain();
-    this.bgmLeadLayerGain.gain.setValueAtTime(this.bgmLayerGains.lead, this.ctx.currentTime);
+    this.bgmLeadLayerGain.gain.setValueAtTime(
+      this.bgmLayerGains.lead * this.bgmSequencer.getTrebleScale(),
+      this.ctx.currentTime
+    );
     this.bgmLeadLayerGain.connect(this.bgmLeadFilter);
 
     // Glass-dome pause lowpass + underwater submersion lowpass in series after bgmDuckGain
+    let bgmPostFilterNode: AudioNode = this.bgmDuckGain;
     if (typeof this.ctx.createBiquadFilter === 'function') {
       try {
         this.bgmDuckGain.disconnect?.(this.masterGain);
@@ -670,6 +466,7 @@ export class SoundManager {
           this.ctx.currentTime
         );
         this.bgmDuckGain.connect(this.bgmPauseFilter);
+        bgmPostFilterNode = this.bgmPauseFilter;
 
         try {
           this.submersionFilter = this.ctx.createBiquadFilter();
@@ -681,6 +478,7 @@ export class SoundManager {
           );
           this.bgmPauseFilter.connect(this.submersionFilter);
           this.submersionFilter.connect(this.masterGain);
+          bgmPostFilterNode = this.submersionFilter;
         } catch {
           this.submersionFilter = null;
           this.bgmPauseFilter.connect(this.masterGain);
@@ -695,62 +493,53 @@ export class SoundManager {
       this.submersionFilter = null;
     }
 
+    // Wire BGM reverb send POST-FILTER so paused/submerged muffling applies to wet tails too
+    this.reverbBus.attachBgmPostFilterSource(this.ctx, bgmPostFilterNode, this.currentFamily);
+
     this.createNoiseBuffer();
   }
 
-  private getOrCreateFamilyReverbBuffer(family: ChemicalFamily): AudioBuffer | null {
-    const cached = this.familyReverbCache.get(family);
-    if (cached) return cached;
-    if (!this.ctx || typeof this.ctx.createBuffer !== 'function') return null;
-    try {
-      const spec = getFamilyRoomReverbSpec(family);
-      const sr = this.ctx.sampleRate || 44100;
-      const irLen = Math.max(128, Math.floor(sr * spec.decaySec));
-      const ir = this.ctx.createBuffer(2, irLen, sr);
-      const alpha = Math.min(1, (2 * Math.PI * spec.lpfHz) / sr);
-      for (let ch = 0; ch < 2; ch++) {
-        const data = ir.getChannelData(ch);
-        let lp = 0;
-        for (let i = 0; i < irLen; i++) {
-          const t = i / irLen;
-          const env = (1 - t) ** 2.8;
-          const white = Math.random() * 2 - 1;
-          lp += alpha * (white - lp);
-          data[i] = lp * env;
-        }
-      }
-      this.familyReverbCache.set(family, ir);
-      return ir;
-    } catch {
-      return null;
-    }
-  }
-
   private applyFamilyRoomReverb(family: ChemicalFamily): void {
-    const spec = getFamilyRoomReverbSpec(family);
-    if (this.reverbNode && this.ctx) {
-      const ir = this.getOrCreateFamilyReverbBuffer(family);
-      if (ir) {
-        try {
-          this.reverbNode.buffer = ir;
-        } catch {
-          // ignore buffer swap error
-        }
+    this.reverbBus.applyFamily(this.ctx, family);
+  }
+
+  public setConcentrationSoftened(active: boolean): void {
+    this.bgmSequencer.setConcentrationSoftened(active);
+    this.applyConcentrationBubble();
+  }
+
+  public isConcentrationSoftened(): boolean {
+    return this.bgmSequencer.isConcentrationSoftened();
+  }
+
+  private applyConcentrationBubble(): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const trebleScale = this.bgmSequencer.getTrebleScale();
+    this.rampGainParam(this.bgmArpLayerGain, this.bgmLayerGains.arp * trebleScale, now, 0.35);
+    this.rampGainParam(this.bgmLeadLayerGain, this.bgmLayerGains.lead * trebleScale, now, 0.35);
+    if (this.bgmLeadFilter) {
+      try {
+        this.bgmLeadFilter.frequency.cancelScheduledValues?.(now);
+        this.bgmLeadFilter.frequency.setValueAtTime?.(this.bgmLeadFilter.frequency.value, now);
+        this.bgmLeadFilter.frequency.linearRampToValueAtTime?.(
+          this.getLeadFilterCutoffFrequency(),
+          now + 0.35
+        );
+      } catch {
+        // safe fallback
       }
-    }
-    if (this.ctx) {
-      const now = this.ctx.currentTime;
-      this.rampGainParam(this.reverbSendGain, spec.wetSend, now, 0.25);
-      this.rampGainParam(this.bgmReverbSendGain, spec.bgmSend, now, 0.25);
     }
   }
 
-  private getAdaptiveBgmGain(): number {
+  public getAdaptiveBgmGain(): number {
     return Number((0.26 + this.coherenceValue * 0.14).toFixed(4));
   }
 
-  private getLeadFilterCutoffFrequency(): number {
-    return BGM_LEAD_BASE_CUTOFF_HZ + (this.coherenceTier === 'HYPER' ? BGM_LEAD_HYPER_BOOST_HZ : 0);
+  public getLeadFilterCutoffFrequency(): number {
+    const base =
+      BGM_LEAD_BASE_CUTOFF_HZ + (this.coherenceTier === 'HYPER' ? BGM_LEAD_HYPER_BOOST_HZ : 0);
+    return Math.round(base * this.bgmSequencer.getTrebleScale());
   }
 
   private rampGainParam(
@@ -799,6 +588,10 @@ export class SoundManager {
 
   public setMuted(muted: boolean): void {
     this.isMuted = muted;
+    this.reverbBus.setBypassed(
+      this.ctx,
+      muted || Boolean(useGameStore.getState?.()?.reducedEffects)
+    );
     if (this.masterGain && this.ctx) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
@@ -1000,7 +793,7 @@ export class SoundManager {
     return Math.max(-0.55, Math.min(0.55, norm * 0.55));
   }
 
-  private createPannedOutput(pan?: number): AudioNode | null {
+  public createPannedOutput(pan?: number): AudioNode | null {
     if (!this.sfxGain) return null;
     if (!this.ctx || pan === undefined || Math.abs(pan) < 0.02) {
       return this.sfxGain;
@@ -1097,15 +890,26 @@ export class SoundManager {
         }
       }
 
+      const trebleScale = this.bgmSequencer.getTrebleScale();
       this.rampGainParam(this.bgmBassLayerGain, this.bgmLayerGains.bass, now, BGM_LAYER_RAMP_SEC);
-      this.rampGainParam(this.bgmArpLayerGain, this.bgmLayerGains.arp, now, BGM_LAYER_RAMP_SEC);
+      this.rampGainParam(
+        this.bgmArpLayerGain,
+        this.bgmLayerGains.arp * trebleScale,
+        now,
+        BGM_LAYER_RAMP_SEC
+      );
       this.rampGainParam(
         this.bgmPercLayerGain,
         this.bgmLayerGains.percussion,
         now,
         BGM_LAYER_RAMP_SEC
       );
-      this.rampGainParam(this.bgmLeadLayerGain, this.bgmLayerGains.lead, now, BGM_LAYER_RAMP_SEC);
+      this.rampGainParam(
+        this.bgmLeadLayerGain,
+        this.bgmLayerGains.lead * trebleScale,
+        now,
+        BGM_LAYER_RAMP_SEC
+      );
 
       if (this.bgmLeadFilter) {
         try {
@@ -1193,9 +997,7 @@ export class SoundManager {
   private playFlowOvertone(freq: number): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1308,9 +1110,7 @@ export class SoundManager {
   public playJump(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1357,9 +1157,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1406,88 +1204,25 @@ export class SoundManager {
 
   public setWallSlideActive(active: boolean, speedRatio = 0.6, pan?: number): void {
     if (!active || this.isMuted || this.isPaused) {
-      if (this.wallSlideGain && this.ctx) {
-        try {
-          const now = this.ctx.currentTime;
-          this.wallSlideGain.gain.cancelScheduledValues?.(now);
-          this.wallSlideGain.gain.setTargetAtTime?.(0, now, 0.03);
-        } catch {
-          // safe fallback
-        }
-      }
-      this.wallSlideActive = false;
+      this.wallSlideVoice.setActive(false, this.ctx, null, null);
       return;
     }
 
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || !this.noiseBuffer) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      if (!this.wallSlideNoise || !this.wallSlideGain || !this.wallSlideFilter) {
-        if (
-          typeof ctx.createBufferSource !== 'function' ||
-          typeof ctx.createBiquadFilter !== 'function'
-        ) {
-          return;
-        }
-        const noise = ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        noise.loop = true;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime?.(1400, now);
-        filter.Q.setValueAtTime?.(2.4, now);
-
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.0001, now);
-
-        noise.connect(filter);
-        filter.connect(gain);
-        if (typeof ctx.createStereoPanner === 'function') {
-          const panner = ctx.createStereoPanner();
-          panner.pan.setValueAtTime?.(Math.max(-0.55, Math.min(0.55, pan ?? 0)), now);
-          gain.connect(panner);
-          panner.connect(this.sfxGain);
-          this.wallSlidePanner = panner;
-        } else {
-          gain.connect(this.sfxGain);
-          this.wallSlidePanner = null;
-        }
-
-        noise.start(now);
-        this.wallSlideNoise = noise;
-        this.wallSlideFilter = filter;
-        this.wallSlideGain = gain;
-      }
-
-      const clampedSpeed = Math.max(0.15, Math.min(1, speedRatio));
-      this.wallSlideFilter?.frequency.setTargetAtTime?.(1100 + clampedSpeed * 900, now, 0.04);
-      this.wallSlideGain?.gain.setTargetAtTime?.(0.032 * clampedSpeed, now, 0.04);
-      if (this.wallSlidePanner && pan !== undefined) {
-        this.wallSlidePanner.pan.setTargetAtTime?.(Math.max(-0.55, Math.min(0.55, pan)), now, 0.04);
-      }
-      this.wallSlideActive = true;
-    } catch {
-      this.wallSlideActive = false;
-    }
+    this.resumeContextIfNeeded(ctx);
+    this.wallSlideVoice.setActive(true, ctx, this.sfxGain, this.noiseBuffer, speedRatio, pan);
   }
 
   public getIsWallSlideActive(): boolean {
-    return this.wallSlideActive;
+    return this.wallSlideVoice.isActive();
   }
 
   public playLiquidSplash(emerge: boolean, pan?: number): void {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1517,9 +1252,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1555,9 +1288,7 @@ export class SoundManager {
   public playUiClick(variant: 'press' | 'toggle' | 'back' | 'hover' = 'press'): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1591,9 +1322,7 @@ export class SoundManager {
   public playElementSpectroNote(atomicNumber: number): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const z = Math.max(1, Math.min(118, Math.round(atomicNumber)));
@@ -1625,7 +1354,8 @@ export class SoundManager {
       osc.connect(gain);
       harmonic.connect(hGain);
       hGain.connect(gain);
-      gain.connect(this.reverbSendGain ?? this.sfxGain);
+      gain.connect(this.sfxGain);
+      autoDisconnectOnEnded(osc, [harmonic, gain, hGain]);
 
       osc.start(now);
       harmonic.start(now);
@@ -1636,11 +1366,42 @@ export class SoundManager {
     }
   }
 
+  public playSpectralLineHarmonic(atomicNumber: number, lineIndex: number, isPure = false): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain || this.isMuted) return;
+    this.resumeContextIfNeeded(ctx);
+    try {
+      const z = Math.max(1, Math.min(118, Math.round(atomicNumber)));
+      const family = getChemicalFamily(z);
+      const profile = FAMILY_MUSICAL_PROFILES[family];
+      const baseHz = semitonesToHz(profile.rootHz, 12 + (lineIndex % 5) * 2);
+      const now = ctx.currentTime;
+      const ratios = isPure ? [1, 1.25, 1.5, 2] : [1, 1.5];
+      ratios.forEach((ratio, idx) => {
+        const start = now + idx * (isPure ? 0.045 : 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(baseHz * ratio, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(isPure ? 0.075 : 0.06, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + (isPure ? 0.55 : 0.28));
+        osc.connect(gain);
+        gain.connect(this.sfxGain as GainNode);
+        autoDisconnectOnEnded(osc, [gain]);
+        osc.start(start);
+        osc.stop(start + (isPure ? 0.58 : 0.3));
+      });
+    } catch {
+      // safe fallback
+    }
+  }
+
   public startMenuAmbient(atomicNumber = this.atomicNumber): void {
     if (this.isMenuAmbientPlaying || this.isMuted) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
-    if (ctx.state === 'suspended') {
+    if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
       ctx
         .resume()
         .then(() => this.notifyAudioState())
@@ -1713,735 +1474,109 @@ export class SoundManager {
    * SFX: Quantum Duplicate
    * Balayage en dents de scie stéréo déphasé (créant un effet d'interférence binaurale)
    */
+
   public playDuplicate(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.22;
-
-      // Channel 1: Left panned
-      const osc1 = ctx.createOscillator();
-      const gain1 = ctx.createGain();
-      osc1.type = 'sawtooth';
-      osc1.frequency.setValueAtTime(220, now);
-      osc1.frequency.exponentialRampToValueAtTime(550, now + duration);
-
-      gain1.gain.setValueAtTime(0.001, now);
-      gain1.gain.linearRampToValueAtTime(0.18, now + 0.02);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      // Channel 2: Right panned + slightly detuned (binaural beating)
-      const osc2 = ctx.createOscillator();
-      const gain2 = ctx.createGain();
-      osc2.type = 'sawtooth';
-      osc2.frequency.setValueAtTime(226, now); // ~6Hz detune for phase beating
-      osc2.frequency.exponentialRampToValueAtTime(562, now + duration);
-
-      gain2.gain.setValueAtTime(0.001, now);
-      gain2.gain.linearRampToValueAtTime(0.18, now + 0.02);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      // Stereo panning if supported, otherwise direct connection
-      if (typeof ctx.createStereoPanner === 'function') {
-        const panLeft = ctx.createStereoPanner();
-        panLeft.pan.setValueAtTime(-0.7, now);
-        osc1.connect(gain1);
-        gain1.connect(panLeft);
-        panLeft.connect(this.sfxGain);
-
-        const panRight = ctx.createStereoPanner();
-        panRight.pan.setValueAtTime(0.7, now);
-        osc2.connect(gain2);
-        gain2.connect(panRight);
-        panRight.connect(this.sfxGain);
-      } else {
-        osc1.connect(gain1);
-        gain1.connect(this.sfxGain);
-        osc2.connect(gain2);
-        gain2.connect(this.sfxGain);
-      }
-
-      osc1.start(now);
-      osc2.start(now);
-      osc1.stop(now + duration + 0.01);
-      osc2.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayDuplicate(this);
   }
 
-  /**
-   * SFX: Particle Collect (Speed, Low Gravity, Anti-Gravity, Duplicate)
-   * Arpège montant cristallin éclatant en ondes harmoniques (200 ms audible et gratifiant)
-   */
   public playParticleCollect(type?: ParticleType): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      // Quantized arpeggio onto the active BGM chord degrees (1st, 3rd, 5th, 7th, 9th)
-      let freqs: number[];
-      if (type === 'timeDilation') {
-        freqs = [
-          this.getQuantizedFrequency(4, 1),
-          this.getQuantizedFrequency(3, 1),
-          this.getQuantizedFrequency(2, 1),
-          this.getQuantizedFrequency(0, 1)
-        ];
-      } else if (type === 'speed' || type === 'antiGravity' || type === 'lowGravity') {
-        freqs = [
-          this.getQuantizedFrequency(0, 1),
-          this.getQuantizedFrequency(1, 1),
-          this.getQuantizedFrequency(2, 1),
-          this.getQuantizedFrequency(3, 1),
-          this.getQuantizedFrequency(4, 1)
-        ];
-      } else {
-        freqs = [
-          this.getQuantizedFrequency(0, 1),
-          this.getQuantizedFrequency(1, 1),
-          this.getQuantizedFrequency(2, 1),
-          this.getQuantizedFrequency(0, 2)
-        ];
-      }
-
-      const noteDuration = 0.045;
-      freqs.forEach((freq, idx) => {
-        const noteStart = now + idx * noteDuration;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, noteStart);
-
-        gain.gain.setValueAtTime(0.001, noteStart);
-        gain.gain.linearRampToValueAtTime(0.32, noteStart + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.001, noteStart + noteDuration + 0.06);
-
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-
-        osc.start(noteStart);
-        osc.stop(noteStart + noteDuration + 0.07);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayParticleCollect(this, type);
   }
 
-  /**
-   * SFX: Portal Teleport (Victory)
-   * Cascade harmonique ascendante avec filtre passe-bas résonant
-   */
   public playVictory(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.45;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.Q.setValueAtTime(5, now);
-      filter.frequency.setValueAtTime(350, now);
-      filter.frequency.exponentialRampToValueAtTime(4500, now + duration);
-      filter.connect(this.sfxGain);
-
-      // Cascade of harmonic notes
-      const notes = [440, 554.37, 659.25, 880, 1108.73, 1318.51, 1760];
-      const step = duration / notes.length;
-
-      notes.forEach((freq, i) => {
-        const noteStart = now + i * step;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, noteStart);
-
-        gain.gain.setValueAtTime(0.001, noteStart);
-        gain.gain.linearRampToValueAtTime(0.2, noteStart + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, noteStart + step * 1.5);
-
-        osc.connect(gain);
-        gain.connect(filter);
-
-        osc.start(noteStart);
-        osc.stop(noteStart + step * 1.6);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayVictory(this);
   }
 
-  /**
-   * SFX: Death (Collision)
-   * Bruit blanc filtré (white noise burst) avec modulation d'amplitude descendante
-   */
   public playDeath(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.28;
-
-      // 1. Noise burst with sweeping lowpass filter
-      if (this.noiseBuffer) {
-        const noiseSource = ctx.createBufferSource();
-        noiseSource.buffer = this.noiseBuffer;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1000, now);
-        filter.frequency.exponentialRampToValueAtTime(60, now + duration);
-
-        const noiseGain = ctx.createGain();
-        noiseGain.gain.setValueAtTime(0.001, now);
-        noiseGain.gain.linearRampToValueAtTime(0.35, now + 0.005);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        noiseSource.connect(filter);
-        filter.connect(noiseGain);
-        noiseGain.connect(this.sfxGain);
-
-        noiseSource.start(now);
-        noiseSource.stop(now + duration + 0.01);
-      }
-
-      // 2. Sub-bass punch (pitch drop 130 -> 30 Hz)
-      const subOsc = ctx.createOscillator();
-      const subGain = ctx.createGain();
-      subOsc.type = 'sine';
-      subOsc.frequency.setValueAtTime(130, now);
-      subOsc.frequency.exponentialRampToValueAtTime(30, now + duration);
-
-      subGain.gain.setValueAtTime(0.001, now);
-      subGain.gain.linearRampToValueAtTime(0.3, now + 0.01);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      subOsc.connect(subGain);
-      subGain.connect(this.sfxGain);
-
-      subOsc.start(now);
-      subOsc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayDeath(this);
   }
 
-  /**
-   * SFX: Quantum Tunneling
-   * Balayage FM sinusoïdal montant (300 Hz -> 900 Hz)
-   */
   public playTunnelSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.24;
-
-      const carrier = ctx.createOscillator();
-      const carrierGain = ctx.createGain();
-      carrier.type = 'sine';
-      carrier.frequency.setValueAtTime(300, now);
-      carrier.frequency.exponentialRampToValueAtTime(900, now + duration);
-
-      // FM modulator
-      const modulator = ctx.createOscillator();
-      const modGain = ctx.createGain();
-      modulator.type = 'sine';
-      modulator.frequency.setValueAtTime(75, now);
-      modulator.frequency.exponentialRampToValueAtTime(150, now + duration);
-      modGain.gain.setValueAtTime(120, now);
-      modGain.gain.linearRampToValueAtTime(10, now + duration);
-
-      modulator.connect(modGain);
-      modGain.connect(carrier.frequency);
-
-      carrierGain.gain.setValueAtTime(0.001, now);
-      carrierGain.gain.linearRampToValueAtTime(0.28, now + 0.01);
-      carrierGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      carrier.connect(carrierGain);
-      carrierGain.connect(this.sfxGain);
-
-      modulator.start(now);
-      carrier.start(now);
-      modulator.stop(now + duration + 0.01);
-      carrier.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayTunnelSound(this);
   }
 
-  /**
-   * SFX: Phase Shift
-   * Clic résonant percutant stéréo
-   */
   public playPhaseShiftSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.06;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(2200, now);
-      filter.Q.setValueAtTime(8, now);
-      filter.connect(this.sfxGain);
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1400, now);
-      osc.frequency.exponentialRampToValueAtTime(2800, now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.3, now + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(filter);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayPhaseShiftSound(this);
   }
 
-  /**
-   * SFX: Pauli Blast
-   * Onde carrée surchargée avec filtre résonant passe-bas percutant
-   */
   public playPauliBlastSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.3;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.Q.setValueAtTime(10, now);
-      filter.frequency.setValueAtTime(2800, now);
-      filter.frequency.exponentialRampToValueAtTime(100, now + duration);
-      filter.connect(this.sfxGain);
-
-      // Overdriven square wave
-      const sqOsc = ctx.createOscillator();
-      const sqGain = ctx.createGain();
-      sqOsc.type = 'square';
-      sqOsc.frequency.setValueAtTime(220, now);
-      sqOsc.frequency.exponentialRampToValueAtTime(60, now + duration);
-
-      sqGain.gain.setValueAtTime(0.001, now);
-      sqGain.gain.linearRampToValueAtTime(0.35, now + 0.005);
-      sqGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      sqOsc.connect(sqGain);
-      sqGain.connect(filter);
-
-      // Kinetic sub-bass kick
-      const subOsc = ctx.createOscillator();
-      const subGain = ctx.createGain();
-      subOsc.type = 'sine';
-      subOsc.frequency.setValueAtTime(150, now);
-      subOsc.frequency.exponentialRampToValueAtTime(35, now + duration);
-
-      subGain.gain.setValueAtTime(0.001, now);
-      subGain.gain.linearRampToValueAtTime(0.3, now + 0.006);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      subOsc.connect(subGain);
-      subGain.connect(this.sfxGain);
-
-      sqOsc.start(now);
-      subOsc.start(now);
-      sqOsc.stop(now + duration + 0.01);
-      subOsc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayPauliBlastSound(this);
   }
 
-  /**
-   * SFX: Time Dilation
-   * Balayage descendant avec résonance spatiale
-   */
   public playTimeDilationSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.52;
-
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc1.type = 'sawtooth';
-      osc2.type = 'sine';
-
-      // Pitch sweep downward
-      osc1.frequency.setValueAtTime(780, now);
-      osc1.frequency.exponentialRampToValueAtTime(170, now + duration);
-
-      // Detuned pair for spatial beating
-      osc2.frequency.setValueAtTime(784, now);
-      osc2.frequency.exponentialRampToValueAtTime(172, now + duration);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(2000, now);
-      filter.frequency.exponentialRampToValueAtTime(350, now + duration);
-      filter.Q.setValueAtTime(4, now);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.25, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc1.connect(filter);
-      osc2.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.sfxGain);
-
-      osc1.start(now);
-      osc2.start(now);
-      osc1.stop(now + duration + 0.01);
-      osc2.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayTimeDilationSound(this);
   }
 
-  /**
-   * SFX: Time Dilation Restore
-   * Court balayage fréquentiel ascendant de retour au temps normal
-   */
   public playTimeRestoreSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.24;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(220, now);
-      osc.frequency.exponentialRampToValueAtTime(660, now + duration);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(500, now);
-      filter.frequency.exponentialRampToValueAtTime(2400, now + duration);
-      filter.Q.setValueAtTime(2, now);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.2, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.sfxGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayTimeRestoreSound(this);
   }
 
-  /**
-   * SFX: Half-life decay
-   * Grésillement de désintégration Geiger / court-circuit
-   */
   public playDecaySound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.25;
-
-      // Noise crackle bursts
-      if (this.noiseBuffer) {
-        const noiseSource = ctx.createBufferSource();
-        noiseSource.buffer = this.noiseBuffer;
-
-        const bandpass = ctx.createBiquadFilter();
-        bandpass.type = 'bandpass';
-        bandpass.frequency.setValueAtTime(2500, now);
-        bandpass.Q.setValueAtTime(6, now);
-
-        const noiseGain = ctx.createGain();
-        noiseGain.gain.setValueAtTime(0.001, now);
-        noiseGain.gain.linearRampToValueAtTime(0.3, now + 0.008);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-        noiseSource.connect(bandpass);
-        bandpass.connect(noiseGain);
-        noiseGain.connect(this.sfxGain);
-
-        noiseSource.start(now);
-        noiseSource.stop(now + duration + 0.01);
-      }
-
-      // Decaying discharge tone
-      const osc = ctx.createOscillator();
-      const oscGain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(420, now);
-      osc.frequency.exponentialRampToValueAtTime(60, now + duration);
-
-      oscGain.gain.setValueAtTime(0.001, now);
-      oscGain.gain.linearRampToValueAtTime(0.18, now + 0.01);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(oscGain);
-      oscGain.connect(this.sfxGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayDecaySound(this);
   }
 
-  /**
-   * SFX: Wall Rebound
-   * Springy dynamic bounce on neon walls quantized to the active BGM chord
-   */
   public playBounceSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.1;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      const baseFreq = this.getQuantizedFrequency(undefined, 0);
-      const peakFreq = this.getQuantizedFrequency(2, 1);
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(baseFreq, now);
-      osc.frequency.linearRampToValueAtTime(peakFreq, now + 0.03);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.85, now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.24, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayBounceSound(this);
   }
 
-  /**
-   * SFX: Synth Platform Landing ("Corde de Synthé")
-   * Warm plucked synth string quantized to the active BGM chord degrees (1st, 3rd, 5th, 7th, 9th)
-   */
   public playSynthLandingSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.18;
-
-      const freq = this.getQuantizedFrequency(undefined, 1);
-      const osc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now);
-
-      filter.type = 'lowpass';
-      filter.Q.setValueAtTime(3.5, now);
-      filter.frequency.setValueAtTime(freq * 4, now);
-      filter.frequency.exponentialRampToValueAtTime(Math.max(220, freq * 1.2), now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.16, now + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.sfxGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlaySynthLandingSound(this);
   }
 
-  /**
-   * SFX: Mechanical Pressure Plate & Gate Click
-   * Crisp, metallic contact latch click
-   */
   public playMechanicalClick(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(880, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.04);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.2, now + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-
-      osc.start(now);
-      osc.stop(now + 0.045);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayMechanicalClick(this);
   }
 
-  /**
-   * Procedural Synesthetic BGM
-   * Driven by the chemical family of the current atomic number Z
-   */
   public startBgm(): void {
-    if (this.isBgmPlaying) return;
+    if (this.bgmSequencer.isPlaying()) return;
     this.stopMenuAmbient();
     if (this.isPaused) {
       this.setPaused(false);
     }
-    this.isBgmPlaying = true;
     const ctx = this.ensureContext();
-    if (!ctx) {
-      this.notifyAudioState();
-      return;
+    if (ctx && isContextResumableState(ctx.state as string)) {
+      resumeAudioContextIfNeeded(ctx, () => this.notifyAudioState());
     }
-
-    if (ctx.state === 'suspended') {
-      ctx
-        .resume()
-        .then(() => this.notifyAudioState())
-        .catch(() => {});
-    }
-
-    this.nextNoteTime = ctx.currentTime + 0.05;
-    this.currentStep = 0;
-
-    // Scheduler tick every 35ms
-    this.bgmTimer = setInterval(() => {
-      this.scheduleBgmTick();
-    }, 35);
+    this.bgmSequencer.start(
+      ctx,
+      (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+      () => this.getCurrentBpm()
+    );
     this.notifyAudioState();
   }
 
   public stopBgm(): void {
-    this.isBgmPlaying = false;
+    this.bgmSequencer.stop();
     this.pendingModulation = false;
     this.setWallSlideActive(false);
     this.setSubmerged(false);
     this.stopTensionDrone();
-    if (this.bgmTimer) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
     this.notifyAudioState();
   }
 
   public getIsBgmPlaying(): boolean {
-    return this.isBgmPlaying;
+    return this.bgmSequencer.isPlaying();
   }
 
   private scheduleBgmTick(): void {
-    if (!this.ctx || !this.bgmGain || !this.isBgmPlaying) return;
-
-    const scheduleAheadTime = 0.12;
-    if (this.nextNoteTime < this.ctx.currentTime - 0.25) {
-      this.nextNoteTime = this.ctx.currentTime + 0.02;
-    }
-
-    const bpm = this.getCurrentBpm();
-    const stepDuration = 60 / (bpm * 4); // 16th note duration
-
-    while (this.nextNoteTime < this.ctx.currentTime + scheduleAheadTime) {
-      this.scheduleStep(this.nextNoteTime, this.currentStep, stepDuration, bpm);
-      this.nextNoteTime += stepDuration;
-      this.currentStep = (this.currentStep + 1) % 16;
-    }
+    if (!this.ctx || !this.bgmGain || !this.bgmSequencer.isPlaying()) return;
+    this.bgmSequencer.tick(
+      this.ctx,
+      (time, step, stepDuration, bpm) => this.scheduleStep(time, step, stepDuration, bpm),
+      () => this.getCurrentBpm()
+    );
   }
 
   private scheduleStep(time: number, step: number, stepDuration: number, bpm = 118): void {
     if (!this.ctx || !this.bgmGain) return;
 
     const profile = FAMILY_MUSICAL_PROFILES[this.currentFamily];
-    const chordIndex = Math.floor(step / 4) % profile.progressionSemitones.length;
+    const quartetBeat = (Math.max(1, this.atomicNumber) - 1) % 4; // 0=Ki, 1=Shō, 2=Ten, 3=Ketsu
+    const rawChordIndex = Math.floor(step / 4) % profile.progressionSemitones.length;
+    const chordIndex =
+      quartetBeat === 2
+        ? (rawChordIndex + 1) % profile.progressionSemitones.length // Ten twist inversion
+        : rawChordIndex;
     this.updateActiveChordFrequencies(chordIndex);
 
     if (step % 4 === 0 && this.pendingModulation) {
@@ -2475,6 +1610,7 @@ export class SoundManager {
           bridgeGain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
           bridgeOsc.connect(bridgeGain);
           bridgeGain.connect(this.sfxGain);
+          autoDisconnectOnEnded(bridgeOsc, [bridgeGain]);
           bridgeOsc.start(time);
           bridgeOsc.stop(time + 0.3);
         } catch {
@@ -2484,12 +1620,15 @@ export class SoundManager {
     }
 
     if (step % 4 === 0) {
-      gameEvents.emit('bgm:beat', {
+      const beatPayload = {
         step,
         bpm,
         isDownbeat: step === 0,
         coherenceTier: this.coherenceTier,
         chordIndex
+      };
+      this.bgmSequencer.scheduleAlignedBeat(this.ctx, time, () => {
+        gameEvents.emit('bgm:beat', beatPayload);
       });
     }
 
@@ -2757,1006 +1896,114 @@ export class SoundManager {
   /**
    * SFX: Ascending musical stinger when crossing into a higher coherence tier (x2, x3, HYPER).
    */
+
   public playCoherenceTierUp(tier: CoherenceTier): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const notes =
-        tier === 'HYPER'
-          ? [
-              this.getQuantizedFrequency(0, 1),
-              this.getQuantizedFrequency(2, 1),
-              this.getQuantizedFrequency(4, 1),
-              this.getQuantizedFrequency(0, 2)
-            ]
-          : tier === 'x3'
-            ? [
-                this.getQuantizedFrequency(0, 1),
-                this.getQuantizedFrequency(1, 1),
-                this.getQuantizedFrequency(2, 1)
-              ]
-            : [this.getQuantizedFrequency(0, 1), this.getQuantizedFrequency(2, 1)];
-
-      const spacing = 0.045;
-      notes.forEach((freq, idx) => {
-        const start = now + idx * spacing;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = tier === 'HYPER' ? 'triangle' : 'sine';
-        osc.frequency.setValueAtTime(freq, start);
-
-        const peak = tier === 'HYPER' ? 0.24 : 0.18;
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.linearRampToValueAtTime(peak, start + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
-
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(start);
-        osc.stop(start + 0.2);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayCoherenceTierUp(this, tier);
   }
 
-  /**
-   * SFX: Gravitational Dive (punchy downward whoosh)
-   */
   public playDiveSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.15;
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(110, now + duration);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(2200, now);
-      filter.frequency.exponentialRampToValueAtTime(320, now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.24, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-
-      if (this.noiseBuffer) {
-        const noise = ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(1600, now);
-        bp.frequency.exponentialRampToValueAtTime(400, now + duration);
-        const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.001, now);
-        nGain.gain.linearRampToValueAtTime(0.16, now + 0.01);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-        noise.connect(bp);
-        bp.connect(nGain);
-        nGain.connect(this.sfxGain);
-        noise.start(now);
-        noise.stop(now + duration + 0.01);
-      }
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayDiveSound(this);
   }
 
-  /**
-   * SFX: Quantum Wave-Dash (energetic rebound impulse on landing jump)
-   */
   public playWaveDashSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.16;
-
-      const osc1 = ctx.createOscillator();
-      const osc2 = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      const root = this.getQuantizedFrequency(0, 1);
-      const fifth = this.getQuantizedFrequency(2, 1);
-      osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(root * 0.75, now);
-      osc1.frequency.exponentialRampToValueAtTime(fifth * 1.5, now + duration);
-
-      osc2.type = 'square';
-      osc2.frequency.setValueAtTime(root, now);
-      osc2.frequency.exponentialRampToValueAtTime(fifth * 2, now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.24, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc1.connect(gain);
-      osc2.connect(gain);
-      gain.connect(this.sfxGain);
-
-      osc1.start(now);
-      osc2.start(now);
-      osc1.stop(now + duration + 0.01);
-      osc2.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayWaveDashSound(this);
   }
 
-  /**
-   * SFX: Quantum Wormhole Warp
-   * Resonant upward spatial phase warp quantized to the active chemical family scale.
-   */
   public playWormholeSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.2;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const baseFreq = this.getQuantizedFrequency(0, 1);
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(baseFreq * 0.65, now);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * 2, now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.22, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayWormholeSound(this);
   }
 
-  /**
-   * SFX: Ghost Surf resonance shimmer
-   */
   public playGhostSurfSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.14;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const freq = this.getQuantizedFrequency(2, 1);
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.16, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayGhostSurfSound(this);
   }
 
-  /**
-   * SFX: Quantum Decoherence
-   * Subtle downward filtered shimmer, 200 ms BGM lowpass sweep, and soft noise release when coherence drops to 0.
-   */
   public playDecoherence(): void {
-    this.resetFlowCombo();
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const duration = 0.22;
-
-      // 200 ms downward BGM filter sweep before settling smoothly back to active mix
-      if (this.bgmBassFilter) {
-        this.bgmBassFilter.frequency.cancelScheduledValues(now);
-        this.bgmBassFilter.frequency.setValueAtTime(this.bgmBassFilter.frequency.value, now);
-        this.bgmBassFilter.frequency.linearRampToValueAtTime(220, now + DECOHERENCE_SWEEP_SEC);
-        this.bgmBassFilter.frequency.linearRampToValueAtTime(
-          this.getBassCutoffFrequency(),
-          now + DECOHERENCE_SWEEP_SEC + DECOHERENCE_RECOVERY_SEC
-        );
-      }
-      if (this.bgmLeadFilter) {
-        this.bgmLeadFilter.frequency.cancelScheduledValues(now);
-        this.bgmLeadFilter.frequency.setValueAtTime(this.bgmLeadFilter.frequency.value, now);
-        this.bgmLeadFilter.frequency.linearRampToValueAtTime(260, now + DECOHERENCE_SWEEP_SEC);
-        this.bgmLeadFilter.frequency.linearRampToValueAtTime(
-          this.getLeadFilterCutoffFrequency(),
-          now + DECOHERENCE_SWEEP_SEC + DECOHERENCE_RECOVERY_SEC
-        );
-      }
-
-      if (this.noiseBuffer) {
-        const noiseSource = ctx.createBufferSource();
-        noiseSource.buffer = this.noiseBuffer;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.Q.setValueAtTime(4, now);
-        filter.frequency.setValueAtTime(1800, now);
-        filter.frequency.linearRampToValueAtTime(260, now + duration);
-
-        const noiseGain = ctx.createGain();
-        noiseGain.gain.setValueAtTime(0.001, now);
-        noiseGain.gain.linearRampToValueAtTime(0.11, now + 0.015);
-        noiseGain.gain.linearRampToValueAtTime(0.001, now + duration);
-
-        noiseSource.connect(filter);
-        filter.connect(noiseGain);
-        noiseGain.connect(this.sfxGain);
-
-        noiseSource.start(now);
-        noiseSource.stop(now + duration + 0.01);
-      }
-
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.linearRampToValueAtTime(110, now + duration);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.1, now + 0.012);
-      gain.gain.linearRampToValueAtTime(0.001, now + duration);
-
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.01);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayDecoherence(this);
   }
 
-  /**
-   * SFX: Plasma Trampoline Bounce (bright shimmering synth chord)
-   */
   public playPlasmaChord(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const freqs = [
-        this.getQuantizedFrequency(0, 1),
-        this.getQuantizedFrequency(2, 1),
-        this.getQuantizedFrequency(4, 1),
-        this.getQuantizedFrequency(0, 2)
-      ];
-      for (const freq of freqs) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + 0.18);
-
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.16, now + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(now);
-        osc.stop(now + 0.25);
-      }
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayPlasmaChord(this);
   }
 
-  /**
-   * SFX: Bell Inequality Violation (Celestial golden harmonic chord)
-   */
   public playBellViolationChord(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      // Celestial Lydian/Maj9 harmonic chord
-      const freqs = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
-      freqs.forEach((freq, idx) => {
-        const start = now + idx * 0.035;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(freq, start);
-
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.linearRampToValueAtTime(0.18, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.65);
-
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(start);
-        osc.stop(start + 0.68);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayBellViolationChord(this);
   }
 
-  /**
-   * SFX: Chrono-Loop subtle clockwork tick in the final second of a cycle
-   */
   public playTimeLoopTick(remainingMs = 500): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const urgency = Math.max(0, Math.min(1, 1 - remainingMs / 1000));
-      const freq = 980 + urgency * 420;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.045);
-
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.11 + urgency * 0.06, now + 0.005);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + 0.055);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayTimeLoopTick(this, remainingMs);
   }
 
-  /**
-   * SFX: Chrono-Loop temporal rewind sweep when freezing a run into an EchoHero
-   */
   public playTimeLoopRewind(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-      const sweep = ctx.createOscillator();
-      const sweepGain = ctx.createGain();
-      sweep.type = 'sawtooth';
-      sweep.frequency.setValueAtTime(220, now);
-      sweep.frequency.exponentialRampToValueAtTime(880, now + 0.14);
-      sweep.frequency.exponentialRampToValueAtTime(440, now + 0.22);
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.Q.setValueAtTime(3.0, now);
-      filter.frequency.setValueAtTime(600, now);
-      filter.frequency.exponentialRampToValueAtTime(2200, now + 0.16);
-
-      sweepGain.gain.setValueAtTime(0.001, now);
-      sweepGain.gain.linearRampToValueAtTime(0.14, now + 0.02);
-      sweepGain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
-
-      sweep.connect(filter);
-      filter.connect(sweepGain);
-      sweepGain.connect(this.sfxGain);
-      sweep.start(now);
-      sweep.stop(now + 0.24);
-
-      // Subtle harmonic lock-in chime
-      const chime = ctx.createOscillator();
-      const chimeGain = ctx.createGain();
-      chime.type = 'sine';
-      chime.frequency.setValueAtTime(1046.5, now + 0.09);
-      chimeGain.gain.setValueAtTime(0.001, now + 0.09);
-      chimeGain.gain.linearRampToValueAtTime(0.1, now + 0.11);
-      chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      chime.connect(chimeGain);
-      chimeGain.connect(this.sfxGain);
-      chime.start(now + 0.09);
-      chime.stop(now + 0.27);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayTimeLoopRewind(this);
   }
 
-  /**
-   * SFX: Wavefunction Collapse Snap (Spec-02 Observer)
-   * Crisp high-Q resonant snap + rapid crystalline eigenstate lock-in ping
-   */
   public playCollapseSnap(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-
-    try {
-      const now = ctx.currentTime;
-
-      // 1. Sharp crystalline collapse snap (rapid downward pitch lock)
-      const snapOsc = ctx.createOscillator();
-      const snapGain = ctx.createGain();
-      const bandpass = ctx.createBiquadFilter();
-      bandpass.type = 'bandpass';
-      bandpass.Q.setValueAtTime(6.0, now);
-      bandpass.frequency.setValueAtTime(2400, now);
-      bandpass.frequency.exponentialRampToValueAtTime(780, now + 0.085);
-
-      snapOsc.type = 'triangle';
-      snapOsc.frequency.setValueAtTime(1680, now);
-      snapOsc.frequency.exponentialRampToValueAtTime(520, now + 0.085);
-
-      snapGain.gain.setValueAtTime(0.001, now);
-      snapGain.gain.linearRampToValueAtTime(0.24, now + 0.004);
-      snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-
-      snapOsc.connect(bandpass);
-      bandpass.connect(snapGain);
-      snapGain.connect(this.sfxGain);
-      snapOsc.start(now);
-      snapOsc.stop(now + 0.095);
-
-      // 2. Eigenstate harmonic lock ping
-      const lockOsc = ctx.createOscillator();
-      const lockGain = ctx.createGain();
-      lockOsc.type = 'sine';
-      lockOsc.frequency.setValueAtTime(1046.5, now + 0.025);
-      lockOsc.frequency.exponentialRampToValueAtTime(1318.5, now + 0.14);
-
-      lockGain.gain.setValueAtTime(0.001, now + 0.025);
-      lockGain.gain.linearRampToValueAtTime(0.12, now + 0.035);
-      lockGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-
-      lockOsc.connect(lockGain);
-      lockGain.connect(this.sfxGain);
-      lockOsc.start(now + 0.025);
-      lockOsc.stop(now + 0.17);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayCollapseSnap(this);
   }
 
   public playNearMissWhoosh(extreme: boolean, pan?: number): void {
-    const ctx = this.ensureContext();
-    const out = this.createPannedOutput(pan);
-    if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const dur = extreme ? 0.14 : 0.095;
-      if (this.noiseBuffer) {
-        const noise = ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.Q.setValueAtTime(extreme ? 4.2 : 2.8, now);
-        bp.frequency.setValueAtTime(extreme ? 2800 : 1900, now);
-        bp.frequency.exponentialRampToValueAtTime(750, now + dur);
-        const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.001, now);
-        nGain.gain.linearRampToValueAtTime(extreme ? 0.13 : 0.075, now + 0.01);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        noise.connect(bp);
-        bp.connect(nGain);
-        nGain.connect(out);
-        noise.start(now);
-        noise.stop(now + dur + 0.01);
-      }
-      if (extreme) {
-        const spark = ctx.createOscillator();
-        const sGain = ctx.createGain();
-        spark.type = 'triangle';
-        const base = this.getQuantizedFrequency(2, 2);
-        spark.frequency.setValueAtTime(base, now);
-        spark.frequency.exponentialRampToValueAtTime(base * 1.18, now + 0.09);
-        sGain.gain.setValueAtTime(0.001, now);
-        sGain.gain.linearRampToValueAtTime(0.09, now + 0.006);
-        sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        spark.connect(sGain);
-        sGain.connect(out);
-        spark.start(now);
-        spark.stop(now + 0.13);
-      }
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayNearMissWhoosh(this, extreme, pan);
   }
 
   public playCrackedBreakSound(pan?: number): void {
-    const ctx = this.ensureContext();
-    const out = this.createPannedOutput(pan);
-    if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const dur = 0.16;
-      if (this.noiseBuffer) {
-        const noise = ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.Q.setValueAtTime(2.2, now);
-        bp.frequency.setValueAtTime(1600, now);
-        bp.frequency.exponentialRampToValueAtTime(380, now + dur);
-        const gain = ctx.createGain();
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.22, now + 0.005);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        noise.connect(bp);
-        bp.connect(gain);
-        gain.connect(out);
-        noise.start(now);
-        noise.stop(now + dur + 0.01);
-      }
-      const snap = ctx.createOscillator();
-      const sGain = ctx.createGain();
-      snap.type = 'square';
-      snap.frequency.setValueAtTime(260, now);
-      snap.frequency.exponentialRampToValueAtTime(75, now + 0.09);
-      sGain.gain.setValueAtTime(0.001, now);
-      sGain.gain.linearRampToValueAtTime(0.11, now + 0.004);
-      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-      snap.connect(sGain);
-      sGain.connect(out);
-      snap.start(now);
-      snap.stop(now + 0.11);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayCrackedBreakSound(this, pan);
   }
 
   public playFusionChord(fusionStack = 1): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const root = this.getQuantizedFrequency(0, 0) * Math.min(1.5, 1 + (fusionStack - 1) * 0.08);
-      const freqs = [root, root * 1.5];
-      for (const freq of freqs) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq * 0.94, now);
-        osc.frequency.exponentialRampToValueAtTime(freq, now + 0.11);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(now);
-        osc.stop(now + 0.3);
-      }
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayFusionChord(this, fusionStack);
   }
 
   public playFissionSplit(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const base = this.getQuantizedFrequency(1, 1);
-      for (const ratio of [1.22, 0.78]) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(base, now);
-        osc.frequency.exponentialRampToValueAtTime(base * ratio, now + 0.12);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.12, now + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(now);
-        osc.stop(now + 0.16);
-      }
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayFissionSplit(this);
   }
 
   public playScreenWrapPhase(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      const base = this.getQuantizedFrequency(0, 1);
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(base * 0.85, now);
-      osc.frequency.exponentialRampToValueAtTime(base * 1.4, now + 0.12);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + 0.15);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayScreenWrapPhase(this);
   }
 
   public playCrystallizeChime(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const freqs = [
-        this.getQuantizedFrequency(0, 2),
-        this.getQuantizedFrequency(2, 2),
-        this.getQuantizedFrequency(3, 2)
-      ];
-      freqs.forEach((f, idx) => {
-        const start = now + idx * 0.025;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, start);
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.linearRampToValueAtTime(0.08, start + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(start);
-        osc.stop(start + 0.24);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayCrystallizeChime(this);
   }
 
   public playCheckpointChime(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const freq = this.getQuantizedFrequency(2, 1);
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + 0.36);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayCheckpointChime(this);
   }
 
   public playPortalDockChime(isBeta: boolean): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const freq = this.getQuantizedFrequency(isBeta ? 2 : 0, 1);
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.12, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + 0.28);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayPortalDockChime(this, isBeta);
   }
 
   public playFocusSwitchTick(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1180, now);
-      osc.frequency.exponentialRampToValueAtTime(760, now + 0.032);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.075, now + 0.003);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + 0.045);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayFocusSwitchTick(this);
   }
 
   public playPylonHookClack(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(620, now);
-      osc.frequency.exponentialRampToValueAtTime(280, now + 0.055);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.14, now + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      osc.connect(gain);
-      gain.connect(this.sfxGain);
-      osc.start(now);
-      osc.stop(now + 0.09);
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayPylonHookClack(this);
   }
 
   public playShieldBlockSound(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      for (const freq of [392, 784, 1176]) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + 0.24);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.1, now + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(now);
-        osc.stop(now + 0.28);
-      }
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayShieldBlockSound(this);
   }
 
-  /**
-   * Wow signature Z=26 (Iron Collapse): deep sub-brass metallic bell descent.
-   */
   public playWowIronCollapse(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const dur = 0.72;
-      const sub = ctx.createOscillator();
-      const subGain = ctx.createGain();
-      sub.type = 'sine';
-      sub.frequency.setValueAtTime(110, now);
-      sub.frequency.exponentialRampToValueAtTime(42, now + dur);
-      subGain.gain.setValueAtTime(0.001, now);
-      subGain.gain.linearRampToValueAtTime(0.28, now + 0.015);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      sub.connect(subGain);
-      subGain.connect(this.sfxGain);
-      sub.start(now);
-      sub.stop(now + dur + 0.02);
-
-      // Inharmonic metallic bell partials
-      const partials = [146.83, 293.66 * 1.41, 440 * 1.18];
-      partials.forEach((f, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = i === 0 ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(f, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.78, now + dur);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.09 / (i + 1), now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.9);
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(1400, now);
-        lp.frequency.exponentialRampToValueAtTime(280, now + dur);
-        osc.connect(lp);
-        lp.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(now);
-        osc.stop(now + dur);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayWowIronCollapse(this);
   }
 
-  /**
-   * Wow signature Z=27 (Supernova Shockwave): sweeping filtered noise + brass-chord bloom.
-   */
   public playWowSupernovaShockwave(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const dur = 0.8;
-      if (this.noiseBuffer) {
-        const noise = ctx.createBufferSource();
-        noise.buffer = this.noiseBuffer;
-        const bp = ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.Q.setValueAtTime(1.8, now);
-        bp.frequency.setValueAtTime(220, now);
-        bp.frequency.exponentialRampToValueAtTime(3200, now + 0.24);
-        bp.frequency.exponentialRampToValueAtTime(420, now + dur);
-        const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.001, now);
-        nGain.gain.linearRampToValueAtTime(0.18, now + 0.04);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-        noise.connect(bp);
-        bp.connect(nGain);
-        nGain.connect(this.sfxGain);
-        noise.start(now);
-        noise.stop(now + dur + 0.02);
-      }
-
-      const chord = [293.66, 369.99, 440, 554.37, 659.25];
-      chord.forEach((freq, idx) => {
-        const start = now + idx * 0.03;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.linearRampToValueAtTime(0.09, start + 0.05);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.85);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(start);
-        osc.stop(start + dur);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayWowSupernovaShockwave(this);
   }
 
-  /**
-   * Wow signature Z=118 (Oganesson Constellation): 5-note noble-gas harmonic arpeggio.
-   */
   public playWowOganessonConstellation(): void {
-    const ctx = this.ensureContext();
-    if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    try {
-      const now = ctx.currentTime;
-      const notes = [261.63, 329.63, 392.0, 493.88, 739.99];
-      notes.forEach((freq, idx) => {
-        const start = now + idx * 0.075;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.linearRampToValueAtTime(0.14, start + 0.018);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.65);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(start);
-        osc.stop(start + 0.68);
-      });
-    } catch {
-      // safe fallback
-    }
+    SfxSynth.sfxPlayWowOganessonConstellation(this);
   }
 
   public destroy(): void {
     this.stopBgm();
     this.stopMenuAmbient();
     this.stopTensionDrone();
-    if (this.wallSlideNoise) {
-      try {
-        this.wallSlideNoise.stop?.();
-        this.wallSlideNoise.disconnect?.();
-      } catch {
-        // safe
-      }
-      this.wallSlideNoise = null;
-    }
-    if (this.cleanupLifecycleListeners) {
-      this.cleanupLifecycleListeners();
-      this.cleanupLifecycleListeners = null;
-    }
+    this.wallSlideVoice.dispose();
+    this.audioLifecycle.dispose();
+    this.bgmSequencer.resetConcentration();
     if (this.unsubStore) {
       this.unsubStore();
       this.unsubStore = null;
@@ -3764,7 +2011,7 @@ export class SoundManager {
     this.unsubEvents.forEach((unsub) => unsub());
     this.unsubEvents = [];
     this.audioStateListeners.clear();
-    this.familyReverbCache.clear();
+    this.reverbBus.clearCache();
     if (this.ctx && this.ctx.state !== 'closed') {
       try {
         this.ctx.close().catch(() => {});
@@ -3775,9 +2022,6 @@ export class SoundManager {
     this.ctx = null;
     this.masterGain = null;
     this.masterCompressor = null;
-    this.reverbNode = null;
-    this.reverbSendGain = null;
-    this.bgmReverbSendGain = null;
     this.sfxGain = null;
     this.bgmGain = null;
     this.bgmDuckGain = null;
@@ -3789,10 +2033,6 @@ export class SoundManager {
     this.bgmArpLayerGain = null;
     this.bgmPercLayerGain = null;
     this.bgmLeadLayerGain = null;
-    this.wallSlideFilter = null;
-    this.wallSlideGain = null;
-    this.wallSlidePanner = null;
-    this.wallSlideActive = false;
     this.isPaused = false;
     this.isSubmerged = false;
     this.pendingModulation = false;

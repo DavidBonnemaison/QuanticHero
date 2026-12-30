@@ -274,6 +274,7 @@ export function formatSplitDelta(deltaSeconds: number | null): FormattedSplitDel
  */
 export class GhostRecorder {
   private frames: GhostFrame[] = [];
+  private checkpointFrameIndex: number | null = null;
   private lastSampleTime = Number.NEGATIVE_INFINITY;
   private sampleIntervalMs: number;
   private lastState: {
@@ -290,8 +291,38 @@ export class GhostRecorder {
 
   public reset(): void {
     this.frames = [];
+    this.checkpointFrameIndex = null;
     this.lastSampleTime = Number.NEGATIVE_INFINITY;
     this.lastState = null;
+  }
+
+  public markCheckpoint(): void {
+    this.checkpointFrameIndex = this.frames.length;
+  }
+
+  public rollbackToCheckpoint(): void {
+    if (this.checkpointFrameIndex === null) {
+      return;
+    }
+    if (this.checkpointFrameIndex <= 0) {
+      this.reset();
+      return;
+    }
+    this.frames = this.frames.slice(0, this.checkpointFrameIndex);
+    const last = this.frames[this.frames.length - 1];
+    if (last) {
+      this.lastSampleTime = last.timeMs;
+      this.lastState = {
+        x: last.x,
+        y: last.y,
+        flipX: last.flipX,
+        animState: last.animState,
+        flipY: last.flipY
+      };
+    } else {
+      this.lastSampleTime = Number.NEGATIVE_INFINITY;
+      this.lastState = null;
+    }
   }
 
   public recordFrame(

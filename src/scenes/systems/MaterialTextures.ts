@@ -291,3 +291,247 @@ export function applyChemicalFamilyTexture(
 
   ctx.restore?.();
 }
+
+export type PeriodNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+
+export type PeriodMotif =
+  | 'alabaster_brass'
+  | 'warm_plaster'
+  | 'veined_marble'
+  | 'frosted_glass'
+  | 'warm_slate'
+  | 'smoked_porcelain'
+  | 'millimeter_cerenkov';
+
+export interface PeriodMaterialProfile {
+  period: PeriodNumber;
+  zRange: readonly [number, number];
+  labelEn: string;
+  labelFr: string;
+  baseHex: string;
+  accentHex: string;
+  inkHex: string;
+  grainAlpha: number;
+  motif: PeriodMotif;
+}
+
+/**
+ * Progressive atelier materials spanning Periods 1..7.
+ * Every surface and accent strictly honors HSL lightness L >= 16%.
+ */
+export const PERIOD_MATERIAL_PROFILES: Record<PeriodNumber, PeriodMaterialProfile> = {
+  1: {
+    period: 1,
+    zRange: [1, 2],
+    labelEn: 'Alabaster & Fresh Brass',
+    labelFr: 'Albâtre & Laiton Neuf',
+    baseHex: '#f3efe6',
+    accentHex: '#d9a13b',
+    inkHex: '#2f3a4d',
+    grainAlpha: 0.24,
+    motif: 'alabaster_brass'
+  },
+  2: {
+    period: 2,
+    zRange: [3, 10],
+    labelEn: 'Warm Plaster & Satin Brass',
+    labelFr: 'Plâtre Chaud & Laiton Satiné',
+    baseHex: '#efe9dc',
+    accentHex: '#cfa043',
+    inkHex: '#333b4a',
+    grainAlpha: 0.3,
+    motif: 'warm_plaster'
+  },
+  3: {
+    period: 3,
+    zRange: [11, 18],
+    labelEn: 'Veined Marble & Copper',
+    labelFr: 'Marbre Veiné & Cuivre',
+    baseHex: '#ebe6de',
+    accentHex: '#c4794a',
+    inkHex: '#363a47',
+    grainAlpha: 0.32,
+    motif: 'veined_marble'
+  },
+  4: {
+    period: 4,
+    zRange: [19, 36],
+    labelEn: 'Frosted Glass & Patinated Copper',
+    labelFr: 'Verre Dépoli & Cuivre Patiné',
+    baseHex: '#e4e7ea',
+    accentHex: '#b86d43',
+    inkHex: '#2d3748',
+    grainAlpha: 0.28,
+    motif: 'frosted_glass'
+  },
+  5: {
+    period: 5,
+    zRange: [37, 54],
+    labelEn: 'Warm Slate & Brushed Silver',
+    labelFr: 'Ardoise Chaude & Argent Brossé',
+    baseHex: '#dcdad4',
+    accentHex: '#8e99a8',
+    inkHex: '#2b323f',
+    grainAlpha: 0.34,
+    motif: 'warm_slate'
+  },
+  6: {
+    period: 6,
+    zRange: [55, 86],
+    labelEn: 'Smoked Porcelain & f-Orbital Filigree',
+    labelFr: 'Porcelaine Fumée & Filigranes f-Orbitaux',
+    baseHex: '#d5d3d9',
+    accentHex: '#9c85b3',
+    inkHex: '#2f2d3d',
+    grainAlpha: 0.36,
+    motif: 'smoked_porcelain'
+  },
+  7: {
+    period: 7,
+    zRange: [87, 118],
+    labelEn: 'Accelerator Millimeter Paper & Cerenkov Glow',
+    labelFr: 'Papier Millimétré & Lueur Cerenkov',
+    baseHex: '#d8e2e8',
+    accentHex: '#38bdf8',
+    inkHex: '#263547',
+    grainAlpha: 0.3,
+    motif: 'millimeter_cerenkov'
+  }
+};
+
+export function getPeriodForZ(z: number): PeriodNumber {
+  const safeZ = Math.max(1, Math.min(118, Math.floor(z || 1)));
+  if (safeZ <= 2) return 1;
+  if (safeZ <= 10) return 2;
+  if (safeZ <= 18) return 3;
+  if (safeZ <= 36) return 4;
+  if (safeZ <= 54) return 5;
+  if (safeZ <= 86) return 6;
+  return 7;
+}
+
+export function getPeriodMaterialProfile(z: number): PeriodMaterialProfile {
+  return PERIOD_MATERIAL_PROFILES[getPeriodForZ(z)];
+}
+
+/**
+ * Paints a restrained, tactile period-specific architectural wash onto the cached
+ * stage backdrop texture so consecutive periods feel unmistakably distinct.
+ */
+export function applyPeriodMaterialOverlay(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  z: number
+): void {
+  if (w < 8 || h < 8) return;
+  const profile = getPeriodMaterialProfile(z);
+  const rng = createMaterialRng(0x118000 + profile.period * 997);
+
+  ctx.save?.();
+  // Soft tinted veil blending the period material without crushing contrast
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = profile.baseHex;
+  ctx.fillRect(x, y, w, h);
+
+  switch (profile.motif) {
+    case 'alabaster_brass': {
+      ctx.globalAlpha = 0.14;
+      ctx.strokeStyle = profile.accentHex;
+      ctx.lineWidth = 1;
+      ctx.beginPath?.();
+      ctx.moveTo?.(x, y + h * 0.16);
+      ctx.lineTo?.(x + w, y + h * 0.16);
+      ctx.stroke?.();
+      break;
+    }
+    case 'warm_plaster': {
+      ctx.globalAlpha = 0.08;
+      for (let i = 0; i < 24; i++) {
+        ctx.fillStyle = i % 2 === 0 ? profile.accentHex : '#ffffff';
+        ctx.fillRect(x + rng() * w, y + rng() * h, 18 + rng() * 34, 1);
+      }
+      break;
+    }
+    case 'veined_marble': {
+      ctx.globalAlpha = 0.1;
+      ctx.strokeStyle = profile.accentHex;
+      ctx.lineWidth = 1;
+      for (let v = 0; v < 4; v++) {
+        ctx.beginPath?.();
+        let vx = x + (v * w) / 4;
+        let vy = y;
+        ctx.moveTo?.(vx, vy);
+        for (let s = 0; s < 5; s++) {
+          vx += (rng() - 0.35) * (w * 0.12);
+          vy += h / 5;
+          ctx.lineTo?.(vx, vy);
+        }
+        ctx.stroke?.();
+      }
+      break;
+    }
+    case 'frosted_glass': {
+      ctx.globalAlpha = 0.11;
+      ctx.fillStyle = '#ffffff';
+      const step = Math.max(48, Math.round(w / 6));
+      for (let gx = x + step; gx < x + w; gx += step) {
+        ctx.fillRect(gx, y, 2, h);
+      }
+      ctx.globalAlpha = 0.09;
+      ctx.fillStyle = profile.accentHex;
+      ctx.fillRect(x, y + h * 0.82, w, 2);
+      break;
+    }
+    case 'warm_slate': {
+      ctx.globalAlpha = 0.1;
+      ctx.fillStyle = profile.accentHex;
+      const rowStep = Math.max(36, Math.round(h / 9));
+      for (let ry = y + rowStep; ry < y + h; ry += rowStep) {
+        ctx.fillRect(x, ry, w, 1);
+      }
+      break;
+    }
+    case 'smoked_porcelain': {
+      ctx.globalAlpha = 0.11;
+      ctx.strokeStyle = profile.accentHex;
+      ctx.lineWidth = 1;
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const maxR = Math.min(w, h) * 0.42;
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath?.();
+        ctx.ellipse?.(
+          cx,
+          cy,
+          maxR * (0.45 + k * 0.25),
+          maxR * 0.22,
+          (k * Math.PI) / 3,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke?.();
+      }
+      break;
+    }
+    case 'millimeter_cerenkov': {
+      ctx.globalAlpha = 0.09;
+      ctx.fillStyle = profile.inkHex;
+      const cell = Math.max(24, Math.round(Math.min(w, h) / 14));
+      for (let gx = x; gx < x + w; gx += cell) {
+        ctx.fillRect(gx, y, 1, h);
+      }
+      for (let gy = y; gy < y + h; gy += cell) {
+        ctx.fillRect(x, gy, w, 1);
+      }
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = profile.accentHex;
+      ctx.fillRect(x, y + h - 4, w, 4);
+      break;
+    }
+  }
+
+  ctx.restore?.();
+}

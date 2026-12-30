@@ -71,6 +71,7 @@ export interface QuantumMutation {
   maxStacks: number;
   synergies: string[];
   isOverclock?: boolean;
+  requiredPureSpectrumZ?: number;
   modifiers: MutationModifiers;
 }
 
@@ -93,6 +94,7 @@ export interface PowerIndex {
 export interface RollMutationOptions {
   guaranteedRareOrBetter?: boolean;
   beatPar?: boolean;
+  pureSpectra?: Record<number, boolean>;
 }
 
 export const DEFAULT_MUTATION_MODIFIERS: AggregatedMutationModifiers = {
@@ -518,9 +520,127 @@ export const MUTATION_SYNERGIES: readonly MutationSynergy[] = [
   }
 ] as const;
 
-const MUTATION_BY_ID = new Map<string, QuantumMutation>(
-  QUANTUM_MUTATIONS.map((mutation) => [mutation.id, mutation])
-);
+/**
+ * Element Resonance mutations unlocked inside the Accelerator when the player
+ * lights every Fraunhofer spectral line (`pureSpectra[z] === true`) in Campaign.
+ */
+export const ELEMENT_RESONANCE_MUTATIONS: readonly QuantumMutation[] = [
+  {
+    id: 'res_carbon',
+    nameEn: 'Carbon Lattice (C)',
+    nameFr: 'Réseau de Carbone (C)',
+    descriptionEn: 'Wall-kick bounce impulse +25% (unlocked by Pure Spectrum Z=6).',
+    descriptionFr: 'Impulsion de rebond mural +25 % (débloqué par Spectre Pur Z=6).',
+    icon: 'C',
+    rarity: 'Rare',
+    stackable: false,
+    maxStacks: 1,
+    synergies: [],
+    requiredPureSpectrumZ: 6,
+    modifiers: {
+      wallBounceBoostMultiplier: 1.25
+    }
+  },
+  {
+    id: 'res_iron',
+    nameEn: 'Iron Core (Fe)',
+    nameFr: 'Noyau de Fer (Fe)',
+    descriptionEn: '+1 shield charge per room & +1 max life (Pure Spectrum Z=26).',
+    descriptionFr: '+1 bouclier par salle & +1 vie max (Spectre Pur Z=26).',
+    icon: 'Fe',
+    rarity: 'Rare',
+    stackable: false,
+    maxStacks: 1,
+    synergies: [],
+    requiredPureSpectrumZ: 26,
+    modifiers: {
+      shieldChargesPerRoom: 1,
+      extraMaxLives: 1
+    }
+  },
+  {
+    id: 'res_silver',
+    nameEn: 'Silver Glide (Ag)',
+    nameFr: 'Glisse d’Argent (Ag)',
+    descriptionEn: 'Air control +22% & wave-dash speed +18% (Pure Spectrum Z=47).',
+    descriptionFr: 'Contrôle aérien +22 % & vitesse wave-dash +18 % (Spectre Pur Z=47).',
+    icon: 'Ag',
+    rarity: 'Rare',
+    stackable: false,
+    maxStacks: 1,
+    synergies: [],
+    requiredPureSpectrumZ: 47,
+    modifiers: {
+      airControlMultiplier: 1.22,
+      waveDashSpeedMultiplier: 1.18
+    }
+  },
+  {
+    id: 'res_gold',
+    nameEn: 'Golden Grace (Au)',
+    nameFr: 'Grâce d’Or (Au)',
+    descriptionEn: 'Coyote & jump buffer windows +45 ms (Pure Spectrum Z=79).',
+    descriptionFr: 'Fenêtres coyote & buffer de saut +45 ms (Spectre Pur Z=79).',
+    icon: 'Au',
+    rarity: 'Exotic',
+    stackable: false,
+    maxStacks: 1,
+    synergies: [],
+    requiredPureSpectrumZ: 79,
+    modifiers: {
+      coyoteBonusMs: 45,
+      jumpBufferBonusMs: 45
+    }
+  },
+  {
+    id: 'res_mercury',
+    nameEn: 'Mercury Surge (Hg)',
+    nameFr: 'Élan de Mercure (Hg)',
+    descriptionEn: 'Jump impulse +12% & sprint speed +10% (Pure Spectrum Z=80).',
+    descriptionFr: 'Impulsion de saut +12 % & vitesse +10 % (Spectre Pur Z=80).',
+    icon: 'Hg',
+    rarity: 'Rare',
+    stackable: false,
+    maxStacks: 1,
+    synergies: [],
+    requiredPureSpectrumZ: 80,
+    modifiers: {
+      jumpMultiplier: 1.12,
+      speedMultiplier: 1.1
+    }
+  },
+  {
+    id: 'res_uranium',
+    nameEn: 'Uranium Criticality (U)',
+    nameFr: 'Criticité Uranium (U)',
+    descriptionEn: 'Jump +16% & coherence gain +35% (Pure Spectrum Z=92).',
+    descriptionFr: 'Saut +16 % & gain de cohérence +35 % (Spectre Pur Z=92).',
+    icon: 'U',
+    rarity: 'Exotic',
+    stackable: false,
+    maxStacks: 1,
+    synergies: [],
+    requiredPureSpectrumZ: 92,
+    modifiers: {
+      jumpMultiplier: 1.16,
+      coherenceGainMultiplier: 1.35
+    }
+  }
+] as const;
+
+export function getUnlockedResonanceMutations(
+  pureSpectra?: Record<number, boolean>
+): QuantumMutation[] {
+  if (!pureSpectra) return [];
+  return ELEMENT_RESONANCE_MUTATIONS.filter(
+    (m) => m.requiredPureSpectrumZ !== undefined && Boolean(pureSpectra[m.requiredPureSpectrumZ])
+  );
+}
+
+const MUTATION_BY_ID = new Map<string, QuantumMutation>([
+  ...QUANTUM_MUTATIONS.map((mutation) => [mutation.id, mutation] as const),
+  ...ELEMENT_RESONANCE_MUTATIONS.map((mutation) => [mutation.id, mutation] as const)
+]);
 
 export function getMutationById(id: string): QuantumMutation | undefined {
   return MUTATION_BY_ID.get(id);
@@ -804,8 +924,13 @@ export function rollMutationChoices(
   }
 
   const allowOverclock = roomIndex >= 3 || Boolean(options?.guaranteedRareOrBetter);
+  const unlockedResonances = getUnlockedResonanceMutations(options?.pureSpectra);
+  const basePool: readonly QuantumMutation[] =
+    unlockedResonances.length > 0
+      ? [...QUANTUM_MUTATIONS, ...unlockedResonances]
+      : QUANTUM_MUTATIONS;
 
-  let pool = QUANTUM_MUTATIONS.filter((mutation) => {
+  let pool = basePool.filter((mutation) => {
     if (mutation.isOverclock && !allowOverclock) return false;
     const count = stackCounts.get(mutation.id) ?? 0;
     if (!mutation.stackable && count >= 1) return false;
@@ -821,7 +946,7 @@ export function rollMutationChoices(
 
   // Fallback if player maxed almost everything in an ultra-deep run
   if (pool.length < 2) {
-    pool = [...QUANTUM_MUTATIONS];
+    pool = [...basePool];
   }
 
   const combinedSeed = (seed * 2654435761 + (roomIndex + 1) * 1013904223) >>> 0;
