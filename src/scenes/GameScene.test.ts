@@ -700,9 +700,10 @@ describe('GameScene Spec-06: Swarm Replay & Isotope Medals', () => {
 
     expect(scene.swarmBuffer.size).toBe(4);
     expect(scene.swarmGhosts).toHaveLength(4);
-    for (const sg of scene.swarmGhosts) {
-      expect(sg.alpha).toBe(0.22);
+    for (let i = 0; i < 3; i++) {
+      expect(scene.swarmGhosts[i].alpha).toBe(0.24);
     }
+    expect(scene.swarmGhosts[3].alpha).toBe(0.85);
 
     const saved = useGameStore.getState().scores[1];
     expect(saved.bestJumps).toBe(2);

@@ -241,6 +241,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public hasCondenseAbility = false;
   public activeCheckpoint: QuantumCheckpoint | null = null;
   public activeCheckpointIndex = -1;
+  public lastCheckpointTimeMs = 0;
   public checkpointGraphics: Phaser.GameObjects.Graphics | null = null;
   public alphaArrivalTimeMs: number | null = null;
   public betaArrivalTimeMs: number | null = null;
@@ -346,6 +347,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.switchCount = 0;
     this.startTime = 0;
     this.dilatedElapsedMs = 0;
+    this.lastCheckpointTimeMs = 0;
     this.timerStarted = false;
     this.hitStopPausedPhysics = false;
 
@@ -847,6 +849,9 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   }
   public spawnSwarmGhosts(speed = 1): void {
     this.ghostController.spawnSwarmGhosts(speed);
+  }
+  public spawnVictorySwarmReplay(): void {
+    this.ghostController.spawnVictorySwarmReplay();
   }
   public applyGhostMode(): void {
     this.ghostController.applyGhostMode();

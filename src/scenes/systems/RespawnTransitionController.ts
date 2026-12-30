@@ -593,7 +593,11 @@ export class RespawnTransitionController {
     }
 
     if (ctx.swarmBuffer.size > 0) {
-      ctx.spawnSwarmGhosts(2);
+      if (typeof ctx.spawnVictorySwarmReplay === 'function') {
+        ctx.spawnVictorySwarmReplay();
+      } else {
+        ctx.spawnSwarmGhosts(2.5);
+      }
     }
 
     // Golden Death Echo redemption wave: dissolve past-attempt silhouettes into warm ochre motes
@@ -731,6 +735,7 @@ export class RespawnTransitionController {
 
   public performLevelTransition(nextData: LevelData, nextNumber: number): void {
     const ctx = this.ctx;
+    ctx.destroySwarmGhosts?.();
     ctx.isTransitioningLevel = true;
     ctx.canAdvanceLevel = false;
     const preloadTarget = getNextLevelId(nextNumber);
@@ -759,6 +764,7 @@ export class RespawnTransitionController {
     const ctx = this.ctx;
     ctx.clearLevelObjects();
     ctx.swarmBuffer.clear();
+    ctx.lastCheckpointTimeMs = 0;
     ctx.levelData = nextLevelData;
     ctx.buildLevel();
   }

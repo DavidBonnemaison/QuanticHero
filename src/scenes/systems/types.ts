@@ -421,6 +421,7 @@ export interface GameSceneContext
   hasCondenseAbility: boolean;
   activeCheckpoint?: QuantumCheckpoint | null;
   activeCheckpointIndex?: number;
+  lastCheckpointTimeMs?: number;
   checkpointGraphics?: Phaser.GameObjects.Graphics | null;
   alphaArrivalTimeMs: number | null;
   betaArrivalTimeMs: number | null;
@@ -464,6 +465,7 @@ export interface GameSceneContext
   initGhostForLevel(): void;
   applyGhostMode(): void;
   spawnSwarmGhosts(speed?: number): void;
+  spawnVictorySwarmReplay?(): void;
   destroySwarmGhosts(): void;
   setupInitialCameraFraming(initialHero: Hero): void;
   switchFocusTo(targetHero: Hero): void;

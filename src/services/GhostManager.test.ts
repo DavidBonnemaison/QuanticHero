@@ -25,7 +25,7 @@ describe('GhostManager: SessionSwarmBuffer', () => {
     expect(buffer.getMaxDurationMs()).toBe(2000);
   });
 
-  it('caps the buffer at 25 trajectories using FIFO eviction', () => {
+  it('caps the buffer at 12 trajectories using FIFO eviction', () => {
     const buffer = new SessionSwarmBuffer();
 
     for (let i = 1; i <= 32; i++) {
@@ -33,13 +33,13 @@ describe('GhostManager: SessionSwarmBuffer', () => {
     }
 
     expect(buffer.size).toBe(MAX_SWARM_ATTEMPTS);
-    expect(buffer.size).toBe(25);
+    expect(buffer.size).toBe(12);
 
     const attempts = buffer.getAttempts();
-    // Oldest 7 (1..7) should be evicted; first remaining is #8 (x = 108)
-    expect(attempts[0].frames[0].x).toBe(108);
-    expect(attempts[24].frames[0].x).toBe(132);
-    expect(attempts[24].isVictory).toBe(true);
+    // Oldest 20 (1..20) should be evicted; first remaining is #21 (x = 121)
+    expect(attempts[0].frames[0].x).toBe(121);
+    expect(attempts[11].frames[0].x).toBe(132);
+    expect(attempts[11].isVictory).toBe(true);
   });
 
   it('ignores empty frame arrays and supports clear()', () => {

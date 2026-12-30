@@ -1,6 +1,11 @@
 import type { GhostFrame } from '../tools/GhostRecorder';
 
-export const MAX_SWARM_ATTEMPTS = 25;
+export const MAX_SWARM_ATTEMPTS = 12;
+export const SWARM_VICTORY_MAX_PLAYBACK_MS = 3500;
+export const SWARM_LONG_RUN_THRESHOLD_MS = 25000;
+export const SWARM_VICTORY_MIN_SPEED = 2.5;
+export const SWARM_VICTORY_FAIL_TINT = 0x475569;
+export const SWARM_VICTORY_WIN_TINT = 0xd9a13b;
 
 export interface SwarmAttempt {
   frames: GhostFrame[];
@@ -8,9 +13,24 @@ export interface SwarmAttempt {
   durationMs: number;
 }
 
+export interface CalibrateSwarmOptions {
+  lastCheckpointTimeMs?: number;
+  maxPlaybackMs?: number;
+  longRunThresholdMs?: number;
+  maxAttempts?: number;
+  minSpeed?: number;
+}
+
+export interface CalibratedSwarmPlayback {
+  attempts: SwarmAttempt[];
+  playbackSpeed: number;
+  effectiveMaxMs: number;
+  slicedFromCheckpoint: boolean;
+}
+
 /**
- * Buffers up to the last 25 session attempts (failed runs + winning run)
- * for a level so they can be replayed simultaneously as a quantum swarm.
+ * Buffers up to the last 12 session attempts (failed runs + winning run)
+ * for a level so they can be replayed simultaneously as a readable quantum swarm.
  */
 export class SessionSwarmBuffer {
   private attempts: SwarmAttempt[] = [];
@@ -62,6 +82,121 @@ export class SessionSwarmBuffer {
   public clear(): void {
     this.attempts = [];
   }
+}
+
+/**
+ * Returns the ink/brass tint used for calibrated victory swarm ribbons.
+ * Failed attempts render as graphite filaments; winning run renders as brass/gold.
+ */
+export function getVictorySwarmTint(isVictory: boolean): number {
+  return isVictory ? SWARM_VICTORY_WIN_TINT : SWARM_VICTORY_FAIL_TINT;
+}
+
+/**
+ * Calibrates victory swarm replay so it stays crisp, readable, and strictly `<= 3.5 s`:
+ * - Retains at most the last `maxAttempts` (default 12), preserving the winning attempt.
+ * - For long runs (`> 25 s`) with a reached checkpoint (`lastCheckpointTimeMs > 0`),
+ *   slices frames to the final winning checkpoint segment and rebases timestamps to `0`.
+ * - Dynamically computes `playbackSpeed` (`>= 2.5x`) so `effectiveMaxMs / playbackSpeed <= maxPlaybackMs`.
+ */
+export function calibrateSwarmPlayback(
+  attempts: SwarmAttempt[],
+  options: CalibrateSwarmOptions = {}
+): CalibratedSwarmPlayback {
+  const maxAttempts = Math.max(1, options.maxAttempts ?? MAX_SWARM_ATTEMPTS);
+  const maxPlaybackMs = Math.max(500, options.maxPlaybackMs ?? SWARM_VICTORY_MAX_PLAYBACK_MS);
+  const longRunThresholdMs = Math.max(0, options.longRunThresholdMs ?? SWARM_LONG_RUN_THRESHOLD_MS);
+  const minSpeed = Math.max(1, options.minSpeed ?? SWARM_VICTORY_MIN_SPEED);
+  const lastCheckpointTimeMs = Math.max(0, options.lastCheckpointTimeMs ?? 0);
+
+  if (!attempts || attempts.length === 0) {
+    return {
+      attempts: [],
+      playbackSpeed: minSpeed,
+      effectiveMaxMs: 0,
+      slicedFromCheckpoint: false
+    };
+  }
+
+  // Keep the most recent `maxAttempts` while preserving the latest winning attempt if present.
+  let capped = attempts.filter((a) => a.frames && a.frames.length > 0);
+  if (capped.length > maxAttempts) {
+    const tail = capped.slice(-maxAttempts);
+    const hasVictoryInTail = tail.some((a) => a.isVictory);
+    if (!hasVictoryInTail) {
+      let lastVictory: SwarmAttempt | undefined;
+      for (let i = capped.length - 1; i >= 0; i--) {
+        if (capped[i].isVictory) {
+          lastVictory = capped[i];
+          break;
+        }
+      }
+      if (lastVictory) {
+        capped = [...capped.slice(-(maxAttempts - 1)), lastVictory];
+      } else {
+        capped = tail;
+      }
+    } else {
+      capped = tail;
+    }
+  }
+
+  const winningAttempt = [...capped].reverse().find((a) => a.isVictory);
+  const maxRawDurationMs = capped.reduce((max, a) => Math.max(max, a.durationMs), 0);
+  const referenceDurationMs = winningAttempt?.durationMs ?? maxRawDurationMs;
+
+  const shouldSlice = referenceDurationMs > longRunThresholdMs && lastCheckpointTimeMs > 0;
+  let slicedFromCheckpoint = false;
+
+  const normalizedAttempts: SwarmAttempt[] = [];
+  if (shouldSlice) {
+    for (const attempt of capped) {
+      const sliced = attempt.frames.filter((f) => f.timeMs >= lastCheckpointTimeMs);
+      if (sliced.length >= 2) {
+        const baseTime = sliced[0].timeMs;
+        const rebased = sliced.map((f) => ({ ...f, timeMs: Math.max(0, f.timeMs - baseTime) }));
+        normalizedAttempts.push({
+          frames: rebased,
+          isVictory: attempt.isVictory,
+          durationMs: rebased[rebased.length - 1].timeMs
+        });
+        slicedFromCheckpoint = true;
+      } else if (attempt.isVictory && attempt.frames.length > 0) {
+        const fallbackSlice = attempt.frames.slice(-Math.min(attempt.frames.length, 30));
+        const baseTime = fallbackSlice[0].timeMs;
+        const rebased = fallbackSlice.map((f) => ({
+          ...f,
+          timeMs: Math.max(0, f.timeMs - baseTime)
+        }));
+        normalizedAttempts.push({
+          frames: rebased,
+          isVictory: true,
+          durationMs: rebased[rebased.length - 1].timeMs
+        });
+        slicedFromCheckpoint = true;
+      }
+    }
+  }
+
+  const finalAttempts =
+    normalizedAttempts.length > 0
+      ? normalizedAttempts
+      : capped.map((a) => ({
+          frames: a.frames.map((f) => ({ ...f })),
+          isVictory: a.isVictory,
+          durationMs: a.durationMs
+        }));
+
+  const effectiveMaxMs = finalAttempts.reduce((max, a) => Math.max(max, a.durationMs), 0);
+  const playbackSpeed =
+    effectiveMaxMs > 0 ? Math.max(minSpeed, effectiveMaxMs / maxPlaybackMs) : minSpeed;
+
+  return {
+    attempts: finalAttempts,
+    playbackSpeed,
+    effectiveMaxMs,
+    slicedFromCheckpoint
+  };
 }
 
 /**

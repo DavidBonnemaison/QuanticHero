@@ -1696,6 +1696,7 @@ export class QuantumSystems {
       ctx.ghostRecorder?.markCheckpoint?.();
       const levelId = String(ctx.levelData?.id ?? '');
       const elapsedMs = Math.max(0, Math.round(ctx.dilatedElapsedMs ?? 0));
+      ctx.lastCheckpointTimeMs = elapsedMs;
       if (levelId && elapsedMs > 0) {
         const store = useGameStore.getState();
         const prevBest = store.checkpointSplits?.[levelId]?.[nextIdx];
