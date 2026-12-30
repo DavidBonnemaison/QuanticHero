@@ -393,6 +393,19 @@ export class HudController {
       ? `VS ${activeDuel.challengerName} ${formatDuelSeconds(activeDuel.challengerTimeMs)}`
       : null;
 
+    const spectroSnap = (
+      ctx as unknown as {
+        spectroscopeSystem?: {
+          getSnapshot: () => {
+            litCount: number;
+            isPureSpectrum: boolean;
+            lines: Array<{ position: number; color: string; lit: boolean }>;
+          };
+        };
+      }
+    ).spectroscopeSystem?.getSnapshot?.();
+    const rawId = ctx.levelData?.symbol || ctx.levelData?.id || 1;
+    const z = getElementSpectroscopy(rawId).z;
     const sig = [
       ctx.levelData?.id ?? '',
       timerText,
@@ -411,7 +424,8 @@ export class HudController {
       phaseLabel ?? '',
       duelBadge ?? '',
       ctx.isPaused ? '1' : '0',
-      ctx.acceleratorMode ? '1' : '0'
+      ctx.acceleratorMode ? '1' : '0',
+      spectroSnap?.litCount ?? -1
     ].join('|');
 
     if (!force && sig === this.lastHudSignature) {
@@ -420,12 +434,19 @@ export class HudController {
     this.lastHudPushAtMs = nowMs;
     this.lastHudSignature = sig;
 
-    const rawId = ctx.levelData?.symbol || ctx.levelData?.id || 1;
-    const z = getElementSpectroscopy(rawId).z;
-    const spectralLines = getCalibratedSpectralLines(z).map((l, idx, arr) => ({
-      position: Number.isFinite(l.position) ? l.position : (idx + 0.5) / Math.max(1, arr.length),
-      color: l.color
-    }));
+    const spectralLines = spectroSnap
+      ? spectroSnap.lines.map((l) => ({
+          position: l.position,
+          color: l.color,
+          lit: l.lit
+        }))
+      : getCalibratedSpectralLines(z).map((l, idx, arr) => ({
+          position: Number.isFinite(l.position)
+            ? l.position
+            : (idx + 0.5) / Math.max(1, arr.length),
+          color: l.color,
+          lit: false
+        }));
 
     useHudStore.getState().updateSnapshot({
       active: true,
@@ -454,6 +475,7 @@ export class HudController {
         }
       },
       spectralLines,
+      pureSpectrum: Boolean(spectroSnap?.isPureSpectrum),
       coherencePct,
       coherenceTier,
       contextualAction: resolved.primary,
@@ -723,6 +745,16 @@ export class HudController {
     const storeState = useGameStore.getState();
     const activeDuel = storeState.activeDuel;
     const isNewRecord = prevBestMs <= 0 || bestMs < prevBestMs;
+    const pureSpectrum = Boolean(
+      (
+        ctx as unknown as {
+          spectroscopeSystem?: { isPureSpectrum?: () => boolean };
+        }
+      ).spectroscopeSystem?.isPureSpectrum?.()
+    );
+    if (pureSpectrum && z !== null) {
+      storeState.recordPureSpectrum?.(z);
+    }
 
     useHudStore.getState().updateSnapshot({
       isPaused: false,
@@ -738,6 +770,7 @@ export class HudController {
         isNewRecord,
         medal,
         challengeCleared: Boolean(challengeCleared),
+        pureSpectrum,
         nextLevelNumber,
         nextSymbol: nextMeta?.symbol ?? null,
         nextAtom: nextMeta?.atom ?? null,

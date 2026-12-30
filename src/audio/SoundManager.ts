@@ -457,6 +457,9 @@ export class SoundManager {
       }),
       gameEvents.on('wavefunction:collapse', () => {
         this.playCollapseSnap();
+      }),
+      gameEvents.on('spectroscope:line_lit', ({ z, lineIndex, isPure }) => {
+        this.playSpectralLineHarmonic(z, lineIndex, isPure);
       })
     );
 
@@ -1514,6 +1517,37 @@ export class SoundManager {
       harmonic.start(now);
       osc.stop(now + 0.36);
       harmonic.stop(now + 0.18);
+    } catch {
+      // safe fallback
+    }
+  }
+
+  public playSpectralLineHarmonic(atomicNumber: number, lineIndex: number, isPure = false): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain || this.isMuted) return;
+    this.resumeContextIfNeeded(ctx);
+    try {
+      const z = Math.max(1, Math.min(118, Math.round(atomicNumber)));
+      const family = getChemicalFamily(z);
+      const profile = FAMILY_MUSICAL_PROFILES[family];
+      const baseHz = semitonesToHz(profile.rootHz, 12 + (lineIndex % 5) * 2);
+      const now = ctx.currentTime;
+      const ratios = isPure ? [1, 1.25, 1.5, 2] : [1, 1.5];
+      ratios.forEach((ratio, idx) => {
+        const start = now + idx * (isPure ? 0.045 : 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(baseHz * ratio, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(isPure ? 0.075 : 0.06, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + (isPure ? 0.55 : 0.28));
+        osc.connect(gain);
+        gain.connect(this.sfxGain as GainNode);
+        autoDisconnectOnEnded(osc, [gain]);
+        osc.start(start);
+        osc.stop(start + (isPure ? 0.58 : 0.3));
+      });
     } catch {
       // safe fallback
     }

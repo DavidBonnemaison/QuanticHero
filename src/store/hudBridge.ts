@@ -12,6 +12,7 @@ export interface HudObjectiveChip {
 export interface HudSpectralLine {
   position: number;
   color: string;
+  lit?: boolean;
 }
 
 export interface VictoryOverlayPayload {
@@ -26,6 +27,7 @@ export interface VictoryOverlayPayload {
   isNewRecord: boolean;
   medal: IsotopeMedal;
   challengeCleared: boolean;
+  pureSpectrum?: boolean;
   nextLevelNumber: number | null;
   nextSymbol: string | null;
   nextAtom: string | null;
@@ -81,6 +83,7 @@ export interface HudBridgeState {
     challenge: HudObjectiveChip;
   };
   spectralLines: HudSpectralLine[];
+  pureSpectrum: boolean;
   coherencePct: number;
   coherenceTier: string;
   contextualAction: ContextualQuantumAction;
@@ -127,6 +130,7 @@ const INITIAL_STATE = {
     challenge: INITIAL_OBJECTIVE
   },
   spectralLines: [] as HudSpectralLine[],
+  pureSpectrum: false,
   coherencePct: 0,
   coherenceTier: 'x1',
   contextualAction: 'none' as ContextualQuantumAction,

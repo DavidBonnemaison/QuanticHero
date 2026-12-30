@@ -65,6 +65,7 @@ export interface GameStoreState {
   touchControlScheme: 'one-thumb' | 'two-thumb';
   invertTouchAntiGravity: boolean;
   checkpointSplits: Record<string, number[]>;
+  pureSpectra: Record<number, boolean>;
 }
 
 export interface RecordScoreMeta {
@@ -127,6 +128,7 @@ export interface GameStoreActions {
   setTouchControlScheme: (scheme: 'one-thumb' | 'two-thumb') => void;
   setInvertTouchAntiGravity: (invert: boolean) => void;
   recordCheckpointSplit: (levelId: string, index: number, elapsedMs: number) => void;
+  recordPureSpectrum: (z: number) => void;
   recordAcceleratorRun: (run: {
     maxZ: number;
     roomsCleared: number;
@@ -261,6 +263,7 @@ export const useGameStore = create<GameStore>()(
       touchControlScheme: 'one-thumb',
       invertTouchAntiGravity: true,
       checkpointSplits: {},
+      pureSpectra: {},
       dailyHistory: {},
       dailyStreak: {
         current: 0,
@@ -716,6 +719,18 @@ export const useGameStore = create<GameStore>()(
               [levelId]: nextSplits
             }
           };
+        }),
+
+      recordPureSpectrum: (z: number) =>
+        set((state) => {
+          const safeZ = Math.round(z);
+          if (safeZ < 1 || safeZ > 118 || state.pureSpectra?.[safeZ]) return state;
+          return {
+            pureSpectra: {
+              ...state.pureSpectra,
+              [safeZ]: true
+            }
+          };
         })
     }),
     {
@@ -759,7 +774,8 @@ export const useGameStore = create<GameStore>()(
         completedGestureHints: state.completedGestureHints,
         touchControlScheme: state.touchControlScheme,
         invertTouchAntiGravity: state.invertTouchAntiGravity,
-        checkpointSplits: state.checkpointSplits
+        checkpointSplits: state.checkpointSplits,
+        pureSpectra: state.pureSpectra
       })
     }
   )

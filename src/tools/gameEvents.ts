@@ -97,6 +97,13 @@ export interface GameEventPayloads {
   'accelerator:reflex_dilation': {
     durationMs: number;
   };
+  'spectroscope:line_lit': {
+    z: number;
+    lineIndex: number;
+    totalLines: number;
+    wavelengthNm: number;
+    isPure: boolean;
+  };
 }
 
 export type GameEventName = keyof GameEventPayloads;

@@ -20,6 +20,7 @@ import {
   NearMissTracker
 } from '../mechanics/nearMissSystem';
 import { QuantumChallengeTracker } from '../mechanics/quantumChallenges';
+import { SpectroscopeSystem } from '../mechanics/spectroscopeSystem';
 import { PHYSICS } from '../physics/constants';
 import { getScreenWrapAxes } from '../physics/entanglementTether';
 import {
@@ -165,6 +166,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public wasd: { [key: string]: Phaser.Input.Keyboard.Key } | null = null;
   public touchController: MobileTouchController = new MobileTouchController();
   public horizonSightlines: HorizonSightlines = new HorizonSightlines();
+  public spectroscopeSystem: SpectroscopeSystem = new SpectroscopeSystem();
   public uiPointerConsumed = false;
   public thumbRibbonGraphics: Phaser.GameObjects.Graphics | null = null;
   public diveTrailGraphics: Phaser.GameObjects.Graphics | null = null;
@@ -477,6 +479,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.juiceController.attach(this);
     this.horizonSightlines.attach(this);
     this.coherenceSystem.attach();
+    this.spectroscopeSystem.attach(() => this.time?.now ?? Date.now());
     beatPulseTracker.attach();
     this.unsubChallengeJump?.();
     this.unsubChallengeJump = gameEvents.on('hero:jump', () => {
@@ -513,6 +516,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       this.scale?.off?.('resize', this.handleResize, this);
       this.deviceTilt.dispose();
       this.coherenceSystem.detach();
+      this.spectroscopeSystem.detach();
       beatPulseTracker.destroy();
       this.unsubChallengeJump?.();
       this.unsubChallengeJump = null;
@@ -712,6 +716,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
     this.wasFocusedGrounded = true;
     this.lastFocusedVy = 0;
     this.levelBuilder.buildLevel();
+    const specZ = Number.parseInt(String(this.levelData?.id ?? '1'), 10);
+    this.spectroscopeSystem.reset(Number.isFinite(specZ) && specZ >= 1 ? specZ : 1);
     this.zeroButtonMechanicsController.setup(this.levelData);
     if (this.levelData) {
       this.diegeticGestureGuide.attach(this, this.levelData);

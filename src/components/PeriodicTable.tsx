@@ -151,6 +151,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     () => typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX
   );
   const scores = useGameStore((state) => state.scores);
+  const pureSpectra = useGameStore((state) => state.pureSpectra ?? {});
   const reducedEffects = useReducedMotion();
   const previewGhostTrajectory = previewZ !== null ? scores[previewZ]?.ghostTrajectory : undefined;
 
@@ -759,6 +760,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     data-grid-col={pos.gridColumn}
                     data-noble={item.isNobleGas ? 'true' : undefined}
                     data-signature={item.isSignature ? 'true' : undefined}
+                    data-pure-spectrum={pureSpectra[item.id] ? 'true' : undefined}
                     data-filtered-out={!isMatch ? 'true' : undefined}
                     role="button"
                     tabIndex={item.disabled ? -1 : 0}
@@ -771,11 +773,11 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
                     }}
                     className={`${styles.elementTile} ${getMedalClass(item.medal)} ${
                       item.isNobleGas ? styles.nobleGasTile : ''
-                    } ${item.disabled ? styles.menuItemDisabled : ''} ${
-                      !isMatch ? styles.elementTileFilteredOut : ''
-                    } ${isPeriodHighlighted ? styles.elementTilePeriodHighlight : ''} ${
-                      isPreviewed ? styles.elementTilePreviewed : ''
-                    }`}
+                    } ${pureSpectra[item.id] ? styles.pureSpectrumTile : ''} ${
+                      item.disabled ? styles.menuItemDisabled : ''
+                    } ${!isMatch ? styles.elementTileFilteredOut : ''} ${
+                      isPeriodHighlighted ? styles.elementTilePeriodHighlight : ''
+                    } ${isPreviewed ? styles.elementTilePreviewed : ''}`}
                     onClick={(e) => handleTileClick(item.id, e)}
                     onMouseEnter={() => {
                       if (!isCompactTapMode) setPreviewZ(item.id);

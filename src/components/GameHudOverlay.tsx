@@ -12,6 +12,7 @@ export const GameHudOverlay: React.FC = () => {
   const timerDilated = useHudStore((s) => s.timerDilated);
   const objectives = useHudStore((s) => s.objectives);
   const spectralLines = useHudStore((s) => s.spectralLines);
+  const pureSpectrum = useHudStore((s) => s.pureSpectrum);
   const coherencePct = useHudStore((s) => s.coherencePct);
   const coherenceTier = useHudStore((s) => s.coherenceTier);
   const contextualAction = useHudStore((s) => s.contextualAction);
@@ -81,14 +82,19 @@ export const GameHudOverlay: React.FC = () => {
                   </span>
                 </div>
               </div>
-              <div className={styles.spectralTrack} aria-hidden="true">
+              <div
+                className={`${styles.spectralTrack} ${pureSpectrum ? styles.spectralTrackPure : ''}`}
+                aria-hidden="true"
+                data-testid="hud-spectral-track"
+              >
                 {spectralLines.map((line, idx) => (
                   <span
                     key={`${line.position}-${idx}`}
-                    className={styles.spectralLine}
+                    className={`${styles.spectralLine} ${line.lit ? styles.spectralLineLit : ''}`}
                     style={{
                       left: `${Math.max(2, Math.min(98, line.position * 100))}%`,
-                      backgroundColor: line.color
+                      backgroundColor: line.color,
+                      color: line.color
                     }}
                   />
                 ))}

@@ -71,6 +71,14 @@ const VictoryOverlayCard: React.FC<VictoryOverlayCardProps> = ({ victory, callba
         {victory.challengeCleared && (
           <span className={styles.badge}>◆ {isFr ? 'DÉFI' : 'CHALLENGE'}</span>
         )}
+        {victory.pureSpectrum && (
+          <span
+            className={`${styles.badge} ${styles.badgeGold}`}
+            data-testid="victory-pure-spectrum"
+          >
+            ✦ {isFr ? 'SPECTRE PUR' : 'PURE SPECTRUM'}
+          </span>
+        )}
       </div>
 
       <div className={styles.stats}>
