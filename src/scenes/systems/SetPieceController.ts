@@ -4,12 +4,24 @@ import { useGameStore } from '../../store';
 import { decompressTrajectory } from '../../tools/GhostRecorder';
 import { gameEvents } from '../../tools/gameEvents';
 import type Hero from '../Hero';
+import { hexToNumber } from './MaquetteRenderer';
+import {
+  PERIOD_MATERIAL_PROFILES,
+  type PeriodNumber,
+  getPeriodMaterialProfile
+} from './MaterialTextures';
 import type { GameSceneContext } from './types';
+
+export const NOBLE_GAS_Z = [2, 10, 18, 36, 54, 86, 118] as const;
+
+export function isNobleGasZ(z: number): boolean {
+  return (NOBLE_GAS_Z as readonly number[]).includes(z);
+}
 
 /**
  * Handles campaign set-pieces (Iron Core Collapse Z=26, Supernova Shockwave Z=27,
- * Oganesson Constellation & Periodic Table Silhouette Z=118) as well as reactive
- * platform/impact effects (cracked shatter, ephemeral cage, synth flexion, Pauli flash).
+ * Noble Gas Celebrations, Oganesson Constellation & Periodic Table Silhouette Z=118)
+ * as well as reactive platform/impact effects (cracked shatter, ephemeral cage, synth flexion, Pauli flash).
  */
 export class SetPieceController {
   constructor(private readonly ctx: GameSceneContext) {}
@@ -285,9 +297,52 @@ export class SetPieceController {
           g.strokeRect(x, y, cellW, cellH);
         }
       }
+      // 7-period atelier material progression ribbon beneath the silhouette
+      const ribbonY = startY + totalH + 14;
+      const segW = Math.floor(totalW / 7);
+      for (let p = 1 as PeriodNumber; p <= 7; p = (p + 1) as PeriodNumber) {
+        const profile = PERIOD_MATERIAL_PROFILES[p];
+        const rx = startX + (p - 1) * segW;
+        g.fillStyle(hexToNumber(profile.accentHex), 0.72);
+        g.fillRect(rx, ribbonY, segW - 2, 6);
+      }
     }
 
     gameEvents.emit('wow:oganesson_constellation', { level: 118 });
+  }
+
+  public triggerNobleGasCelebration(z: number): void {
+    const ctx = this.ctx;
+    const reduced = isReducedMotionActive(useGameStore.getState().reducedEffects);
+    const accentHex = hexToNumber(getPeriodMaterialProfile(z).accentHex);
+
+    if (!reduced && ctx.add?.graphics && ctx.tweens?.add) {
+      const originX = ctx.portalSprite?.x ?? ctx.heroes[0]?.x ?? ctx.levelData.door?.x ?? 400;
+      const originY = ctx.portalSprite?.y ?? ctx.heroes[0]?.y ?? ctx.levelData.door?.y ?? 300;
+      const g = ctx.add.graphics();
+      g.setDepth(28);
+      const state = { r1: 12, r2: 4, alpha: 0.92 };
+      const draw = () => {
+        g.clear();
+        g.lineStyle(3, 0xd9a13b, state.alpha);
+        g.strokeCircle(originX, originY, state.r1);
+        g.lineStyle(2, accentHex, state.alpha * 0.85);
+        g.strokeCircle(originX, originY, state.r2);
+      };
+      draw();
+      ctx.tweens.add({
+        targets: state,
+        r1: 210,
+        r2: 140,
+        alpha: 0,
+        duration: 620,
+        ease: 'Cubic.easeOut',
+        onUpdate: draw,
+        onComplete: () => g.destroy()
+      });
+    }
+
+    gameEvents.emit('wow:noble_celebration', { level: z });
   }
 
   public triggerSynthPlatformImpact(

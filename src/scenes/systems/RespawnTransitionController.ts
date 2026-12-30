@@ -15,6 +15,7 @@ import type { LevelData } from '../../types';
 import type Hero from '../Hero';
 import { type HeroVisualState, drawProceduralHeroForSkin } from '../HeroRenderer';
 import { PRESSURE_PLATE_IDLE_COLOR } from './PlatformFactory';
+import { isNobleGasZ } from './SetPieceController';
 import type { GameSceneContext } from './types';
 
 /**
@@ -472,6 +473,9 @@ export class RespawnTransitionController {
       ctx.triggerIronCoreCollapse();
     } else if (currentLvl === 118) {
       ctx.revealPeriodicTableSilhouette();
+    }
+    if (!Number.isNaN(currentLvl) && isNobleGasZ(currentLvl)) {
+      ctx.triggerNobleGasCelebration?.(currentLvl);
     }
     const prevBest = dailyDateKey
       ? (store.dailyHistory?.[dailyDateKey]?.bestMs ?? 0)

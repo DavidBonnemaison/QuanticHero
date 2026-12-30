@@ -506,6 +506,7 @@ export interface GameSceneContext
   syncMaquetteVisuals?(timeMs?: number): void;
   triggerIronCoreCollapse(): void;
   triggerSupernovaShockwave(): void;
+  triggerNobleGasCelebration?(z: number): void;
   renderOganessonConstellation(): void;
   revealPeriodicTableSilhouette(): void;
 }

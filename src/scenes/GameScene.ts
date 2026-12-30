@@ -1031,6 +1031,9 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public triggerIronCoreCollapse(): void {
     this.quantumSystems.setPieces.triggerIronCoreCollapse();
   }
+  public triggerNobleGasCelebration(z: number): void {
+    this.quantumSystems.setPieces.triggerNobleGasCelebration(z);
+  }
   public triggerSupernovaShockwave(): void {
     this.quantumSystems.setPieces.triggerSupernovaShockwave();
   }

@@ -191,7 +191,8 @@ export class LevelBuilder {
       camH,
       atmosphere.z0GradientTopHex,
       atmosphere.z0Hex,
-      atmosphere.z0GradientBotHex
+      atmosphere.z0GradientBotHex,
+      atomicNumber
     );
     if (createdBgKey && typeof ctx.add.image === 'function') {
       const bgImg = ctx.add.image(0, 0, createdBgKey);

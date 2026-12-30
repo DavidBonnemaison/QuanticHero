@@ -3438,7 +3438,8 @@ export class SoundManager {
   }
 
   /**
-   * Wow signature Z=26 (Iron Collapse): deep sub-brass metallic bell descent.
+   * Wow signature Z=26 (Iron Collapse): crisp 250 ms BGM silence gate followed by
+   * deep sub-brass metallic bell descent.
    */
   public playWowIronCollapse(): void {
     const ctx = this.ensureContext();
@@ -3446,19 +3447,32 @@ export class SoundManager {
     this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
+      const silenceGateSec = 0.25;
+      const startTime = now + silenceGateSec;
       const dur = 0.72;
+
+      // Hard 250 ms silence gate on BGM before collapse transient
+      const duckNode = this.bgmDuckGain ?? this.bgmGain;
+      if (duckNode?.gain) {
+        const prevGain = this.bgmDuckGain ? 1 : this.getAdaptiveBgmGain();
+        duckNode.gain.cancelScheduledValues?.(now);
+        duckNode.gain.setValueAtTime?.(0.0001, now);
+        duckNode.gain.setValueAtTime?.(0.0001, startTime);
+        duckNode.gain.linearRampToValueAtTime?.(prevGain, startTime + 0.55);
+      }
+
       const sub = ctx.createOscillator();
       const subGain = ctx.createGain();
       sub.type = 'sine';
-      sub.frequency.setValueAtTime(110, now);
-      sub.frequency.exponentialRampToValueAtTime(42, now + dur);
-      subGain.gain.setValueAtTime(0.001, now);
-      subGain.gain.linearRampToValueAtTime(0.28, now + 0.015);
-      subGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      sub.frequency.setValueAtTime(110, startTime);
+      sub.frequency.exponentialRampToValueAtTime(42, startTime + dur);
+      subGain.gain.setValueAtTime(0.001, startTime);
+      subGain.gain.linearRampToValueAtTime(0.28, startTime + 0.015);
+      subGain.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
       sub.connect(subGain);
       subGain.connect(this.sfxGain);
-      sub.start(now);
-      sub.stop(now + dur + 0.02);
+      sub.start(startTime);
+      sub.stop(startTime + dur + 0.02);
 
       // Inharmonic metallic bell partials
       const partials = [146.83, 293.66 * 1.41, 440 * 1.18];
@@ -3466,20 +3480,20 @@ export class SoundManager {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = i === 0 ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(f, now);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.78, now + dur);
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.09 / (i + 1), now + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + dur * 0.9);
+        osc.frequency.setValueAtTime(f, startTime);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.78, startTime + dur);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.09 / (i + 1), startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + dur * 0.9);
         const lp = ctx.createBiquadFilter();
         lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(1400, now);
-        lp.frequency.exponentialRampToValueAtTime(280, now + dur);
+        lp.frequency.setValueAtTime(1400, startTime);
+        lp.frequency.exponentialRampToValueAtTime(280, startTime + dur);
         osc.connect(lp);
         lp.connect(gain);
         gain.connect(this.sfxGain);
-        osc.start(now);
-        osc.stop(now + dur);
+        osc.start(startTime);
+        osc.stop(startTime + dur);
       });
     } catch {
       // safe fallback
