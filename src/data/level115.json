@@ -10,8 +10,8 @@
   "roomCameraMode": "follow",
   "archetype": "moscovium_triple_eye",
   "explanations": [
-    "Ki — Three Observer searchlights sweep superposed bridges, inverted gravity, and a Plasma pad!",
-    "Press [⚡] before diving into each dual wormhole cannon so the bridges lock solid beneath you."
+    "Ki — Decaying bridges, inverted gravity, and a Plasma pad chain between twin wormholes!",
+    "Keep momentum flowing cleanly through both wormhole cannons to stick the final landing."
   ],
   "player": {
     "position": {
@@ -39,29 +39,6 @@
       "gravityScale": 0.85
     }
   ],
-  "observerBeams": [
-    {
-      "x": 640,
-      "y": 290,
-      "sweepAngleDeg": 150,
-      "speedDegPerSec": 46,
-      "range": 500
-    },
-    {
-      "x": 1640,
-      "y": 270,
-      "sweepAngleDeg": 150,
-      "speedDegPerSec": -44,
-      "range": 500
-    },
-    {
-      "x": 2660,
-      "y": 280,
-      "sweepAngleDeg": 150,
-      "speedDegPerSec": 46,
-      "range": 500
-    }
-  ],
   "platforms": [
     {
       "x": 40,
@@ -74,12 +51,7 @@
       "y": 585,
       "width": 175,
       "height": 22,
-      "superposition": {
-        "altX": 410,
-        "altY": 465,
-        "periodMs": 2800,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 650
     },
     {
       "x": 715,
@@ -87,12 +59,7 @@
       "width": 175,
       "height": 22,
       "matterState": "plasma",
-      "superposition": {
-        "altX": 715,
-        "altY": 415,
-        "periodMs": 2600,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 650
     },
     {
       "x": 1600,
@@ -105,12 +72,7 @@
       "y": 520,
       "width": 175,
       "height": 22,
-      "superposition": {
-        "altX": 1990,
-        "altY": 405,
-        "periodMs": 2600,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 650
     },
     {
       "x": 2640,
@@ -159,25 +121,13 @@
       "x": 1795,
       "y": 502,
       "width": 40,
-      "height": 18,
-      "superposition": {
-        "altX": 1795,
-        "altY": 375,
-        "periodMs": 2400,
-        "lockDurationMs": 3000
-      }
+      "height": 18
     },
     {
       "x": 3235,
       "y": 502,
       "width": 32,
-      "height": 18,
-      "superposition": {
-        "altX": 3235,
-        "altY": 375,
-        "periodMs": 2400,
-        "lockDurationMs": 3000
-      }
+      "height": 18
     },
     {
       "x": 0,
@@ -188,10 +138,10 @@
   ],
   "particles": [],
   "quantumChallenge": {
-    "kind": "max_observations",
-    "target": 3,
-    "labelEn": "Outwit the Triple Eye in 3 observations or fewer",
-    "labelFr": "Déjoue le Triple Œil en 3 observations ou moins"
+    "kind": "max_jumps",
+    "target": 8,
+    "labelEn": "Cross the dual wormholes in 8 jumps or fewer",
+    "labelFr": "Traverse les deux trous de ver en 8 sauts ou moins"
   },
   "parTimeMs": 11200,
   "parJumps": 7,

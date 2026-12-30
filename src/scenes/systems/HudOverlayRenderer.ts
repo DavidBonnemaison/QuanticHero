@@ -1055,24 +1055,25 @@ export function showPauseModalOverlay(ctx: GameSceneContext, callbacks: PauseMod
   };
   const getSkinLabel = () => {
     const s = getHudStrings().hud;
+    const isFr = (useGameStore.getState().locale ?? 'en') === 'fr';
     const skin = useGameStore.getState().heroSkin ?? 'nucleus';
     const labels: Record<string, string> = {
-      nucleus: 'SKIN: H4',
-      pico: 'SKIN: PICO',
+      nucleus: isFr ? 'HÉROS : NOYAU' : 'HERO: NUCLEUS',
+      pico: isFr ? 'HÉROS : PICO' : 'HERO: PICO',
       gameboy: s.skinGameboy,
-      megabit: 'SKIN: MEGABIT',
-      astronaut: 'SKIN: ASTRO',
-      cybercat: 'SKIN: CAT',
-      hazmat: 'SKIN: HAZMAT',
-      samurai: 'SKIN: RONIN',
-      bot: 'SKIN: BOT',
-      wizard: 'SKIN: WIZARD',
-      ninja: 'SKIN: NINJA',
+      megabit: isFr ? 'HÉROS : MÉGABIT' : 'HERO: MEGABIT',
+      astronaut: isFr ? 'HÉROS : ASTRO' : 'HERO: ASTRO',
+      cybercat: isFr ? 'HÉROS : CHAT' : 'HERO: CAT',
+      hazmat: isFr ? 'HÉROS : HAZMAT' : 'HERO: HAZMAT',
+      samurai: isFr ? 'HÉROS : RONIN' : 'HERO: RONIN',
+      bot: isFr ? 'HÉROS : ROBOT' : 'HERO: BOT',
+      wizard: isFr ? 'HÉROS : MAGE' : 'HERO: WIZARD',
+      ninja: isFr ? 'HÉROS : NINJA' : 'HERO: NINJA',
       neo: s.skinNeo,
       quantum: s.skinQuantum,
       classic: s.skinClassic
     };
-    return labels[skin] ?? 'SKIN: H4';
+    return labels[skin] ?? (isFr ? 'HÉROS : NOYAU' : 'HERO: NUCLEUS');
   };
 
   const locale = useGameStore.getState().locale ?? 'en';

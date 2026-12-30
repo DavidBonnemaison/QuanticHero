@@ -10,7 +10,7 @@
   "roomCameraMode": "follow",
   "surfableGhost": true,
   "timeLoop": {
-    "cycleMs": 10000,
+    "cycleMs": 15000,
     "maxEchoes": 2
   },
   "archetype": "quantum_apotheosis",

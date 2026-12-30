@@ -90,8 +90,38 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
     const startPhaser = async () => {
       const store = useGameStore.getState();
       const activeDuel = store.activeDuel;
+      const searchParams =
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const hashParams =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(
+              window.location.hash.startsWith('#')
+                ? window.location.hash.slice(1)
+                : window.location.hash
+            )
+          : null;
+      const seedParam =
+        searchParams?.get('seed') ||
+        searchParams?.get('levelSeed') ||
+        hashParams?.get('seed') ||
+        hashParams?.get('levelSeed');
 
-      if (activeDuel) {
+      if (!activeDuel && !isDaily && !chronoId && !schrodingerId && seedParam) {
+        const seedVal = Number.parseInt(seedParam, 10);
+        if (!Number.isNaN(seedVal)) {
+          const atomParam = searchParams?.get('atom') || hashParams?.get('atom');
+          const atomVal = atomParam ? Number.parseInt(atomParam, 10) : store.currentLevel || 1;
+          const { assembleCampaignLevel, assemblePacedLevel } = await import(
+            './generator/chunkAssembler'
+          );
+          if (cancelled) return;
+          const paced =
+            atomVal <= 10
+              ? assembleCampaignLevel(atomVal, seedVal)
+              : assemblePacedLevel({ atom: atomVal, seed: seedVal });
+          store.setSharedLevel(paced.levelData);
+        }
+      } else if (activeDuel) {
         if (activeDuel.kind === 'campaign') {
           store.updateCurrentLevel(activeDuel.levelId);
           store.setSharedLevel(null);

@@ -201,13 +201,48 @@ const customStorage = {
     }
   },
   setItem: (name: string, value: string): void => {
-    if (typeof window !== 'undefined' && window.localStorage) {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return;
+    }
+    try {
       window.localStorage.setItem(name, value);
+    } catch {
+      try {
+        const parsed = JSON.parse(value) as {
+          state?: { dailyHistory?: Record<string, Record<string, unknown>> };
+        };
+        const history = parsed?.state?.dailyHistory;
+        if (history && typeof history === 'object') {
+          const sortedKeys = Object.keys(history).sort();
+          // Keep only the 14 most recent daily ghosts on first retry
+          const cutoff = Math.max(0, sortedKeys.length - 14);
+          for (let i = 0; i < cutoff; i++) {
+            history[sortedKeys[i]].ghostTrajectory = undefined;
+          }
+          const prunedValue = JSON.stringify(parsed);
+          try {
+            window.localStorage.setItem(name, prunedValue);
+            return;
+          } catch {
+            // Strip all dailyHistory ghosts as last resort
+            for (const key of sortedKeys) {
+              history[key].ghostTrajectory = undefined;
+            }
+            window.localStorage.setItem(name, JSON.stringify(parsed));
+          }
+        }
+      } catch {
+        // Storage unavailable (e.g. private browsing strict quota) — degrade gracefully without crashing
+      }
     }
   },
   removeItem: (name: string): void => {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(name);
+      try {
+        window.localStorage.removeItem(name);
+      } catch {
+        // ignore storage removal errors
+      }
     }
   }
 };
@@ -437,16 +472,30 @@ export const useGameStore = create<GameStore>()(
             };
           }
 
-          return {
-            dailyHistory: {
-              ...currentHistory,
-              [dateKey]: {
-                bestMs,
-                bestJumps,
-                medal: nextMedal,
-                ...(nextGhost ? { ghostTrajectory: nextGhost } : {})
+          const nextDailyHistory: Record<string, DailyScoreEntry> = {
+            ...currentHistory,
+            [dateKey]: {
+              bestMs,
+              bestJumps,
+              medal: nextMedal,
+              ...(nextGhost ? { ghostTrajectory: nextGhost } : {})
+            }
+          };
+          const sortedDates = Object.keys(nextDailyHistory).sort();
+          if (sortedDates.length > 30) {
+            const dropCount = sortedDates.length - 30;
+            for (let i = 0; i < dropCount; i++) {
+              const oldKey = sortedDates[i];
+              const oldEntry = nextDailyHistory[oldKey];
+              if (oldEntry?.ghostTrajectory) {
+                const { ghostTrajectory: _dropped, ...withoutGhost } = oldEntry;
+                nextDailyHistory[oldKey] = withoutGhost;
               }
-            },
+            }
+          }
+
+          return {
+            dailyHistory: nextDailyHistory,
             dailyStreak: nextStreak
           };
         }),

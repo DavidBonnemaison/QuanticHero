@@ -264,10 +264,10 @@ describe('HudController', () => {
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('RESUME'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('RESTART'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SND:'))).toBe(true);
-    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('HAP:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('VIB:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('FX:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('GHOST'))).toBe(true);
-    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('SKIN:'))).toBe(true);
+    expect(createdTexts.some((t) => typeof t === 'string' && t.includes('HERO:'))).toBe(true);
     expect(createdTexts.some((t) => typeof t === 'string' && t.includes('EXIT'))).toBe(true);
 
     // Advance clock 3000ms while paused and resume -> startTime shifts by +3000ms (zero drift)

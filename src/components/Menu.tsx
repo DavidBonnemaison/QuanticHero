@@ -77,6 +77,22 @@ function MiniOrbitIcon(): React.ReactElement {
   );
 }
 
+const DailyCountdownLabel: React.FC<{ locale: 'en' | 'fr' }> = ({ locale }) => {
+  const [countdown, setCountdown] = useState(() => getTimeUntilNextDailyUtc());
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCountdown(getTimeUntilNextDailyUtc());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const t = getStrings(locale);
+  return (
+    <span className={styles.dailyCountdown} data-testid="daily-countdown">
+      {t.menu.dailyNextIn(countdown.formatted)}
+    </span>
+  );
+};
+
 export default function Menu(): React.ReactElement {
   const navigate = useNavigate();
   const currentLevel = useGameStore((state) => state.currentLevel);
@@ -98,7 +114,6 @@ export default function Menu(): React.ReactElement {
   const toggleLocale = useGameStore((state) => state.toggleLocale);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
-  const [dailyCountdown, setDailyCountdown] = useState(() => getTimeUntilNextDailyUtc());
   const [audioActive, setAudioActive] = useState(() => soundManager.isAudioActive());
   const [showIntro, setShowIntro] = useState(() => !hasPlayedMenuIntro && !reducedEffects);
 
@@ -116,6 +131,9 @@ export default function Menu(): React.ReactElement {
       : Math.min(Math.max(maxLevel, 1), MAX_CLASSIC_LEVEL);
   const resumeMeta = getLevelMetadata(resumeLevel);
   const resumeSymbol = resumeMeta?.symbol ?? '?';
+  const tiltPermissionRequired =
+    deviceTiltController.requiresPermission() && !deviceTiltController.isPermissionGranted?.();
+  const effectiveTiltOn = tiltEnabled && !tiltPermissionRequired;
 
   const totalStars = useMemo(() => {
     let earned = 0;
@@ -133,13 +151,6 @@ export default function Menu(): React.ReactElement {
     : 0;
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setDailyCountdown(getTimeUntilNextDailyUtc());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
     if (!showIntro) return;
     hasPlayedMenuIntro = true;
     const timer = window.setTimeout(() => setShowIntro(false), 380);
@@ -148,11 +159,22 @@ export default function Menu(): React.ReactElement {
 
   useEffect(() => {
     const unsubAudio = soundManager.onAudioStateChange(setAudioActive);
+    const startAmbientOnGesture = () => {
+      if (!useGameStore.getState().isMuted) {
+        soundManager.startMenuAmbient(resumeLevel);
+      }
+      window.removeEventListener('pointerdown', startAmbientOnGesture);
+      window.removeEventListener('keydown', startAmbientOnGesture);
+    };
+    window.addEventListener('pointerdown', startAmbientOnGesture, { once: true, passive: true });
+    window.addEventListener('keydown', startAmbientOnGesture, { once: true });
     return () => {
+      window.removeEventListener('pointerdown', startAmbientOnGesture);
+      window.removeEventListener('keydown', startAmbientOnGesture);
       unsubAudio();
       soundManager.stopMenuAmbient();
     };
-  }, []);
+  }, [resumeLevel]);
 
   useEffect(() => {
     const hasActiveDuelLink =
@@ -260,7 +282,7 @@ export default function Menu(): React.ReactElement {
 
   const handleToggleTilt = () => {
     triggerTapFeedback('toggle');
-    const nextEnabled = !tiltEnabled;
+    const nextEnabled = !effectiveTiltOn;
     if (nextEnabled) {
       void deviceTiltController.requestPermissionIfNeeded().then((granted) => {
         const finalEnabled = granted || !deviceTiltController.requiresPermission();
@@ -308,9 +330,9 @@ export default function Menu(): React.ReactElement {
             aria-label={t.hud.tiltToggleLabel}
             title={t.hud.tiltToggleLabel}
             data-testid="tilt-toggle"
-            aria-pressed={tiltEnabled}
+            aria-pressed={effectiveTiltOn}
           >
-            <span>{tiltEnabled ? t.hud.tiltOn : t.hud.tiltOff}</span>
+            <span>{effectiveTiltOn ? t.hud.tiltOn : t.hud.tiltOff}</span>
           </button>
           <button
             type="button"
@@ -411,9 +433,7 @@ export default function Menu(): React.ReactElement {
                       #{dailyPreview.z} · {t.menu.dailyDifficulty(dailyPreview.difficulty)}
                     </span>
                   )}
-                  <span className={styles.dailyCountdown} data-testid="daily-countdown">
-                    {t.menu.dailyNextIn(dailyCountdown.formatted)}
-                  </span>
+                  <DailyCountdownLabel locale={locale} />
                 </div>
               </div>
             </button>
@@ -453,7 +473,7 @@ export default function Menu(): React.ReactElement {
                   <MiniOrbitIcon />
                 </div>
                 <span className={styles.secondarySub}>
-                  {locale === 'fr' ? '14 LABS' : '14 LABS'}
+                  {locale === 'fr' ? '14 LABOS' : '14 LABS'}
                 </span>
               </button>
             </div>

@@ -1,21 +1,23 @@
 import type React from 'react';
-import { useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import styles from './App.module.css';
-import Game from './Game';
-import AcceleratorMode from './components/AcceleratorMode';
-import Explanation from './components/Explanation';
-import LevelFinished from './components/LevelFinished';
-import Levels from './components/LevelSelection';
+import { soundManager } from './audio/SoundManager';
 import Menu from './components/Menu';
 import PwaUpdateToast from './components/PwaUpdateToast';
-import QuantumModesHub from './components/QuantumModesHub';
 import { getLevelMetadata, loadLevel } from './data/levels';
 import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { setNavigator } from './shims/navigation';
 import { useGameStore } from './store';
 import { decodeDuelFromUrl } from './tools/levelCodec';
 import { useReducedMotion } from './tools/useReducedMotion';
+
+const Game = lazy(() => import('./Game'));
+const AcceleratorMode = lazy(() => import('./components/AcceleratorMode'));
+const Explanation = lazy(() => import('./components/Explanation'));
+const LevelFinished = lazy(() => import('./components/LevelFinished'));
+const Levels = lazy(() => import('./components/LevelSelection'));
+const QuantumModesHub = lazy(() => import('./components/QuantumModesHub'));
 
 function getRouteDepth(pathname: string): number {
   if (pathname === '/') return 0;
@@ -112,19 +114,21 @@ const AnimatedRoutes: React.FC = () => {
         reducedEffects ? styles.screenStatic : `${styles.screenTransition} ${directionClass}`
       }
     >
-      <Routes location={location}>
-        <Route path="/" element={<Menu />} />
-        <Route path="/levels" element={<Levels />} />
-        <Route path="/modes" element={<QuantumModesHub />} />
-        <Route path="/accelerator" element={<AcceleratorMode />} />
-        <Route path="/game" element={<Game />} />
-        <Route path="/game/chrono/:chronoId" element={<Game />} />
-        <Route path="/game/schrodinger/:schrodingerId" element={<Game />} />
-        <Route path="/daily" element={<Game isDaily />} />
-        <Route path="/done" element={<LevelFinished />} />
-        <Route path="/explanation" element={<Explanation />} />
-        <Route path="*" element={<Menu />} />
-      </Routes>
+      <Suspense fallback={<div className={styles.loadingFallback} aria-busy="true" />}>
+        <Routes location={location}>
+          <Route path="/" element={<Menu />} />
+          <Route path="/levels" element={<Levels />} />
+          <Route path="/modes" element={<QuantumModesHub />} />
+          <Route path="/accelerator" element={<AcceleratorMode />} />
+          <Route path="/game" element={<Game />} />
+          <Route path="/game/chrono/:chronoId" element={<Game />} />
+          <Route path="/game/schrodinger/:schrodingerId" element={<Game />} />
+          <Route path="/daily" element={<Game isDaily />} />
+          <Route path="/done" element={<LevelFinished />} />
+          <Route path="/explanation" element={<Explanation />} />
+          <Route path="*" element={<Menu />} />
+        </Routes>
+      </Suspense>
     </div>
   );
 };
@@ -138,10 +142,18 @@ const DocumentLangSync: React.FC = () => {
   return null;
 };
 
+const SoundLifecycleSync: React.FC = () => {
+  useEffect(() => {
+    soundManager.init();
+  }, []);
+  return null;
+};
+
 export const App: React.FC = () => {
   return (
     <div className={styles.container}>
       <BrowserRouter>
+        <SoundLifecycleSync />
         <DocumentLangSync />
         <AtomThemeSync />
         <NavigationSync />

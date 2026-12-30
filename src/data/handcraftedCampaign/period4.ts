@@ -958,9 +958,10 @@ export const PERIOD_4_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     spikes: [],
     particles: [],
     quantumChallenge: {
-      kind: 'hyper_finish',
-      labelEn: 'Dance into both Krypton portals in HYPER coherence',
-      labelFr: 'Entre dans les deux portails Krypton en cohérence HYPER'
+      kind: 'max_jumps',
+      target: 4,
+      labelEn: 'Dance into both Krypton portals in 4 jumps or fewer',
+      labelFr: 'Entre dans les deux portails Krypton en 4 sauts ou moins'
     },
     parTimeMs: 5200,
     parJumps: 3

@@ -12,14 +12,14 @@
   "archetype": "neptunium_eye_tower",
   "discoveryBox": {
     "enabled": true,
-    "mechanic": "Rotating Observer Tower",
+    "mechanic": "Phase-Flip Ascent Tower",
     "hintSteps": [
-      "Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically",
+      "Alternating decaying ledges test your vertical rhythm",
       "Kick off the mid-tower neon wall to flip phase from Cyan to Magenta and reach the peak!"
     ]
   },
   "explanations": [
-    "Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.",
+    "Ten — A zigzag spire of decaying ledges tests precision timing.",
     "Bounce off the checkpoint neon wall to flip phase and surf the upper Cryo ledges!"
   ],
   "player": {
@@ -38,22 +38,6 @@
       "y": 648
     }
   ],
-  "observerBeams": [
-    {
-      "x": 310,
-      "y": 900,
-      "sweepAngleDeg": 360,
-      "speedDegPerSec": 36,
-      "range": 420
-    },
-    {
-      "x": 310,
-      "y": 420,
-      "sweepAngleDeg": 360,
-      "speedDegPerSec": -32,
-      "range": 420
-    }
-  ],
   "platforms": [
     {
       "x": 40,
@@ -66,36 +50,21 @@
       "y": 1060,
       "width": 155,
       "height": 22,
-      "superposition": {
-        "altX": 345,
-        "altY": 965,
-        "periodMs": 2800,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 720
     },
     {
       "x": 85,
       "y": 960,
       "width": 155,
       "height": 22,
-      "superposition": {
-        "altX": 85,
-        "altY": 865,
-        "periodMs": 2600,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 720
     },
     {
       "x": 355,
       "y": 860,
       "width": 155,
       "height": 22,
-      "superposition": {
-        "altX": 355,
-        "altY": 765,
-        "periodMs": 3000,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 720
     },
     {
       "x": 95,
@@ -124,36 +93,21 @@
       "height": 22,
       "matterState": "cryo",
       "phase": "magenta",
-      "superposition": {
-        "altX": 90,
-        "altY": 485,
-        "periodMs": 2800,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 720
     },
     {
       "x": 355,
       "y": 480,
       "width": 155,
       "height": 22,
-      "superposition": {
-        "altX": 355,
-        "altY": 385,
-        "periodMs": 2600,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 720
     },
     {
       "x": 95,
       "y": 380,
       "width": 155,
       "height": 22,
-      "superposition": {
-        "altX": 95,
-        "altY": 285,
-        "periodMs": 3000,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 720
     },
     {
       "x": 355,
@@ -174,13 +128,7 @@
       "y": 742,
       "width": 32,
       "height": 18,
-      "phase": "cyan",
-      "superposition": {
-        "altX": 105,
-        "altY": 620,
-        "periodMs": 2400,
-        "lockDurationMs": 3000
-      }
+      "phase": "cyan"
     },
     {
       "x": 0,
@@ -191,10 +139,10 @@
   ],
   "particles": [],
   "quantumChallenge": {
-    "kind": "max_observations",
-    "target": 3,
-    "labelEn": "Summit the Observer spire in 3 manual observations or fewer",
-    "labelFr": "Gravis la tour des Yeux en 3 observations ou moins"
+    "kind": "max_jumps",
+    "target": 12,
+    "labelEn": "Summit the Neptunium spire in 12 jumps or fewer",
+    "labelFr": "Gravis la tour du Neptunium en 12 sauts ou moins"
   },
   "parTimeMs": 12000,
   "parJumps": 11,

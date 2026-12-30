@@ -104,6 +104,10 @@ export class DeviceTiltController {
     this.listening = true;
   }
 
+  public isPermissionGranted(): boolean {
+    return DeviceTiltController.sharedPermissionGranted;
+  }
+
   public async requestPermissionIfNeeded(): Promise<boolean> {
     if (typeof window === 'undefined') return false;
     const ctor = (

@@ -299,6 +299,7 @@ export class RespawnTransitionController {
       }
     } else {
       ctx.timerStarted = ctx.timerStarted || ctx.dilatedElapsedMs > 0;
+      ctx.ghostRecorder.rollbackToCheckpoint?.();
     }
 
     if (ctx.ghostButton?.active) {
@@ -311,7 +312,7 @@ export class RespawnTransitionController {
     }
     ctx.touchController.reset();
 
-    // 10. Quantum implosion flash (120 ms)
+    // 10. Quantum implosion flash (120 ms) with gravity paused so hero never falls during input lockout
     ctx.syncMaquetteVisuals?.(ctx.time?.now ?? 0);
     const startX = ctx.activeCheckpoint?.x ?? ctx.levelData.player.position.x;
     const startY = ctx.activeCheckpoint?.y ?? ctx.levelData.player.position.y;
@@ -330,8 +331,15 @@ export class RespawnTransitionController {
     ctx.cameras?.main?.flash?.(95, 243, 239, 230, false);
 
     if (ctx.time?.delayedCall) {
+      ctx.physics?.world?.pause?.();
       ctx.time.delayedCall(120, () => {
+        if (ctx.sys && typeof ctx.sys.isActive === 'function' && !ctx.sys.isActive()) {
+          return;
+        }
         ctx.isRespawning = false;
+        if (!ctx.isPaused && !ctx.isLevelCompleted && !ctx.isTransitioningLevel) {
+          ctx.physics?.world?.resume?.();
+        }
       });
     } else {
       ctx.isRespawning = false;

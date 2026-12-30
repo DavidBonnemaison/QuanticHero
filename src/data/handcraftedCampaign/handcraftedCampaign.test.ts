@@ -570,7 +570,8 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 7 (Z=1..118 — C
     expect(HANDCRAFTED_LEVELS[88].archetype).toBe('conservation_cage');
     expect(HANDCRAFTED_LEVELS[89].collapse).toBeDefined();
     expect(HANDCRAFTED_LEVELS[90].collapse).toBeDefined();
-    expect(HANDCRAFTED_LEVELS[92].observerBeams?.length).toBeGreaterThan(0);
+    expect(HANDCRAFTED_LEVELS[92].observerBeams).toBeUndefined();
+    expect(HANDCRAFTED_LEVELS[92].platforms.some((p) => (p.decayMs ?? 0) > 0)).toBe(true);
     expect(HANDCRAFTED_LEVELS[99].collapse).toBeDefined();
     expect(HANDCRAFTED_LEVELS[100].timeLoop).toBeDefined();
     expect(HANDCRAFTED_LEVELS[100].surfableGhost).toBe(true);
@@ -586,7 +587,8 @@ describe('Handcrafted Kishōtenketsu Campaign — Periods 1 to 7 (Z=1..118 — C
     expect(HANDCRAFTED_LEVELS[112].entanglement?.mode).toBe('mirror_and_gravity');
     expect(HANDCRAFTED_LEVELS[113].entanglement?.mode).toBe('mirror_and_gravity');
     expect(HANDCRAFTED_LEVELS[114].entanglement?.mode).toBe('mirror_and_gravity');
-    expect(HANDCRAFTED_LEVELS[115].observerBeams?.length).toBeGreaterThanOrEqual(3);
+    expect(HANDCRAFTED_LEVELS[115].observerBeams).toBeUndefined();
+    expect(HANDCRAFTED_LEVELS[115].platforms.some((p) => (p.decayMs ?? 0) > 0)).toBe(true);
     expect(HANDCRAFTED_LEVELS[116].collapse).toBeDefined();
     expect(HANDCRAFTED_LEVELS[116].cosmicClone).toBeDefined();
     expect(HANDCRAFTED_LEVELS[117].checkpoints?.length).toBeGreaterThanOrEqual(2);

@@ -19,8 +19,10 @@ export const CHRONO_LOOP_LEVELS: readonly ChronoLoopEntry[] = [
     code: 'CL-01',
     title: 'Echo Gate',
     titleFr: 'Porte d’Écho',
-    summary: 'Stand on the pressure plate, rewind with R, and let your echo hold the gate open.',
-    summaryFr: 'Place-toi sur la plaque, rembobine avec R et laisse ton écho tenir la porte.',
+    summary:
+      'Stand on the pressure plate, trigger Rewind (⟲), and let your echo hold the gate open.',
+    summaryFr:
+      'Place-toi sur la plaque, déclenche Rembobiner (⟲) et laisse ton écho tenir la porte.',
     difficulty: 'TUTORIAL',
     levelData: {
       id: 'chrono-1',
@@ -34,7 +36,7 @@ export const CHRONO_LOOP_LEVELS: readonly ChronoLoopEntry[] = [
       discoveryBox: {
         enabled: true,
         mechanic: 'chrono-loop',
-        hintSteps: ['HOLD PLATE → PRESS R', 'PASS GATE WITH ECHO']
+        hintSteps: ['HOLD PLATE → REWIND (⟲)', 'PASS GATE WITH ECHO']
       },
       explanations: [
         'Your past self replays at 30 Hz as a physical Echo.',

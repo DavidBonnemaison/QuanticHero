@@ -447,6 +447,15 @@ export class SoundManager {
     // Setup user gesture unlock & iOS Safari visibility/pageshow recovery
     if (typeof window !== 'undefined') {
       const unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'] as const;
+      let unlockDetached = false;
+      const detachUnlockListeners = () => {
+        if (unlockDetached) return;
+        unlockDetached = true;
+        for (const evt of unlockEvents) {
+          window.removeEventListener(evt, unlock);
+        }
+      };
+
       const resumeIfNeeded = () => {
         const ctx = this.ctx;
         if (!ctx) return;
@@ -455,12 +464,28 @@ export class SoundManager {
           ctx
             .resume()
             .then(() => {
+              if (this.ctx && (this.ctx.state as string) === 'running') {
+                detachUnlockListeners();
+              }
               if (this.isBgmPlaying && this.ctx) {
                 this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime + 0.03);
+                if (!this.bgmTimer) {
+                  this.bgmTimer = setInterval(() => {
+                    this.scheduleBgmTick();
+                  }, 35);
+                }
               }
               this.notifyAudioState();
             })
             .catch(() => {});
+        } else if (state === 'running') {
+          detachUnlockListeners();
+          if (this.isBgmPlaying && !this.bgmTimer) {
+            this.nextNoteTime = Math.max(this.nextNoteTime, ctx.currentTime + 0.03);
+            this.bgmTimer = setInterval(() => {
+              this.scheduleBgmTick();
+            }, 35);
+          }
         }
       };
 
@@ -489,20 +514,26 @@ export class SoundManager {
             this.scheduleBgmTick();
           }, 35);
         }
-        for (const evt of unlockEvents) {
-          window.removeEventListener(evt, unlock);
-        }
       };
 
       const onVisibilityChange = () => {
-        if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        if (typeof document === 'undefined') return;
+        if (document.visibilityState === 'hidden') {
+          if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+          }
+          if (this.ctx && typeof this.ctx.suspend === 'function' && this.ctx.state === 'running') {
+            this.ctx.suspend().catch(() => {});
+          }
+        } else if (document.visibilityState === 'visible') {
           resumeIfNeeded();
         }
       };
       const onPageShow = () => resumeIfNeeded();
 
       for (const evt of unlockEvents) {
-        window.addEventListener(evt, unlock, { once: true });
+        window.addEventListener(evt, unlock, { passive: true });
       }
       if (typeof document !== 'undefined') {
         document.addEventListener('visibilitychange', onVisibilityChange);
@@ -510,14 +541,19 @@ export class SoundManager {
       window.addEventListener('pageshow', onPageShow);
 
       this.cleanupLifecycleListeners = () => {
-        for (const evt of unlockEvents) {
-          window.removeEventListener(evt, unlock);
-        }
+        detachUnlockListeners();
         if (typeof document !== 'undefined') {
           document.removeEventListener('visibilitychange', onVisibilityChange);
         }
         window.removeEventListener('pageshow', onPageShow);
       };
+    }
+  }
+
+  private resumeContextIfNeeded(ctx: AudioContext): void {
+    const state = ctx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
+      ctx.resume?.().catch(() => {});
     }
   }
 
@@ -1193,9 +1229,7 @@ export class SoundManager {
   private playFlowOvertone(freq: number): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1308,9 +1342,7 @@ export class SoundManager {
   public playJump(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1357,9 +1389,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1421,9 +1451,7 @@ export class SoundManager {
 
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || !this.noiseBuffer) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1485,9 +1513,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1517,9 +1543,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1555,9 +1579,7 @@ export class SoundManager {
   public playUiClick(variant: 'press' | 'toggle' | 'back' | 'hover' = 'press'): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1591,9 +1613,7 @@ export class SoundManager {
   public playElementSpectroNote(atomicNumber: number): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const z = Math.max(1, Math.min(118, Math.round(atomicNumber)));
@@ -1640,7 +1660,7 @@ export class SoundManager {
     if (this.isMenuAmbientPlaying || this.isMuted) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.masterGain) return;
-    if (ctx.state === 'suspended') {
+    if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
       ctx
         .resume()
         .then(() => this.notifyAudioState())
@@ -1716,9 +1736,7 @@ export class SoundManager {
   public playDuplicate(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1782,9 +1800,7 @@ export class SoundManager {
   public playParticleCollect(type?: ParticleType): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1845,9 +1861,7 @@ export class SoundManager {
   public playVictory(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1894,9 +1908,7 @@ export class SoundManager {
   public playDeath(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -1953,9 +1965,7 @@ export class SoundManager {
   public playTunnelSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2002,9 +2012,7 @@ export class SoundManager {
   public playPhaseShiftSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2043,9 +2051,7 @@ export class SoundManager {
   public playPauliBlastSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2102,9 +2108,7 @@ export class SoundManager {
   public playTimeDilationSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2156,9 +2160,7 @@ export class SoundManager {
   public playTimeRestoreSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2199,9 +2201,7 @@ export class SoundManager {
   public playDecaySound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2258,9 +2258,7 @@ export class SoundManager {
   public playBounceSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2298,9 +2296,7 @@ export class SoundManager {
   public playSynthLandingSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2341,9 +2337,7 @@ export class SoundManager {
   public playMechanicalClick(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2385,7 +2379,7 @@ export class SoundManager {
       return;
     }
 
-    if (ctx.state === 'suspended') {
+    if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
       ctx
         .resume()
         .then(() => this.notifyAudioState())
@@ -2760,9 +2754,7 @@ export class SoundManager {
   public playCoherenceTierUp(tier: CoherenceTier): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2811,9 +2803,7 @@ export class SoundManager {
   public playDiveSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2868,9 +2858,7 @@ export class SoundManager {
   public playWaveDashSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2914,9 +2902,7 @@ export class SoundManager {
   public playWormholeSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2948,9 +2934,7 @@ export class SoundManager {
   public playGhostSurfSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -2984,9 +2968,7 @@ export class SoundManager {
     this.resetFlowCombo();
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -3061,9 +3043,7 @@ export class SoundManager {
   public playPlasmaChord(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -3100,9 +3080,7 @@ export class SoundManager {
   public playBellViolationChord(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -3135,9 +3113,7 @@ export class SoundManager {
   public playTimeLoopTick(remainingMs = 500): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -3168,9 +3144,7 @@ export class SoundManager {
   public playTimeLoopRewind(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -3221,9 +3195,7 @@ export class SoundManager {
   public playCollapseSnap(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
 
     try {
       const now = ctx.currentTime;
@@ -3275,9 +3247,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const dur = extreme ? 0.14 : 0.095;
@@ -3323,9 +3293,7 @@ export class SoundManager {
     const ctx = this.ensureContext();
     const out = this.createPannedOutput(pan);
     if (!ctx || !out || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const dur = 0.16;
@@ -3367,9 +3335,7 @@ export class SoundManager {
   public playFusionChord(fusionStack = 1): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const root = this.getQuantizedFrequency(0, 0) * Math.min(1.5, 1 + (fusionStack - 1) * 0.08);
@@ -3396,9 +3362,7 @@ export class SoundManager {
   public playFissionSplit(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const base = this.getQuantizedFrequency(1, 1);
@@ -3424,9 +3388,7 @@ export class SoundManager {
   public playScreenWrapPhase(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -3450,9 +3412,7 @@ export class SoundManager {
   public playCrystallizeChime(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const freqs = [
@@ -3482,9 +3442,7 @@ export class SoundManager {
   public playCheckpointChime(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const freq = this.getQuantizedFrequency(2, 1);
@@ -3507,9 +3465,7 @@ export class SoundManager {
   public playPortalDockChime(isBeta: boolean): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const freq = this.getQuantizedFrequency(isBeta ? 2 : 0, 1);
@@ -3532,9 +3488,7 @@ export class SoundManager {
   public playFocusSwitchTick(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -3557,9 +3511,7 @@ export class SoundManager {
   public playPylonHookClack(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
@@ -3582,9 +3534,7 @@ export class SoundManager {
   public playShieldBlockSound(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       for (const freq of [392, 784, 1176]) {
@@ -3612,9 +3562,7 @@ export class SoundManager {
   public playWowIronCollapse(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const dur = 0.72;
@@ -3663,9 +3611,7 @@ export class SoundManager {
   public playWowSupernovaShockwave(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const dur = 0.8;
@@ -3715,9 +3661,7 @@ export class SoundManager {
   public playWowOganessonConstellation(): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain || this.isMuted) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    this.resumeContextIfNeeded(ctx);
     try {
       const now = ctx.currentTime;
       const notes = [261.63, 329.63, 392.0, 493.88, 739.99];

@@ -7,6 +7,7 @@
   flex-direction: column;
   background-color: var(--bg-alabaster);
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* Canonical V1.7 Light Top HUD */
@@ -25,6 +26,7 @@
   box-shadow: var(--bevel-highlight), 0 3px 8px rgba(38, 42, 54, 0.12);
   box-sizing: border-box;
   flex-shrink: 0;
+  overscroll-behavior: none;
 }
 
 .hudLeft,
@@ -37,9 +39,9 @@
 }
 
 .hudExitBtn {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 10px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
   background-color: var(--surface-stone);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.22);
@@ -53,6 +55,7 @@
   justify-content: center;
   box-shadow: var(--bevel-highlight), var(--shadow-extrude-sm);
   transition: transform 70ms var(--ease-crisp);
+  box-sizing: border-box;
 }
 
 .hudExitBtn:active {

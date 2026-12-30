@@ -381,7 +381,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
   }),
 
   // ---------------------------------------------------------------------------
-  // QUATUOR 22 — Le Chat de Schrödinger (Z = 91..94)
+  // QUATUOR 22 — Ponts en Décroissance & Tours de Phase (Z = 91..94)
   // ---------------------------------------------------------------------------
   91: build(91, {
     width: 660,
@@ -390,63 +390,60 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     archetype: 'schrodinger_bridge',
     discoveryBox: {
       enabled: true,
-      mechanic: 'Wavefunction Observation ([⚡] ◉)',
+      mechanic: 'Decaying Ascent Bridges',
       hintSteps: [
-        'Superposed bridges & spikes start intangible until observed!',
-        'Watch the ghostly B-state (>50% bright), then tap [⚡] to lock bridges LOW & lift spikes UP!'
+        'Each bridge holds briefly once touched — keep climbing before it fades!',
+        'Chain two crisp jumps to reach the high Protactinium portal terrace!'
       ]
     },
     explanations: [
-      'Ki — Nothing is solid until observed: trigger [⚡] when the lower B-state dominates (>50%).',
-      'Lock both ascending bridges at y=500 & y=420, and lift the superposed spike off the portal deck!'
+      'Ki — Protactinium bridges decay under your weight: commit to the climb!',
+      'Leap from ledge to ledge at full rhythm to land on the upper portal deck.'
     ],
     player: { position: { x: 80, y: 548 } },
     door: { x: 585, y: 310 },
     platforms: [
       p(20, 580, 150, { height: 26 }),
-      // State A sits unreachable high; State B (altY) builds the climb to the high portal terrace
       {
         x: 195,
-        y: 300,
+        y: 500,
         width: 140,
         height: 22,
-        superposition: { altX: 195, altY: 500, periodMs: 2800, lockDurationMs: 3400 }
+        decayMs: 750
       },
       {
         x: 365,
-        y: 230,
+        y: 420,
         width: 140,
         height: 22,
-        superposition: { altX: 365, altY: 420, periodMs: 2800, lockDurationMs: 3400 }
+        decayMs: 750
       },
-      // Portal terrace 240px higher than floor (unreachable from spawn without observed bridges)
       p(495, 340, 145, { height: 26 })
     ],
-    spikes: [
-      {
-        x: 505,
-        y: 322,
-        width: 44,
-        height: 18,
-        superposition: { altX: 505, altY: 140, periodMs: 2400, lockDurationMs: 3400 }
-      },
-      floor(660, 700)
-    ],
+    spikes: [floor(660, 700)],
     particles: [],
     quantumChallenge: {
-      kind: 'max_observations',
-      target: 2,
-      labelEn: 'Collapse the Protactinium stairs in 2 observations or fewer',
-      labelFr: 'Effondre l’escalier en 2 observations ou moins'
+      kind: 'max_jumps',
+      target: 4,
+      labelEn: 'Cross the Protactinium stairs in 4 jumps or fewer',
+      labelFr: 'Franchis l’escalier du Protactinium en 4 sauts ou moins'
     },
     parTimeMs: 7000,
     parJumps: 4
   }),
 
   92: anchor(92, {
+    discoveryBox: {
+      enabled: true,
+      mechanic: 'Decaying Bridges',
+      hintSteps: [
+        'Timed Uranium bridges fade shortly after landing',
+        'Hop cleanly over each spike and cross before the bridge collapses'
+      ]
+    },
     explanations: [
-      'Shō — Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!',
-      'Press [⚡] (◉) to observe and lock the superposed exit bridges before the portal.'
+      'Shō — Crisp spike vaults lead across two decaying Uranium bridges.',
+      'Hold momentum from ledge to ledge to reach the portal ahead of the collapse.'
     ]
   }),
 
@@ -458,23 +455,19 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     archetype: 'neptunium_eye_tower',
     discoveryBox: {
       enabled: true,
-      mechanic: 'Rotating Observer Tower',
+      mechanic: 'Phase-Flip Ascent Tower',
       hintSteps: [
-        'Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically',
+        'Alternating decaying ledges test your vertical rhythm',
         'Kick off the mid-tower neon wall to flip phase from Cyan to Magenta and reach the peak!'
       ]
     },
     explanations: [
-      'Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.',
+      'Ten — A zigzag spire of decaying ledges tests precision timing.',
       'Bounce off the checkpoint neon wall to flip phase and surf the upper Cryo ledges!'
     ],
     player: { position: { x: 105, y: 1128 } },
     door: { x: 115, y: 170 },
     checkpoints: [{ x: 475, y: 648 }],
-    observerBeams: [
-      { x: 310, y: 900, sweepAngleDeg: 360, speedDegPerSec: 36, range: 420 },
-      { x: 310, y: 420, sweepAngleDeg: 360, speedDegPerSec: -32, range: 420 }
-    ],
     platforms: [
       p(40, 1160, 190, { height: 26 }),
       {
@@ -482,21 +475,21 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         y: 1060,
         width: 155,
         height: 22,
-        superposition: { altX: 345, altY: 965, periodMs: 2800, lockDurationMs: 3400 }
+        decayMs: 720
       },
       {
         x: 85,
         y: 960,
         width: 155,
         height: 22,
-        superposition: { altX: 85, altY: 865, periodMs: 2600, lockDurationMs: 3400 }
+        decayMs: 720
       },
       {
         x: 355,
         y: 860,
         width: 155,
         height: 22,
-        superposition: { altX: 355, altY: 765, periodMs: 3000, lockDurationMs: 3400 }
+        decayMs: 720
       },
       p(95, 760, 155, { height: 22, phase: 'cyan' }),
       // Mid-tower solid checkpoint terrace (zero overhang) + neon wall-kick flipping phase
@@ -509,42 +502,32 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         height: 22,
         matterState: 'cryo',
         phase: 'magenta',
-        superposition: { altX: 90, altY: 485, periodMs: 2800, lockDurationMs: 3400 }
+        decayMs: 720
       },
       {
         x: 355,
         y: 480,
         width: 155,
         height: 22,
-        superposition: { altX: 355, altY: 385, periodMs: 2600, lockDurationMs: 3400 }
+        decayMs: 720
       },
       {
         x: 95,
         y: 380,
         width: 155,
         height: 22,
-        superposition: { altX: 95, altY: 285, periodMs: 3000, lockDurationMs: 3400 }
+        decayMs: 720
       },
       p(355, 290, 155, { height: 22 }),
       p(40, 200, 215, { height: 26 })
     ],
-    spikes: [
-      {
-        x: 105,
-        y: 742,
-        width: 32,
-        height: 18,
-        phase: 'cyan',
-        superposition: { altX: 105, altY: 620, periodMs: 2400, lockDurationMs: 3000 }
-      },
-      floor(620, 1240)
-    ],
+    spikes: [{ x: 105, y: 742, width: 32, height: 18, phase: 'cyan' }, floor(620, 1240)],
     particles: [],
     quantumChallenge: {
-      kind: 'max_observations',
-      target: 3,
-      labelEn: 'Summit the Observer spire in 3 manual observations or fewer',
-      labelFr: 'Gravis la tour des Yeux en 3 observations ou moins'
+      kind: 'max_jumps',
+      target: 12,
+      labelEn: 'Summit the Neptunium spire in 12 jumps or fewer',
+      labelFr: 'Gravis la tour du Neptunium en 12 sauts ou moins'
     },
     parTimeMs: 12000,
     parJumps: 11
@@ -557,17 +540,12 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     cosmicClone: { delayMs: 1850, startAfterMs: 700 },
     archetype: 'plutonium_criticality',
     explanations: [
-      'Ketsu — Observe quantum bridges ahead of your antimatter clone and fire through a wormhole!',
-      'Three sweeping beams keep shifting the spikes — dive the liquid basin to leap high over danger!'
+      'Ketsu — Outrun your antimatter clone across decaying bridges and launch through a wormhole!',
+      'Keep your stride tight — dive the liquid basin or clear the final spikes cleanly!'
     ],
     player: { position: { x: 105, y: 608 } },
     door: { x: 2980, y: 490 },
     checkpoints: [{ x: 1705, y: 488 }],
-    observerBeams: [
-      { x: 640, y: 290, sweepAngleDeg: 140, speedDegPerSec: 44, range: 490 },
-      { x: 1550, y: 260, sweepAngleDeg: 140, speedDegPerSec: -42, range: 490 },
-      { x: 2480, y: 280, sweepAngleDeg: 150, speedDegPerSec: 46, range: 490 }
-    ],
     platforms: [
       p(40, 640, 240, { height: 26 }),
       {
@@ -575,14 +553,14 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         y: 590,
         width: 175,
         height: 22,
-        superposition: { altX: 410, altY: 470, periodMs: 2800, lockDurationMs: 3400 }
+        decayMs: 680
       },
       {
         x: 715,
         y: 540,
         width: 175,
         height: 22,
-        superposition: { altX: 715, altY: 425, periodMs: 2600, lockDurationMs: 3400 }
+        decayMs: 680
       },
       p(1020, 560, 175, { matterState: 'cryo' }),
       // Optional sunken liquid basin beneath the mid-course warp with dive-breakable ice lid
@@ -595,14 +573,14 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         y: 520,
         width: 175,
         height: 22,
-        superposition: { altX: 2020, altY: 410, periodMs: 2600, lockDurationMs: 3400 }
+        decayMs: 680
       },
       {
         x: 2330,
         y: 540,
         width: 175,
         height: 22,
-        superposition: { altX: 2330, altY: 430, periodMs: 2800, lockDurationMs: 3400 }
+        decayMs: 680
       },
       p(2640, 520, 440, { height: 26 })
     ],
@@ -619,28 +597,16 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       }
     ],
     spikes: [
-      {
-        x: 1795,
-        y: 502,
-        width: 40,
-        height: 18,
-        superposition: { altX: 1795, altY: 375, periodMs: 2400, lockDurationMs: 3000 }
-      },
-      {
-        x: 2740,
-        y: 502,
-        width: 40,
-        height: 18,
-        superposition: { altX: 2740, altY: 375, periodMs: 2400, lockDurationMs: 3000 }
-      },
+      { x: 1795, y: 502, width: 40, height: 18 },
+      { x: 2740, y: 502, width: 40, height: 18 },
       floor(3150, 860)
     ],
     particles: [],
     quantumChallenge: {
-      kind: 'max_observations',
-      target: 3,
-      labelEn: 'Outrun Plutonium criticality in 3 observations or fewer',
-      labelFr: 'Maîtrise la criticité du Plutonium en 3 observations ou moins'
+      kind: 'max_jumps',
+      target: 8,
+      labelEn: 'Outrun Plutonium criticality in 8 jumps or fewer',
+      labelFr: 'Maîtrise la criticité du Plutonium en 8 sauts ou moins'
     },
     parTimeMs: 10500,
     parJumps: 7
@@ -1738,19 +1704,14 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
     roomCameraMode: 'follow',
     archetype: 'moscovium_triple_eye',
     explanations: [
-      'Ki — Three Observer searchlights sweep superposed bridges, inverted gravity, and a Plasma pad!',
-      'Press [⚡] before diving into each dual wormhole cannon so the bridges lock solid beneath you.'
+      'Ki — Decaying bridges, inverted gravity, and a Plasma pad chain between twin wormholes!',
+      'Keep momentum flowing cleanly through both wormhole cannons to stick the final landing.'
     ],
     player: { position: { x: 105, y: 608 } },
     door: { x: 3180, y: 490 },
     checkpoints: [{ x: 1715, y: 488 }],
     localGravityZones: [
       { x: 2640, y: 210, width: 190, height: 230, gravitySign: -1, gravityScale: 0.85 }
-    ],
-    observerBeams: [
-      { x: 640, y: 290, sweepAngleDeg: 150, speedDegPerSec: 46, range: 500 },
-      { x: 1640, y: 270, sweepAngleDeg: 150, speedDegPerSec: -44, range: 500 },
-      { x: 2660, y: 280, sweepAngleDeg: 150, speedDegPerSec: 46, range: 500 }
     ],
     platforms: [
       p(40, 640, 240, { height: 26 }),
@@ -1759,7 +1720,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         y: 585,
         width: 175,
         height: 22,
-        superposition: { altX: 410, altY: 465, periodMs: 2800, lockDurationMs: 3400 }
+        decayMs: 650
       },
       {
         x: 715,
@@ -1767,7 +1728,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         width: 175,
         height: 22,
         matterState: 'plasma',
-        superposition: { altX: 715, altY: 415, periodMs: 2600, lockDurationMs: 3400 }
+        decayMs: 650
       },
       // Wormhole 1 -> Checkpoint
       p(1600, 520, 260, { height: 24 }),
@@ -1776,7 +1737,7 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
         y: 520,
         width: 175,
         height: 22,
-        superposition: { altX: 1990, altY: 405, periodMs: 2600, lockDurationMs: 3400 }
+        decayMs: 650
       },
       // Wormhole 2 -> Cryo -> Portal
       p(2640, 540, 185, { matterState: 'cryo' }),
@@ -1807,28 +1768,16 @@ export const PERIOD_7_HANDCRAFTED_LEVELS: Record<number, LevelData> = {
       }
     ],
     spikes: [
-      {
-        x: 1795,
-        y: 502,
-        width: 40,
-        height: 18,
-        superposition: { altX: 1795, altY: 375, periodMs: 2400, lockDurationMs: 3000 }
-      },
-      {
-        x: 3235,
-        y: 502,
-        width: 32,
-        height: 18,
-        superposition: { altX: 3235, altY: 375, periodMs: 2400, lockDurationMs: 3000 }
-      },
+      { x: 1795, y: 502, width: 40, height: 18 },
+      { x: 3235, y: 502, width: 32, height: 18 },
       floor(3350, 880)
     ],
     particles: [],
     quantumChallenge: {
-      kind: 'max_observations',
-      target: 3,
-      labelEn: 'Outwit the Triple Eye in 3 observations or fewer',
-      labelFr: 'Déjoue le Triple Œil en 3 observations ou moins'
+      kind: 'max_jumps',
+      target: 8,
+      labelEn: 'Cross the dual wormholes in 8 jumps or fewer',
+      labelFr: 'Traverse les deux trous de ver en 8 sauts ou moins'
     },
     parTimeMs: 11200,
     parJumps: 7

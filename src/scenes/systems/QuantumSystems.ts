@@ -1694,6 +1694,7 @@ export class QuantumSystems {
       const cp = checkpoints[nextIdx];
       ctx.activeCheckpointIndex = nextIdx;
       ctx.activeCheckpoint = { x: cp.x, y: cp.y };
+      ctx.ghostRecorder?.markCheckpoint?.();
       gameEvents.emit('checkpoint:reach', { index: nextIdx, x: cp.x, y: cp.y });
     }
 

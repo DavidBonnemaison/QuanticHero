@@ -723,92 +723,54 @@ export const PERIODS_5_TO_7_SIGNATURE_LEVELS: Record<number, LevelData> = {
     archetype: 'blind_lighthouse',
     discoveryBox: {
       enabled: true,
-      mechanic: 'Observer & Superposition',
-      hintSteps: ['Beam spikes kill when swept', 'Press [⚡] to lock exit bridges']
+      mechanic: 'Decaying Bridges',
+      hintSteps: ['Clear spikes cleanly', 'Cross decaying bridges without pausing']
     },
     explanations: [
-      'Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!',
-      'Press [⚡] (◉) to observe and lock the superposed exit bridges before the portal.'
+      'Crisp spike vaults lead across two decaying Uranium bridges.',
+      'Hold momentum from ledge to ledge to reach the portal before they collapse.'
     ],
     player: { position: { x: 100, y: 628 } },
     door: { x: 2680, y: 500 },
-    observerBeams: [
-      { x: 840, y: 310, sweepAngleDeg: 180, speedDegPerSec: 46, range: 490 },
-      { x: 1920, y: 300, sweepAngleDeg: 180, speedDegPerSec: -42, range: 500 }
-    ],
     platforms: [
       { x: 40, y: 660, width: 240, height: 26 },
       { x: 410, y: 590, width: 250, height: 22 },
       { x: 790, y: 520, width: 250, height: 22 },
       { x: 1170, y: 585, width: 250, height: 22 },
-      // Superposed bridge 1
+      // Decaying bridge 1
       {
         x: 1550,
         y: 545,
         width: 175,
         height: 22,
-        superposition: {
-          altX: 1550,
-          altY: 430,
-          periodMs: 2800,
-          lockDurationMs: 3200
-        }
+        decayMs: 680
       },
       { x: 1855, y: 530, width: 240, height: 22 },
-      // Superposed bridge 2 right before the goal
+      // Decaying bridge 2 right before the goal
       {
         x: 2225,
         y: 530,
         width: 175,
         height: 22,
-        superposition: {
-          altX: 2225,
-          altY: 420,
-          periodMs: 2600,
-          lockDurationMs: 3200
-        }
+        decayMs: 680
       },
       { x: 2525, y: 530, width: 265, height: 26 },
       { x: 16, y: 400, width: 22, height: 260, kind: 'wall' },
       { x: 2804, y: 270, width: 22, height: 260, kind: 'wall' }
     ],
     spikes: [
-      {
-        x: 590,
-        y: 572,
-        width: 44,
-        height: 18,
-        superposition: { altX: 590, altY: 435, periodMs: 2600, lockDurationMs: 2800 }
-      },
-      {
-        x: 970,
-        y: 502,
-        width: 44,
-        height: 18,
-        superposition: { altX: 970, altY: 375, periodMs: 2400, lockDurationMs: 2800 }
-      },
-      {
-        x: 1350,
-        y: 567,
-        width: 44,
-        height: 18,
-        superposition: { altX: 1350, altY: 435, periodMs: 2500, lockDurationMs: 2800 }
-      },
-      {
-        x: 1935,
-        y: 512,
-        width: 40,
-        height: 18,
-        superposition: { altX: 1935, altY: 385, periodMs: 2400, lockDurationMs: 2800 }
-      },
+      { x: 590, y: 572, width: 44, height: 18 },
+      { x: 970, y: 502, width: 44, height: 18 },
+      { x: 1350, y: 567, width: 44, height: 18 },
+      { x: 1935, y: 512, width: 40, height: 18 },
       { x: 0, y: 844, width: 2850, height: 16 }
     ],
     particles: [],
     quantumChallenge: {
-      kind: 'max_observations',
-      target: 2,
-      labelEn: 'Freeze the bridges in 2 observations or fewer',
-      labelFr: 'Fige les ponts en 2 observations ou moins'
+      kind: 'max_jumps',
+      target: 8,
+      labelEn: 'Cross the Uranium bridges in 8 jumps or fewer',
+      labelFr: 'Franchis les ponts d’Uranium en 8 sauts ou moins'
     },
     parTimeMs: 9200,
     parJumps: 7
@@ -860,7 +822,7 @@ export const PERIODS_5_TO_7_SIGNATURE_LEVELS: Record<number, LevelData> = {
     height: 900,
     roomCameraMode: 'follow',
     surfableGhost: true,
-    timeLoop: { cycleMs: 10000, maxEchoes: 2 },
+    timeLoop: { cycleMs: 15000, maxEchoes: 2 },
     archetype: 'quantum_apotheosis',
     explanations: [
       'Act 1: Phase ledges & BPM Rhythm Lasers. Act 2: Gravity Wells, Bumper & Wormhole warp.',

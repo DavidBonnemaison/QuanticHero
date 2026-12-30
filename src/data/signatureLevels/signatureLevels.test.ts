@@ -219,9 +219,9 @@ describe('Spec-05 — 35 Handcrafted Horizontal Signature Levels', () => {
     expect(SIGNATURE_LEVELS[88].platforms.some((p) => p.ephemeral === true)).toBe(true);
     expect(SIGNATURE_LEVELS[88].particles.some((p) => p.restoresEphemeral === true)).toBe(true);
     expect(SIGNATURE_LEVELS[88].quantumChallenge?.kind).toBe('no_particles');
-    expect((SIGNATURE_LEVELS[92].observerBeams?.length ?? 0) > 0).toBe(true);
-    expect(SIGNATURE_LEVELS[92].spikes.some((s) => Boolean(s.superposition))).toBe(true);
-    expect(SIGNATURE_LEVELS[92].platforms.some((p) => Boolean(p.superposition))).toBe(true);
+    expect(SIGNATURE_LEVELS[92].observerBeams).toBeUndefined();
+    expect(SIGNATURE_LEVELS[92].spikes.some((s) => Boolean(s.superposition))).toBe(false);
+    expect(SIGNATURE_LEVELS[92].platforms.some((p) => (p.decayMs ?? 0) > 0)).toBe(true);
     expect(SIGNATURE_LEVELS[100].timeLoop).toBeDefined();
     expect(SIGNATURE_LEVELS[100].surfableGhost).toBe(true);
     expect(SIGNATURE_LEVELS[118].surfableGhost).toBe(true);

@@ -129,7 +129,7 @@ export const QuantumOrbitalBackground: React.FC = () => {
     let currentPy = 0;
 
     const handlePointerMove = (e: PointerEvent) => {
-      if (reducedEffects || width <= 0 || height <= 0) return;
+      if (e.pointerType !== 'mouse' || reducedEffects || width <= 0 || height <= 0) return;
       targetPx = Math.max(-1, Math.min(1, (e.clientX / width - 0.5) * 2)) * 6;
       targetPy = Math.max(-1, Math.min(1, (e.clientY / height - 0.5) * 2)) * 6;
     };
@@ -148,7 +148,7 @@ export const QuantumOrbitalBackground: React.FC = () => {
 
       const cx = width * 0.5 + currentPx;
       const cy = height * 0.31 + currentPy;
-      const baseSpan = Math.min(width, height * 0.85);
+      const baseSpan = Math.min(width * 0.88, height * 0.78);
 
       // Subtle double-pass engraved concentric & elliptical bas-relief grooves
       for (let i = 0; i < DEFAULT_SHELL_RATIOS.length; i++) {
@@ -225,9 +225,29 @@ export const QuantumOrbitalBackground: React.FC = () => {
     };
 
     drawFrame(0);
-    if (!reducedEffects && typeof requestAnimationFrame !== 'undefined') {
+    if (
+      !reducedEffects &&
+      typeof requestAnimationFrame !== 'undefined' &&
+      document.visibilityState !== 'hidden'
+    ) {
       rafId = requestAnimationFrame(tick);
     }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (rafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      } else if (
+        !reducedEffects &&
+        rafId === null &&
+        typeof requestAnimationFrame !== 'undefined'
+      ) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
 
     const handleResize = () => {
       syncSize();
@@ -238,6 +258,7 @@ export const QuantumOrbitalBackground: React.FC = () => {
 
     window.addEventListener('resize', handleResize);
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       if (rafId !== null && typeof cancelAnimationFrame !== 'undefined') {
@@ -245,6 +266,7 @@ export const QuantumOrbitalBackground: React.FC = () => {
       }
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('pointermove', handlePointerMove);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [reducedEffects, maxLevel]);
 

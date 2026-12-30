@@ -36,15 +36,15 @@
 
 .closeButton {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 32px;
-  height: 32px;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
   background-color: var(--surface-stone);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.22);
   border-radius: var(--radius-tight);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -54,7 +54,7 @@
 }
 
 .header {
-  padding-right: 36px;
+  padding-right: 48px;
 }
 
 .title {
@@ -126,14 +126,15 @@
 }
 
 .duelTagInput {
-  width: 140px;
+  width: 150px;
+  min-height: 40px;
   background-color: var(--surface-card);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.25);
   border-radius: var(--radius-tight);
-  padding: 5px 8px;
+  padding: 6px 8px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -191,16 +192,18 @@
 .urlInput {
   flex: 1;
   min-width: 0;
+  min-height: 44px;
   background-color: var(--surface-tile);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.2);
   border-radius: var(--radius-tight);
   padding: 8px 10px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 16px;
 }
 
 .copyButton {
+  min-height: 44px;
   background-color: var(--surface-slate);
   color: var(--text-on-slate);
   border: 1px solid #1f2733;

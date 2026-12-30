@@ -263,6 +263,7 @@ export default function AcceleratorMode({
     if (runState.status !== 'choosing_mutation') return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === '1' || event.code === 'Digit1' || event.code === 'Numpad1') {
         event.preventDefault();
         handleChooseMutation(0);
@@ -279,7 +280,7 @@ export default function AcceleratorMode({
   const handleDownloadCard = useCallback(async () => {
     soundManager.playUiClick('press');
     hapticFeedback.triggerUiTap();
-    await shareAcceleratorCard({
+    const outcome = await shareAcceleratorCard({
       maxZ: runState.currentZ,
       roomsCleared: runState.roomsCleared,
       totalTimeMs: runState.totalTimeMs,
@@ -287,6 +288,10 @@ export default function AcceleratorMode({
       isNewRecord: runState.isNewRecord,
       locale
     });
+    if (outcome === 'shared' || outcome === 'downloaded') {
+      setCopiedFeedback(true);
+      setTimeout(() => setCopiedFeedback(false), 2400);
+    }
   }, [runState, locale]);
 
   const handleCopySummary = useCallback(async () => {
@@ -332,7 +337,11 @@ export default function AcceleratorMode({
             onClick={() => {
               soundManager.playUiClick('back');
               hapticFeedback.triggerUiTap();
-              navigate('/modes');
+              if (typeof window !== 'undefined' && window.history.length > 1) {
+                navigate(-1);
+              } else {
+                navigate('/modes');
+              }
             }}
             data-testid="accelerator-exit-btn"
             aria-label={t.accelerator.backToModes}

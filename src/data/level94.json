@@ -14,8 +14,8 @@
   },
   "archetype": "plutonium_criticality",
   "explanations": [
-    "Ketsu — Observe quantum bridges ahead of your antimatter clone and fire through a wormhole!",
-    "Three sweeping beams keep shifting the spikes — dive the liquid basin to leap high over danger!"
+    "Ketsu — Outrun your antimatter clone across decaying bridges and launch through a wormhole!",
+    "Keep your stride tight — dive the liquid basin or clear the final spikes cleanly!"
   ],
   "player": {
     "position": {
@@ -33,29 +33,6 @@
       "y": 488
     }
   ],
-  "observerBeams": [
-    {
-      "x": 640,
-      "y": 290,
-      "sweepAngleDeg": 140,
-      "speedDegPerSec": 44,
-      "range": 490
-    },
-    {
-      "x": 1550,
-      "y": 260,
-      "sweepAngleDeg": 140,
-      "speedDegPerSec": -42,
-      "range": 490
-    },
-    {
-      "x": 2480,
-      "y": 280,
-      "sweepAngleDeg": 150,
-      "speedDegPerSec": 46,
-      "range": 490
-    }
-  ],
   "platforms": [
     {
       "x": 40,
@@ -68,24 +45,14 @@
       "y": 590,
       "width": 175,
       "height": 22,
-      "superposition": {
-        "altX": 410,
-        "altY": 470,
-        "periodMs": 2800,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 680
     },
     {
       "x": 715,
       "y": 540,
       "width": 175,
       "height": 22,
-      "superposition": {
-        "altX": 715,
-        "altY": 425,
-        "periodMs": 2600,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 680
     },
     {
       "x": 1020,
@@ -120,24 +87,14 @@
       "y": 520,
       "width": 175,
       "height": 22,
-      "superposition": {
-        "altX": 2020,
-        "altY": 410,
-        "periodMs": 2600,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 680
     },
     {
       "x": 2330,
       "y": 540,
       "width": 175,
       "height": 22,
-      "superposition": {
-        "altX": 2330,
-        "altY": 430,
-        "periodMs": 2800,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 680
     },
     {
       "x": 2640,
@@ -163,25 +120,13 @@
       "x": 1795,
       "y": 502,
       "width": 40,
-      "height": 18,
-      "superposition": {
-        "altX": 1795,
-        "altY": 375,
-        "periodMs": 2400,
-        "lockDurationMs": 3000
-      }
+      "height": 18
     },
     {
       "x": 2740,
       "y": 502,
       "width": 40,
-      "height": 18,
-      "superposition": {
-        "altX": 2740,
-        "altY": 375,
-        "periodMs": 2400,
-        "lockDurationMs": 3000
-      }
+      "height": 18
     },
     {
       "x": 0,
@@ -192,10 +137,10 @@
   ],
   "particles": [],
   "quantumChallenge": {
-    "kind": "max_observations",
-    "target": 3,
-    "labelEn": "Outrun Plutonium criticality in 3 observations or fewer",
-    "labelFr": "Maîtrise la criticité du Plutonium en 3 observations ou moins"
+    "kind": "max_jumps",
+    "target": 8,
+    "labelEn": "Outrun Plutonium criticality in 8 jumps or fewer",
+    "labelFr": "Maîtrise la criticité du Plutonium en 8 sauts ou moins"
   },
   "parTimeMs": 10500,
   "parJumps": 7,

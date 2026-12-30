@@ -12,6 +12,7 @@ import { type Locale, getStrings } from '../i18n/strings';
 import { getMedalDisplayInfo } from '../services/MedalService';
 import { useGameStore } from '../store';
 import { hapticFeedback } from '../tools/HapticFeedback';
+import { useReducedMotion } from '../tools/useReducedMotion';
 import type { IsotopeMedal, LevelData } from '../types';
 import styles from './PeriodicTable.module.css';
 import TrajectoryPreview from './TrajectoryPreview';
@@ -146,9 +147,21 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const [zoom, setZoom] = useState<number>(1);
   const [previewZ, setPreviewZ] = useState<number | null>(initialActiveZ);
   const [previewLevelData, setPreviewLevelData] = useState<LevelData | null>(null);
+  const [isMobileWidth, setIsMobileWidth] = useState<boolean>(
+    () => typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX
+  );
   const scores = useGameStore((state) => state.scores);
-  const reducedEffects = useGameStore((state) => state.reducedEffects);
+  const reducedEffects = useReducedMotion();
   const previewGhostTrajectory = previewZ !== null ? scores[previewZ]?.ghostTrajectory : undefined;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => {
+      setIsMobileWidth(window.innerWidth < MOBILE_BREAKPOINT_PX);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     if (previewZ === null || !previewGhostTrajectory) {
@@ -365,6 +378,9 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
   const handleViewportPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!dragPanRef.current || !viewportRef.current) return;
     const dx = e.clientX - dragPanRef.current.startX;
+    if (Math.abs(dx) > 8) {
+      suppressNextClickRef.current = true;
+    }
     viewportRef.current.scrollLeft = dragPanRef.current.scrollLeft - dx;
   };
 
@@ -390,9 +406,7 @@ export const PeriodicTable: React.FC<PeriodicTableProps> = ({
     });
   };
 
-  const isCompactTapMode =
-    viewMode === 'period' ||
-    (typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX);
+  const isCompactTapMode = viewMode === 'period' || isMobileWidth;
 
   const handleTileClick = (id: number, e: React.MouseEvent) => {
     if (suppressNextClickRef.current) {

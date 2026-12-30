@@ -13,6 +13,7 @@ import {
   sampleCosmicClonePosition
 } from '../../physics/zeroButtonMechanics';
 import { useGameStore } from '../../store';
+import { isGodMode } from '../../tools/godMode';
 import type {
   CosmicCloneConfig,
   DirectionalBumper,
@@ -204,6 +205,7 @@ export class ZeroButtonMechanicsController {
   }
 
   private isHeroInvulnerable(hero: Hero): boolean {
+    if (isGodMode()) return true;
     return typeof hero.isPhaseDashInvulnerable === 'function' && hero.isPhaseDashInvulnerable();
   }
 

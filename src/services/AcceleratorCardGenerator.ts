@@ -377,8 +377,8 @@ export async function shareAcceleratorCard(
           files: [file],
           title:
             input.locale === 'fr'
-              ? `QuanticHero — Accélérateur Z=${el.z}`
-              : `QuanticHero — Accelerator Z=${el.z}`,
+              ? `Quantum Hero — Accélérateur Z=${el.z}`
+              : `Quantum Hero — Accelerator Z=${el.z}`,
           text
         });
         return 'shared';
@@ -406,7 +406,10 @@ export async function shareAcceleratorCard(
       document.body?.removeChild(anchor);
     } finally {
       if (typeof URL.revokeObjectURL === 'function') {
-        URL.revokeObjectURL(url);
+        const revoke = URL.revokeObjectURL;
+        window.setTimeout(() => {
+          revoke(url);
+        }, 10_000);
       }
     }
   }

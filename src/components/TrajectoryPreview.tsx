@@ -51,7 +51,8 @@ export default function TrajectoryPreview({
   caption,
   compact = false
 }: TrajectoryPreviewProps): React.ReactElement {
-  const reducedEffects = reducedEffectsProp || useReducedMotion();
+  const prefersReducedMotion = useReducedMotion();
+  const reducedEffects = reducedEffectsProp || prefersReducedMotion;
   const { pathD, rivalPathD, pts, rivalPts, startPt, endPt, rects } = useMemo(() => {
     const w = Math.max(1, level?.width || 800);
     const h = Math.max(1, level?.height || 600);
@@ -79,7 +80,7 @@ export default function TrajectoryPreview({
     const sPt = level?.player?.position
       ? { x: mx(level.player.position.x), y: my(level.player.position.y) }
       : null;
-    const ePt = level?.door ? { x: mx(level.door.x - 48), y: my(level.door.y - 64) } : null;
+    const ePt = level?.door ? { x: mx(level.door.x - 48), y: my(level.door.y - 96) } : null;
     return {
       pathD: toPathD(mapped),
       rivalPathD: toPathD(rivalMapped),

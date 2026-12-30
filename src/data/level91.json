@@ -11,15 +11,15 @@
   "archetype": "schrodinger_bridge",
   "discoveryBox": {
     "enabled": true,
-    "mechanic": "Wavefunction Observation ([⚡] ◉)",
+    "mechanic": "Decaying Ascent Bridges",
     "hintSteps": [
-      "Superposed bridges & spikes start intangible until observed!",
-      "Watch the ghostly B-state (>50% bright), then tap [⚡] to lock bridges LOW & lift spikes UP!"
+      "Each bridge holds briefly once touched — keep climbing before it fades!",
+      "Chain two crisp jumps to reach the high Protactinium portal terrace!"
     ]
   },
   "explanations": [
-    "Ki — Nothing is solid until observed: trigger [⚡] when the lower B-state dominates (>50%).",
-    "Lock both ascending bridges at y=500 & y=420, and lift the superposed spike off the portal deck!"
+    "Ki — Protactinium bridges decay under your weight: commit to the climb!",
+    "Leap from ledge to ledge at full rhythm to land on the upper portal deck."
   ],
   "player": {
     "position": {
@@ -40,27 +40,17 @@
     },
     {
       "x": 195,
-      "y": 300,
+      "y": 500,
       "width": 140,
       "height": 22,
-      "superposition": {
-        "altX": 195,
-        "altY": 500,
-        "periodMs": 2800,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 750
     },
     {
       "x": 365,
-      "y": 230,
+      "y": 420,
       "width": 140,
       "height": 22,
-      "superposition": {
-        "altX": 365,
-        "altY": 420,
-        "periodMs": 2800,
-        "lockDurationMs": 3400
-      }
+      "decayMs": 750
     },
     {
       "x": 495,
@@ -71,18 +61,6 @@
   ],
   "spikes": [
     {
-      "x": 505,
-      "y": 322,
-      "width": 44,
-      "height": 18,
-      "superposition": {
-        "altX": 505,
-        "altY": 140,
-        "periodMs": 2400,
-        "lockDurationMs": 3400
-      }
-    },
-    {
       "x": 0,
       "y": 684,
       "width": 660,
@@ -91,11 +69,13 @@
   ],
   "particles": [],
   "quantumChallenge": {
-    "kind": "max_observations",
-    "target": 2,
-    "labelEn": "Collapse the Protactinium stairs in 2 observations or fewer",
-    "labelFr": "Effondre l’escalier en 2 observations ou moins"
+    "kind": "max_jumps",
+    "target": 4,
+    "labelEn": "Cross the Protactinium stairs in 4 jumps or fewer",
+    "labelFr": "Franchis l’escalier du Protactinium en 4 sauts ou moins"
   },
   "parTimeMs": 7000,
-  "parJumps": 4
+  "parJumps": 4,
+  "authorGhost": "v1|0,80,548,0,i;17,6,0,0,r;16,6,0,0,r;17,5,0,0,r;17,6,0,0,r;16,6,0,0,r;17,6,0,0,r;17,6,0,0,r;16,6,0,0,r;17,5,0,0,r;17,6,-7,0,j;16,6,-7,0,j;17,6,-7,0,j;17,6,-7,0,j;16,6,-7,0,j;17,-6,-6,1,j;17,6,-6,0,j;16,-6,-6,1,j;17,6,-6,0,j;17,-6,-5,1,j;16,6,-6,0,j;17,-6,-5,1,j;17,6,-5,0,j;16,6,-5,0,j;17,5,-4,0,j;17,6,-5,0,j;16,6,-4,0,j;17,6,-4,0,j;17,6,-4,0,j;16,6,-3,0,j;17,5,-4,0,j;17,6,-3,0,j;16,6,-3,0,j;17,6,-3,0,j;17,6,-2,0,j;16,6,-3,0,j;17,5,-2,0,j;17,6,-2,0,j;16,6,-2,0,j;17,6,-2,0,j;17,5,-1,0,j;16,6,-1,0,j;17,5,-1,0,j;17,-6,-1,1,j;16,-5,-1,1,j;17,-6,-1,1,j;17,-5,0,1,j;16,5,0,0,j;17,6,-1,0,j;17,6,0,0,j;16,5,0,0,j;17,-6,0,1,j;17,-5,1,1,j;16,-6,0,1,j;17,-5,0,1,j;17,5,1,0,j;16,6,1,0,j;17,6,1,0,j;17,5,1,0,j;16,-6,1,1,j;17,-5,2,1,j;17,-6,2,1,j;16,-5,2,1,j;17,5,2,0,j;17,6,3,0,j;16,6,3,0,j;17,5,3,0,j;17,-6,3,1,j;16,-5,4,1,j;17,-6,4,1,j;17,-5,4,1,j;16,5,5,0,j;17,6,4,0,j;17,6,5,0,j;16,5,6,0,j;17,-6,4,1,j;17,0,0,1,i;16,6,0,0,r;17,6,0,0,r;17,6,0,0,r;16,6,0,0,r;17,6,-7,0,j;17,5,-7,0,j;16,6,-7,0,j;17,6,-7,0,j;17,6,-7,0,j;16,6,-6,0,j;17,-6,-6,1,j;17,6,-6,0,j;16,-6,-6,1,j;17,6,-5,0,j;17,-6,-6,1,j;16,6,-5,0,j;17,6,-5,0,j;17,5,-5,0,j;16,6,-4,0,j;17,6,-5,0,j;17,6,-4,0,j;16,6,-4,0,j;17,6,-4,0,j;17,5,-3,0,j;16,6,-4,0,j;17,6,-3,0,j;17,6,-3,0,j;16,6,-3,0,j;17,6,-2,0,j;17,5,-3,0,j;16,6,-2,0,j;17,6,-2,0,j;17,6,-2,0,j;16,6,-2,0,j;17,5,-1,0,j;17,6,-1,0,j;16,-6,-1,1,j;17,-6,-1,1,j;17,-5,-1,1,j;16,-6,-1,1,j;17,6,0,0,j;17,6,0,0,j;16,5,-1,0,j;17,6,0,0,j;17,-6,0,1,j;16,-6,0,1,j;17,-5,1,1,j;17,-6,0,1,j;16,6,0,0,j;17,6,1,0,j;17,5,1,0,j;16,6,1,0,j;17,-6,1,1,j;17,-6,1,1,j;16,-5,2,1,j;17,-6,2,1,j;17,6,2,0,j;16,6,2,0,j;17,5,3,0,j;17,6,3,0,j;16,-6,3,1,j;17,-6,3,1,j;17,-5,4,1,j;16,-6,4,1,j;17,6,4,0,j;17,6,5,0,j;16,5,4,0,j;17,6,5,0,j;17,-6,6,1,j;16,-6,4,1,j;17,0,0,1,i;17,6,0,0,r;16,6,0,0,r;17,6,0,0,r;17,5,-7,0,j;16,-5,-7,1,j;17,5,-7,0,j;17,-5,-7,1,j;16,5,-7,0,j;17,-5,-6,1,j;17,5,-6,0,j;16,-5,-6,1,j;17,5,-6,0,j;17,-5,-5,1,j;16,5,-6,0,j;17,-5,-5,1,j;17,5,-5,0,j;16,6,-5,0,j;17,6,-4,0,j;17,6,-5,0,j;16,6,-4,0,j;17,6,-4,0,j;17,5,-4,0,j;16,6,-3,0,j;17,6,-4,0,j;17,6,-3,0,j;16,6,-3,0,j;17,6,-3,0,j;17,5,-2,0,j;16,6,-3,0,j;17,6,-2,0,j;17,6,-2,0,j;16,6,-2,0,j;17,6,-2,0,j;17,5,-1,0,j;16,6,-1,0,j;17,6,-1,0,j;17,5,-1,0,j;16,-6,-1,1,j;17,-5,-1,1,j;17,-6,0,1,j;16,-5,0,1,j;17,5,-1,0,j;17,6,0,0,j;16,6,0,0,j;17,5,0,0,j;17,-6,1,1,j;16,-5,0,1,j;17,-6,0,1,j;17,-5,1,1,j;16,5,1,0,j;17,6,1,0,j;17,6,1,0,j;16,5,1,0,j;17,-6,2,1,j;17,-5,2,1,j;16,-6,2,1,j;17,-5,2,1,j;17,5,3,0,j;16,6,3,0,j;17,6,3,0,j;17,5,3,0,j;16,-6,4,1,j;17,-5,4,1,j;17,-6,4,1,j;16,-5,5,1,j;17,5,4,0,j;17,6,5,0,j;16,6,6,0,j;17,5,4,0,j;17,0,0,0,i",
+  "authorTime": 3617
 }

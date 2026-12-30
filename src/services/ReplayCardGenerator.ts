@@ -675,7 +675,10 @@ export async function shareReplayCard(
       document.body?.removeChild(link);
     } finally {
       if (typeof URL.revokeObjectURL === 'function') {
-        URL.revokeObjectURL(objectUrl);
+        const revoke = URL.revokeObjectURL;
+        window.setTimeout(() => {
+          revoke(objectUrl);
+        }, 10_000);
       }
     }
   }

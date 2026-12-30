@@ -16,8 +16,14 @@
   position: relative;
   width: 100%;
   max-width: 480px;
-  min-height: calc(100vh - 20px);
-  min-height: calc(100dvh - 20px);
+  min-height: calc(
+    100vh -
+    max(20px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))
+  );
+  min-height: calc(
+    100dvh -
+    max(20px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px))
+  );
   background-color: var(--bg-alabaster);
   background-image: var(--paper-grain-overlay);
   border: 1px solid rgba(38, 42, 54, 0.14);
@@ -76,12 +82,15 @@
 .topSwitch {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
   background-color: var(--surface-card);
   color: var(--text-primary);
   border: 1px solid rgba(31, 39, 51, 0.22);
   border-radius: var(--radius-tight);
-  padding: 7px 11px;
+  padding: 8px 12px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
@@ -89,11 +98,14 @@
   cursor: pointer;
   box-shadow: var(--bevel-highlight), var(--shadow-extrude-sm);
   transition: transform 120ms var(--ease-crisp), box-shadow 120ms var(--ease-crisp);
+  box-sizing: border-box;
 }
 
-.topSwitch:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: var(--bevel-highlight), 3.5px 4.5px 0 rgba(38, 42, 54, 0.16);
+@media (hover: hover) and (pointer: fine) {
+  .topSwitch:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--bevel-highlight), 3.5px 4.5px 0 rgba(38, 42, 54, 0.16);
+  }
 }
 
 .topSwitch:active {
@@ -182,12 +194,12 @@
   font-family: var(--font-display);
   font-size: clamp(2.25rem, 11vw, 3.1rem);
   font-weight: 700;
-  line-height: 0.96;
+  line-height: 0.98;
   letter-spacing: 0.04em;
   text-align: center;
   text-transform: uppercase;
-  color: #2b3544;
-  text-shadow: 1px 1px 0 #1f2733, 2px 2px 0 #1f2733, 4px 6px 8px rgba(38, 42, 54, 0.22);
+  color: #242d3b;
+  text-shadow: 0 2px 0 rgba(31, 39, 51, 0.14), 0 8px 18px rgba(38, 42, 54, 0.12);
   max-width: 9ch;
 }
 
@@ -214,9 +226,11 @@
   transition: transform 120ms var(--ease-crisp), box-shadow 120ms var(--ease-crisp);
 }
 
-.pillarCard:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: var(--bevel-highlight), 5.5px 7.5px 12px rgba(38, 42, 54, 0.2);
+@media (hover: hover) and (pointer: fine) {
+  .pillarCard:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: var(--bevel-highlight), 5.5px 7.5px 12px rgba(38, 42, 54, 0.2);
+  }
 }
 
 .pillarCard:active {
@@ -481,6 +495,11 @@
 }
 
 .footerActionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
   background: transparent;
   border: none;
   color: var(--text-secondary);
@@ -490,11 +509,13 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
-  padding: 4px 8px;
+  padding: 8px 14px;
 }
 
-.footerActionButton:hover {
-  color: var(--text-primary);
+@media (hover: hover) and (pointer: fine) {
+  .footerActionButton:hover {
+    color: var(--text-primary);
+  }
 }
 
 .modalBackdrop {

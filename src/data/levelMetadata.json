@@ -1947,16 +1947,16 @@
     "hue": "#200e30",
     "antiHue": "#c084fc",
     "explanations": [
-      "Ki — Nothing is solid until observed: trigger [⚡] when the lower B-state dominates (>50%).",
-      "Lock both ascending bridges at y=500 & y=420, and lift the superposed spike off the portal deck!"
+      "Ki — Protactinium bridges decay under your weight: commit to the climb!",
+      "Leap from ledge to ledge at full rhythm to land on the upper portal deck."
     ],
-    "authorTime": 7000,
+    "authorTime": 3617,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Wavefunction Observation ([⚡] ◉)",
+      "mechanic": "Decaying Ascent Bridges",
       "hintSteps": [
-        "Superposed bridges & spikes start intangible until observed!",
-        "Watch the ghostly B-state (>50% bright), then tap [⚡] to lock bridges LOW & lift spikes UP!"
+        "Each bridge holds briefly once touched — keep climbing before it fades!",
+        "Chain two crisp jumps to reach the high Protactinium portal terrace!"
       ]
     },
     "parJumps": 4,
@@ -1970,14 +1970,17 @@
     "hue": "#062412",
     "antiHue": "#39ff14",
     "explanations": [
-      "Shō — Twin Observer Beams sweep superposed spikes across an undulating Uranium gauntlet!",
-      "Press [⚡] (◉) to observe and lock the superposed exit bridges before the portal."
+      "Shō — Crisp spike vaults lead across two decaying Uranium bridges.",
+      "Hold momentum from ledge to ledge to reach the portal ahead of the collapse."
     ],
     "authorTime": 8783,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Observer & Superposition",
-      "hintSteps": ["Beam spikes kill when swept", "Press [⚡] to lock exit bridges"]
+      "mechanic": "Decaying Bridges",
+      "hintSteps": [
+        "Timed Uranium bridges fade shortly after landing",
+        "Hop cleanly over each spike and cross before the bridge collapses"
+      ]
     },
     "parJumps": 7,
     "isSignature": true,
@@ -1990,15 +1993,15 @@
     "hue": "#091d29",
     "antiHue": "#06b6d4",
     "explanations": [
-      "Ten — Two 360° rotating Observer Beams awaken a zigzag spire of superposed platforms.",
+      "Ten — A zigzag spire of decaying ledges tests precision timing.",
       "Bounce off the checkpoint neon wall to flip phase and surf the upper Cryo ledges!"
     ],
     "authorTime": 12833,
     "discoveryBox": {
       "enabled": true,
-      "mechanic": "Rotating Observer Tower",
+      "mechanic": "Phase-Flip Ascent Tower",
       "hintSteps": [
-        "Counter-rotating Observer Beams sweep the entire shaft and collapse ledges automatically",
+        "Alternating decaying ledges test your vertical rhythm",
         "Kick off the mid-tower neon wall to flip phase from Cyan to Magenta and reach the peak!"
       ]
     },
@@ -2013,8 +2016,8 @@
     "hue": "#260a0a",
     "antiHue": "#f97316",
     "explanations": [
-      "Ketsu — Observe quantum bridges ahead of your antimatter clone and fire through a wormhole!",
-      "Three sweeping beams keep shifting the spikes — dive the liquid basin to leap high over danger!"
+      "Ketsu — Outrun your antimatter clone across decaying bridges and launch through a wormhole!",
+      "Keep your stride tight — dive the liquid basin or clear the final spikes cleanly!"
     ],
     "authorTime": 10033,
     "parJumps": 7,
@@ -2400,8 +2403,8 @@
     "hue": "#1e0c2b",
     "antiHue": "#c084fc",
     "explanations": [
-      "Ki — Three Observer searchlights sweep superposed bridges, inverted gravity, and a Plasma pad!",
-      "Press [⚡] before diving into each dual wormhole cannon so the bridges lock solid beneath you."
+      "Ki — Decaying bridges, inverted gravity, and a Plasma pad chain between twin wormholes!",
+      "Keep momentum flowing cleanly through both wormhole cannons to stick the final landing."
     ],
     "authorTime": 10767,
     "parJumps": 7,
