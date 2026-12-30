@@ -3,7 +3,10 @@ import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import styles from './Game.module.css';
+import GameHudOverlay from './components/GameHudOverlay';
+import PauseModal from './components/PauseModal';
 import ShareModal from './components/ShareModal';
+import VictoryOverlay from './components/VictoryOverlay';
 import { computeViewportSize, getInitialViewportSize } from './config';
 import { getChronoLoopLevelById } from './data/chronoLoopLevels';
 import { loadLevel, preloadLevel } from './data/levels';
@@ -13,6 +16,7 @@ import GameScene from './scenes/GameScene';
 import PreloadScene from './scenes/PreloadScene';
 import { generateDailyIsotope } from './services/DailyIsotopeService';
 import { useGameStore } from './store';
+import { useHudStore } from './store/hudBridge';
 import { decodeDuelFromUrl } from './tools/levelCodec';
 
 declare global {
@@ -78,13 +82,29 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
       return { width: fallback.width, height: fallback.height };
     };
 
-    const handleViewportResize = () => {
+    const getRenderDpr = () =>
+      typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
+
+    let resizeRafId: number | null = null;
+    const applyViewportResize = () => {
+      resizeRafId = null;
       const game = gameRef.current;
       if (!game?.scale) return;
+      const dpr = getRenderDpr();
       const { width, height } = resolveStageSize();
       if (width > 0 && height > 0) {
-        game.scale.resize(width, height);
+        game.registry?.set?.('renderDpr', dpr);
+        game.scale.resize(Math.round(width * dpr), Math.round(height * dpr));
+        game.scale.setZoom(1 / dpr);
       }
+    };
+
+    const handleViewportResize = () => {
+      if (resizeRafId !== null || typeof requestAnimationFrame === 'undefined') {
+        if (typeof requestAnimationFrame === 'undefined') applyViewportResize();
+        return;
+      }
+      resizeRafId = requestAnimationFrame(applyViewportResize);
     };
 
     const startPhaser = async () => {
@@ -146,20 +166,24 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
 
       if (cancelled) return;
 
+      const dpr = getRenderDpr();
       const { width, height } = resolveStageSize();
+      const backingW = Math.round(width * dpr);
+      const backingH = Math.round(height * dpr);
 
       const gameConfig: Phaser.Types.Core.GameConfig = {
         type: Phaser.AUTO,
         parent: stageRef.current ?? 'game',
         backgroundColor: '#F3EFE6',
-        width,
-        height,
+        width: backingW,
+        height: backingH,
         scale: {
-          mode: Phaser.Scale.RESIZE,
+          mode: Phaser.Scale.NONE,
           parent: stageRef.current ?? 'game',
-          width,
-          height,
-          autoCenter: Phaser.Scale.CENTER_BOTH
+          width: backingW,
+          height: backingH,
+          zoom: 1 / dpr,
+          autoCenter: Phaser.Scale.NO_CENTER
         },
         physics: {
           default: 'arcade',
@@ -176,6 +200,7 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
       };
 
       const gameInstance = new Phaser.Game(gameConfig);
+      gameInstance.registry?.set?.('renderDpr', dpr);
       gameRef.current = gameInstance;
       window.game = gameInstance;
     };
@@ -195,10 +220,14 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
 
     return () => {
       cancelled = true;
+      if (resizeRafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+        cancelAnimationFrame(resizeRafId);
+      }
       resizeObserver?.disconnect();
       window.removeEventListener('resize', handleViewportResize);
       window.removeEventListener('orientationchange', handleViewportResize);
       useGameStore.getState().setPendingDuelShare(null);
+      useHudStore.getState().reset();
       if (chronoId || schrodingerId || isDaily) {
         useGameStore.getState().setSharedLevel(null);
       }
@@ -217,6 +246,9 @@ export const GameContainer: React.FC<GameContainerProps> = ({ isDaily = false })
   return (
     <div className={styles.viewport}>
       <div id="game" ref={stageRef} className={styles.gameStage} />
+      <GameHudOverlay />
+      <PauseModal />
+      <VictoryOverlay />
       {pendingDuelShare && (
         <ShareModal
           isOpen={true}

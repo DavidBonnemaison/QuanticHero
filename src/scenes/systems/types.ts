@@ -356,7 +356,6 @@ export interface GameSceneContext {
   observerBeamGraphics?: Phaser.GameObjects.Graphics | null;
   activeObserverFlash?: ActiveObserverFlash | null;
   betaPipCamera: Phaser.Cameras.Scene2D.Camera | null;
-  betaPipFrame: Phaser.GameObjects.Rectangle | null;
   betaPipLabel: Phaser.GameObjects.Text | null;
   lastTimerString: string;
   lastTimerColor: string;

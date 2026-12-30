@@ -194,7 +194,6 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public observerBeamGraphics: Phaser.GameObjects.Graphics | null = null;
   public activeObserverFlash: ActiveObserverFlash | null = null;
   public betaPipCamera: Phaser.Cameras.Scene2D.Camera | null = null;
-  public betaPipFrame: Phaser.GameObjects.Rectangle | null = null;
   public betaPipLabel: Phaser.GameObjects.Text | null = null;
   public lastTimerString = '';
   public lastTimerColor = '';
@@ -563,7 +562,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
         }
         return;
       }
-      if (pointer.y <= HUD_TOP_BAR_HEIGHT) return;
+      const renderDpr = Number(this.registry?.get?.('renderDpr')) || 1;
+      if (pointer.y <= HUD_TOP_BAR_HEIGHT * renderDpr) return;
 
       const worldPt = this.getPointerWorldCoords(pointer);
       if (this.quantumSystems.hasSuperposedObjectAtPoint(worldPt.x, worldPt.y)) {
@@ -580,8 +580,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       }
 
       const { doubleTap } = this.touchController.onPointerDown(
-        pointer.x,
-        pointer.y,
+        pointer.x / renderDpr,
+        pointer.y / renderDpr,
         this.time.now,
         pointer.id
       );
@@ -599,6 +599,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
       ) {
         return;
       }
+      const renderDpr = Number(this.registry?.get?.('renderDpr')) || 1;
       const focused = this.heroes.find((h) => h.isFocused) || this.heroes[0];
       const touchingGround = focused?.body
         ? focused.upsideDown === 1
@@ -606,8 +607,8 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
           : focused.body.touching.up || focused.body.blocked.up
         : false;
       this.touchController.onPointerMove(
-        pointer.x,
-        pointer.y,
+        pointer.x / renderDpr,
+        pointer.y / renderDpr,
         this.time.now,
         touchingGround,
         pointer.id,
