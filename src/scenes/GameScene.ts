@@ -231,6 +231,7 @@ export default class GameScene extends Phaser.Scene implements GameSceneContext 
   public gasPlatforms: Phaser.GameObjects.Rectangle[] = [];
   public wormholeGraphics: Phaser.GameObjects.Graphics | null = null;
   public broglieCrystals: BroglieCrystal[] = [];
+  public levelDecorGraphics: Phaser.GameObjects.Graphics[] = [];
   public hasCondenseAbility = false;
   public activeCheckpoint: QuantumCheckpoint | null = null;
   public activeCheckpointIndex = -1;

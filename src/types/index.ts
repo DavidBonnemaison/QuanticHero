@@ -320,21 +320,7 @@ export interface RootState {
 }
 
 export type GhostMode = 'off' | 'optimal' | 'best' | 'swarm';
-export type HeroSkin =
-  | 'nucleus'
-  | 'pico'
-  | 'gameboy'
-  | 'megabit'
-  | 'astronaut'
-  | 'cybercat'
-  | 'hazmat'
-  | 'samurai'
-  | 'bot'
-  | 'wizard'
-  | 'ninja'
-  | 'neo'
-  | 'quantum'
-  | 'classic';
+export type HeroSkin = 'nucleus' | 'classic';
 
 export interface DuelChallengeBase {
   challengerName: string;

@@ -150,6 +150,7 @@ export class RespawnTransitionController {
     }
     ctx.hasCondenseAbility = false;
     for (const crystal of ctx.broglieCrystals) {
+      crystal.image?.destroy?.();
       crystal.rect.destroy();
     }
     ctx.broglieCrystals = [];

@@ -434,6 +434,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
       let waveGfx: Phaser.GameObjects.Graphics | undefined;
       if (typeof ctx.add.graphics === 'function') {
         const rimGfx = ctx.add.graphics();
+        ctx.levelDecorGraphics?.push(rimGfx);
         rimGfx.setDepth?.(6);
         rimGfx.setScrollFactor?.(1);
         rimGfx.fillStyle?.(0x262a36, 0.14);
@@ -476,6 +477,7 @@ export function buildPlatforms(ctx: GameSceneContext): void {
     } else if (matterState === 'gas') {
       if (typeof ctx.add.graphics === 'function') {
         const ventGfx = ctx.add.graphics();
+        ctx.levelDecorGraphics?.push(ventGfx);
         ventGfx.setDepth?.(6.5);
         ventGfx.setScrollFactor?.(1);
         const ventH = 8;
@@ -1181,6 +1183,7 @@ export function buildPortalsGatesAndPlates(ctx: GameSceneContext): void {
     for (const pl of ctx.levelData.pressurePlates) {
       if (typeof ctx.add.graphics === 'function') {
         const housingGfx = ctx.add.graphics();
+        ctx.levelDecorGraphics?.push(housingGfx);
         housingGfx.setDepth?.(10.5);
         housingGfx.setScrollFactor?.(1);
         // 2.5D recessed brass/slate housing frame

@@ -397,6 +397,7 @@ export interface GameSceneContext {
   gasPlatforms: Phaser.GameObjects.Rectangle[];
   wormholeGraphics: Phaser.GameObjects.Graphics | null;
   broglieCrystals: BroglieCrystal[];
+  levelDecorGraphics?: Phaser.GameObjects.Graphics[];
   hasCondenseAbility: boolean;
   activeCheckpoint?: QuantumCheckpoint | null;
   activeCheckpointIndex?: number;

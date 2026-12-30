@@ -56,6 +56,7 @@ export class LevelBuilder {
     ctx.gasPlatforms = [];
     ctx.wormholeGraphics = null;
     ctx.broglieCrystals = [];
+    ctx.levelDecorGraphics = [];
     ctx.hasCondenseAbility = false;
     ctx.activeCheckpoint = null;
     ctx.activeCheckpointIndex = -1;
@@ -530,6 +531,11 @@ export class LevelBuilder {
     }
     ctx.liquidPlatforms = [];
     ctx.gasPlatforms = [];
+    for (const g of ctx.levelDecorGraphics ?? []) {
+      g?.destroy?.();
+    }
+    ctx.levelDecorGraphics = [];
+    ctx.time?.removeAllEvents?.();
     for (const ghost of ctx.screenWrapGhosts) {
       ghost.destroy();
     }

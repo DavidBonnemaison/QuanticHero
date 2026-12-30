@@ -606,6 +606,7 @@ export class TimeLoopSystem {
     ctx.fusionHaloGraphics?.clear();
     ctx.hasCondenseAbility = false;
     for (const crystal of ctx.broglieCrystals) {
+      crystal.image?.destroy?.();
       crystal.rect.destroy();
     }
     ctx.broglieCrystals = [];

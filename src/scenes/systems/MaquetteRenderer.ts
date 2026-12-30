@@ -219,7 +219,8 @@ function recordCachedTextureKey(textures: Phaser.Textures.TextureManager, key: s
   keys.push(key);
   while (keys.length > MAX_CACHED_TEXTURES_PER_MANAGER) {
     const oldest = keys.shift();
-    if (oldest && typeof textures.remove === 'function') {
+    if (!oldest || oldest === key) continue;
+    if (typeof textures.remove === 'function') {
       try {
         textures.remove(oldest);
       } catch {

@@ -360,6 +360,7 @@ export class BohrBackgroundRenderer {
 
     try {
       if (this.scene.textures.exists?.(key)) {
+        this.touchOrbitalTextureKey(key);
         return key;
       }
       const tex = this.scene.textures.createCanvas(
@@ -368,6 +369,7 @@ export class BohrBackgroundRenderer {
         size * dpr
       ) as unknown as CanvasLikeTexture | null;
       if (!tex) return null;
+      this.touchOrbitalTextureKey(key);
 
       const ctx =
         typeof tex.getContext === 'function'
@@ -687,9 +689,42 @@ export class BohrBackgroundRenderer {
     return pts;
   }
 
+  private static readonly MAX_ORBITAL_TEXTURES = 12;
+  private static readonly orbitalTextureCache = new WeakMap<object, string[]>();
+
+  private touchOrbitalTextureKey(key: string): void {
+    const texMgr = this.scene?.textures as unknown as {
+      remove?: (k: string) => void;
+      exists?: (k: string) => boolean;
+    };
+    if (!texMgr || typeof texMgr !== 'object') return;
+    let keys = BohrBackgroundRenderer.orbitalTextureCache.get(texMgr);
+    if (!keys) {
+      keys = [];
+      BohrBackgroundRenderer.orbitalTextureCache.set(texMgr, keys);
+    }
+    const existingIdx = keys.indexOf(key);
+    if (existingIdx >= 0) {
+      keys.splice(existingIdx, 1);
+    }
+    keys.push(key);
+    while (keys.length > BohrBackgroundRenderer.MAX_ORBITAL_TEXTURES) {
+      const oldest = keys.shift();
+      if (!oldest || oldest === key) continue;
+      if (typeof texMgr.remove === 'function') {
+        try {
+          if (texMgr.exists?.(oldest) !== false) {
+            texMgr.remove(oldest);
+          }
+        } catch {
+          // safe eviction
+        }
+      }
+    }
+  }
+
   private createOrbitalCanvasTexture(): string | null {
     const { block, period, isActinide } = this.positionInfo;
-    const isDenseBlock = block === 'd' || block === 'f';
     const size = BohrBackgroundRenderer.TEXTURE_SIZE;
     const dpr =
       typeof window !== 'undefined' ? Math.min(2, Math.max(1, window.devicePixelRatio || 1)) : 1;
@@ -698,6 +733,7 @@ export class BohrBackgroundRenderer {
 
     try {
       if (this.scene.textures.exists?.(key)) {
+        this.touchOrbitalTextureKey(key);
         return key;
       }
       const tex = this.scene.textures.createCanvas(
@@ -706,6 +742,7 @@ export class BohrBackgroundRenderer {
         size * dpr
       ) as unknown as CanvasLikeTexture | null;
       if (!tex) return null;
+      this.touchOrbitalTextureKey(key);
 
       const ctx =
         typeof tex.getContext === 'function'
@@ -1221,7 +1258,6 @@ export class BohrBackgroundRenderer {
     this.reliefGraphics?.setPosition?.(mainX, mainY);
     this.valenceGraphics?.setPosition?.(mainX, mainY);
     this.geigerGraphics?.setPosition?.(mainX, mainY);
-    this.drawValenceNodes(true);
   }
 
   public update(

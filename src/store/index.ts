@@ -168,24 +168,7 @@ const customStorage = {
           hapticsEnabled: parsed.hapticsEnabled ?? true,
           reducedEffects: parsed.reducedEffects ?? false,
           tiltEnabled: parsed.tiltEnabled ?? true,
-          heroSkin: (parsed.heroSkin === 'classic'
-            ? 'classic'
-            : [
-                  'nucleus',
-                  'pico',
-                  'gameboy',
-                  'megabit',
-                  'astronaut',
-                  'cybercat',
-                  'samurai',
-                  'bot',
-                  'wizard',
-                  'ninja',
-                  'neo',
-                  'quantum'
-                ].includes(parsed.heroSkin)
-              ? parsed.heroSkin
-              : 'nucleus') as HeroSkin,
+          heroSkin: (parsed.heroSkin === 'classic' ? 'classic' : 'nucleus') as HeroSkin,
           ghostMode: (parsed.state?.ghostMode ??
             (parsed.state?.ghostEnabled === false ? 'off' : 'swarm')) as GhostMode,
           ghostEnabled:
@@ -289,7 +272,8 @@ export const useGameStore = create<GameStore>()(
       toggleTiltEnabled: () => set((state) => ({ tiltEnabled: !state.tiltEnabled })),
       setTiltEnabled: (enabled: boolean) => set({ tiltEnabled: enabled }),
 
-      setHeroSkin: (skin: HeroSkin) => set({ heroSkin: skin }),
+      setHeroSkin: (skin: HeroSkin) =>
+        set({ heroSkin: skin === 'classic' ? 'classic' : 'nucleus' }),
       toggleHeroSkin: () =>
         set((state) => ({
           heroSkin: state.heroSkin === 'nucleus' ? 'classic' : 'nucleus'
